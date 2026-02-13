@@ -18,7 +18,7 @@ class HydrideService:
     It returns the path to the written PDB.
     """
 
-    def __init__(self, output_path: str = "./tmp/ligand_pH7_h_hydride.pdb") -> None:
+    def __init__(self, output_path: str = "./results") -> None:
         self.output_path = Path(output_path)
 
     def add_hs_with_hydride(self, protonated_mol: Chem.Mol) -> Path:
@@ -71,10 +71,10 @@ class HydrideService:
 
             # saving result PDB
             pdb.set_structure(hydrogenated_array)
-            pdb.write(self.output_path)
-            print(f"---- [hydride] Ligand with Hs saved to {self.output_path} ----")
+            pdb.write(f"{self.output_path}/ligand_pH7_h_hydride.pdb")
+            print(f"---- [hydride] Ligand with Hs saved to {self.output_path}/ligand_pH7_h_hydride.pdb ----")
 
-            return self.output_path
+            return f"{self.output_path}/ligand_pH7_h_hydride.pdb"
         except Exception as e:
             print(f"Hydride failed: {e}")
             raise
@@ -105,6 +105,7 @@ class HydrideService:
 
         # iterating over all residues
         for resname in np.unique(protein.res_name):
+            # if not ligand, skip
             if resname not in ligands_dict:
                 continue
 
@@ -127,7 +128,8 @@ class HydrideService:
                 hydride_mask[idx] = True
 
         # annotations for hydride
-        protein.charge = charges # list of charges
+        # protein.charge = charges # list of charges
+        protein.set_annotation("charge", charges) # list of charges
         protein.set_annotation("hydride_mask", hydride_mask) # list of True/False
 
         # hydride warnings
@@ -142,7 +144,20 @@ class HydrideService:
 
         sys.stderr = stderr_backup
 
-        # saving output
-        strucio.save_structure(self.output_path, protein_h)
+        # getting new mask and charges array for protein with Hs on ligands
+        new_hydride_mask = protein_h.hydride_mask
+        new_charges = protein_h.get_annotation("charge")
 
-        return protein_h
+        # delete charge annotation as then moleculekit is unable to load protein with this annotation
+        protein_h.del_annotation("charge")
+
+        # saving output structure
+        strucio.save_structure(f"{self.output_path}/ligand_pH7_h_hydride.pdb", protein_h)
+
+        # saving hydride mask
+        np.save(f"{self.output_path}/hydride_mask.npy", new_hydride_mask)
+
+        # saving charges
+        np.save(f"{self.output_path}/ligand_charges.npy", new_charges)
+
+        return {"full_protein": f"{self.output_path}/ligand_pH7_h_hydride.pdb", "charges": new_charges, "hydride_mask": new_hydride_mask}

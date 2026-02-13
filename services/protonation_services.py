@@ -12,7 +12,7 @@ class ProtonationService:
     def __init__(self, max_variants: int = 5) -> None:
         self.max_variants = max_variants
 
-    def assign_format_charges_to_ligands(self, ccd_path: str, ligand_names: list, pH_min: float = 7.0, pH_max: float = 7.0) -> dict:
+    def assign_formal_charges_to_ligands(self, ccd_path: str, ligand_names: list, pH_min: float = 7.0, pH_max: float = 7.0) -> dict:
         results = dict()
 
         for CCD_mol_sdf in open(ccd_path, "r").read().split("$$$$\n"):

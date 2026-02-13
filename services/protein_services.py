@@ -12,6 +12,12 @@ from Bio.PDB.mmcifio import MMCIFIO
 from Bio.PDB import PDBIO
 from Bio.PDB.NeighborSearch import NeighborSearch
 
+from biotite.structure.io import pdbx as biotite_mmCIF
+
+from pdbfixer import PDBFixer
+
+from openmm.app import PDBFile as openmm_PDB, PDBxFile
+
 class AtomSelector(PDB.Select):
     """
     Support class for Biopython.
@@ -25,7 +31,7 @@ class ProteinService:
     Service responsible for loading and adding hydrogens to proteins using moleculekit.
     """
 
-    def __init__(self, output_dir: str = "./tmp") -> None:
+    def __init__(self, output_dir: str = "./results") -> None:
         self.output_dir =Path(output_dir)
 
     def __pdb_or_mmcif(self, path: str) -> str:
@@ -109,7 +115,7 @@ class ProteinService:
             mol = Molecule(sub_pdb_path)
 
             protein_prepped, report = systemPrepare(
-                mol, return_details=True, pH=7)
+                mol, return_details=False, pH=7)
 
             # print("---- molecule ----")
             # print(protein_prepped)
@@ -182,7 +188,7 @@ class ProteinService:
         print(formal_charges_arr)
         return formal_charges_arr
     
-    def assign_formal_charges_to_protein(self, path: str, ligands: dict, radius: int | float | None = None, pH: float = 7.0) -> Path:
+    def assign_formal_charges_to_protein(self, path: str, hydride_mask_path: str, charges_path: str, radius: int | float | None = None, pH: float = 7.0) -> Path:
         """
         Function for loading and adding hydrogens to protein given by path to PDB/CIF file.
         Achieved with moleculekit.
@@ -192,66 +198,184 @@ class ProteinService:
         suffix = self.__pdb_or_mmcif(path)
 
         if suffix == "pdb":
-            print("---- [protein] Loading protein PDB... ----")
+            # loading hydride mask and ligand charges from hydride
+            hydride_mask = np.load(hydride_mask_path)
+            ligand_charges = np.load(charges_path)
 
             # loading protein
-            protein = Molecule(path)
+            protein = Molecule(str(path))
 
-            # print(f"---- [protein] Adding hydrogens to protein (pH {pH})... ----")
+            # number of atoms in original protein
+            num_of_atoms = protein.numAtoms
+
+            # safety check
+            if num_of_atoms != hydride_mask.shape[0]:
+                raise ValueError("Atom count mismatch between structure and hydride_mask")
+
+            # copy of protein
+            protein_cp = Molecule(str(path))
+
+            # creating array of charges for orig protein
+            protein_cp.charge[hydride_mask] = 0.0
 
             # adding hydrogens - remove them after
-            # tady už ligandy musí mít vodíky z předchozího kroku ------
-            protein_prepped, report = systemPrepare(
-                protein, return_details=True, pH=pH)
-            # print(protein_prepped)
+            # tady už ligandy musí mít vodíky z předchozího kroku
+            protein_cp_prepped, report = systemPrepare(
+                protein_cp, return_details=True, pH=pH
+            )
 
-            # placing ligand's formal charges back to the original structure - not needed after hydride ligand fix
-            for ligand in ligands:
-                # getting formal charges for current ligand
-                ligand_charges = ligands[ligand]["formal_charges"]
+            # iterating over protein after systemPrepare to create dict of resid and atom names
+            prepped_key_to_charge = dict()
+            for i in range(protein_cp_prepped.numAtoms):
+                key = (protein_cp_prepped.resid[i], protein_cp_prepped.name[i])
 
-                # selecting atoms of current ligand (True = found, False = not found)
-                ligand_indices = protein_prepped.atomselect(f"resname {ligand}")
+                prepped_key_to_charge[key] = float(protein_cp_prepped.charge[i])
 
-                # if number of ligand's atoms do not match count of ligand's charges, error
-                if sum(ligand_indices) != len(ligand_charges):
-                    raise ValueError("Number of atoms in ligand do not match number of charges")
-                
-                # rewritting charges of ligand's atoms
-                ligand_idx = 0
-                for i, is_lig in enumerate(ligand_indices):
-                    if is_lig:
-                        protein_prepped.charge[i] = ligand_charges[ligand_idx]
-                        ligand_idx += 1
-
-            # creating list of formal charges
-            formal_charges_arr = list()
-            # formal_charges_arr = protein_prepped.charge
-
-            # iterating over all atoms in protein and pushing their charges to list
-            for i in range(protein_prepped.numAtoms):
-                atom_name = protein_prepped.name[i]
-                # print(atom_name)
-
-                # skipping all Hs
-                # if "H" in atom_name:
-                if atom_name.startswith("H"):
+            # build final charge array
+            formal_charges_arr = np.zeros(num_of_atoms, dtype=float)
+            
+            # mapping newly calc charges to original protein
+            for i in range(num_of_atoms):
+                if hydride_mask[i]:
+                    # ligand atom = keep hydride charges
+                    formal_charges_arr[i] = ligand_charges[i]
                     continue
 
-                # charge = int(protein_prepped.formalcharge[i])
-                charge = float(protein_prepped.charge[i])
-                formal_charges_arr.append(charge)
-            
-            # creating output PDB file
-            out_pdb = self.output_dir / "protein_prepared.pdb"
-            protein_prepped.write(str(out_pdb))
+                key = (protein.resid[i], protein.name[i])
 
-            print(f"---- [protein] Protein saved to {out_pdb} ----")
+                # if key in prepared protein then map calc charge to orig protein
+                if key in prepped_key_to_charge.keys():
+                    formal_charges_arr[i] = prepped_key_to_charge[key]
 
-            print("---------- charges-------------")
-            print(formal_charges_arr)
-            print("---------- charges-------------")
+            protein.charge = formal_charges_arr
+            protein.write(str(self.output_dir / "protein_final.pdb"))
+
             return formal_charges_arr
+
+            # .atom name
+            # .residue num - mělo by sedět dokupy s atom name
+            # set from orig structure, budou tam atom names společně s residue names, přes to mapovat origo na systemPrepare
+
+            # getting indexes of all atoms except Hs
+            # protein_cp_indices = list(i for i, name in enumerate(protein_cp_prepped.name) if not name.startswith("H"))
+            # print(protein_cp_indices)
+            # print(len(protein_cp_indices)) # 1054 ?????????????????
+
+            # check
+            # if len(protein_cp_indices) != protein.numAtoms:
+            #     raise RuntimeError("Heavy atoms count mismatch after systemPrepare")
+
+            # build final charge array
+            formal_charges_arr = np.zeros(protein.numAtoms, dtype=float)
+
+            # for orig_idx, cp_idx in enumerate(protein_cp_indices):
+            #     if hydride_mask[orig_idx]:
+            #         formal_charges_arr[orig_idx] = ligand_charges[orig_idx]
+            #     else:
+            #         formal_charges_arr[orig_idx] = float(protein_cp_prepped.charge[cp_idx])
+
+            # protein.charge = formal_charges_arr
+            # protein.write(str(self.output_dir / "protein_final.pdb"))
+
+            # print("---------- charges-------------")
+            # print(formal_charges_arr)
+            # print("---------- charges-------------")
+            # return formal_charges_arr
         else:
             # if file is cif, use cover
             return self.__cover(path, radius)
+
+    def fix_structure(self, protein: str):
+        suffix = self.__pdb_or_mmcif(protein)
+
+        if suffix == "pdb":
+            """
+            PDB file is fixed by tool PDBFixer.
+            https://github.com/openmm/pdbfixer
+
+            PDBFixer solves common problems in protein structure files.
+            It selects the first model, alternative locations, fills in missing heavy atoms, etc.
+            """
+
+            # path of fixed protein
+            fixed_protein_path = f"{self.output_dir}/pdbfixer.pdb"
+
+            # load structure by PDBFixer
+            fixer = PDBFixer(filename=protein)
+
+            # download templates for heteroresidues
+            for residue in fixer.topology.residues():
+                if residue.name not in fixer.templates.keys():
+                    try:
+                        fixer.downloadTemplate(residue.name)
+                    except:
+                        warning = f"PDBFixer could not download the template for this residue."
+                        print(warning)
+
+            # add heavy atoms
+            fixer.missingResidues = {}
+            fixer.findMissingAtoms()
+            for residue, missing_atoms in fixer.missingAtoms.items():
+                warning = f"Atom(s) {' '.join(atom.name for atom in missing_atoms)} were added by PDBFixer."
+                print(warning)
+            fixer.addMissingAtoms()
+            openmm_PDB.writeFile(fixer.topology, fixer.positions, open(fixed_protein_path, 'w'), keepIds=True)
+
+            # remove atoms with duplicit names
+            # duplicit atoms could be directly in PDB or can be produces as bug in PDBFixer (2ki4)
+            structure = PDB.PDBParser(QUIET=True).get_structure(id="structure", file=fixed_protein_path)[0]
+            io = PDB.PDBIO()
+            io.set_structure(structure)
+            io.save(file=f"{self.output_dir}/duplicate_atoms_removed.pdb")
+
+            return fixed_protein_path
+        else:
+            """
+            mmCIF file is fixed by tool PDBFixer.
+            https://github.com/openmm/pdbfixer
+
+            PDBFixer solves common problems in protein structure files.
+            It selects the first model, alternative locations, fills in missing heavy atoms, etc.
+            """
+
+            # path of fixed protein
+            fixed_protein_path = f"{self.output_dir}/pdbfixer.cif"
+
+            fixer = PDBFixer(filename=self.mmCIF_file)
+            set_of_resnames = set([x.name for x in fixer.topology.residues()])
+
+
+            # napsat komentář, proč to neděláme!
+
+            # # download templates for heteroresidues
+            # fixer_available_resnames = set(fixer.templates.keys())
+            # for resname in set_of_resnames:
+            #     if resname not in fixer_available_resnames:
+            #         try:
+            #             fixer.downloadTemplate(resname)
+            #         except:
+            #             exit(f"ERROR! Old version of pdbfixer installed or heteroresiduum {resname} does not exist!")
+
+            # add heavy atoms
+            fixer.missingResidues = {}
+            fixer.findMissingAtoms()
+            # with open(f"{self.data_dir}/logs/added_heavy_atoms.txt", "w") as added_heavy_atoms_file: # log it TODO
+            #     for residue, residue_list in fixer.missingAtoms.items():
+            #         for atom in residue_list:
+            #             added_heavy_atoms_file.write(f"{residue} {atom}\n")
+            fixer.addMissingAtoms()
+
+            # write fixed structure to file
+            PDBxFile.writeFile(fixer.topology, fixer.positions, open(fixed_protein_path, 'w'), keepIds=True)
+
+            # PDBFixer removes values from a struct_conn block
+            # and therefore only atom_site block is overwritten from PDBFixer to pdbfixer.cif.
+            fixed_mmCIF_file = biotite_mmCIF.CIFFile.read(fixed_protein_path)
+            self.biotite_mmCIF_file.block["atom_site"] = fixed_mmCIF_file.block["atom_site"]
+            self.biotite_mmCIF_file.write(fixed_protein_path)
+            # these three lines can be probably removed, after biotite 1.0.2 will be released
+            mmcif_string = open(fixed_protein_path).read()
+            repaired_mmcif_string = mmcif_string.replace("\n# ", "\n# \n")
+            open(fixed_protein_path, "w").write(repaired_mmcif_string)
+
+            return fixed_protein_path
