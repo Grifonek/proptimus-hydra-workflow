@@ -197,15 +197,17 @@ class ProteinService:
         # checking if file is PDB or CIF, else error
         suffix = self.__pdb_or_mmcif(path)
 
+        print("--- Assigning formal charges to {suffix} file structure ---")
+
         if suffix == "pdb":
             # loading hydride mask and ligand charges from hydride
             hydride_mask = np.load(hydride_mask_path)
             ligand_charges = np.load(charges_path)
 
-            # loading protein
+            # loading protein with Hs on ligands
             protein = Molecule(str(path))
 
-            # number of atoms in original protein
+            # number of atoms in protein with Hs on ligands
             num_of_atoms = protein.numAtoms
 
             # safety check
@@ -224,16 +226,67 @@ class ProteinService:
                 protein_cp, return_details=True, pH=pH
             )
 
-            # iterating over protein after systemPrepare to create dict of resid and atom names
-            prepped_key_to_charge = dict()
-            for i in range(protein_cp_prepped.numAtoms):
-                key = (protein_cp_prepped.resid[i], protein_cp_prepped.name[i])
+            # dict for sum of parcial at. charges of each residue
+            residues_partial_charges = dict()
 
-                prepped_key_to_charge[key] = float(protein_cp_prepped.charge[i])
+            # iterating over protein after systemPrepare to create dict of resid and atom names
+            # prepped_key_to_charge = dict()
+            for i in range(protein_cp_prepped.numAtoms):
+                # key = (protein_cp_prepped.resid[i], protein_cp_prepped.name[i])
+
+                # assigning charge to current key for later mapping
+                # prepped_key_to_charge[key] = float(protein_cp_prepped.charge[i])
+
+                # # skipping hydrogens
+                # if protein_cp_prepped.name[i].startswith("H"):
+                #     continue
+
+                # skipping water
+                if protein_cp_prepped.resname[i] == "WAT":
+                    continue
+
+                # getting partial charges of each residue
+                if protein_cp_prepped.resid[i] in residues_partial_charges.keys():
+                    residues_partial_charges[protein_cp_prepped.resid[i]]["partial_charge"] += float(protein_cp_prepped.charge[i])
+                else:
+                    residues_partial_charges[protein_cp_prepped.resid[i]] = {
+                        "partial_charge": float(protein_cp_prepped.charge[i]),
+                        "residue_name": protein_cp_prepped.resname[i]
+                    }
+
+            # map of atoms in amino acids, which may have formal charge
+            charged_residues = {
+                # negatively charged
+                "ASP": {"atoms": "OD2", "charge": -1},
+                "GLU": {"atoms": "OE2", "charge": -1},
+
+                # positively charged
+                "LYS": {"atoms": "NZ", "charge": 1},
+                "ARG": {"atoms": "NH1", "charge": 1},
+
+                # Histidine :D
+                "HIS": {"atoms": "ND1", "charge": 1}
+            }
+
+            # dict of residues and atoms with their formal charge
+            residue_to_formal_atom = dict()
+
+            # iterating over dict with partial charges and residues
+            for resid, data in residues_partial_charges.items():
+                total_charge = data["partial_charge"]
+                resname = data["residue_name"]
+
+                # skipping neutral residues
+                if total_charge == 0:
+                    continue
+
+                # assigning residues their charged atoms
+                if resname in charged_residues.keys():
+                    residue_to_formal_atom[resname] = charged_residues[resname]["atoms"]
 
             # build final charge array
             formal_charges_arr = np.zeros(num_of_atoms, dtype=float)
-            
+
             # mapping newly calc charges to original protein
             for i in range(num_of_atoms):
                 if hydride_mask[i]:
@@ -241,11 +294,34 @@ class ProteinService:
                     formal_charges_arr[i] = ligand_charges[i]
                     continue
 
-                key = (protein.resid[i], protein.name[i])
+                # resid = id of that amino acid, name = name of atom in that amino acid
+                # key = (protein.resid[i], protein.name[i])
 
+                resid = protein.resid[i]
+                atom_name = protein.name[i]
+
+                # residue name
+                resname = protein.resname[i]
+
+                # skipping non-charged residues
+                if resname not in charged_residues:
+                    continue
+
+                # skipping res ids not found in map
+                if resid not in residues_partial_charges:
+                    continue
+
+                # atoms which might carry non-zero formal charge
+                target_atom = charged_residues[resname]["atoms"]
+
+                if atom_name == target_atom:
+                    formal_charges_arr[i] = charged_residues[resname]["charge"]
+                else:
+                    formal_charges_arr[i] = 0.0
+                
                 # if key in prepared protein then map calc charge to orig protein
-                if key in prepped_key_to_charge.keys():
-                    formal_charges_arr[i] = prepped_key_to_charge[key]
+                # if key in prepped_key_to_charge.keys():
+                #     formal_charges_arr[i] = prepped_key_to_charge[key]
 
             protein.charge = formal_charges_arr
             protein.write(str(self.output_dir / "protein_final.pdb"))
@@ -287,6 +363,8 @@ class ProteinService:
 
     def fix_structure(self, protein: str):
         suffix = self.__pdb_or_mmcif(protein)
+
+        print("--- Fixing {suffix} file structure ---")
 
         if suffix == "pdb":
             """

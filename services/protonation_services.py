@@ -13,6 +13,8 @@ class ProtonationService:
         self.max_variants = max_variants
 
     def assign_formal_charges_to_ligands(self, ccd_path: str, ligand_names: list, pH_min: float = 7.0, pH_max: float = 7.0) -> dict:
+        print("--- Assigning formal charges to ligands ---")
+
         results = dict()
 
         for CCD_mol_sdf in open(ccd_path, "r").read().split("$$$$\n"):

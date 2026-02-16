@@ -69,6 +69,8 @@ class GettingLigands:
         # getting file suffix
         suffix = self.__pdb_or_mmcif(path)
 
+        print("--- Extracting ligands from {suffix} file ---")
+
         if suffix == "pdb":
             return self.__extract_ligands_from_pdb(path)
         else:

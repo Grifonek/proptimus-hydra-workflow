@@ -31,12 +31,9 @@ class MainRunner:
             pH_min=pH_min,
             pH_max=pH_max
         )
-        print("---------- protonated ligands ------------")
-        print(protonated_ligands_dict)
-        print("---------- protonated ligands ------------")
 
         # path of original protein
-        orig_protein_path = full_protein_w_ligands # FIX NAME (ORIG)
+        main_protein_path = full_protein_w_ligands
 
         # optional PDBFixer
         if self.fix:
@@ -44,17 +41,13 @@ class MainRunner:
             fixed_protein_structure = self.protein_services.fix_structure(protein=full_protein_w_ligands)
 
             # setting orig protein to fixed protein
-            orig_protein_path = fixed_protein_structure
-        print(orig_protein_path)
+            main_protein_path = fixed_protein_structure
 
         # adding hydrogens to protonated ligands
         prot_w_hydrogenated_ligs = self.hydride_services.add_hs_to_ligands_only_with_hydride(
-            structure_path=orig_protein_path,
+            structure_path=main_protein_path,
             ligands_dict=protonated_ligands_dict
         )
-        print("---------- protein with Hs on ligands ------------")
-        print(prot_w_hydrogenated_ligs)
-        print("---------- protein with Hs on ligands ------------")
 
         # assigning charges to whole protein except ligand molecules (already with charge)
         formal_charges_list = self.protein_services.assign_formal_charges_to_protein(
@@ -64,16 +57,11 @@ class MainRunner:
             hydride_mask_path="./results/hydride_mask.npy",
             charges_path="./results/ligand_charges.npy"
         )
-        print("---------- protein with Hs on ligands ------------")
-        print(formal_charges_list)
-        print("---------- protein with Hs on ligands ------------")
 
-        # 3) adding hydrogens to ligand molecule .. 3 add hydrogens to whole structure
-        # self.hydride_services.add_hs_with_hydride(protonated_mol)
+        # adding hydrogens to whole structure
+        result_protein = self.hydride_services.add_hs_with_hydride(prot_w_hydrogenated_ligs["full_protein"], formal_charges_list)
 
-        # moleculekit ph 0 & 14
-        # partial charges to formal charges function
-
+        return f"Result saved in ./{result_protein}"
 
 # if __name__ == "__main__":
 #     runner = MainRunner(output_dir="./tmp")
