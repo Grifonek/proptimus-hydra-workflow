@@ -1,16 +1,23 @@
 __pycache__/
 *.pyc
 
-.venv/
-
 tmp/
 results/
 
 .vscode/
 .DS_Store
 .venv/
+venv/
 
 test.py
-CCD
-mmCIFs
-PDBs
+CCD/
+mmCIFs/
+PDBs/
+all_results/
+cif_charges/
+comparison/structures/
+pdb_charges_reff/
+
+*.txt
+*.json
+*.log

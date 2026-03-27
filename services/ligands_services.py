@@ -2,6 +2,9 @@ from Bio.PDB.MMCIF2Dict import MMCIF2Dict
 from Bio.PDB.PDBParser import PDBParser
 from pathlib import Path
 
+import os
+
+
 class GettingLigands:
     """
     Service that loads an mmCIF and extracts ligand names for later usage.
@@ -19,7 +22,7 @@ class GettingLigands:
 
         if Path(path).suffix == ".cif":
             return "cif"
-        
+
         # if file not pdb or cif, error
         raise RuntimeError("Input file should be .pdb or .mmcif file!")
 
@@ -39,7 +42,7 @@ class GettingLigands:
         ]
 
         return ligand_names
-    
+
     # function for .pdb files
     def __extract_ligands_from_pdb(self, pdb_path: str) -> list:
         parser = PDBParser(QUIET=True)
@@ -63,15 +66,22 @@ class GettingLigands:
                         ligand_names.append(resname)
 
         return ligand_names
-    
+
     # main function for extracting ligands from full protein with ligands file
     def extract_ligands(self, path: str) -> list:
         # getting file suffix
         suffix = self.__pdb_or_mmcif(path)
 
-        print("--- Extracting ligands from {suffix} file ---")
+        print(f"--- Extracting ligands from {suffix} file ---")
 
         if suffix == "pdb":
-            return self.__extract_ligands_from_pdb(path)
+            result = self.__extract_ligands_from_pdb(path)
         else:
-            return self.__extract_ligands_from_cif(path)
+            result = self.__extract_ligands_from_cif(path)
+
+        if len(result) != 0:
+            print(f"Found {len(result)} ligand/s in your protein")
+        else:
+            print("Your protein has no ligand/s")
+
+        return result

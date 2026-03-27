@@ -1,22 +1,38 @@
 import os
 from pathlib import Path
+from datetime import datetime
 
-from services.protein_services import ProteinService
-from services.protonation_services import ProtonationService
-from services.hydride_services import HydrideService
 from services.ligands_services import GettingLigands
+from services.protonation_services import ProtonationService
+from services.protein_services import ProteinService
+from services.hydride_services import HydrideService
+
 
 class MainRunner:
-    def __init__(self, output_dir: str = "./results", fix: bool = True) -> None:
-        self.output_dir = Path(output_dir)
+    def __init__(self, base_output_dir: str = "./all_results", fix: bool = True) -> str:
+        self.base_output_dir = Path(base_output_dir)
         self.fix = fix
-        self.protein_services = ProteinService(output_dir=str(self.output_dir))
-        self.protonation_services = ProtonationService()
-        self.hydride_services = HydrideService(output_path=str(self.output_dir))
+
+        # creating unique results folder for each run of main app
+        timestamp = datetime.now().strftime("%Y-%m-%d_%H-%M-%S_%f")
+        self.output_dir = self.base_output_dir / f"results_{timestamp}"
+        # self.output_dir = f"{self.base_output_dir}/results_{timestamp}"
+
         self.ligands_services = GettingLigands()
-    
-    def run(self, full_protein_w_ligands: str, radius: int | float | None = None, pH: float = 1.0, pH_min: float = 1.0, pH_max: float = 1.0) -> None:
-        # making sure that ./tmp dir exists
+        self.protonation_services = ProtonationService()
+        self.protein_services = ProteinService(output_dir=str(self.output_dir))
+        self.hydride_services = HydrideService(
+            output_path=str(self.output_dir))
+
+    def run(
+        self,
+        full_protein_w_ligands: str,
+        radius: int | float | None = None,
+        pH: float = 7.2,
+        pH_min: float = 7.2,
+        pH_max: float = 7.2
+    ) -> None:
+        # making sure that specific results dir exists
         os.makedirs(self.output_dir, exist_ok=True)
 
         # getting ligands from full protein with ligands
@@ -24,7 +40,7 @@ class MainRunner:
             path=full_protein_w_ligands
         )
 
-        # estimating charges to ligand molecules
+        # estimating charges to ligand molecules if there are any
         protonated_ligands_dict = self.protonation_services.assign_formal_charges_to_ligands(
             ccd_path="./CCD/components-pub.sdf",
             ligand_names=ligands_list,
@@ -38,12 +54,14 @@ class MainRunner:
         # optional PDBFixer
         if self.fix:
             # fixing protein structure
-            fixed_protein_structure = self.protein_services.fix_structure(protein=full_protein_w_ligands)
+            fixed_protein_structure = self.protein_services.fix_structure(
+                protein=full_protein_w_ligands
+            )
 
             # setting orig protein to fixed protein
             main_protein_path = fixed_protein_structure
 
-        # adding hydrogens to protonated ligands
+        # adding hydrogens to protonated ligands if there are any
         prot_w_hydrogenated_ligs = self.hydride_services.add_hs_to_ligands_only_with_hydride(
             structure_path=main_protein_path,
             ligands_dict=protonated_ligands_dict
@@ -54,34 +72,31 @@ class MainRunner:
             path=prot_w_hydrogenated_ligs["full_protein"],
             pH=pH,
             radius=radius,
-            hydride_mask_path="./results/hydride_mask.npy",
-            charges_path="./results/ligand_charges.npy"
+            hydride_mask_path=prot_w_hydrogenated_ligs["hydride_mask_path"],
+            charges_path=prot_w_hydrogenated_ligs["charges_path"]
         )
 
-        # adding hydrogens to whole structure
-        result_protein = self.hydride_services.add_hs_with_hydride(prot_w_hydrogenated_ligs["full_protein"], formal_charges_list)
+        # adding hydrogens to whole structure with ligands
+        result_protein = self.hydride_services.add_hs_with_hydride(
+            prot_w_hydrogenated_ligs["full_protein"],
+            formal_charges_list
+        )
 
-        return f"Result saved in ./{result_protein}"
+        print("Result saved to...")
+        return str(result_protein)
 
-# if __name__ == "__main__":
-#     runner = MainRunner(output_dir="./tmp")
-#     runner.run(
-#         full_protein_w_ligands="./mmCIFs/2PWS.cif",
-#         protein_path="./mmCIFs/AF-Q9FFD0-F1-model_v6.cif",
-#         ligand_path="./PDBs/PPI_ideal.sdf",
-#         pH=7.0,
-#         pH_min=6.8,
-#         pH_max=7.9,
-#         radius=12
-#     )
 
 if __name__ == "__main__":
-    runner = MainRunner(output_dir="./results")
+    runner = MainRunner()
     runner.run(
-        full_protein_w_ligands="./PDBs/2PWS.pdb",
+        # full_protein_w_ligands="./PDBs/2PWS.pdb",
+        full_protein_w_ligands="./PDBs/1H2O.pdb",
         # full_protein_w_ligands="./mmCIFs/2PWS.cif",
+        # full_protein_w_ligands="./mmCIFs/1H2O.cif",
+        # full_protein_w_ligands="./PDBs/1ALF.pdb",
+        # full_protein_w_ligands="./mmCIFs/1ALF.cif",
         radius=12,
-        pH=13.0,
-        pH_min=13.0,
-        pH_max=13.0
+        pH=7.2,
+        pH_min=7.2,
+        pH_max=7.2
     )
