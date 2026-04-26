@@ -1,8 +1,6 @@
-from Bio.PDB.MMCIF2Dict import MMCIF2Dict
+from Bio.PDB.MMCIFParser import MMCIFParser
 from Bio.PDB.PDBParser import PDBParser
-from pathlib import Path
-
-import os
+from services.logger_services import logger
 
 
 class GettingLigands:
@@ -11,67 +9,63 @@ class GettingLigands:
     """
 
     WATER_NAMES = {'HOH'}
+    RESIDUES_PROCESSED_BY_PDB2PQR = {'ALA', 'AR0', 'ARG', 'ASH', 'ASN', 'ASP', 'CYM', 'CYS', 'CYX', 'DA', 'DA3',
+                                     'DA5', 'DC', 'DC3', 'DC5', 'DG', 'DG3', 'DG5', 'DT', 'DT3', 'GLH', 'GLN',
+                                     'GLU', 'GLY', 'HID', 'HIE', 'HIP', 'HIS', 'HOH', 'HSD', 'HSE', 'HSP', 'ILE',
+                                     'LEU', 'LYN', 'LYS', 'MET', 'PHE', 'PRO', 'RA', 'RA3', 'RA5', 'RC', 'RC3',
+                                     'RC5', 'RG', 'RG3', 'RG5', 'RU', 'RU3', 'RU5', 'SER', 'THR', 'TRP', 'TYM',
+                                     'TYR', 'VAL', 'WAT', "A", "C", "G", "U"}
 
-    def __pdb_or_mmcif(self, path: str) -> str:
-        """
-        Function for checking if given file is .pdb or .cif
-        """
+    # def __extract_ligands_from_structure(self, structure) -> dict:
+    #     residues_processed_by_hydride = [
+    #         residue for residue in structure.get_residues()
+    #         if residue.resname.strip().upper() not in self.RESIDUES_PROCESSED_BY_PDB2PQR
+    #     ]
 
-        if Path(path).suffix == ".pdb":
-            return "pdb"
+    #     return {
+    #         residue.resname.strip().upper(): residue
+    #         for residue in residues_processed_by_hydride
+    #     }
 
-        if Path(path).suffix == ".cif":
-            return "cif"
-
-        # if file not pdb or cif, error
-        raise RuntimeError("Input file should be .pdb or .mmcif file!")
-
-    # function for .cif files
-    def __extract_ligands_from_cif(self, cif_path: str) -> list:
-        cif = MMCIF2Dict(cif_path)
-
-        # getting IDs and types
-        comp_ids = cif["_chem_comp.id"]
-        comp_types = cif["_chem_comp.type"]
-
-        # creating list of ligands (type == "non-polymer")
-        ligand_names = [
-            comp_ids[i]
-            for i, t in enumerate(comp_types)
-            if "non-polymer" in t.lower() and comp_ids[i].upper() not in self.WATER_NAMES
+    def __extract_ligands_from_structure(self, structure) -> list[str]:
+        residues_processed_by_hydride = [
+            residue for residue in structure.get_residues()
+            if residue.resname.strip().upper() not in self.RESIDUES_PROCESSED_BY_PDB2PQR
         ]
 
-        return ligand_names
+        return sorted({
+            residue.resname.strip().upper()
+            for residue in residues_processed_by_hydride
+        })
+
+    # function for .cif files
+    def __extract_ligands_from_cif(self, cif_path: str) -> dict:
+        try:
+            parser = MMCIFParser(QUIET=True)
+            structure = parser.get_structure("cif_struct", cif_path)
+            return self.__extract_ligands_from_structure(structure)
+        except Exception as exc:
+            logger.add_exception(
+                exc,
+                message="Failed to extract ligands from CIF structure"
+            )
+            raise
 
     # function for .pdb files
-    def __extract_ligands_from_pdb(self, pdb_path: str) -> list:
-        parser = PDBParser(QUIET=True)
-
-        # creating structure from pdb file
-        structure = parser.get_structure("pdb_struct", pdb_path)
-
-        ligand_names = list()
-        for model in structure:
-            for chain in model:
-                for residue in chain:
-                    het_flag = residue.id[0]
-                    resname = residue.resname.upper()
-
-                    # skipping water
-                    if resname in self.WATER_NAMES:
-                        continue
-
-                    # " " = AA, "H*" = ligand
-                    if het_flag != " ":
-                        ligand_names.append(resname)
-
-        return ligand_names
+    def __extract_ligands_from_pdb(self, pdb_path: str) -> dict:
+        try:
+            parser = PDBParser(QUIET=True)
+            structure = parser.get_structure("pdb_struct", pdb_path)
+            return self.__extract_ligands_from_structure(structure)
+        except Exception as exc:
+            logger.add_exception(
+                exc,
+                message="Failed to extract ligands from PDB structure"
+            )
+            raise
 
     # main function for extracting ligands from full protein with ligands file
-    def extract_ligands(self, path: str) -> list:
-        # getting file suffix
-        suffix = self.__pdb_or_mmcif(path)
-
+    def extract_ligands(self, path: str, suffix: str) -> list | dict:
         print(f"--- Extracting ligands from {suffix} file ---")
 
         if suffix == "pdb":
@@ -82,6 +76,12 @@ class GettingLigands:
         if len(result) != 0:
             print(f"Found {len(result)} ligand/s in your protein")
         else:
+            logger.add(
+                "No ligands found in input structure",
+                level="WARNING",
+                suffix=suffix,
+                path=path
+            )
             print("Your protein has no ligand/s")
 
         return result

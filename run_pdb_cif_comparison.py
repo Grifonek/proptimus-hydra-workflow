@@ -192,7 +192,7 @@ def process_protein_folder(
 
     # copying result structures into the result folder
     pdb_result_copy = results_dir / "MAIN_RESULT_from_pdb.pdb"
-    cif_result_copy = results_dir / "MAIN_RESULT_from_cif.pdb"
+    cif_result_copy = results_dir / "MAIN_RESULT_from_cif.cif"
     pdbcharges_copy = results_dir / pdbcharges_input.name
 
     copy_file(pdb_result_path, pdb_result_copy)
@@ -496,3 +496,5 @@ def main():
 
 if __name__ == "__main__":
     main()
+
+# python .\run_pdb_cif_comparison.py --protein 2JT9
