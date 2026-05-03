@@ -100,8 +100,7 @@ class HydrideService:
         if not res_atoms:
             return None
 
-        # Work on a deep copy so we can remap chain IDs to one character
-        # (required by PDB format) while keeping AtomSelector workflow.
+        # working on a deep copy so we can remap chain IDs to one character
         model_cp = copy.deepcopy(residue.get_parent().get_parent())
 
         # locate the copied residue
@@ -428,7 +427,7 @@ class HydrideService:
         charges = np.zeros(n_atoms, dtype=float)
         hydride_mask = np.zeros(n_atoms, dtype=bool)
 
-        # Parse structure with Biopython for residue-wise processing
+        # parsing structure with Biopython for residue processing
         if suffix == "pdb":
             parser = PDBParser(QUIET=True)
         else:
@@ -567,7 +566,7 @@ class HydrideService:
                 new_occ[:len(occ)] = occ
                 protein_h.set_annotation("occupancy", new_occ)
 
-        # If original input is CIF but this step outputs PDB,
+        # if original input is CIF but this step outputs PDB,
         # remap potentially multi-char chain IDs to one-char IDs for PDB compatibility.
         if suffix == "cif" and output_format == "pdb":
             chain_ids = self._get_chain_id_array(protein_h)

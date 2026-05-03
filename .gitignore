@@ -22,7 +22,6 @@ pdb_charges_reff/
 *.json
 *.log
 
-diagrams/
 protein_structures/
 
 hydride_services_before_chainid1.py

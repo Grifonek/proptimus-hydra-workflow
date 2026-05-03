@@ -56,10 +56,29 @@ class MainRunner:
             suffix = self.protein_services.pdb_or_mmcif(full_protein_w_ligands)
             logger.add("Input structure format detected", suffix=suffix)
 
+            # path of protein used by downstream steps
+            main_protein_path = full_protein_w_ligands
+
+            # optional PDBFixer
+            if self.fix:
+                # fixing protein structure
+                logger.add("Fixing input structure with PDBFixer")
+                fixed_protein_structure = self.protein_services.fix_structure(
+                    protein=full_protein_w_ligands,
+                    suffix=suffix
+                )
+
+                # setting protein path to fixed protein
+                main_protein_path = fixed_protein_structure
+                logger.add(
+                    "Structure fixing completed",
+                    fixed_structure_path=fixed_protein_structure
+                )
+
             # getting ligands from full protein with ligands
             logger.add("Extracting ligands from input structure")
             ligands_list = self.ligands_services.extract_ligands(
-                path=full_protein_w_ligands,
+                path=main_protein_path,
                 suffix=suffix
             )
             logger.add("Ligand extraction completed",
@@ -85,25 +104,6 @@ class MainRunner:
                 smiles = ligand_data.get("protonated_ligand")
                 if smiles:
                     residue_smiles[str(resname).strip().upper()] = str(smiles)
-
-            # path of original protein
-            main_protein_path = full_protein_w_ligands
-
-            # optional PDBFixer
-            if self.fix:
-                # fixing protein structure
-                logger.add("Fixing input structure with PDBFixer")
-                fixed_protein_structure = self.protein_services.fix_structure(
-                    protein=full_protein_w_ligands,
-                    suffix=suffix
-                )
-
-                # setting orig protein to fixed protein
-                main_protein_path = fixed_protein_structure
-                logger.add(
-                    "Structure fixing completed",
-                    fixed_structure_path=fixed_protein_structure
-                )
 
             # adding hydrogens to protonated ligands if there are any
             logger.add("Adding hydrogens to ligands with Hydride")
@@ -141,7 +141,8 @@ class MainRunner:
                 structure_path=prot_w_hydrogenated_ligs["full_protein"],
                 formal_charges_arr=formal_charges_list,
                 suffix=suffix,
-                chain_id_map_path=prot_w_hydrogenated_ligs.get("chain_id_map_path")
+                chain_id_map_path=prot_w_hydrogenated_ligs.get(
+                    "chain_id_map_path")
             )
             logger.add(
                 "Pipeline completed successfully",
@@ -164,7 +165,7 @@ if __name__ == "__main__":
     runner.run(
         # full_protein_w_ligands="./PDBs/1HVR.pdb",
         # full_protein_w_ligands="./mmCIFs/1HVR.cif",
-        # full_protein_w_ligands="./PDBs/2PWS.pdb",
+        full_protein_w_ligands="./PDBs/2PWS.pdb",
         # full_protein_w_ligands="./PDBs/1H2O.pdb",
         # full_protein_w_ligands="./mmCIFs/2PWS.cif",
         # full_protein_w_ligands="./mmCIFs/1H2O.cif",
@@ -173,7 +174,7 @@ if __name__ == "__main__":
         # full_protein_w_ligands="./mmCIFs/1DWD.cif",
         # full_protein_w_ligands="./PDBs/3u5s.pdb",
         # full_protein_w_ligands="./PDBs/1uzv.pdb",
-        full_protein_w_ligands="./mmCIFs/4aoc.cif",
+        # full_protein_w_ligands="./mmCIFs/4aoc.cif",
         radius=12,
         pH=7.2,
         pH_min=7.2,

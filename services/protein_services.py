@@ -267,47 +267,14 @@ class ProteinService:
                 if len(bonded_h) == 5:
                     formal_charge_lookup[atom_key] = 1
 
-            # elif atom_name == "ND1" and resname == "HID":  # todo
-            # todo
-            elif atom_name == "ND1" and resname in {"HIS", "HID", "HIE", "HIP"}:
-                nd1_atom = residue["ND1"] if "ND1" in residue else None
-                ne2_atom = residue["NE2"] if "NE2" in residue else None
-
-                nd1_h_count = 0
-                ne2_h_count = 0
-
-                if nd1_atom is not None:
-                    nd1_h_count = len([
-                        near_atom
-                        for near_atom in kdtree.search(nd1_atom.coord, 1.3, level="A")
-                        if near_atom.get_parent() == residue and near_atom.element == "H"
-                    ])
-
-                if ne2_atom is not None:
-                    ne2_h_count = len([
-                        near_atom
-                        for near_atom in kdtree.search(ne2_atom.coord, 1.3, level="A")
-                        if near_atom.get_parent() == residue and near_atom.element == "H"
-                    ])
-
-                total_ring_h = nd1_h_count + ne2_h_count
-
-                # HIP = charged histidine
-                if resname == "HIP" or total_ring_h == 2:
-                    # assign the +1 residue charge to one atom key
-                    his_charge_key = (chain_id, resid, resname, "ND1")
-                    formal_charge_lookup[his_charge_key] = 1
-
-                # set charge to 1 when histidine has hydrogens on both atoms
-                # if total_ring_h == 2:
-                #     formal_charge_lookup[(chain_id, resid, resname, "ND1")] = 1
-
-                # bonded_h = [
-                #     near_atom for near_atom in kdtree.search(atom.get_parent()["CE1"].coord, 2.25, level="A")
-                #     if near_atom.get_parent() == residue and near_atom.element == "H"
-                # ]
-                # if len(bonded_h) == 3:
-                #     formal_charge_lookup[atom_key] = 1
+            # elif atom_name == "ND1" and resname in {"HIS", "HID", "HIE", "HIP"}:
+            elif atom_name == "ND1" and resname == "HIS":
+                bonded_h = [
+                    near_atom for near_atom in kdtree.search(atom.get_parent()["CE1"].coord, 2.25, level="A")
+                    if near_atom.get_parent() == residue and near_atom.element == "H"
+                ]
+                if len(bonded_h) == 3:
+                    formal_charge_lookup[atom_key] = 1
 
             elif atom_name == "OD2" and resname == "ASP":
                 bonded_h = [
