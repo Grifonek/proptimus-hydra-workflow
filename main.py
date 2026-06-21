@@ -1,4 +1,6 @@
 import os
+import json
+import time
 from pathlib import Path
 from datetime import datetime
 from pprint import pprint
@@ -33,9 +35,19 @@ class MainRunner:
         pH: float = 7.2,
         pH_min: float = 7.2,
         pH_max: float = 7.2
-    ) -> None:
+    ) -> dict[str, object]:
         # making sure that specific results dir exists
         os.makedirs(self.output_dir, exist_ok=True)
+        run_started_at = time.perf_counter()
+        timings = {}
+        benchmark_status = "success"
+        benchmark_error = None
+
+        def timed_step(step_name: str, fn, *args, **kwargs):
+            step_start = time.perf_counter()
+            result = fn(*args, **kwargs)
+            timings[step_name] = round(time.perf_counter() - step_start, 6)
+            return result
 
         logger.start_run(
             run_id=self.output_dir.name,
@@ -53,7 +65,11 @@ class MainRunner:
         try:
             # getting input protein file suffix
             logger.add("Detecting input structure format")
-            suffix = self.protein_services.pdb_or_mmcif(full_protein_w_ligands)
+            suffix = timed_step(
+                "detect_input_format",
+                self.protein_services.pdb_or_mmcif,
+                full_protein_w_ligands
+            )
             logger.add("Input structure format detected", suffix=suffix)
 
             # path of protein used by downstream steps
@@ -63,7 +79,9 @@ class MainRunner:
             if self.fix:
                 # fixing protein structure
                 logger.add("Fixing input structure with PDBFixer")
-                fixed_protein_structure = self.protein_services.fix_structure(
+                fixed_protein_structure = timed_step(
+                    "fix_structure",
+                    self.protein_services.fix_structure,
                     protein=full_protein_w_ligands,
                     suffix=suffix
                 )
@@ -77,7 +95,9 @@ class MainRunner:
 
             # getting ligands from full protein with ligands
             logger.add("Extracting ligands from input structure")
-            ligands_list = self.ligands_services.extract_ligands(
+            ligands_list = timed_step(
+                "extract_ligands",
+                self.ligands_services.extract_ligands,
                 path=main_protein_path,
                 suffix=suffix
             )
@@ -87,7 +107,9 @@ class MainRunner:
 
             # estimating charges to ligand molecules if there are any
             logger.add("Assigning formal charges to ligands from CCD")
-            protonated_ligands_dict = self.protonation_services.assign_formal_charges_to_ligands(
+            protonated_ligands_dict = timed_step(
+                "assign_formal_charges_to_ligands",
+                self.protonation_services.assign_formal_charges_to_ligands,
                 ccd_path="./CCD/components-pub.sdf",
                 ligand_names=ligands_list,
                 pH_min=pH_min,
@@ -107,7 +129,9 @@ class MainRunner:
 
             # adding hydrogens to protonated ligands if there are any
             logger.add("Adding hydrogens to ligands with Hydride")
-            prot_w_hydrogenated_ligs = self.hydride_services.add_hs_to_ligands_only_with_hydride(
+            prot_w_hydrogenated_ligs = timed_step(
+                "add_hs_to_ligands_only_with_hydride",
+                self.hydride_services.add_hs_to_ligands_only_with_hydride,
                 structure_path=main_protein_path,
                 ligands_dict=protonated_ligands_dict,
                 suffix=suffix
@@ -121,7 +145,9 @@ class MainRunner:
 
             # assigning charges to whole protein except ligand molecules (already with charge)
             logger.add("Assigning formal charges to full protein")
-            formal_charges_list = self.protein_services.assign_formal_charges_to_protein(
+            formal_charges_list = timed_step(
+                "assign_formal_charges_to_protein",
+                self.protein_services.assign_formal_charges_to_protein,
                 path=prot_w_hydrogenated_ligs["full_protein"],
                 suffix=prot_w_hydrogenated_ligs["output_format"],
                 pH=pH,
@@ -137,27 +163,60 @@ class MainRunner:
 
             # adding hydrogens to whole structure with ligands
             logger.add("Adding hydrogens to full structure")
-            result_protein = self.hydride_services.add_hs_with_hydride(
+            result_protein = timed_step(
+                "add_hs_with_hydride",
+                self.hydride_services.add_hs_with_hydride,
                 structure_path=prot_w_hydrogenated_ligs["full_protein"],
                 formal_charges_arr=formal_charges_list,
                 suffix=suffix,
                 chain_id_map_path=prot_w_hydrogenated_ligs.get(
                     "chain_id_map_path")
             )
+            if not isinstance(result_protein, dict):
+                raise TypeError("Hydride step returned an unexpected result")
             logger.add(
                 "Pipeline completed successfully",
-                result_protein_path=str(result_protein)
+                result_protein_path=str(result_protein["result_path"])
             )
 
-            return str(result_protein)
+            return {
+                "result_path": str(result_protein["result_path"]),
+                "source_structure_path": str(prot_w_hydrogenated_ligs["full_protein"]),
+                "formal_charges_path": str(result_protein["formal_charges_path"]),
+                "source_formal_charges_arr": (
+                    formal_charges_list.tolist()
+                    if hasattr(formal_charges_list, "tolist")
+                    else list(formal_charges_list)
+                ),
+                "formal_charges_arr": result_protein["formal_charges_arr"],
+            }
 
         except Exception as exc:
+            benchmark_status = "failed"
+            benchmark_error = str(exc)
             logger.add_exception(exc, message="Pipeline failed")
             raise
 
         finally:
+            total_runtime_seconds = round(
+                time.perf_counter() - run_started_at, 6)
+            benchmark_payload = {
+                "run_id": self.output_dir.name,
+                "status": benchmark_status,
+                "error": benchmark_error,
+                "total_runtime_seconds": total_runtime_seconds,
+                "step_runtime_seconds": timings,
+            }
+
+            analysis_dir = self.output_dir / "analysis"
+            os.makedirs(analysis_dir, exist_ok=True)
+            benchmark_path = analysis_dir / "benchmark.json"
+            with open(benchmark_path, "w", encoding="utf-8") as f:
+                json.dump(benchmark_payload, f, indent=2)
+
             log_path = logger.dump_json(self.output_dir)
             print(f"--- Run log saved to: {log_path} ---")
+            print(f"--- Benchmark saved to: {benchmark_path} ---")
 
 
 if __name__ == "__main__":
@@ -165,7 +224,7 @@ if __name__ == "__main__":
     runner.run(
         # full_protein_w_ligands="./PDBs/1HVR.pdb",
         # full_protein_w_ligands="./mmCIFs/1HVR.cif",
-        full_protein_w_ligands="./PDBs/2PWS.pdb",
+        # full_protein_w_ligands="./PDBs/2PWS.pdb",
         # full_protein_w_ligands="./PDBs/1H2O.pdb",
         # full_protein_w_ligands="./mmCIFs/2PWS.cif",
         # full_protein_w_ligands="./mmCIFs/1H2O.cif",
@@ -174,7 +233,9 @@ if __name__ == "__main__":
         # full_protein_w_ligands="./mmCIFs/1DWD.cif",
         # full_protein_w_ligands="./PDBs/3u5s.pdb",
         # full_protein_w_ligands="./PDBs/1uzv.pdb",
-        # full_protein_w_ligands="./mmCIFs/4aoc.cif",
+        # full_protein_w_ligands="./PDBs/7KML.pdb",
+        # full_protein_w_ligands="./mmCIFs/7KML.cif",
+        full_protein_w_ligands="./mmCIFs/6QZP.cif",
         radius=12,
         pH=7.2,
         pH_min=7.2,

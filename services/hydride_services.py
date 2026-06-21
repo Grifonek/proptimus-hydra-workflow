@@ -121,28 +121,19 @@ class HydrideService:
         if residue_cp is None:
             return None
 
-        # deterministic remapping of chain IDs to valid one-char PDB IDs
-        valid_chain_ids = list(string.ascii_uppercase +
-                               string.ascii_lowercase + string.digits)
-        used_short_ids = set()
-        chain_id_map = {}
-        next_idx = 0
+        # deterministic, collision-free remapping of chain IDs to valid one-char PDB IDs
+        model_chain_ids = np.asarray([str(chain_cp.id) for chain_cp in model_cp], dtype=object)
+        chain_id_map = self._build_short_chain_id_map(model_chain_ids)
+        if chain_id_map is None:
+            logger.add(
+                "Too many unique chain IDs to create a collision-free one-char PDB mapping",
+                level="WARNING",
+                unique_chain_count=len(set(model_chain_ids.tolist()))
+            )
+            return None
 
         for chain_cp in model_cp:
-            original_chain_id = str(chain_cp.id)
-            if len(original_chain_id) == 1 and original_chain_id not in used_short_ids:
-                short_id = original_chain_id
-            else:
-                while next_idx < len(valid_chain_ids) and valid_chain_ids[next_idx] in used_short_ids:
-                    next_idx += 1
-                if next_idx < len(valid_chain_ids):
-                    short_id = valid_chain_ids[next_idx]
-                    next_idx += 1
-                else:
-                    short_id = "X"
-            used_short_ids.add(short_id)
-            chain_id_map[original_chain_id] = short_id
-            chain_cp.id = short_id
+            chain_cp.id = chain_id_map[str(chain_cp.id)]
 
         selector = AtomSelector(
             set(atom.full_id for atom in residue_cp.get_atoms()))
@@ -286,6 +277,8 @@ class HydrideService:
         # final_protein_dir = f"{self.output_path}/main_results"
         final_protein_dir = Path(self.output_path) / "main_results"
         os.makedirs(final_protein_dir, exist_ok=True)
+        res_dir = Path(self.output_path) / "formal_charges"
+        os.makedirs(res_dir, exist_ok=True)
 
         # loading protein
         protein = strucio.load_structure(
@@ -307,6 +300,12 @@ class HydrideService:
 
         output_structure_path = final_protein_dir / output_filename
 
+        formal_charges_arr = np.asarray(formal_charges_arr, dtype=float)
+        if formal_charges_arr.shape[0] != n_atoms:
+            raise ValueError(
+                f"formal_charges_arr length mismatch: expected {n_atoms}, got {formal_charges_arr.shape[0]}"
+            )
+
         # assigning formal charges to protein
         protein.set_annotation("charge", formal_charges_arr)
 
@@ -327,6 +326,9 @@ class HydrideService:
         print("--- added Hs ---")
 
         sys.stderr = stderr_backup
+
+        formal_charges_path = res_dir / "formal_charges.npy"
+        np.save(str(formal_charges_path), formal_charges_arr)
 
         # delete charge annotation as then moleculekit is unable to load protein with this annotation
         protein_h.del_annotation("charge")
@@ -359,7 +361,11 @@ class HydrideService:
         # )  # todo: save as mmcif when initial protein is very very large
 
         print(f"--- saving structure to {output_structure_path}")
-        return f"{output_structure_path}"
+        return {
+            "result_path": str(output_structure_path),
+            "formal_charges_path": str(formal_charges_path),
+            "formal_charges_arr": formal_charges_arr.tolist(),
+        }
 
     def add_hs_to_ligands_only_with_hydride(
         self,
