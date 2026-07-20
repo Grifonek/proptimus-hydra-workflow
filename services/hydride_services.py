@@ -204,6 +204,7 @@ class HydrideService:
         ccd_mol = ligand_obj.get("ligand")
         formal_charges = ligand_obj.get("formal_charges")
         message = ligand_obj.get("message")
+        source_tool = str(ligand_obj.get("source_tool") or ("CCD" if formal_charges is None else "Dimorphite-DL"))
 
         if ccd_mol is None:
             logger.add(
@@ -256,6 +257,17 @@ class HydrideService:
             structure_global_idx = residue_atom_indices[local_idx]
             charges[structure_global_idx] = formal_charges[ccd_idx]
             hydride_mask[structure_global_idx] = True
+
+        logger.add(
+            "Residue formal charges assigned",
+            level="INFO",
+            log_type="residue",
+            residue_name=str(residue.resname),
+            chain_id=str(residue.get_parent().id),
+            residue_id=int(residue.id[1]),
+            assignment_tool=source_tool,
+            residue_status="assigned",
+        )
 
         return True, message
 
@@ -470,7 +482,16 @@ class HydrideService:
                     f"Skipping unknown residue {resname} at {residue.get_parent().id}:{residue.id}"
                 )
                 warnings.append(warning_msg)
-                logger.add(warning_msg, level="WARNING", residue_name=resname)
+                logger.add(
+                    warning_msg,
+                    level="WARNING",
+                    residue_name=resname,
+                    chain_id=str(residue.get_parent().id),
+                    residue_id=int(residue.id[1]),
+                    log_type="residue",
+                    residue_status="skipped",
+                    assignment_tool="CCD",
+                )
                 continue
 
             # selecting current ligand
@@ -500,7 +521,16 @@ class HydrideService:
                     "could not map all structure atoms to array indices"
                 )
                 warnings.append(warning_msg)
-                logger.add(warning_msg, level="WARNING", residue_name=resname)
+                logger.add(
+                    warning_msg,
+                    level="WARNING",
+                    residue_name=resname,
+                    chain_id=str(residue.get_parent().id),
+                    residue_id=int(residue.id[1]),
+                    log_type="residue",
+                    residue_status="warning",
+                    assignment_tool="CCD",
+                )
                 continue
 
             ok, msg = self._assign_charges_to_residue_instance(
@@ -513,11 +543,29 @@ class HydrideService:
 
             if not ok:
                 warnings.append(msg)
-                logger.add(msg, level="WARNING", residue_name=resname)
+                logger.add(
+                    msg,
+                    level="WARNING",
+                    residue_name=resname,
+                    chain_id=str(residue.get_parent().id),
+                    residue_id=int(residue.id[1]),
+                    log_type="residue",
+                    residue_status="warning",
+                    assignment_tool=str(ligand_obj.get("source_tool") or "CCD"),
+                )
             elif msg:
                 warning_msg = f"{resname} at {residue.get_parent().id}:{residue.id}: {msg}"
                 warnings.append(warning_msg)
-                logger.add(warning_msg, level="WARNING", residue_name=resname)
+                logger.add(
+                    warning_msg,
+                    level="WARNING",
+                    residue_name=resname,
+                    chain_id=str(residue.get_parent().id),
+                    residue_id=int(residue.id[1]),
+                    log_type="residue",
+                    residue_status="warning",
+                    assignment_tool=str(ligand_obj.get("source_tool") or "CCD"),
+                )
 
         if warnings:
             logger.add(

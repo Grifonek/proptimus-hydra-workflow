@@ -53,6 +53,7 @@ class ProtonationService:
                     )
                     results[mol_name] = {
                         "ligand": None,
+                        "source_tool": "CCD",
                         "message": "The molecule cannot be loaded by RDKit and therefore the residue is left neutral."
                     }
                     continue
@@ -80,6 +81,7 @@ class ProtonationService:
                     )
                     results[mol_name] = {
                         "ligand": ccd_mol,
+                        "source_tool": "CCD",
                         "message": "Dimorphite-DL returned no protonation variants; formal charges are taken from CCD only."
                     }
                     continue
@@ -149,6 +151,7 @@ class ProtonationService:
                         )
                         results[mol_name] = {
                             "ligand": ccd_mol,
+                            "source_tool": "CCD",
                             "message": "All Dimorphite-DL variants failed to parse; formal charges are taken from CCD only."
                         }
                         continue
@@ -185,6 +188,7 @@ class ProtonationService:
                     results[mol_name] = {
                         "ligand": ccd_mol,
                         "protonated_ligand": protonated_smiles,
+                        "source_tool": "CCD",
                         "message": "Mapping of formal charges from Dimorphite-DL to CCD failed and therefore formal charges are taken from CCD only."
                     }
                 else:
@@ -211,6 +215,7 @@ class ProtonationService:
                         "ligand": ccd_mol,
                         "formal_charges": dim_formal_charges,
                         "protonated_ligand": protonated_smiles,
+                        "source_tool": "Dimorphite-DL",
                         "message": None
                     }
 

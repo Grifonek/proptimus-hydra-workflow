@@ -565,6 +565,19 @@ class ProteinService:
             kdtree_residue_sum=kdtree_residue_sum,
         )
 
+        for (chain, resid), residue_info in residues_partial.items():
+            logger.add(
+                "Protein residue formal charges assigned",
+                level="INFO",
+                log_type="residue",
+                residue_name=str(residue_info.get("residue_name", "")),
+                chain_id=str(chain),
+                residue_id=int(resid),
+                assignment_tool="systemPrepare+kdtree",
+                partial_charge_sum=float(residue_info.get("partial_charge_sum", 0.0)),
+                kdtree_formal_charge=int(kdtree_residue_sum.get((chain, resid), 0)),
+            )
+
         formal_charges_arr = np.zeros(num_of_atoms, dtype=float)
 
         for i in range(num_of_atoms):
@@ -767,6 +780,18 @@ class ProteinService:
                 "partial_charge_sum": res_charge,
                 "kdtree_formal_charge": residue_kdtree_formal_charge,
             }
+
+            logger.add(
+                "Protein residue formal charges assigned",
+                level="INFO",
+                log_type="residue",
+                residue_name=target_name,
+                chain_id=target_chain,
+                residue_id=target_resid,
+                assignment_tool="systemPrepare+kdtree",
+                partial_charge_sum=float(res_charge),
+                kdtree_formal_charge=int(residue_kdtree_formal_charge),
+            )
 
             formal_charges_arr_residue_debug.append(res_charge)
 
