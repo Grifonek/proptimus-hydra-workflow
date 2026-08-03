@@ -10,3 +10,12 @@ deactivate
 
 # getting pips
 .\venv\Scripts\python.exe -m pip freeze > reqs.txt
+
+backend
+- hydride templáty pro HID, HIS atd (fork hydride a hodit jim to jako PR)
+- přidat disociační konstanty pro selenocysteine, pyrolysin, formylmethionin (src/hydride/charge.py 12-69) (NH3, COOH, sidechain)
+- create_continuous_res_ids jako řešení pro skipped indexy (načíst biotite a uložit to pomocí biotite, má to interní checky, takže by to mělo spravit indexy)
+- tabulka s disociačními konstantami pro ligandy
+- po přidání vodíku to projede optimalizací, kterou mi poslal Ondra (jako volitelný step)
+- najít ten seznam chyb u struktur
+- jméno, dis konst, název atomu ze kterého se má vodík odebrat/přidat (stáhnout tu tabulku z Gemini, udělat pro prvních 10)

@@ -92,7 +92,16 @@ def run_single_analysis(
         pH_max=pH_max,
     )
 
-    return Path(result_path), Path(runner.output_dir)
+    if not isinstance(result_path, dict):
+        raise TypeError(
+            "MainRunner.run() is expected to return a result dictionary"
+        )
+
+    output_path = result_path.get("result_path")
+    if not output_path:
+        raise KeyError("MainRunner.run() result is missing 'result_path'")
+
+    return Path(output_path), Path(runner.output_dir)
 
 
 # function for saving json files
