@@ -42,6 +42,13 @@ class GlobalLogger:
             traceback=traceback.format_exc(),
         )
 
+    def add_warning(self, message: str, **data) -> None:
+        self.add(message=message, level="WARNING", **data)
+
+    def print(self, message: str, end: str = "\n", silence: bool = False) -> None:
+        if not silence:
+            print(message, end=end)
+
     def dump_json(self, output_dir: str | Path, filename: str = "run_log.json") -> str:
         output_dir = Path(output_dir)
         analysis_dir = output_dir / "analysis"
@@ -73,4 +80,3 @@ class GlobalLogger:
 
 
 logger = GlobalLogger()
-

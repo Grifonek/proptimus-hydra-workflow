@@ -22,6 +22,15 @@ def safe_name(path: Path) -> str:
     return path.stem.replace(" ", "_")
 
 
+def clear_results_dirs(protein_dirs: list[Path]) -> None:
+    """Remove previous comparison results before starting a new batch."""
+    for protein_dir in protein_dirs:
+        results_dir = protein_dir / "results"
+        if results_dir.is_dir():
+            shutil.rmtree(results_dir)
+            print(f"Cleared previous results: {results_dir}")
+
+
 # function for finding protein files in the folder
 def find_input_files(protein_dir: Path) -> dict[str, Path]:
     """
@@ -85,7 +94,7 @@ def run_single_analysis(
     runner = MainRunner(base_output_dir=str(base_output_dir), fix=fix)
 
     result_path = runner.run(
-        full_protein_w_ligands=str(input_path),
+        input_protein=str(input_path),
         radius=radius,
         pH=pH,
         pH_min=pH_min,
@@ -336,6 +345,9 @@ def process_all_protein_folders(
     if not protein_dirs:
         print(f"No protein folders found in: {root_path}")
         return
+
+    # remove result folders before creating fresh analysis results
+    clear_results_dirs(protein_dirs)
 
     # final result after running all protein folders
     batch_results = {

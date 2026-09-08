@@ -11,11 +11,58 @@ deactivate
 # getting pips
 .\venv\Scripts\python.exe -m pip freeze > reqs.txt
 
-backend
-- hydride templáty pro HID, HIS atd (fork hydride a hodit jim to jako PR)
-- přidat disociační konstanty pro selenocysteine, pyrolysin, formylmethionin (src/hydride/charge.py 12-69) (NH3, COOH, sidechain)
-- create_continuous_res_ids jako řešení pro skipped indexy (načíst biotite a uložit to pomocí biotite, má to interní checky, takže by to mělo spravit indexy)
-- tabulka s disociačními konstantami pro ligandy
-- po přidání vodíku to projede optimalizací, kterou mi poslal Ondra (jako volitelný step)
-- najít ten seznam chyb u struktur
-- jméno, dis konst, název atomu ze kterého se má vodík odebrat/přidat (stáhnout tu tabulku z Gemini, udělat pro prvních 10)
+pdbfixer kouknout na ten kyslík (2PWS) 133 - tady je chyba v tom, že můj initial pdb i cif file nemají ten OXT, ale pdbcharges ho má, pdbfixer toto neopravil, ale opravil to systemPrepare, takže after_system_prepare.pdb/cif mají OXT, zbytek OXT nemá ... prot_w_hydrogenated_ligs["full_protein"] = prot_w_hydrogenated_ligs.pdb/cif je struktura s vodíky na ligandu, after_system_prepare je kopie full proteinu, který má vodíky na ligandu, s vodíky všude ... nemůžu jen tak swapnout tyto 2 fily aby se after_system_prepare stal novým prot_w_hydrogenated_ligs, jelikož by neseděly atom counts jako hydride masky a listy s formal charges, takže buďto upravit pdbfixer aby fungoval nebo do něj zakomponovat systemPrepare nějak a hnedka zase odstanit vodíky asi
+
+modifikovat jenom můj vstup do hydride a ne hydride samotné (to samé, ale z druhého konce, budu upravovat jména reziduí aby to matchlo název templátu v hydride a budu doufat, že se stane zázrak)
+
+verze pro optimalizaci - https://github.com/sb-ncbr/PDBCharges/blob/main/Dockerfile
+
+problémové proteiny
+- 1UZV -> H2O, chyby jsou ale v pdbcharges, já to mám dobře - mizí tam ti kulišáci vody, tak se na to podívat proč u mě mizí, mizí ligandy :D
+- 2JT9 -> co to je kámo, tam jsou ok asi jenom barvičky atomů :D - po fixu s incrementing atom ids se to trochu rozpypalo, ostatní proteiny jsou ok
+- 2PWS -> chybí OXT (i v initial proteinu, ale skript to nefixne)
+- 3U5S -> stejná situace jako u 2PWS, v initial souborech a po pdbfixeru OXT není, ale po systemPrepare tam OXT je, je tam 1 histidine, který je špatně (tautomer), nicméně můj skript jej určil jako HID a podle toho se zachovalo hydride, co je tedy správně, netuším
+- 4AOC -> tady je ta mňamina s kyselinami, které mají side chain COOH při pH 7.2, což by mělo být spíše COO-, ale tento problém se děje jenom v okolí těžkých kovů, takže na to je třeba se podívat
+7KML -> no co k tomu dodat, tam bych dal upozornění, že tento protein analyzovat jenom na vlastní nebezpečí, že za to fakt neručíme :D - 1. pdbfixer a save, 2. otevřít a uložit biopythonem, 3. otevřít a uložit biotite (viz screenshot Teams)
+
+cajk proteiny
+- 1ALF
+- 1H2O
+- 1UZV
+
+--- info ---
+- dočasně má 2JT9 ban (časem možná dostane unban) - fixy zakomentovat (pro ty continuous atom idxs)
+
+--- co udělat? ---
+3. udělat ten hydride fix
+5. poslat 2PWS a 3U5S Ondrovi s těma initial strukturami 7KML
+
+--- done ---
+4. ligandy - prý stačí název toho ligandu, ten ani nemusí být v CCD údajně a pokud je tam match, tak tam budou ty rozpětí pH a pak tam bude nějaká hashmap kde bude jen atom, který má dostat náboj jiný než 0 a k němu bude ten reálný formální náboj. potom tam nemusím mít smiles ani rdmolekulu, protože jen budu iterovat nad těmi heterorezidui v pdb nebo cif formátu a podle toho názvu ligandu najdu ten ligand a pak najdu ten atom a do té velké formal charges array na tom místě vepíšu ty formální náboje pro každý atom toho ligandu. nemusím tvořit žádné rdkit molekuly ani smiles molekuly
+2. upravit pdbfixer aby po něm se to načetlo a uložilo v biopythonu a potom se to načetlo a uložilo v biotite (Teams)
+1. 1UZV - podívat se, proč tam mizí vody a ligandy - vody a ligandy nemizí v result pdb/cif filu, jenom se neukazují v mol*
+
+--- nalezené problémy ---
+1. 2JT9 - biotite residue ids normalization odebrala atom O u ACA - špatné názvosloví
+2. vodíky doplněné hydride mají atom index 0 - později
+
+3u5s pdb špatně určený selenocysteine
+
+jak funguje hydride přidávání vodíků?
+1. hydride nepřidává vodíky na základě názvu rezidua
+2. Hs se přidávají díky atomům + formal charges + vazby atomů
+
+proč hydride teďka funguje i bez té úpravy?
+- ty pickle data byly refetchnuty tou mojí úpravou a jelikož jsou v gitignoru, tak obě branche je používají a jelikož teďka obsahují i ty histidine tautomery, tak to funguje. bez té mojí úpravy to loaduje pickle files bez těch histidine tautomers
+
+--- test ---
+SO2, od 0-2 (1 kyslík náboj), od 2-12 (oba kyslíky náboj) - done
+1UZV mol* na mojí stránce
+
+--- co udělat ---
+seznam všech errorů co je jinak než v pdbcharges
+
+1. proběhnu flow pro všechny struktury
+2. check
+3. fixnu easy-to-fix věci
+4. zbytek dám Ondrovi jako issues

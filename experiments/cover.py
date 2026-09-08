@@ -78,19 +78,9 @@ def cover(orig_protein: str, radius: int | float, shift_coords: Tuple[float, flo
 
             # each res (=residue) is an amino acid
             for res in nearby_residues:
-                print("---- res ------")
-                print(res)
-                print("---- res ------")
                 # each atom from amino acid
                 for atom in res.get_atoms():
-                    print("---- atom ------")
-                    print(atom)
-                    print("---- atom ------")
                     sub_atoms.append(atom)
-
-            print("sub atoms list ------------------")
-            print(sub_atoms)
-            print("sub atoms list ------------------")
 
             selector = AtomSelector()
             selector.full_ids = set([atom.full_id for atom in sub_atoms])
@@ -107,11 +97,6 @@ def cover(orig_protein: str, radius: int | float, shift_coords: Tuple[float, flo
 
             protein_prepped, report = systemPrepare(
                 mol, return_details=True, pH=7)
-
-            print("---- molecule ----")
-            print(protein_prepped)
-            print(protein_prepped.formalcharge)
-            print("---- molecule ----")
 
             for i in range(protein_prepped.numAtoms):
                 # if mol.name[i][0] == "H":
