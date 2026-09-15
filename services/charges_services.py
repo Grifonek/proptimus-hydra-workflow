@@ -11,7 +11,7 @@ from rdkit.Chem import rdFMCS
 from services.logger_services import logger
 
 
-class ProtonationService:
+class ChargesService:
     """
     Service that assigns formal charges to ligands.
 
@@ -141,26 +141,15 @@ class ProtonationService:
 
         return table
 
-    # checking if pH interval falls into pH range settings
-    def __pH_interval_matches(
-            self,
-            pH_min: float,
-            pH_max: float,
-            pH_range: list[float]
-        ) -> bool:
+    # checking if a pH value falls into a pH range setting
+    def __pH_matches(self, pH: float, pH_range: list[float]) -> bool:
         lower_bound, upper_bound = float(pH_range[0]), float(pH_range[1])
+        return lower_bound <= float(pH) <= upper_bound
 
-        # if someone miss the correct order of min and max
-        requested_low = min(float(pH_min), float(pH_max))
-        requested_high = max(float(pH_min), float(pH_max))
-
-        return requested_low >= lower_bound and requested_high <= upper_bound
-
-    def __select_table_entry(
+    def __select_json_entry(
         self,
         ligand_name: str,
-        pH_min: float,
-        pH_max: float,
+        pH: float,
     ) -> dict[str, Any] | None:
         """
         Function for checking if ligand is present in my custom JSON table
@@ -173,7 +162,7 @@ class ProtonationService:
         matches = [
             entry
             for entry in entries
-            if self.__pH_interval_matches(pH_min, pH_max, entry["pH_range"])
+            if self.__pH_matches(pH, entry["pH_range"])
         ]
 
         # if there is no match, return
@@ -191,11 +180,10 @@ class ProtonationService:
                 ),
             )
             logger.add(
-                "Multiple curated ligand states matched the requested pH range; using the most specific highest-pH entry",
+                "Multiple curated ligand states matched the requested pH; using the most specific highest-pH entry",
                 level="WARNING",
                 ligand_name=ligand_name,
-                pH_min=pH_min,
-                pH_max=pH_max,
+                pH=pH,
                 match_count=len(matches),
                 selected_pH_range=selected_match["pH_range"],
             )
@@ -212,12 +200,11 @@ class ProtonationService:
             "message": None,
         }
 
-    def __assign_remaining_ligands_from_ccd(
+    def __assign_remaining_ligands_from_ccd_and_dimo(
         self,
         ccd_path: str,
         ligands_list: set[str],
-        pH_min: float,
-        pH_max: float,
+        pH: float,
     ) -> dict[str, dict[str, Any]]:
         """
         Function for assigning formal charges to ligands with CCD and Dimorphite
@@ -250,25 +237,54 @@ class ProtonationService:
                     }
                     continue
 
-                # removing Hs
+                # preparing ligand # rename
                 ccd_mol = Chem.RemoveAllHs(ccd_mol)
-
-                # converting Mol to SMILES
                 smiles_ccd = Chem.MolToSmiles(ccd_mol)
-
-                # creating canonical SMILES for comparison
                 canonical_smiles_ccd = self.__canonical_smiles_no_h(ccd_mol)
 
-                # protonating with Dimorphite-DL
-                protonated_variants = protonate_smiles(
+                # check whether Dimo generates only 1 variant
+                # if only 1 variant is generated, take CCD variant
+                try:
+                    broad_pH_variants = protonate_smiles(
+                        smiles_ccd,
+                        ph_min=0,
+                        ph_max=14,
+                        max_variants=self.max_variants,
+                    )
+                except Exception as exc:
+                    logger.add_exception(
+                        exc,
+                        message="Dimorphite-DL broad pH probe failed; continuing with requested pH",
+                        molecule_name=mol_name,
+                    )
+                    broad_pH_variants = None
+                if broad_pH_variants is not None and len(broad_pH_variants) == 1:
+                    results[mol_name] = {
+                        "ligand": ccd_mol,
+                        "formal_charges": [
+                            atom.GetFormalCharge() for atom in ccd_mol.GetAtoms()
+                        ],
+                        "source_tool": "CCD",
+                        "message": "Dimorphite-DL returned one variant over pH 0-14; formal charges are taken from CCD.",
+                    }
+                    logger.add(
+                        "Ligand has a unique Dimorphite-DL state over pH 0-14; using CCD charges",
+                        level="INFO",
+                        molecule_name=mol_name,
+                        pH_range=[0, 14],
+                    )
+                    continue
+
+                # protonate with Dimo at requested pH
+                dimo_protonated_variants = protonate_smiles(
                     smiles_ccd,
-                    ph_min=pH_min,
-                    ph_max=pH_max,
+                    ph_min=pH,
+                    ph_max=pH,
                     max_variants=self.max_variants,
                 )
 
                 # if protonation fails, keep CCD charges
-                if not protonated_variants:
+                if not dimo_protonated_variants:
                     logger.add(
                         "Dimorphite-DL returned no protonation variants",
                         level="WARNING",
@@ -281,20 +297,24 @@ class ProtonationService:
                     }
                     continue
 
-                # there are some variants and we need to select the best one
+                # ----- block -----
                 selected_variant_smiles = None
                 selected_variant_mol = None
                 fallback_candidates = list()
+
                 ccd_total_charge, ccd_charged_atoms_count = self.__charge_stats(ccd_mol)
 
                 # special case: keep CCD charged state when a single neutral variant is returned from Dimorphite
-                if len(protonated_variants) == 1:
-                    single_variant_mol = Chem.MolFromSmiles(protonated_variants[0])
+                # if single neutral variant is returned from Dimorphite, keep CCD charged state
+                if len(dimo_protonated_variants) == 1:
+                    single_variant_mol = Chem.MolFromSmiles(dimo_protonated_variants[0])
                     if single_variant_mol is not None:
                         single_variant_mol = Chem.RemoveAllHs(single_variant_mol)
                         single_total_charge, single_charged_atoms_count = self.__charge_stats(
                             single_variant_mol
                         )
+                        # vypsat co znamená ta podmínka
+                        # udělat z podmínek variables
                         if (
                             single_total_charge == 0
                             and single_charged_atoms_count == 0
@@ -303,9 +323,9 @@ class ProtonationService:
                             selected_variant_smiles = smiles_ccd
                             selected_variant_mol = ccd_mol
 
-                # iterate over variants only if the special case above did not select one.
+                # iterate over variants only if the special case above did not select one
                 if selected_variant_smiles is None:
-                    for variant_smiles in protonated_variants:
+                    for variant_smiles in dimo_protonated_variants:
                         variant_mol = Chem.MolFromSmiles(variant_smiles)
                         if variant_mol is None:
                             continue
@@ -425,12 +445,13 @@ class ProtonationService:
     def assign_formal_charges_to_ligands(
             self,
             ccd_path: str,
-            ligands_list: list[str],
-            pH_min: float = 7.0,
-            pH_max: float = 7.0,
+            ligands_list: list,
+            pH: float = 7.0,
         ) -> dict:
         """
         Function for assigning formal charges to ligands. Ligands are present in the list of ligand names.
+
+        It returns dict of ...
         """
 
         logger.add("Assigning formal charges to extracted ligands")
@@ -442,28 +463,27 @@ class ProtonationService:
             if str(name).strip()
         ]
 
-        results: dict[str, dict[str, Any]] = dict()
-        remaining_ligands: set[str] = set()
+        results: dict[str, dict[str, Any]] = dict() # detailed types or just dict
+        remaining_ligands = set()
 
         # iterating over ligands
         for ligand_name in normalized_ligands:
             # for testing purposes when i want to run code without custom JSON ligands
-            # table_entry = None
+            # json_entry = None
 
-            # check whether there is ligand present in my custom JSON table and return it if so
-            table_entry = self.__select_table_entry(ligand_name, pH_min, pH_max)
+            # check whether there is ligand present in my ligands experimental data and return it if so
+            json_entry = self.__select_json_entry(ligand_name, pH)
 
             # if there is a match with my custom JSON table, return that result
-            if table_entry is not None:
-                results[ligand_name] = self.__build_table_hit_result(table_entry)
+            if json_entry is not None:
+                results[ligand_name] = self.__build_table_hit_result(json_entry)
 
                 logger.add(
                     "Ligand matched curated ligand table",
                     level="INFO",
                     ligand_name=ligand_name,
-                    pH_min=pH_min,
-                    pH_max=pH_max,
-                    pH_range=table_entry["pH_range"],
+                    pH=pH,
+                    pH_range=json_entry["pH_range"],
                     assignment_tool="LigandTable",
                 )
                 continue
@@ -473,14 +493,12 @@ class ProtonationService:
 
         # if there are some ligands not found in my JSON, process them with CCD and Dimorphite
         if remaining_ligands:
-            fallback_results = self.__assign_remaining_ligands_from_ccd(
+            fallback_results = self.__assign_remaining_ligands_from_ccd_and_dimo(
                 ccd_path=ccd_path,
                 ligands_list=remaining_ligands,
-                pH_min=pH_min,
-                pH_max=pH_max,
+                pH=pH,
             )
 
-            # adding new results to the dict
             results.update(fallback_results)
         
         logger.add(
@@ -493,8 +511,7 @@ class ProtonationService:
     def protonate_with_dimorphite(
         self,
         path: str,
-        pH_min: float = 7.0,
-        pH_max: float = 7.0,
+        pH: float = 7.0,
     ) -> Chem.Mol:
         """
         Function for loading and protonating molecule given by path to PDB file.
@@ -512,8 +529,8 @@ class ProtonationService:
         # protonating SMILES with dimorphite
         prot_list = protonate_smiles(
             CCD_mol_smiles,
-            ph_min=pH_min,
-            ph_max=pH_max,
+            ph_min=pH,
+            ph_max=pH,
             precision=0.5,
         )
         if not prot_list:
@@ -527,7 +544,7 @@ class ProtonationService:
         # protonated SMILES (choosing from variants, taking first variant)
         protonated_smiles = prot_list[0]
         print(
-            f"---- [protonation] Protonated SMILES (pH {pH_min, pH_max}): {protonated_smiles} ----"
+            f"---- [protonation] Protonated SMILES (pH {pH}): {protonated_smiles} ----"
         )
 
         # creating Mol from SMILES

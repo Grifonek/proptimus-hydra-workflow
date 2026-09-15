@@ -14,7 +14,7 @@ class GettingLigands:
                                      'GLU', 'GLY', 'HID', 'HIE', 'HIP', 'HIS', 'HOH', 'HSD', 'HSE', 'HSP', 'ILE',
                                      'LEU', 'LYN', 'LYS', 'MET', 'PHE', 'PRO', 'RA', 'RA3', 'RA5', 'RC', 'RC3',
                                      'RC5', 'RG', 'RG3', 'RG5', 'RU', 'RU3', 'RU5', 'SER', 'THR', 'TRP', 'TYM',
-                                     'TYR', 'VAL', 'WAT', "A", "C", "G", "U"} # adding SEC fixes 3U5S errors
+                                     'TYR', 'VAL', 'WAT', "A", "C", "G", "U"}
 
     def __extract_ligands_from_structure(self, structure) -> list[str]:
         """
@@ -22,15 +22,14 @@ class GettingLigands:
         """
 
         # if residue not in that dict, it has to be ligand
-        residues_processed_by_hydride = [
+        ligands = [
             residue for residue in structure.get_residues()
             if residue.resname.strip().upper() not in self.RESIDUES_PROCESSED_BY_PDB2PQR
         ]
 
-        # returning list of ligands
         return sorted({
-            residue.resname.strip().upper()
-            for residue in residues_processed_by_hydride
+            ligand.resname.strip().upper()
+            for ligand in ligands
         })
 
     def __extract_ligands_from_cif(self, cif_path: str) -> list[str]:
@@ -72,13 +71,14 @@ class GettingLigands:
 
         logger.add("Extracting ligands from input structure")
 
+        # sjednotit funkci do jedné hlavní
         if suffix == "pdb":
             result = self.__extract_ligands_from_pdb(path)
         else:
             result = self.__extract_ligands_from_cif(path)
 
         if len(result) != 0:
-            print(f"Found {len(result)} ligand/s in your protein")
+            print(f"Found {len(result)} ligand/s in your protein") # delete print
         else:
             logger.add(
                 "No ligands found in input structure",

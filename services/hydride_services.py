@@ -606,7 +606,7 @@ class HydrideService:
         res_dir = Path(self.output_path) / "hydride"
         os.makedirs(res_dir, exist_ok=True)
 
-        # creating empty files
+        # creating empty files # wtf bro
         hydride_mask_path = res_dir / "hydride_mask.npy"
         charges_path = res_dir / "ligand_charges.npy"
         chain_id_map_path = res_dir / "chain_id_map.json"
@@ -621,21 +621,22 @@ class HydrideService:
         )
 
         # remove all existing hydrogens from input structure
-        # else hydride would show error
+        # else hydride would show error during adding hydrogens
         if hasattr(protein, "element") and protein.element is not None:
             non_h_mask = protein.element != "H"
-        else:
+        else: # je to potřeba?
             non_h_mask = np.array(
                 [not str(name).startswith("H") for name in protein.atom_name]
             )
 
         # selecting protein without hydrogens
-        protein = protein[non_h_mask]
+        protein = protein[non_h_mask] # protein without Hs rename
 
         # count of atoms in whole structure without hydrogens
         n_atoms = protein.array_length()
 
         # choosing output format
+        # converting internally from cif to pdb because of performance issues
         if suffix == "pdb" or n_atoms < 100000:  # for pdb and small cif files, choose pdb
             output_filename = "protein_w_hs_on_ligands.pdb"
             output_format = "pdb"
@@ -785,7 +786,7 @@ class HydrideService:
                 level="WARNING",
                 warning_count=len(warnings)
             )
-            print("--- ligand charge mapping warnings ---")
+            print("--- ligand charge mapping warnings ---") # delete
             for w in warnings:
                 print(w)
 
@@ -818,7 +819,7 @@ class HydrideService:
         if "b_factor" not in protein_h.get_annotation_categories():
             protein_h.set_annotation(
                 "b_factor",
-                np.zeros(protein_h.array_length(), dtype=float)
+                np.zeros(protein_h.array_length(), dtype=float) # same as in orig structure and not just zeros
             )
         else:
             bf = protein_h.get_annotation("b_factor")
@@ -876,13 +877,13 @@ class HydrideService:
                             for original_id, short_id in chain_id_map.items()
                         }
 
-                        with open(chain_id_map_path, "w", encoding="utf-8") as fh:
+                        with open(chain_id_map_path, "w", encoding="utf-8") as file:
                             json.dump(
                                     {
                                         "original_to_short": chain_id_map,
                                         "short_to_original": short_to_original
                                     },
-                                    fh,
+                                    file,
                                     indent=2
                                 )
 

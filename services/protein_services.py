@@ -149,7 +149,7 @@ class ProteinService:
 
         return suffix
 
-    def normalize_residue_ids_with_biotite(self, input_protein: str) -> str:
+    def normalize_residue_ids_with_biotite(self, input_protein: str, suffix: str) -> str:
         """
         Rewrite the input structure with continuous residue IDs.
 
@@ -165,26 +165,84 @@ class ProteinService:
         normalized_dir = self.output_dir / "normalized_input"
         normalized_dir.mkdir(parents=True, exist_ok=True)
         normalized_path = normalized_dir / (
-            f"{source_path.stem}_continuous_res_ids{source_path.suffix}"
+            f"{source_path.stem}_continuous_res_ids.{suffix}"
         )
 
+        # --------- checking and repairing residues idxs ---------
         try:
-            # loading structure with biotite
-            structure = load_structure(str(source_path))
+            # loading structure properly
+            # special loading for cif proteins because of special fields
+            if suffix == "cif": # for cif proteins
+                source_cif = biotite_mmCIF.CIFFile.read(str(source_path))
+                atom_site = source_cif.block["atom_site"]
 
-            # checking residue's idxs continuity
+                # all cif fields
+                standard_fields = {
+                    "group_PDB",
+                    "type_symbol",
+                    "label_atom_id",
+                    "label_alt_id",
+                    "label_comp_id",
+                    "label_asym_id",
+                    "label_seq_id",
+                    "pdbx_PDB_ins_code",
+                    "auth_seq_id",
+                    "auth_comp_id",
+                    "auth_asym_id",
+                    "auth_atom_id",
+                    "Cartn_x",
+                    "Cartn_y",
+                    "Cartn_z",
+                    "pdbx_PDB_model_num",
+                }
+                optional_fields = {
+                    "id": "atom_id",
+                    "B_iso_or_equiv": "b_factor",
+                    "occupancy": "occupancy",
+                    "pdbx_formal_charge": "charge",
+                }
+                # non-standard and non-optinal fields
+                custom_fields = [
+                    field
+                    for field in atom_site.keys()
+                    if field not in standard_fields
+                    and field not in optional_fields
+                    and field != "label_entity_id"
+                ]
+                extra_fields = list(optional_fields.values())
+
+                if "label_entity_id" in atom_site:
+                    extra_fields.append("label_entity_id")
+                
+                # all optional fields + custom fields
+                extra_fields.extend(custom_fields)
+
+                # loading structure with all possible fields
+                structure = biotite_mmCIF.get_structure(
+                    source_cif,
+                    use_author_fields=True,
+                    extra_fields=extra_fields,
+                )
+            else:
+                structure = load_structure(str(source_path)) # for pdb proteins
+
             discontinuities_before = check_res_id_continuity(structure)
-
-            # fixing residue's idxs
             structure.res_id = create_continuous_res_ids(structure)
 
-            # saving structure with biotite
-            save_structure(str(normalized_path), structure)
+            # proper saving for pdb and cif files
+            if suffix == "cif":
+                biotite_mmCIF.set_structure(
+                    source_cif,
+                    structure,
+                    extra_fields=custom_fields,
+                )
+                source_cif.write(str(normalized_path))
+            else:
+                save_structure(str(normalized_path), structure)
 
-            # check after the fix step
             discontinuities_after = check_res_id_continuity(structure)
 
-            # log warning when there is a problem with ids after the fix
+            # log warning when there is a problem with idxs after the fix
             if len(discontinuities_after) > 0:
                 logger.add_warning(
                     "Residue-ID discontinuities remain after Biotite normalization",
@@ -197,8 +255,8 @@ class ProteinService:
                 "Input structure normalized with Biotite",
                 input_path=str(source_path),
                 normalized_path=str(normalized_path),
-                discontinuities_before=int(len(discontinuities_before)),
-                discontinuities_after=int(len(discontinuities_after)),
+                discontinuities_before=len(discontinuities_before),
+                discontinuities_after=len(discontinuities_after),
             )
 
             return str(normalized_path)
@@ -248,6 +306,46 @@ class ProteinService:
             return int(structure.array_length())
         return int(len(structure))
 
+    def __align_biopython_pdb_records(self, pdb_path: str | Path) -> int:
+        """Restore strict PDB column alignment after a Biopython PDBIO write.
+
+        The installed PDBIO writer emits 79-character ATOM/HETATM records:
+        its segment-ID/element portion is shifted left by one column.  Tools
+        such as Biotite read the element exclusively from columns 77-78, so a
+        two-character element (e.g. ``SE``) is otherwise read as ``E``.
+
+        Only 79-character atom records are changed.  All other records and
+        fields remain unchanged.
+        """
+        path = Path(pdb_path)
+        corrected_count = 0
+        aligned_lines = []
+
+        with path.open("r", newline="") as file:
+            for raw_line in file:
+                line = raw_line.rstrip("\r\n")
+                line_ending = raw_line[len(line):]
+
+                if line.startswith(("ATOM  ", "HETATM")) and len(line) == 79:
+                    # PDB columns 1-66 end with the temperature factor.
+                    # Insert the missing column-67 blank so segment ID and
+                    # element occupy their required columns (73-76, 77-78).
+                    line = f"{line[:66]} {line[66:]}"
+                    corrected_count += 1
+
+                aligned_lines.append(f"{line}{line_ending}")
+
+        if corrected_count:
+            with path.open("w", newline="") as file:
+                file.writelines(aligned_lines)
+            logger.add(
+                "Corrected PDB column alignment after Biopython save",
+                pdb_path=str(path),
+                corrected_atom_records=corrected_count,
+            )
+
+        return corrected_count
+
     def __save_with_biopython(
         self,
         source_path: str,
@@ -278,6 +376,12 @@ class ProteinService:
         # saving structure with biopython
         io.set_structure(structure)
         io.save(str(destination))
+
+        # --- comment out ---
+        # fix for SEC error, basically inserting line to pdb file
+        if suffix == "pdb":
+            self.__align_biopython_pdb_records(destination)
+        # --- comment out ---
 
         # opening structure again and re-counting atoms
         saved_structure = parser.get_structure("structure_saved", str(destination))
@@ -310,7 +414,7 @@ class ProteinService:
         metadata_source_path: str | None = None,
     ) -> str:
         """
-        Function for saving input structure with biotite.
+        Function for saving input structure with biotite. # dopsat proč to dělám
         """
 
         # init
@@ -617,7 +721,7 @@ class ProteinService:
                 if len(bonded_h) == 3:
                     formal_charge_lookup[atom_key] = 1
 
-            elif atom_name == "OD2" and resname == "ASP":
+            elif atom_name == "OD2" and resname in {"ASP", "ASH"}:
                 bonded_h = [
                     near_atom for near_atom in kdtree.search(atom.coord, 2.25, level="A")
                     if near_atom.get_parent() == residue and near_atom.element == "H"
@@ -625,7 +729,7 @@ class ProteinService:
                 if len(bonded_h) == 0:
                     formal_charge_lookup[atom_key] = -1
 
-            elif atom_name == "OE2" and resname == "GLU":
+            elif atom_name == "OE2" and resname in {"GLU", "GLH"}:
                 bonded_h = [
                     near_atom for near_atom in kdtree.search(atom.coord, 2.25, level="A")
                     if near_atom.get_parent() == residue and near_atom.element == "H"
@@ -1220,7 +1324,7 @@ class ProteinService:
         path: str,
         hydride_mask_path: str,
         charges_path: str,
-        radius: int | float = 12,
+        cutoff_radius: int | float = 12,
         residue_smiles: dict[str, str] | None = None,
         pH: float = 7.2
     ) -> np.ndarray:
@@ -1305,7 +1409,7 @@ class ProteinService:
             # residues within 12 A of residue
             nearby_residues = kdtree.search(
                 center=residue.center_of_mass(geometric=True),
-                radius=radius,
+                radius=cutoff_radius,
                 level="R"
             )
 
@@ -1631,7 +1735,7 @@ class ProteinService:
         suffix: str,
         hydride_mask_path: str = None,
         charges_path: str = None,
-        radius: int | float = 12,
+        cutoff_radius: int | float = 12,
         residue_smiles: dict[str, str] | None = None,
         pH: float = 7.2
     ) -> np.ndarray:
@@ -1660,7 +1764,7 @@ class ProteinService:
                 path=path,
                 hydride_mask_path=hydride_mask_path,
                 charges_path=charges_path,
-                radius=radius,
+                cutoff_radius=cutoff_radius,
                 # residue_smiles=residue_smiles,
                 pH=pH,
             )
@@ -1676,11 +1780,11 @@ class ProteinService:
         Function for running protein through PDBFixer. It's for both PDB and CIF files.
         """
 
+        logger.add("Fixing input protein with PDBFixer")
+
         # creating output folder
         res_dir = f"{self.output_dir}/fixed_structure"
         os.makedirs(res_dir, exist_ok=True)
-
-        logger.add("Fixing input protein with PDBFixer")
 
         try:
             # for PDB files
@@ -1692,9 +1796,6 @@ class ProteinService:
                 PDBFixer solves common problems in protein structure files.
                 It selects the first model, alternative locations, fills in missing heavy atoms, etc.
                 """
-
-                # path of fixed protein
-                fixed_protein_path = f"{res_dir}/pdbfixer.pdb"
 
                 # load structure by PDBFixer
                 fixer = PDBFixer(filename=input_protein)
@@ -1724,6 +1825,7 @@ class ProteinService:
                     )
                     print(warning)
                 fixer.addMissingAtoms()
+                fixed_protein_path = f"{res_dir}/pdbfixer.pdb"
                 openmm_PDB.writeFile(fixer.topology, fixer.positions, open(
                     fixed_protein_path, 'w'), keepIds=True)
 
@@ -1736,20 +1838,21 @@ class ProteinService:
                 duplicate_atoms_removed_path = f"{res_dir}/duplicate_atoms_removed.pdb"
                 io.save(file=duplicate_atoms_removed_path)
 
-                # path for biopython
-                biopython_pdb_path = f"{res_dir}/pdbfixer_biopython.pdb"
-
-                # path for biotite
-                biotite_pdb_path = f"{res_dir}/pdbfixer_biopython_biotite.pdb"
+                # --- comment out ---
+                # fix for SEC error (3U5S), basically inserting line to pdb file
+                self.__align_biopython_pdb_records(duplicate_atoms_removed_path)
+                # --- comment out ---
 
                 # saving protein with biopython
+                biopython_pdb_path = f"{res_dir}/pdbfixer_biopython.pdb" # duplicit
                 biopython_saved_path = self.__save_with_biopython(
                     source_path=duplicate_atoms_removed_path,
                     destination_path=biopython_pdb_path,
                     suffix="pdb",
-                )
+                ) # duplicit
 
-                # saving protein with biotite
+                # loading and saving protein with biotite
+                biotite_pdb_path = f"{res_dir}/pdbfixer_biopython_biotite.pdb"
                 final_fixed_path = self.__save_with_biotite(
                     source_path=biopython_saved_path,
                     destination_path=biotite_pdb_path,
@@ -1772,7 +1875,7 @@ class ProteinService:
                 """
 
                 # path of fixed protein
-                fixed_protein_path = f"{res_dir}/pdbfixer.cif"
+                fixed_protein_path = f"{res_dir}/pdbfixer.cif" # zamyslet se
 
                 # PDBFixer can reject multi-model mmCIF files when atom
                 # ordering differs between models. Extract model 1 with Biotite first
@@ -1781,9 +1884,9 @@ class ProteinService:
                     res_dir=res_dir,
                 )
 
+                # init PDBFixer
                 fixer = PDBFixer(filename=cif_for_pdbfixer)
-                set_of_resnames = set(
-                    [x.name for x in fixer.topology.residues()])
+                set_of_resnames = set([x.name for x in fixer.topology.residues()])
 
                 # add heavy atoms
                 fixer.missingResidues = {}
@@ -1806,6 +1909,8 @@ class ProteinService:
                 repaired_mmcif_string = mmcif_string.replace("\n# ", "\n# \n")
                 open(fixed_protein_path, "w").write(repaired_mmcif_string)
 
+                # same as above
+                
                 # path for biopython
                 biopython_cif_path = f"{res_dir}/pdbfixer_biopython.cif"
 

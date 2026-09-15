@@ -80,10 +80,9 @@ def run_single_analysis(
     input_path: Path,
     base_output_dir: Path,
     fix: bool,
-    radius: float,
+    cutoff_radius: float,
     pH: float,
-    pH_min: float,
-    pH_max: float,
+    optimize_hydrogens: bool,
 ) -> tuple[Path, Path]:
     """
     Run one MainRunner analysis and return:
@@ -91,14 +90,14 @@ def run_single_analysis(
     - run output directory
     """
     # main function from main.py
-    runner = MainRunner(base_output_dir=str(base_output_dir), fix=fix)
+    runner = MainRunner(base_output_dir=str(base_output_dir))
 
     result_path = runner.run(
         input_protein=str(input_path),
-        radius=radius,
+        cutoff_radius=cutoff_radius,
         pH=pH,
-        pH_min=pH_min,
-        pH_max=pH_max,
+        PDBFixer_enabled=fix,
+        optimize_hydrogens=optimize_hydrogens,
     )
 
     if not isinstance(result_path, dict):
@@ -150,10 +149,9 @@ def compare_and_save(
 def process_protein_folder(
     protein_dir: Path,
     fix: bool,
-    analysis_radius: float,
+    cutoff_radius: float,
     pH: float,
-    pH_min: float,
-    pH_max: float,
+    optimize_hydrogens: bool,
     compare_radius: float = 0.1,
     hydrogen_radius: float = 1.3,
 ) -> dict:
@@ -190,10 +188,9 @@ def process_protein_folder(
         input_path=pdb_input,
         base_output_dir=analysis_runs_dir,
         fix=fix,
-        radius=analysis_radius,
+        cutoff_radius=cutoff_radius,
         pH=pH,
-        pH_min=pH_min,
-        pH_max=pH_max,
+        optimize_hydrogens=optimize_hydrogens,
     )
 
     # running analysis for cif file
@@ -202,10 +199,9 @@ def process_protein_folder(
         input_path=cif_input,
         base_output_dir=analysis_runs_dir,
         fix=fix,
-        radius=analysis_radius,
+        cutoff_radius=cutoff_radius,
         pH=pH,
-        pH_min=pH_min,
-        pH_max=pH_max,
+        optimize_hydrogens=optimize_hydrogens,
     )
 
     # copying result structures into the result folder
@@ -227,10 +223,9 @@ def process_protein_folder(
         },
         "settings": {
             "fix": fix,
-            "analysis_radius": analysis_radius,
+            "optimize_hydrogens": optimize_hydrogens,
+            "cutoff_radius": cutoff_radius,
             "pH": pH,
-            "pH_min": pH_min,
-            "pH_max": pH_max,
             "compare_radius": compare_radius,
             "hydrogen_radius": hydrogen_radius,
         },
@@ -326,10 +321,9 @@ def process_all_protein_folders(
     root_dir: str,
     protein_name: str | None = None,
     fix: bool = True,
-    analysis_radius: float = 12,
+    cutoff_radius: float = 12,
     pH: float = 7.2,
-    pH_min: float = 7.2,
-    pH_max: float = 7.2,
+    optimize_hydrogens: bool = False,
     compare_radius: float = 0.1,
     hydrogen_radius: float = 1.3,
 ) -> None:
@@ -371,10 +365,9 @@ def process_all_protein_folders(
             result = process_protein_folder(
                 protein_dir=protein_dir,
                 fix=fix,
-                analysis_radius=analysis_radius,
+                cutoff_radius=cutoff_radius,
                 pH=pH,
-                pH_min=pH_min,
-                pH_max=pH_max,
+                optimize_hydrogens=optimize_hydrogens,
                 compare_radius=compare_radius,
                 hydrogen_radius=hydrogen_radius,
             )
@@ -455,10 +448,10 @@ def parse_args() -> argparse.Namespace:
     )
 
     parser.add_argument(
-        "--analysis-radius",
+        "--cutoff-radius",
         type=float,
         default=12,
-        help="Radius passed to MainRunner",
+        help="Cutoff radius passed to MainRunner",
     )
 
     parser.add_argument(
@@ -469,17 +462,9 @@ def parse_args() -> argparse.Namespace:
     )
 
     parser.add_argument(
-        "--ph-min",
-        type=float,
-        default=7.2,
-        help="Minimum pH passed to MainRunner",
-    )
-
-    parser.add_argument(
-        "--ph-max",
-        type=float,
-        default=7.2,
-        help="Maximum pH passed to MainRunner",
+        "--optimize-hydrogens",
+        action="store_true",
+        help="Optimize hydrogens after the main analysis",
     )
 
     parser.add_argument(
@@ -506,10 +491,9 @@ def main():
         root_dir=args.root,
         protein_name=args.protein,
         fix=args.fix,
-        analysis_radius=args.analysis_radius,
+        cutoff_radius=args.cutoff_radius,
         pH=args.ph,
-        pH_min=args.ph_min,
-        pH_max=args.ph_max,
+        optimize_hydrogens=args.optimize_hydrogens,
         compare_radius=args.compare_radius,
         hydrogen_radius=args.hydrogen_radius,
     )
