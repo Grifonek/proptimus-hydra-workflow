@@ -8,6 +8,7 @@ from math import dist
 from rdkit import Chem
 import tqdm
 from datetime import datetime
+from typing import Any
 
 
 class AtomSelector(Select):
@@ -15,7 +16,7 @@ class AtomSelector(Select):
     Support class for Biopython.
     After initialization, a set with all full ids of the atoms to be written into the substructure must be stored in self.full_ids.
     """
-    def accept_atom(self, atom):
+    def accept_atom(self, atom: Any) -> int:
         return int(atom.full_id in self.full_ids)
 
 
@@ -27,11 +28,11 @@ class HydrogenOptimisationService:
     """
     def __init__(self,
                  input_mmCIF_file: str | None = None,
-                 logger=None,
+                 logger: Any = None,
                  output_mmCIF_file: str | None = None,
                  data_dir: str | None = None,
                  delete_auxiliary_files: bool = True,
-                 output_path: str | None = None):
+                 output_path: str | None = None) -> None:
         """
         :param input_mmCIF_file: PDB file containing the structure which should be prepared
         :param logger: loger of workflow to unify outputs
@@ -91,7 +92,18 @@ class HydrogenOptimisationService:
                 missing_tools.append(tool_name)
         return missing_tools
 
-    def optimise(self):
+    def _log_optimization_completed(
+        self,
+        optimized: bool,
+        result_path: str,
+    ) -> None:
+        self.logger.add(
+            "Hydrogen optimisation completed",
+            optimized=optimized,
+            optimized_result_path=result_path,
+        )
+
+    def optimise(self) -> None:
         # load structure by Biopython
         self.logger.print("Loading structure... ", end="")
         input_suffix = Path(self.input_mmCIF_file).suffix.lower()
@@ -148,11 +160,23 @@ class HydrogenOptimisationService:
         self.io.save(f"{self.data_dir}/{self.output_mmCIF_file}")
         self.logger.print("ok")
 
-    def optimise_hydrogens(self, structure_path: str) -> dict[str, object]:
+    def optimise_hydrogens(
+        self,
+        structure_path: str,
+        delete_auxiliary_files: bool | None = None,
+    ) -> dict[str, object]:
         if self.workflow_output_path is None:
             raise ValueError("workflow output_path was not configured for HydrogenOptimisationService")
 
+        cleanup_auxiliary_files = (
+            self.delete_auxiliary_files
+            if delete_auxiliary_files is None
+            else delete_auxiliary_files
+        )
+
         source_path = Path(structure_path)
+        self.logger.add("Optimizing final hydrogenated structure")
+
         optimization_root = self.workflow_output_path / "hydrogen_optimization"
         data_dir = optimization_root / f"{source_path.stem}_{datetime.now().strftime('%Y-%m-%d_%H-%M-%S_%f')}"
         data_dir.mkdir(parents=True, exist_ok=True)
@@ -175,6 +199,10 @@ class HydrogenOptimisationService:
                 output_path=str(final_output_path),
             )
             shutil.copy2(source_path, final_output_path)
+            self._log_optimization_completed(
+                optimized=False,
+                result_path=str(final_output_path),
+            )
             return {
                 "result_path": str(final_output_path),
                 "optimized": False,
@@ -200,6 +228,10 @@ class HydrogenOptimisationService:
                 output_path=str(final_output_path),
             )
             shutil.copy2(source_path, final_output_path)
+            self._log_optimization_completed(
+                optimized=False,
+                result_path=str(final_output_path),
+            )
             return {
                 "result_path": str(final_output_path),
                 "optimized": False,
@@ -207,17 +239,20 @@ class HydrogenOptimisationService:
                 "skipped_reason": reason,
             }
 
-        if self.delete_auxiliary_files:
+        if cleanup_auxiliary_files:
             shutil.rmtree(data_dir, ignore_errors=True)
 
+        self._log_optimization_completed(
+            optimized=True,
+            result_path=str(final_output_path),
+        )
         return {
             "result_path": str(final_output_path),
             "optimized": True,
             "optimized_file": str(final_output_path),
         }
 
-    def optimise_atom(self,
-                      central_atom):
+    def optimise_atom(self, central_atom: Any) -> None:
 
         # creation of substructure
         self.kdtree = NeighborSearch(list(self.structure.get_atoms()))

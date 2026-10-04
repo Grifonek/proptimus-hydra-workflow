@@ -1,5 +1,6 @@
 from pprint import pprint
 from collections import defaultdict
+from typing import Any
 
 import os
 import json
@@ -9,7 +10,7 @@ from Bio.PDB.PDBParser import PDBParser
 from Bio.PDB.NeighborSearch import NeighborSearch
 
 
-def load_structure(path: str, structure_id: str):
+def load_structure(path: str, structure_id: str) -> Any:
     """loading structure from pdb or cif file"""
     ext = os.path.splitext(path)[1].lower()
 
@@ -23,25 +24,25 @@ def load_structure(path: str, structure_id: str):
     return parser.get_structure(structure_id, path)
 
 
-def is_hydrogen(atom):
+def is_hydrogen(atom: Any) -> bool:
     """returning true if atom is hydrogen"""
     element = atom.element.strip() if atom.element else ""
     name = atom.get_name().strip()
     return element == "H" or name.startswith("H")  # .............
 
 
-def is_heavy(atom):
+def is_heavy(atom: Any) -> bool:
     """returning true if atom is heavy"""
     return not is_hydrogen(atom)
 
 
-def atom_id(atom):
+def atom_id(atom: Any) -> str:
     res = atom.get_parent()
     chain = res.get_parent()
     return f"{chain.id}:{res.resname}:{res.id[1]}:{atom.get_name()}"
 
 
-def atom_info(atom):
+def atom_info(atom: Any) -> dict[str, object]:
     """structured atom info for json output"""
     res = atom.get_parent()
     chain = res.get_parent()
@@ -55,13 +56,13 @@ def atom_info(atom):
     }
 
 
-def residue_id_from_atom(atom):
+def residue_id_from_atom(atom: Any) -> str:
     res = atom.get_parent()
     chain = res.get_parent()
     return f"{chain.id}:{res.resname}:{res.id[1]}"
 
 
-def count_bound_hydrogens(atom, kdtree, radius=1.3):
+def count_bound_hydrogens(atom: Any, kdtree: Any, radius: float = 1.3) -> int:
     """count bonded hydrogens for same residue"""
 
     # getting residue where atom belongs
@@ -83,10 +84,10 @@ def count_bound_hydrogens(atom, kdtree, radius=1.3):
 def save_mismatch_report(
     protein_1: str,
     protein_2: str,
-    no_matches_arr: list,
-    no_h_count_matches: list,
-    output_json_path: str
-):
+    no_matches_arr: list[dict[str, object]],
+    no_h_count_matches: list[dict[str, object]],
+    output_json_path: str,
+) -> None:
     """save mismatches into json for easier debugging"""
 
     grouped_by_residue = defaultdict(lambda: {
@@ -150,8 +151,8 @@ def compare_structures(
     protein_2: str,
     radius: float = 0.1,
     hydrogen_radius: float = 1.3,
-    output_json_path: str = "./comparison/comparison_mismatches.json"
-):
+    output_json_path: str = "./comparison/comparison_mismatches.json",
+) -> tuple[list[dict[str, object]], list[dict[str, object]]]:
     """main function for comparing 2 protein structures as pdb or cif file"""
 
     my_protein = load_structure(protein_1, "prot1")

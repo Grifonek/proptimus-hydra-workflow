@@ -78,19 +78,18 @@ je z toho COOH a ne COO- jak to správně má být
 
 5. __select_table_entry zjednodušit na main pH a ne na ty min a max
 
+8. tu srandu před prvním hydride a před druhým hydride (2JT9) - Teamsy takový crazy skript
 
---- co udělat (latest) ---
 2. loading arguments: https://github.com/sb-ncbr/proptimus_live/blob/main/api/proptimus-api/app/raphan.py#L18
 
 4. sjednotit typy v celé appce, aby to někde nebylo moc detailní a někde zase moc vágní, prostě buďto detailní nebo vágní
 
+10. 7KML kde to vykrešovalo a poslat to Ondrovi s celým logem kde to spadlo ve wf a na jaké struktuře to spadlo
+
+--- co udělat (latest) ---
 6. Po úpravě urgovat Ondru aby prošel tuto funkci: __assign_remaining_ligands_from_ccd
 
 7. oddělit protein stuff do protein services a netrápit s tím hydride, hydride step by tak volal ty protein services a pak jen dával vodíky, nevím jestli to bude možné
-
-8. tu srandu před prvním hydride a před druhým hydride (2JT9) - Teamsy takový crazy skript
-
-10. 7KML kde to vykrešovalo a poslat to Ondrovi s celým logem kde to spadlo ve wf a na jaké struktuře to spadlo
 
 # funkce check jestli Dimo umí ligand zpracovat = vygeneruje více variant
 # pH rozsah od 0 do 14, pokud bude 1 varianta, tak beru CCD

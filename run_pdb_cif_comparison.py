@@ -97,7 +97,8 @@ def run_single_analysis(
         cutoff_radius=cutoff_radius,
         pH=pH,
         PDBFixer_enabled=fix,
-        optimize_hydrogens=optimize_hydrogens,
+        hydrogens_optimization_enabled=optimize_hydrogens,
+        keep_auxiliary_files=True,
     )
 
     if not isinstance(result_path, dict):
@@ -113,7 +114,7 @@ def run_single_analysis(
 
 
 # function for saving json files
-def save_json(path: Path, data: dict | list) -> None:
+def save_json(path: Path, data: dict[str, object] | list[object]) -> None:
     ensure_dir(path.parent)
     with open(path, "w", encoding="utf-8") as f:
         json.dump(data, f, indent=2)
@@ -126,7 +127,7 @@ def compare_and_save(
     output_json_path: Path,
     radius: float = 0.1,
     hydrogen_radius: float = 1.3,
-) -> dict:
+) -> dict[str, object]:
     # main structures comparison
     no_matches_arr, no_h_count_matches = compare_structures(
         protein_1=str(protein_1),
@@ -154,7 +155,7 @@ def process_protein_folder(
     optimize_hydrogens: bool,
     compare_radius: float = 0.1,
     hydrogen_radius: float = 1.3,
-) -> dict:
+) -> dict[str, object]:
     """
     Process one protein folder.
     Creates:
@@ -434,16 +435,10 @@ def parse_args() -> argparse.Namespace:
     )
 
     parser.add_argument(
-        "--fix",
-        action="store_true",
-        default=True,
-        help="Use structure fixing before analysis",
-    )
-
-    parser.add_argument(
         "--no-fix",
         dest="fix",
         action="store_false",
+        default=True,
         help="Disable structure fixing before analysis",
     )
 
@@ -484,7 +479,7 @@ def parse_args() -> argparse.Namespace:
     return parser.parse_args()
 
 
-def main():
+def main() -> None:
     args = parse_args()
 
     process_all_protein_folders(

@@ -4,6 +4,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 import json
 import traceback
+from typing import Any
 
 
 class GlobalLogger:
@@ -17,13 +18,17 @@ class GlobalLogger:
         self._run_id = None
         self._metadata = {}
 
-    def start_run(self, run_id: str | None = None, metadata: dict | None = None) -> None:
+    def start_run(
+        self,
+        run_id: str | None = None,
+        metadata: dict[str, object] | None = None,
+    ) -> None:
         self._events = []
         self._run_id = run_id
         self._metadata = metadata or {}
         self.add("Run started", level="INFO")
 
-    def add(self, message: str, level: str = "INFO", **data) -> None:
+    def add(self, message: str, level: str = "INFO", **data: object) -> None:
         event = {
             "timestamp_utc": datetime.now(timezone.utc).isoformat(),
             "level": str(level).upper(),
@@ -42,7 +47,7 @@ class GlobalLogger:
             traceback=traceback.format_exc(),
         )
 
-    def add_warning(self, message: str, **data) -> None:
+    def add_warning(self, message: str, **data: object) -> None:
         self.add(message=message, level="WARNING", **data)
 
     def print(self, message: str, end: str = "\n", silence: bool = False) -> None:
@@ -67,7 +72,7 @@ class GlobalLogger:
 
         return str(output_path)
 
-    def _safe_json_obj(self, obj):
+    def _safe_json_obj(self, obj: Any) -> Any:
         try:
             json.dumps(obj)
             return obj

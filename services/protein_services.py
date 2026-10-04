@@ -1,7 +1,7 @@
 import json
 import os
 from pathlib import Path
-from typing import Dict, Tuple
+from typing import Any
 from pprint import pprint
 
 import numpy as np
@@ -48,7 +48,7 @@ class AtomSelector(PDB.Select):
     After initialization, a set with all full ids of the atoms to be written into the substructure must be stored in self.full_ids.
     """
 
-    def accept_atom(self, atom):
+    def accept_atom(self, atom: Any) -> int:
         return int(atom.full_id in self.full_ids)
 
 
@@ -63,11 +63,11 @@ class ProteinService:
     def __ensure_dir(self, path: str | Path) -> None:
         Path(path).mkdir(parents=True, exist_ok=True)
 
-    def __normalize_name(self, value) -> str:
+    def __normalize_name(self, value: Any) -> str:
         """Return a normalized structure name for case-insensitive comparisons."""
         return str(value).strip().upper()
 
-    def __atom_charge_key_from_biopython_atom(self, atom) -> Tuple[str, int, str, str]:
+    def __atom_charge_key_from_biopython_atom(self, atom: Any) -> tuple[str, int, str, str]:
         residue = atom.get_parent()
         chain = residue.get_parent()
         return (
@@ -77,7 +77,7 @@ class ProteinService:
             str(atom.name),
         )
 
-    def __atom_charge_key_from_moleculekit(self, mol: Molecule, index: int) -> Tuple[str, int, str, str]:
+    def __atom_charge_key_from_moleculekit(self, mol: Molecule, index: int) -> tuple[str, int, str, str]:
         return (
             str(mol.chain[index]),
             int(mol.resid[index]),
@@ -85,14 +85,17 @@ class ProteinService:
             str(mol.name[index]),
         )
 
-    def __atom_identity_key(self, chain: str, resid: int, atom_name: str) -> Tuple[str, int, str]:
+    def __atom_identity_key(self, chain: str, resid: int, atom_name: str) -> tuple[str, int, str]:
         return (
             str(chain).strip(),
             int(resid),
             self.__normalize_name(atom_name),
         )
 
-    def __build_moleculekit_atom_lookup(self, mol: Molecule) -> dict[Tuple[str, int, str], dict]:
+    def __build_moleculekit_atom_lookup(
+        self,
+        mol: Molecule,
+    ) -> dict[tuple[str, int, str], dict[str, object]]:
         """
         Build a stable atom lookup from a MoleculeKit molecule keyed by
         chain/residue/atom name.
@@ -101,7 +104,7 @@ class ProteinService:
         not shift the mapping for the original heavy atoms because we match on
         atom identity rather than atom position.
         """
-        lookup: dict[Tuple[str, int, str], dict] = {}
+        lookup: dict[tuple[str, int, str], dict[str, object]] = {}
 
         for i in range(mol.numAtoms):
             key = self.__atom_identity_key(
@@ -121,7 +124,7 @@ class ProteinService:
 
         return lookup
 
-    def pdb_or_mmcif(self, path: str) -> str:
+    def pdb_or_mmcif(self, structure_path: str) -> str:
         """
         Function for checking if given file is .pdb or .cif
         """
@@ -130,18 +133,18 @@ class ProteinService:
 
         suffix = None
 
-        if Path(path).suffix == ".pdb":
+        if Path(structure_path).suffix == ".pdb":
             suffix = "pdb"
 
-        if Path(path).suffix == ".cif":
+        if Path(structure_path).suffix == ".cif":
             suffix = "cif"
         
         if suffix is None:
             logger.add(
                 "Unsupported input file suffix",
                 level="ERROR",
-                path=path,
-                suffix=str(Path(path).suffix)
+                path=structure_path,
+                suffix=str(Path(structure_path).suffix)
             )
             raise RuntimeError("Input file should be .pdb or .mmcif file!")
         
@@ -149,7 +152,7 @@ class ProteinService:
 
         return suffix
 
-    def normalize_residue_ids_with_biotite(self, input_protein: str, suffix: str) -> str:
+    def normalize_residue_ids_with_biotite(self, structure_path: str, suffix: str) -> str:
         """
         Rewrite the input structure with continuous residue IDs.
 
@@ -161,7 +164,7 @@ class ProteinService:
         logger.add("Normalizing residue IDs with Biotite")
 
         # input path and file structure
-        source_path = Path(input_protein)
+        source_path = Path(structure_path)
         normalized_dir = self.output_dir / "normalized_input"
         normalized_dir.mkdir(parents=True, exist_ok=True)
         normalized_path = normalized_dir / (
@@ -298,10 +301,10 @@ class ProteinService:
 
         return str(prepared_path)
 
-    def __count_biopython_atoms(self, structure) -> int:
+    def __count_biopython_atoms(self, structure: Any) -> int:
         return sum(1 for _ in structure.get_atoms())
 
-    def __count_biotite_atoms(self, structure) -> int:
+    def __count_biotite_atoms(self, structure: Any) -> int:
         if hasattr(structure, "array_length"):
             return int(structure.array_length())
         return int(len(structure))
@@ -512,6 +515,31 @@ class ProteinService:
         )
         return str(destination)
 
+    def __process_with_biopython_and_biotite(
+        self,
+        source_path: str,
+        biopython_destination_path: str,
+        biotite_destination_path: str,
+        suffix: str,
+        metadata_source_path: str | None = None,
+    ) -> str:
+        """
+        Save a structure with Biopython and then with Biotite.
+        """
+
+        biopython_saved_path = self.__save_with_biopython(
+            source_path=source_path,
+            destination_path=biopython_destination_path,
+            suffix=suffix,
+        )
+
+        return self.__save_with_biotite(
+            source_path=biopython_saved_path,
+            destination_path=biotite_destination_path,
+            suffix=suffix,
+            metadata_source_path=metadata_source_path,
+        )
+
     # kdtree computing of formal charges
     # def __compute_formal_charge_kdtree_for_residue(self, pdb_path, target_chain, target_resid):
     #     # init
@@ -637,7 +665,10 @@ class ProteinService:
 
     #     return residue_formal_charge
 
-    def __build_formal_charge_lookup_from_pdb(self, pdb_path: str) -> dict:
+    def __build_formal_charge_lookup_from_pdb(
+        self,
+        pdb_path: str,
+    ) -> dict[tuple[str, int, str, str], int]:
         """
         Build atom-level formal charge lookup from a prepared PDB file.
         Returns:
@@ -658,7 +689,7 @@ class ProteinService:
         # init kdtree
         kdtree = NeighborSearch(atoms)
 
-        formal_charge_lookup: Dict[Tuple[str, int, str, str], int] = {}
+        formal_charge_lookup: dict[tuple[str, int, str, str], int] = {}
 
         # iterating over all atoms
         for atom in atoms:
@@ -741,8 +772,11 @@ class ProteinService:
 
     def __sum_residue_formal_charges(
         self,
-        atom_lookup: Dict[Tuple[str, int, str, str], int]
-    ) -> tuple[dict, dict]:
+        atom_lookup: dict[tuple[str, int, str, str], int],
+    ) -> tuple[
+        dict[tuple[str, int], int],
+        dict[tuple[str, int], list[dict[str, object]]],
+    ]:
         """
         Convert atom-level formal charges to residue-level sums and atom details.
         """
@@ -771,7 +805,13 @@ class ProteinService:
 
         return residue_sums, atoms_by_residue
 
-    def __build_partial_charge_summary_from_prepared_molecule(self, prepared_mol: Molecule) -> tuple[dict, dict]:
+    def __build_partial_charge_summary_from_prepared_molecule(
+        self,
+        prepared_mol: Molecule,
+    ) -> tuple[
+        dict[tuple[str, int], dict[str, object]],
+        dict[tuple[str, int], list[dict[str, object]]],
+    ]:
         """
         Summarize partial charges per residue and store atom-level partial charge details.
         """
@@ -813,7 +853,7 @@ class ProteinService:
 
         return residues_partial, residue_atoms_partial
 
-    def __write_json(self, path: str | Path, data: dict) -> None:
+    def __write_json(self, path: str | Path, data: dict[str, object]) -> None:
         with open(path, "w", encoding="utf-8") as f:
             json.dump(data, f, indent=2)
 
@@ -823,7 +863,7 @@ class ProteinService:
         residue_name: str,
         atom_name: str,
         hydride_masked: bool = False,
-    ) -> dict:
+    ) -> dict[str, str | None]:
         """
         Describe why an atom received its final formal charge.
 
@@ -917,7 +957,7 @@ class ProteinService:
         prepared_atom_name: str | None,
         assigned_formal_charge: float,
         hydride_masked: bool = False,
-    ) -> dict:
+    ) -> dict[str, object]:
         if prepared_resname is None:
             prepared_resname = original_resname
         if prepared_atom_name is None:
@@ -966,7 +1006,7 @@ class ProteinService:
         res_dir: str,
         source_structure: str,
         suffix: str,
-        atom_rows: list[dict],
+        atom_rows: list[dict[str, object]],
     ) -> None:
         summary = {
             "total_atoms": len(atom_rows),
@@ -1002,10 +1042,10 @@ class ProteinService:
     def __write_conflicts_json(
         self,
         res_dir: str,
-        residues_partial: dict,
-        residue_atoms_partial: dict,
-        kdtree_residue_sum: dict,
-        kdtree_atoms_by_res: dict
+        residues_partial: dict[tuple[str, int], dict[str, object]],
+        residue_atoms_partial: dict[tuple[str, int], list[dict[str, object]]],
+        kdtree_residue_sum: dict[tuple[str, int], int],
+        kdtree_atoms_by_res: dict[tuple[str, int], list[dict[str, object]]],
     ) -> None:
         conflicts = {"conflicting_residues": []}
 
@@ -1035,8 +1075,8 @@ class ProteinService:
     def __write_residue_comparison_json(
         self,
         res_dir: str,
-        residues_partial: dict,
-        kdtree_residue_sum: dict
+        residues_partial: dict[tuple[str, int], dict[str, object]],
+        kdtree_residue_sum: dict[tuple[str, int], int],
     ) -> None:
         all_residue_charge_data = {"residues": []}
         all_reskeys = set(residues_partial.keys()) | set(
@@ -1078,7 +1118,7 @@ class ProteinService:
         res_dir: str,
         mol: Molecule,
         formal_charges_arr: np.ndarray,
-        formal_charge_lookup: dict,
+        formal_charge_lookup: dict[tuple[str, int, str, str], int],
     ) -> None:
         debug_data = {"atoms": {}}
 
@@ -1102,9 +1142,9 @@ class ProteinService:
     def __write_atom_debug_json_from_biopython_atoms(
         self,
         res_dir: str,
-        atoms: list,
+        atoms: list[Any],
         formal_charges_arr: np.ndarray,
-        formal_charge_lookup: dict,
+        formal_charge_lookup: dict[tuple[str, int, str, str], int],
     ) -> None:
         debug_data = {"atoms": {}}
 
@@ -1324,7 +1364,7 @@ class ProteinService:
         path: str,
         hydride_mask_path: str,
         charges_path: str,
-        cutoff_radius: int | float = 12,
+        cutoff_radius: float = 12.0,
         residue_smiles: dict[str, str] | None = None,
         pH: float = 7.2
     ) -> np.ndarray:
@@ -1402,7 +1442,7 @@ class ProteinService:
 
         # atom-level lookup for the whole CIF structure
         global_formal_charge_lookup = {}
-        atom_audit_rows_by_key: dict[Tuple[str, int, str], dict] = {}
+        atom_audit_rows_by_key: dict[tuple[str, int, str], dict[str, object]] = {}
 
         # iterating over all residues
         for residue in residues_list:
@@ -1731,12 +1771,11 @@ class ProteinService:
 
     def assign_formal_charges_to_protein(
         self,
-        path: str,
+        structure_path: str,
         suffix: str,
-        hydride_mask_path: str = None,
-        charges_path: str = None,
-        cutoff_radius: int | float = 12,
-        residue_smiles: dict[str, str] | None = None,
+        hydride_mask_path: str | None = None,
+        charges_path: str | None = None,
+        cutoff_radius: float = 12.0,
         pH: float = 7.2
     ) -> np.ndarray:
         """
@@ -1753,19 +1792,17 @@ class ProteinService:
         try:
             if suffix == "pdb":
                 return self.__assign_charges_to_pdb(
-                    path=path,
+                    path=structure_path,
                     hydride_mask_path=hydride_mask_path,
                     charges_path=charges_path,
-                    # residue_smiles=residue_smiles,
                     pH=pH,
                 )
 
             return self.__assign_charges_to_cif(
-                path=path,
+                path=structure_path,
                 hydride_mask_path=hydride_mask_path,
                 charges_path=charges_path,
                 cutoff_radius=cutoff_radius,
-                # residue_smiles=residue_smiles,
                 pH=pH,
             )
         except Exception as exc:
@@ -1775,7 +1812,7 @@ class ProteinService:
             )
             raise
 
-    def fix_structure(self, input_protein: str, suffix: str):
+    def fix_structure(self, structure_path: str, suffix: str) -> str:
         """
         Function for running protein through PDBFixer. It's for both PDB and CIF files.
         """
@@ -1798,7 +1835,7 @@ class ProteinService:
                 """
 
                 # load structure by PDBFixer
-                fixer = PDBFixer(filename=input_protein)
+                fixer = PDBFixer(filename=structure_path)
 
                 # download templates for heteroresidues
                 for residue in fixer.topology.residues():
@@ -1843,19 +1880,11 @@ class ProteinService:
                 self.__align_biopython_pdb_records(duplicate_atoms_removed_path)
                 # --- comment out ---
 
-                # saving protein with biopython
-                biopython_pdb_path = f"{res_dir}/pdbfixer_biopython.pdb" # duplicit
-                biopython_saved_path = self.__save_with_biopython(
+                # special workaround for solving crazy errors caused by problematic input structure
+                final_fixed_path = self.__process_with_biopython_and_biotite(
                     source_path=duplicate_atoms_removed_path,
-                    destination_path=biopython_pdb_path,
-                    suffix="pdb",
-                ) # duplicit
-
-                # loading and saving protein with biotite
-                biotite_pdb_path = f"{res_dir}/pdbfixer_biopython_biotite.pdb"
-                final_fixed_path = self.__save_with_biotite(
-                    source_path=biopython_saved_path,
-                    destination_path=biotite_pdb_path,
+                    biopython_destination_path=f"{res_dir}/pdbfixer_biopython.pdb",
+                    biotite_destination_path=f"{res_dir}/pdbfixer_biopython_biotite.pdb",
                     suffix="pdb",
                 )
 
@@ -1880,7 +1909,7 @@ class ProteinService:
                 # PDBFixer can reject multi-model mmCIF files when atom
                 # ordering differs between models. Extract model 1 with Biotite first
                 cif_for_pdbfixer = self.__prepare_cif_single_model_for_pdbfixer(
-                    protein=input_protein,
+                    protein=structure_path,
                     res_dir=res_dir,
                 )
 
@@ -1899,7 +1928,7 @@ class ProteinService:
 
                 # PDBFixer removes values from a struct_conn block
                 # and therefore only atom_site block is overwritten from PDBFixer to pdbfixer.cif.
-                original_mmcif_file = biotite_mmCIF.CIFFile.read(input_protein)
+                original_mmcif_file = biotite_mmCIF.CIFFile.read(structure_path)
                 fixed_mmCIF_file = biotite_mmCIF.CIFFile.read(
                     fixed_protein_path)
                 original_mmcif_file.block["atom_site"] = fixed_mmCIF_file.block["atom_site"]
@@ -1909,25 +1938,11 @@ class ProteinService:
                 repaired_mmcif_string = mmcif_string.replace("\n# ", "\n# \n")
                 open(fixed_protein_path, "w").write(repaired_mmcif_string)
 
-                # same as above
-                
-                # path for biopython
-                biopython_cif_path = f"{res_dir}/pdbfixer_biopython.cif"
-
-                # path for biotite
-                biotite_cif_path = f"{res_dir}/pdbfixer_biopython_biotite.cif"
-
-                # saving protein with biopython
-                biopython_saved_path = self.__save_with_biopython(
+                # special workaround for solving crazy errors caused by problematic input structure
+                final_fixed_path = self.__process_with_biopython_and_biotite(
                     source_path=fixed_protein_path,
-                    destination_path=biopython_cif_path,
-                    suffix="cif",
-                )
-
-                # saving protein with biotite
-                final_fixed_path = self.__save_with_biotite(
-                    source_path=biopython_saved_path,
-                    destination_path=biotite_cif_path,
+                    biopython_destination_path=f"{res_dir}/pdbfixer_biopython.cif",
+                    biotite_destination_path=f"{res_dir}/pdbfixer_biopython_biotite.cif",
                     suffix="cif",
                     metadata_source_path=fixed_protein_path,
                 )

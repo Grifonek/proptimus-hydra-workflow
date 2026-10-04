@@ -191,15 +191,6 @@ class ChargesService:
 
         return matches[0]
 
-    def __build_table_hit_result(self, entry: dict[str, Any]) -> dict[str, Any]:
-        return {
-            "formal_charges_map": dict(entry["formal_charges_map"]), # map of atoms and it's non-zero formal charges
-            "source_tool": "LigandTable",
-            "charge_assignment_mode": "direct_atom_map",
-            "pH_range": list(entry["pH_range"]),
-            "message": None,
-        }
-
     def __assign_remaining_ligands_from_ccd_and_dimo(
         self,
         ccd_path: str,
@@ -313,12 +304,16 @@ class ChargesService:
                         single_total_charge, single_charged_atoms_count = self.__charge_stats(
                             single_variant_mol
                         )
-                        # vypsat co znamená ta podmínka
-                        # udělat z podmínek variables
+
+                        single_variant_has_zero_total_charge = single_total_charge == 0
+                        single_variant_has_no_charged_atoms = single_charged_atoms_count == 0
+                        ccd_has_any_charge = (
+                            ccd_total_charge != 0 or ccd_charged_atoms_count > 0
+                        )
                         if (
-                            single_total_charge == 0
-                            and single_charged_atoms_count == 0
-                            and (ccd_total_charge != 0 or ccd_charged_atoms_count > 0)
+                            single_variant_has_zero_total_charge
+                            and single_variant_has_no_charged_atoms
+                            and ccd_has_any_charge
                         ):
                             selected_variant_smiles = smiles_ccd
                             selected_variant_mol = ccd_mol
@@ -445,13 +440,29 @@ class ChargesService:
     def assign_formal_charges_to_ligands(
             self,
             ccd_path: str,
-            ligands_list: list,
+            ligands_list: list[str],
             pH: float = 7.0,
-        ) -> dict:
+        ) -> dict[str, dict[str, Any]]:
         """
         Function for assigning formal charges to ligands. Ligands are present in the list of ligand names.
 
-        It returns dict of ...
+        It returns a dictionary in the following form:
+
+        {
+            "LIGAND_NAME": {
+                "ligand": "RDKit molecule object, or None if it could not be loaded",
+                "formal_charges": "list of integer formal charges, when available",
+                "formal_charges_map": "mapping of atom names to non-zero formal charges for curated entries",
+                "protonated_ligand": "protonated SMILES string, when available",
+                "source_tool": "tool or data source used for the assignment",
+                "charge_assignment_mode": "assignment strategy, for curated entries",
+                "pH_range": "pH range of the matching curated entry",
+                "message": "additional status or fallback information, or None",
+            }
+        }
+
+        The outer dictionary key is the normalized ligand name. Optional keys
+        are included only when they apply to the selected assignment path.
         """
 
         logger.add("Assigning formal charges to extracted ligands")
@@ -463,7 +474,7 @@ class ChargesService:
             if str(name).strip()
         ]
 
-        results: dict[str, dict[str, Any]] = dict() # detailed types or just dict
+        results = dict()
         remaining_ligands = set()
 
         # iterating over ligands
@@ -476,7 +487,13 @@ class ChargesService:
 
             # if there is a match with my custom JSON table, return that result
             if json_entry is not None:
-                results[ligand_name] = self.__build_table_hit_result(json_entry)
+                results[ligand_name] = {
+                    "formal_charges_map": dict(json_entry["formal_charges_map"]),
+                    "source_tool": "LigandTable",
+                    "charge_assignment_mode": "direct_atom_map",
+                    "pH_range": list(json_entry["pH_range"]),
+                    "message": None,
+                }
 
                 logger.add(
                     "Ligand matched curated ligand table",

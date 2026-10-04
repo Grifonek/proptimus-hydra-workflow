@@ -1,11 +1,14 @@
+import argparse
 import os
 import json
 import time
+import numpy as np
 
 from functools import wraps
 from pathlib import Path
 from datetime import datetime
 from pprint import pprint
+from typing import Any, Callable
 
 from services.logger_services import logger
 from services.protein_services import ProteinService
@@ -15,11 +18,97 @@ from services.hydride_services import HydrideService
 from services.hydrogen_optimisation_services import HydrogenOptimisationService
 
 
+def load_arguments(argv: list[str] | None = None) -> argparse.Namespace:
+    """Load command-line arguments for a single preparation run.
+
+    ``argv`` is optional so the same parser can be used by the command-line
+    entry point and by an API adapter that supplies its own argument list.
+    """
+
+    print("\nParsing arguments... ", end="", flush=True)
+
+    parser = argparse.ArgumentParser(
+        description="Prepare a PDB or mmCIF structure with the Bioinformatics pipeline."
+    )
+    parser.add_argument(
+        "--input-protein",
+        dest="input_protein",
+        type=str,
+        required=True,
+        help="PDB or mmCIF file containing the structure to prepare.",
+    )
+    parser.add_argument(
+        "--base-output-dir",
+        dest="base_output_dir",
+        type=str,
+        default="./all_results",
+        help="Base directory in which a unique results directory is created.",
+    )
+    parser.add_argument(
+        "--cutoff-radius",
+        type=float,
+        default=12.0,
+        help="Neighbourhood radius used during protein charge assignment.",
+    )
+    parser.add_argument(
+        "--ph",
+        dest="pH",
+        type=float,
+        default=7.2,
+        help="pH used for formal-charge and protonation estimation.",
+    )
+    parser.add_argument(
+        "--no-fix",
+        dest="PDBFixer_enabled",
+        action="store_false",
+        default=True,
+        help="Disable the PDBFixer structure-repair step.",
+    )
+    parser.add_argument(
+        "--optimize-hydrogens",
+        dest="hydrogens_optimization_enabled",
+        action="store_true",
+        default=False,
+        help="Run the optional hydrogen-position optimization step.",
+    )
+    auxiliary_files = parser.add_mutually_exclusive_group()
+    auxiliary_files.add_argument(
+        "--keep-auxiliary-files",
+        dest="keep_auxiliary_files",
+        action="store_true",
+        help="Keep all intermediate and auxiliary files (the default).",
+    )
+    auxiliary_files.add_argument(
+        "--delete-auxiliary-files",
+        dest="keep_auxiliary_files",
+        action="store_false",
+        help=(
+            "Delete generated files that are not required by the web app after a successful run."
+        ),
+    )
+    parser.set_defaults(keep_auxiliary_files=True)
+
+    args = parser.parse_args(argv)
+
+    input_path = Path(args.input_protein)
+    if not input_path.is_file():
+        parser.error(f"Input structure file does not exist: {args.input_protein}")
+
+    if args.cutoff_radius <= 0:
+        parser.error("--cutoff-radius must be greater than zero")
+
+    if not 0 <= args.pH <= 14:
+        parser.error("--ph must be between 0 and 14")
+
+    print("ok")
+    return args
+
+
 # decorator for measuring time of function run
-def timed_step(step_name: str):
-    def decorator(function):
+def timed_step(step_name: str) -> Callable:
+    def decorator(function: Callable) -> Callable:
         @wraps(function)
-        def wrapper(self, *args, **kwargs):
+        def wrapper(self: Any, *args: Any, **kwargs: Any) -> Any:
             step_start = time.perf_counter()
             result = function(self, *args, **kwargs)
             self.timings[step_name] = round(
@@ -33,8 +122,7 @@ def timed_step(step_name: str):
 class MainRunner:
     def __init__(
         self,
-        base_output_dir: str = "./all_results", # custom
-        delete_optimisation_auxiliary_files: bool = True, # nejenom opt ale všechny průběžné soubory
+        base_output_dir: str = "./all_results",
     ) -> None:
         # folder where results are saved
         self.base_output_dir = Path(base_output_dir)
@@ -56,7 +144,6 @@ class MainRunner:
         )
         self.hydrogen_optimisation_service = HydrogenOptimisationService(
             output_path=str(self.output_dir),
-            delete_auxiliary_files=delete_optimisation_auxiliary_files,
         )
         self.hydride_services = HydrideService(
             output_path=str(self.output_dir)
@@ -64,37 +151,39 @@ class MainRunner:
     
     # --------- all services functions using decorator for time measuring ---------
     @timed_step("detect_input_format")
-    def detect_input_format(self, input_protein):
-        return self.protein_services.pdb_or_mmcif(input_protein)
+    def detect_input_format(self, structure_path: str) -> str:
+        return self.protein_services.pdb_or_mmcif(
+            structure_path=structure_path,
+        )
 
     @timed_step("fix_structure")
-    def fix_structure(self, input_protein, suffix):
+    def fix_structure(self, structure_path: str, suffix: str) -> str:
         return self.protein_services.fix_structure(
-            input_protein=input_protein,
+            structure_path=structure_path,
             suffix=suffix,
         )
 
     @timed_step("normalize_residue_ids")
-    def normalize_residue_ids(self, input_protein, suffix):
+    def normalize_residue_ids(self, structure_path: str, suffix: str) -> str:
         return self.protein_services.normalize_residue_ids_with_biotite(
-            input_protein,
-            suffix,
+            structure_path=structure_path,
+            suffix=suffix,
         )
 
     @timed_step("extract_ligands")
-    def extract_ligands(self, path, suffix):
+    def extract_ligands(self, structure_path: str, suffix: str) -> list[str]:
         return self.ligands_services.extract_ligands(
-            path=path,
+            structure_path=structure_path,
             suffix=suffix,
         )
 
     @timed_step("assign_formal_charges_to_ligands")
     def assign_formal_charges_to_ligands(
         self,
-        ccd_path,
-        ligands_list,
-        pH,
-    ):
+        ccd_path: str,
+        ligands_list: list[str],
+        pH: float,
+    ) -> dict[str, dict[str, object]]:
         return self.charges_services.assign_formal_charges_to_ligands(
             ccd_path=ccd_path,
             ligands_list=ligands_list,
@@ -104,12 +193,12 @@ class MainRunner:
     @timed_step("add_hs_to_ligands_only_with_hydride")
     def add_hs_to_ligands_only_with_hydride(
         self,
-        input_protein,
-        ligands_dict,
-        suffix,
-    ):
+        structure_path: str,
+        ligands_dict: dict[str, dict[str, object]],
+        suffix: str,
+    ) -> dict[str, object]:
         return self.hydride_services.add_hs_to_ligands_only_with_hydride(
-            input_protein=input_protein,
+            structure_path=structure_path,
             ligands_dict=ligands_dict,
             suffix=suffix,
         )
@@ -117,15 +206,15 @@ class MainRunner:
     @timed_step("assign_formal_charges_to_protein")
     def assign_formal_charges_to_protein(
         self,
-        path,
-        suffix,
-        pH,
-        cutoff_radius,
-        hydride_mask_path,
-        charges_path,
-    ):
+        structure_path: str,
+        suffix: str,
+        pH: float,
+        cutoff_radius: float,
+        hydride_mask_path: str,
+        charges_path: str,
+    ) -> np.ndarray:
         return self.protein_services.assign_formal_charges_to_protein(
-            path=path,
+            structure_path=structure_path,
             suffix=suffix,
             pH=pH,
             cutoff_radius=cutoff_radius,
@@ -133,35 +222,95 @@ class MainRunner:
             charges_path=charges_path,
         )
 
-    @timed_step("add_Hs_with_hydride")
-    def add_Hs_with_hydride(
+    @timed_step("add_hs_with_hydride")
+    def add_hs_with_hydride(
         self,
-        structure_path,
-        formal_charges_arr,
-        suffix,
-        chain_id_map_path,
-    ):
+        structure_path: str,
+        formal_charges_arr: list[float] | np.ndarray,
+        suffix: str,
+        chain_id_map_path: str | None,
+        dimorphite_charge_mask: list[bool] | np.ndarray | None = None,
+        interresidual_target_residue_keys: list[tuple[str, str, int, str, str]] | None = None,
+    ) -> dict[str, object]:
         return self.hydride_services.add_hs_with_hydride(
             structure_path=structure_path,
             formal_charges_arr=formal_charges_arr,
             suffix=suffix,
             chain_id_map_path=chain_id_map_path,
+            dimorphite_charge_mask=dimorphite_charge_mask,
+            interresidual_target_residue_keys=interresidual_target_residue_keys,
         )
 
     @timed_step("optimise_hydrogens")
-    def optimise_hydrogens(self, structure_path):
+    def optimise_hydrogens(
+        self,
+        structure_path: str,
+        delete_auxiliary_files: bool | None = None,
+    ) -> dict[str, object]:
         return self.hydrogen_optimisation_service.optimise_hydrogens(
             structure_path=structure_path,
+            delete_auxiliary_files=delete_auxiliary_files,
         )
 
-    # main function for running the app
+    def _delete_auxiliary_files(
+        self,
+        required_paths: tuple[str | Path, ...],
+    ) -> None:
+        """Remove generated files that are not used by the web application.
+
+        Cleanup is restricted to this run's result directory. The result
+        structure, source structure, charge data and analysis records are kept
+        because the backend uses them for viewing, logging, downloads and
+        selective hydrogen recomputation.
+        """
+
+        root = self.output_dir.resolve()
+        if not root.is_dir():
+            return
+
+        required: set[Path] = set()
+        for raw_path in required_paths:
+            if raw_path is None:
+                continue
+            try:
+                resolved_path = Path(raw_path).resolve()
+                resolved_path.relative_to(root)
+            except (OSError, ValueError):
+                continue
+            required.add(resolved_path)
+
+        for path in sorted(
+            root.rglob("*"),
+            key=lambda item: len(item.parts),
+            reverse=True,
+        ):
+            try:
+                resolved_path = path.resolve()
+                resolved_path.relative_to(root)
+            except (OSError, ValueError):
+                continue
+
+            if path.is_file() or path.is_symlink():
+                if resolved_path not in required:
+                    try:
+                        path.unlink(missing_ok=True)
+                    except OSError:
+                        pass
+            elif path.is_dir():
+                try:
+                    path.rmdir()
+                except OSError:
+                    pass
+
+    # --------- main function for running the app ---------
     def run(
         self,
         input_protein: str,
         cutoff_radius: int | float = 12,
         pH: int | float = 7.2,
         PDBFixer_enabled: bool = True,
-        optimize_hydrogens: bool = False,
+        hydrogens_optimization_enabled: bool = False,
+        keep_auxiliary_files: bool = True,
     ) -> dict[str, object]:
         # making sure that specific results dir exists
         os.makedirs(self.output_dir, exist_ok=True)
@@ -170,6 +319,7 @@ class MainRunner:
         run_started_at = time.perf_counter()
         benchmark_status = "success"
         benchmark_error = None
+        run_succeeded = False
 
         # init logger with run info
         logger.start_run(
@@ -178,7 +328,7 @@ class MainRunner:
                 "input_protein_path": input_protein,
                 "output_dir": str(self.output_dir),
                 "fix_enabled": PDBFixer_enabled,
-                "optimize_hydrogens_enabled": optimize_hydrogens,
+                "optimize_hydrogens_enabled": hydrogens_optimization_enabled,
                 "pH": pH,
                 "cutoff_radius": cutoff_radius,
             }
@@ -186,7 +336,7 @@ class MainRunner:
 
         try:
             # --------- getting input protein file suffix (PDB or CIF) ---------
-            suffix = self.detect_input_format(input_protein)
+            suffix = self.detect_input_format(structure_path=input_protein)
 
             # path of protein used by downstream steps
             main_protein_path = input_protein
@@ -194,20 +344,19 @@ class MainRunner:
             # --------- optional PDBFixer ---------
             if PDBFixer_enabled:
                 main_protein_path = self.fix_structure(
-                    input_protein=main_protein_path,
+                    structure_path=main_protein_path,
                     suffix=suffix,
                 )
-                # main_protein_path = fixed_protein_structure # zakomponovat do funkce
 
             # --------- repairing skipped residue's indexes ---------
             main_protein_path = self.normalize_residue_ids(
-                main_protein_path,
-                suffix,
+                structure_path=main_protein_path,
+                suffix=suffix,
             )
 
             # --------- getting ligands, assigning charges and adding hydrogens ---------
             ligands_list = self.extract_ligands(
-                path=main_protein_path,
+                structure_path=main_protein_path,
                 suffix=suffix,
             )
             charged_ligands_dict = self.assign_formal_charges_to_ligands(
@@ -216,76 +365,64 @@ class MainRunner:
                 pH=pH,
             )
             prot_w_hydrogenated_ligs = self.add_hs_to_ligands_only_with_hydride(
-                input_protein=main_protein_path,
+                structure_path=main_protein_path,
                 ligands_dict=charged_ligands_dict,
                 suffix=suffix,
             )
 
-            # i am not using it right now
-            # residue_smiles = {}
-            # for resname, ligand_data in charged_ligands_dict.items():
-            #     smiles = ligand_data.get("protonated_ligand")
-            #     if smiles:
-            #         residue_smiles[str(resname).strip().upper()] = str(smiles)
-
             # --------- assigning charges to whole protein except ligand molecules (those are already with charge) ---------
-            formal_charges_list = self.assign_formal_charges_to_protein(
-                path=prot_w_hydrogenated_ligs["full_protein"],
+            source_formal_charges = self.assign_formal_charges_to_protein(
+                structure_path=prot_w_hydrogenated_ligs["full_protein"],
                 suffix=prot_w_hydrogenated_ligs["output_format"],
                 pH=pH,
                 cutoff_radius=cutoff_radius,
                 hydride_mask_path=prot_w_hydrogenated_ligs["hydride_mask_path"],
                 charges_path=prot_w_hydrogenated_ligs["charges_path"],
-                # residue_smiles=residue_smiles,
             )
 
             # --------- adding hydrogens to whole structure with Hs on ligands ---------
-            result_protein = self.add_Hs_with_hydride(
-                structure_path=prot_w_hydrogenated_ligs["full_protein"], # sjednotit
-                formal_charges_arr=formal_charges_list,
+            result_protein = self.add_hs_with_hydride(
+                structure_path=prot_w_hydrogenated_ligs["full_protein"],
+                formal_charges_arr=source_formal_charges,
                 suffix=suffix,
                 chain_id_map_path=prot_w_hydrogenated_ligs.get(
-                    "chain_id_map_path")
+                    "chain_id_map_path"),
+                dimorphite_charge_mask=prot_w_hydrogenated_ligs.get(
+                    "dimorphite_charge_mask"),
+                interresidual_target_residue_keys=prot_w_hydrogenated_ligs.get(
+                    "interresidual_target_residue_keys"),
             )
 
             # if Hydride fails
             if not isinstance(result_protein, dict):
                 raise TypeError("Hydride step returned an unexpected result")
 
+            # main result
+            final_result_path = str(result_protein["result_path"])
+
             # --------- optional Hs optimalisation ---------
-            main_result_path = str(result_protein["result_path"])
-            optimization_result = None
-            if optimize_hydrogens:
-                logger.add("Optimizing final hydrogenated structure")
+            if hydrogens_optimization_enabled:
                 optimization_result = self.optimise_hydrogens(
-                    structure_path=result_protein["result_path"],
+                    structure_path=final_result_path,
+                    delete_auxiliary_files=not keep_auxiliary_files,
                 )
                 if isinstance(optimization_result, dict):
-                    result_path = optimization_result.get("result_path")
-                    if result_path:
-                        result_protein["result_path"] = str(result_path)
-                logger.add(
-                    "Hydrogen optimisation completed",
-                    optimized=bool(optimization_result and optimization_result.get("optimized")),
-                    optimized_result_path=result_protein["result_path"],
-                )
+                    optimized_result_path = optimization_result.get("result_path")
+                    if optimized_result_path:
+                        final_result_path = str(optimized_result_path)
 
             logger.add(
                 "Pipeline completed successfully",
-                result_protein_path=str(result_protein["result_path"])
+                result_protein_path=final_result_path
             )
 
+            run_succeeded = True
+
             return {
-                "result_path": str(result_protein["result_path"]), # only 1 main result
-                "main_result_path": main_result_path,
+                "result_path": final_result_path,
                 "source_structure_path": str(prot_w_hydrogenated_ligs["full_protein"]),
                 "formal_charges_path": str(result_protein["formal_charges_path"]),
-                "optimization_result": optimization_result,
-                "source_formal_charges_arr": (
-                    formal_charges_list.tolist() # no sense
-                    if hasattr(formal_charges_list, "tolist")
-                    else list(formal_charges_list)
-                ),
+                "source_formal_charges_arr": source_formal_charges.tolist(),
                 "formal_charges_arr": result_protein["formal_charges_arr"],
             }
 
@@ -325,24 +462,37 @@ class MainRunner:
             )
             logger.dump_json(self.output_dir)
 
+            if run_succeeded and not keep_auxiliary_files:
+                self._delete_auxiliary_files(
+                    required_paths=(
+                        final_result_path,
+                        prot_w_hydrogenated_ligs["full_protein"],
+                        result_protein["formal_charges_path"],
+                        self.output_dir / "formal_charges" / "formal_charges.json",
+                        benchmark_path,
+                        log_path,
+                    )
+                )
+
+
+def main(argv: list[str] | None = None) -> dict[str, object]:
+    args = load_arguments(argv)
+    runner = MainRunner(
+        base_output_dir=args.base_output_dir,
+    )
+    return runner.run(
+        input_protein=args.input_protein,
+        cutoff_radius=args.cutoff_radius,
+        pH=args.pH,
+        PDBFixer_enabled=args.PDBFixer_enabled,
+        hydrogens_optimization_enabled=(
+            args.hydrogens_optimization_enabled
+        ),
+        keep_auxiliary_files=args.keep_auxiliary_files,
+    )
+
 
 if __name__ == "__main__":
-    runner = MainRunner()
-    runner.run(
-        # input_protein="./PDBs/1HVR.pdb",
-        # input_protein="./mmCIFs/1HVR.cif",
-        # input_protein="./PDBs/2PWS.pdb",
-        # input_protein="./PDBs/1uzv.pdb",
-        # input_protein="./mmCIFs/2PWS.cif",
-        # input_protein="./mmCIFs/1H2O.cif",
-        # input_protein="./PDBs/1ALF.pdb",
-        # input_protein="./mmCIFs/1ALF.cif",
-        # input_protein="./mmCIFs/1DWD.cif",
-        # input_protein="./PDBs/3u5s.pdb",
-        # input_protein="./PDBs/1uzv.pdb",
-        # input_protein="./PDBs/7KML.pdb",
-        # input_protein="./mmCIFs/7KML.cif",
-        input_protein="./mmCIFs/6QNR.cif",
-        cutoff_radius=12,
-        pH=7.2,
-    )
+    main()
+
+# python main.py --input-protein ".\mmCIFs\7KML.cif"

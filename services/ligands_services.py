@@ -1,11 +1,12 @@
 from Bio.PDB.MMCIFParser import MMCIFParser
 from Bio.PDB.PDBParser import PDBParser
+from typing import Any
 from services.logger_services import logger
 
 
 class GettingLigands:
     """
-    Service that loads an PDB or mmCIF and extracts ligand names for later usage.
+    Service that loads an PDB or mmCIF and extracts ligand names for later usage
     """
 
     WATER_NAMES = {'HOH'}
@@ -16,7 +17,7 @@ class GettingLigands:
                                      'RC5', 'RG', 'RG3', 'RG5', 'RU', 'RU3', 'RU5', 'SER', 'THR', 'TRP', 'TYM',
                                      'TYR', 'VAL', 'WAT', "A", "C", "G", "U"}
 
-    def __extract_ligands_from_structure(self, structure) -> list[str]:
+    def __extract_ligands_from_structure(self, structure: Any) -> list[str]:
         """
         Main function for extracting ligands from loaded PDB or CIF files
         """
@@ -32,61 +33,45 @@ class GettingLigands:
             for ligand in ligands
         })
 
-    def __extract_ligands_from_cif(self, cif_path: str) -> list[str]:
+    def __extract_ligands_from_file(
+        self,
+        structure_path: str,
+        suffix: str,
+    ) -> list[str]:
         """
-        Function for extracting ligand from CIF files
+        Extract ligands from a PDB or CIF file using the matching parser
         """
+
+        parser_class = PDBParser if suffix == "pdb" else MMCIFParser
+        structure_id = f"{suffix}_struct"
 
         try:
-            parser = MMCIFParser(QUIET=True)
-            structure = parser.get_structure("cif_struct", cif_path)
+            parser = parser_class(QUIET=True)
+            structure = parser.get_structure(structure_id, structure_path)
             return self.__extract_ligands_from_structure(structure)
         except Exception as exc:
             logger.add_exception(
                 exc,
-                message="Failed to extract ligands from CIF structure"
+                message=f"Failed to extract ligands from {suffix.upper()} structure"
             )
             raise
 
-    def __extract_ligands_from_pdb(self, pdb_path: str) -> list[str]:
-        """
-        Function for extracting ligand from PDB files
-        """
-
-        try:            
-            parser = PDBParser(QUIET=True)
-            structure = parser.get_structure("pdb_struct", pdb_path)
-            return self.__extract_ligands_from_structure(structure)
-        except Exception as exc:
-            logger.add_exception(
-                exc,
-                message="Failed to extract ligands from PDB structure"
-            )
-            raise
-
-    def extract_ligands(self, path: str, suffix: str) -> list[str]:
+    def extract_ligands(self, structure_path: str, suffix: str) -> list[str]:
         """
         Main function for extracting ligands from protein
         """
 
         logger.add("Extracting ligands from input structure")
 
-        # sjednotit funkci do jedné hlavní
-        if suffix == "pdb":
-            result = self.__extract_ligands_from_pdb(path)
-        else:
-            result = self.__extract_ligands_from_cif(path)
+        result = self.__extract_ligands_from_file(structure_path, suffix)
 
-        if len(result) != 0:
-            print(f"Found {len(result)} ligand/s in your protein") # delete print
-        else:
+        if len(result) == 0:
             logger.add(
                 "No ligands found in input structure",
                 level="WARNING",
                 suffix=suffix,
-                path=path
+                path=structure_path
             )
-            print("Your protein has no ligand/s")
         
         logger.add("Ligand extraction completed", ligand_count=len(result))
 
