@@ -59,6 +59,7 @@ class ProteinService:
 
     def __init__(self, output_dir: str = "./results") -> None:
         self.output_dir = Path(output_dir)
+        self.prepared_structure_path: str | None = None
 
     def __ensure_dir(self, path: str | Path) -> None:
         Path(path).mkdir(parents=True, exist_ok=True)
@@ -853,6 +854,39 @@ class ProteinService:
 
         return residues_partial, residue_atoms_partial
 
+    def __build_fully_hydride_masked_residue_keys(
+        self,
+        chain_ids: Any,
+        residue_ids: Any,
+        element_symbols: Any,
+        hydride_mask: np.ndarray,
+    ) -> set[tuple[str, int]]:
+        """Find residues whose complete heavy-atom set uses ligand charges"""
+        
+        residue_state: dict[tuple[str, int], list[int]] = {}
+
+        for chain_id, residue_id, element, is_masked in zip(
+            chain_ids,
+            residue_ids,
+            element_symbols,
+            np.asarray(hydride_mask, dtype=bool),
+        ):
+            if str(element).strip().upper() == "H":
+                continue
+
+            residue_key = (str(chain_id), int(residue_id))
+            total_atoms, masked_atoms = residue_state.setdefault(residue_key, [0, 0])
+            total_atoms += 1
+            if is_masked:
+                masked_atoms += 1
+            residue_state[residue_key] = [total_atoms, masked_atoms]
+
+        return {
+            residue_key
+            for residue_key, (total_atoms, masked_atoms) in residue_state.items()
+            if total_atoms > 0 and total_atoms == masked_atoms
+        }
+
     def __write_json(self, path: str | Path, data: dict[str, object]) -> None:
         with open(path, "w", encoding="utf-8") as f:
             json.dump(data, f, indent=2)
@@ -1179,6 +1213,8 @@ class ProteinService:
         """
         Main function for assigning charges to PDB files
         """
+
+        self.prepared_structure_path = None
     
         # init folders
         res_dir = f"{self.output_dir}/formal_charges"
@@ -1222,6 +1258,7 @@ class ProteinService:
         # saving systemPrepare protein for checking
         tmp_pdb = f"{res_dir}/after_system_prepare.pdb"
         protein_cp_prepped.write(str(tmp_pdb))
+        self.prepared_structure_path = tmp_pdb
 
         # for debug log file for formal charges and moleculekit names check
         prepared_atom_lookup = self.__build_moleculekit_atom_lookup(protein_cp_prepped)
@@ -1253,8 +1290,17 @@ class ProteinService:
             kdtree_residue_sum=kdtree_residue_sum,
         )
 
+        ligand_residue_keys = self.__build_fully_hydride_masked_residue_keys(
+            protein.chain,
+            protein.resid,
+            protein.element,
+            hydride_mask,
+        )
+
         # logging stuff
         for (chain, resid), residue_info in residues_partial.items():
+            if (str(chain), int(resid)) in ligand_residue_keys:
+                continue
             logger.add(
                 "Protein residue formal charges assigned",
                 level="INFO",
@@ -1371,6 +1417,8 @@ class ProteinService:
         """
         Main function for assigning charges to CIF files
         """
+
+        self.prepared_structure_path = None
 
         # init
         parser = FastMMCIFParser(QUIET=True) # reads only ATOM and HETATM

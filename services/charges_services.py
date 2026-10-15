@@ -82,62 +82,83 @@ class ChargesService:
             )
             return {}
 
+        if not isinstance(payload, dict):
+            logger.add(
+                "Curated ligand table must contain a JSON object",
+                level="WARNING",
+            )
+            return {}
+
         table: dict[str, list[dict[str, Any]]] = {}
 
-        # iterating over ligands list
-        for raw_entry in payload.get("ligands", []):
-            # getting ligand name e.g. SO4
-            ligand_name = self.__normalize_name(raw_entry.get("ligand_name"))
-
-            # getting pH range e.g. [0.0, 2.0]
-            pH_range = self.__normalize_pH_range(raw_entry.get("pH_range"))
-
-            # if one of these is missing, skip
-            if not ligand_name or not pH_range:
+        for raw_ligand_name, raw_entries in payload.items():
+            ligand_name = self.__normalize_name(raw_ligand_name)
+            if not ligand_name or not isinstance(raw_entries, list):
                 logger.add(
                     "Skipping invalid curated ligand table entry",
                     level="WARNING",
-                    ligand_name=raw_entry.get("ligand_name"),
+                    ligand_name=raw_ligand_name,
                 )
                 continue
 
-            # getting dict of formal charges
-            raw_charge_map = raw_entry.get("formal_charges_map", {})
-
-            # if formal charges is not dict, skip
-            if not isinstance(raw_charge_map, dict):
-                logger.add(
-                    "Skipping curated ligand table entry with invalid charge map",
-                    level="WARNING",
-                    ligand_name=ligand_name,
-                )
-                continue
-
-            normalized_charge_map: dict[str, int] = {}
-            for atom_name, charge in raw_charge_map.items():
-                # getting atom name with charge
-                normalized_atom_name = self.__normalize_name(atom_name)
-
-                # if no atom name, skip
-                if not normalized_atom_name:
-                    continue
-                
-                try:
-                    normalized_charge_map[normalized_atom_name] = int(charge)
-                except (TypeError, ValueError):
+            for raw_entry in raw_entries:
+                if not isinstance(raw_entry, dict):
                     logger.add(
-                        "Skipping non-integer formal charge in curated ligand table",
+                        "Skipping invalid curated ligand table entry",
                         level="WARNING",
                         ligand_name=ligand_name,
-                        atom_name=atom_name,
                     )
+                    continue
 
-            normalized_entry = {
-                "ligand_name": ligand_name,
-                "pH_range": [pH_range[0], pH_range[1]],
-                "formal_charges_map": normalized_charge_map,
-            }
-            table.setdefault(ligand_name, []).append(normalized_entry)
+                # getting pH range e.g. [0.0, 2.0]
+                pH_range = self.__normalize_pH_range(raw_entry.get("pH_range"))
+
+                # if one of these is missing, skip
+                if not pH_range:
+                    logger.add(
+                        "Skipping invalid curated ligand table entry",
+                        level="WARNING",
+                        ligand_name=ligand_name,
+                    )
+                    continue
+
+                # getting dict of formal charges
+                raw_charge_map = raw_entry.get("formal_charges_map", {})
+
+                # if formal charges is not dict, skip
+                if not isinstance(raw_charge_map, dict):
+                    logger.add(
+                        "Skipping curated ligand table entry with invalid charge map",
+                        level="WARNING",
+                        ligand_name=ligand_name,
+                    )
+                    continue
+
+                normalized_charge_map: dict[str, int] = {}
+                for atom_name, charge in raw_charge_map.items():
+                    # getting atom name with charge
+                    normalized_atom_name = self.__normalize_name(atom_name)
+
+                    # if no atom name, skip
+                    if not normalized_atom_name:
+                        continue
+
+                    try:
+                        normalized_charge_map[normalized_atom_name] = int(charge)
+                    except (TypeError, ValueError):
+                        logger.add(
+                            "Skipping non-integer formal charge in curated ligand table",
+                            level="WARNING",
+                            ligand_name=ligand_name,
+                            atom_name=atom_name,
+                        )
+
+                normalized_entry = {
+                    "ligand_name": ligand_name,
+                    "pH_range": [pH_range[0], pH_range[1]],
+                    "formal_charges_map": normalized_charge_map,
+                }
+                table.setdefault(ligand_name, []).append(normalized_entry)
 
         return table
 

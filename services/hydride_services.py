@@ -14,6 +14,8 @@ import numpy as np
 import os
 import sys
 import biotite.structure.io as strucio
+from moleculekit.molecule import Molecule
+from moleculekit.tools.preparation import systemPrepare
 
 from rdkit import Chem
 from rdkit.Chem import rdFMCS
@@ -22,6 +24,22 @@ from Bio.PDB.MMCIFParser import MMCIFParser
 from Bio.PDB.PDBExceptions import PDBIOException
 import tempfile
 from services.logger_services import logger
+
+
+WATER_RESIDUE_NAMES = frozenset({
+    "H2O",
+    "HH0",
+    "OHH",
+    "HOH",
+    "OH2",
+    "SOL",
+    "WAT",
+    "TIP",
+    "TIP2",
+    "TIP3",
+    "TIP4",
+    "SPC",
+})
 
 
 class AtomSelector(Select):
@@ -1093,6 +1111,161 @@ class HydrideService:
             str(residue.resname),
         )
 
+    def apply_system_prepare_water_coordinates(
+        self,
+        structure: Any,
+        structure_path: str,
+        pH: float,
+        prepared_structure_path: str | None = None,
+    ) -> None:
+        """Replace only water coordinates with MoleculeKit coordinates"""
+
+        water_names = WATER_RESIDUE_NAMES
+        insertion_codes = getattr(
+            structure,
+            "ins_code",
+            np.full(structure.array_length(), "", dtype=str),
+        )
+        water_groups: dict[tuple[str, int, str], list[int]] = {}
+
+        # getting water info from hydride final protein
+        for index in range(structure.array_length()):
+            resname = str(structure.res_name[index]).strip().upper()
+            if resname not in water_names:
+                continue
+
+            key = (
+                str(structure.chain_id[index]).strip(),
+                int(structure.res_id[index]),
+                str(insertion_codes[index]).strip(),
+            )
+            water_groups.setdefault(key, []).append(index)
+
+        # if now water found, return
+        if not water_groups:
+            return
+
+        try:
+            with tempfile.TemporaryDirectory(
+                prefix="system_prepare_water_",
+                dir=self.output_path,
+            ) as temporary_directory:
+                # if structurePrepare was already used in the app, use that structure
+                if prepared_structure_path and Path(prepared_structure_path).is_file():
+                    prepared_structure = Molecule(str(prepared_structure_path))
+                    coordinate_source = "existing systemPrepare result"
+                else: # else run new systemPrepare
+                    source_suffix = Path(structure_path).suffix.lower()
+                    molecule_suffix = ".cif" if source_suffix in {".cif", ".mmcif"} else ".pdb"
+                    temporary_path = (
+                        Path(temporary_directory) / f"hydride_result{molecule_suffix}"
+                    )
+                    strucio.save_structure(str(temporary_path), structure)
+
+                    prepared_structure = Molecule(str(temporary_path))
+                    prepared_structure, _ = systemPrepare(
+                        prepared_structure,
+                        return_details=True,
+                        verbose=False,
+                        pH=pH,
+                        hold_nonpeptidic_bonds=False,
+                        ignore_ns=True,
+                    )
+                    coordinate_source = "new systemPrepare result"
+
+                prepared_insertion_codes = getattr(
+                    prepared_structure,
+                    "insertion",
+                    np.full(prepared_structure.numAtoms, "", dtype=str),
+                )
+                prepared_groups: dict[tuple[str, int, str], list[int]] = {}
+                # getting info about waters from systemPrepare structure
+                for index in range(prepared_structure.numAtoms):
+                    resname = str(prepared_structure.resname[index]).strip().upper()
+                    if resname not in water_names:
+                        continue
+
+                    key = (
+                        str(prepared_structure.chain[index]).strip(),
+                        int(prepared_structure.resid[index]),
+                        str(prepared_insertion_codes[index]).strip(),
+                    )
+                    prepared_groups.setdefault(key, []).append(index)
+
+                updated_count = 0
+                skipped_count = 0
+                prepared_coords = np.asarray(prepared_structure.coords)
+                if prepared_coords.ndim == 3:
+                    prepared_coords = prepared_coords[:, :, prepared_structure.frame]
+
+                for key, final_indices in water_groups.items():
+                    prepared_indices = prepared_groups.get(key)
+                    if prepared_indices is None:
+                        skipped_count += 1
+                        continue
+
+                    final_oxygen = [
+                        index
+                        for index in final_indices
+                        if str(structure.element[index]).strip().upper() == "O"
+                    ]
+                    final_hydrogens = [
+                        index
+                        for index in final_indices
+                        if str(structure.element[index]).strip().upper() == "H"
+                    ]
+                    prepared_oxygen = [
+                        index
+                        for index in prepared_indices
+                        if str(prepared_structure.element[index]).strip().upper() == "O"
+                    ]
+                    prepared_hydrogens = [
+                        index
+                        for index in prepared_indices
+                        if str(prepared_structure.element[index]).strip().upper() == "H"
+                    ]
+
+                    if (
+                        len(final_oxygen) != 1
+                        or len(prepared_oxygen) != 1
+                        or len(final_hydrogens) != 2
+                        or len(prepared_hydrogens) != 2
+                    ):
+                        skipped_count += 1
+                        continue
+
+                    final_hydrogens.sort(
+                        key=lambda index: (str(structure.atom_name[index]), index)
+                    )
+                    prepared_hydrogens.sort(
+                        key=lambda index: (str(prepared_structure.name[index]), index)
+                    )
+                    coordinate_indices = [final_oxygen[0], *final_hydrogens]
+                    prepared_coordinate_indices = [
+                        prepared_oxygen[0],
+                        *prepared_hydrogens,
+                    ]
+                    coordinates = prepared_coords[prepared_coordinate_indices]
+                    if not np.all(np.isfinite(coordinates)):
+                        skipped_count += 1
+                        continue
+
+                    structure.coord[coordinate_indices] = coordinates
+                    updated_count += 1
+
+                logger.add(
+                    "Water coordinates updated with MoleculeKit systemPrepare",
+                    level="INFO",
+                    coordinate_source=coordinate_source,
+                    updated_water_count=updated_count,
+                    skipped_water_count=skipped_count,
+                )
+        except Exception as exc:
+            logger.add_exception(
+                exc,
+                message="MoleculeKit water coordinate update failed; keeping Hydride coordinates",
+            )
+
     def add_hs_with_hydride(
         self,
         structure_path: str,
@@ -1101,6 +1274,9 @@ class HydrideService:
         chain_id_map_path: str | None = None,
         dimorphite_charge_mask: list[bool] | np.ndarray | None = None,
         interresidual_target_residue_keys: list[tuple[str, str, int, str, str]] | None = None,
+        pH: float = 7.2,
+        prepared_structure_path: str | None = None,
+        has_water: bool = False,
     ) -> dict[str, object]:
         """
         Function for adding hydrogens to protein.
@@ -1222,6 +1398,19 @@ class HydrideService:
 
         # hydride stuff
         sys.stderr = stderr_backup
+
+        if has_water:
+            self.apply_system_prepare_water_coordinates(
+                structure=protein_h,
+                structure_path=structure_path,
+                pH=pH,
+                prepared_structure_path=prepared_structure_path,
+            )
+        else:
+            logger.add(
+                "Skipped MoleculeKit water coordinate update; no water detected",
+                level="INFO",
+            )
 
         formal_charges_path = res_dir / "formal_charges.npy"
         np.save(str(formal_charges_path), formal_charges_arr)
@@ -1356,11 +1545,15 @@ class HydrideService:
 
         warnings = []
         successfully_mapped_ligand_residues = []
+        has_water = False
 
         # iterating over all residues of input protein with possible hydrogens
         for residue in structure.get_residues():
             # getting residue name
             resname = residue.resname.strip().upper()
+
+            if resname in WATER_RESIDUE_NAMES:
+                has_water = True
 
             # when residue not found among ligands, continue
             if resname not in ligands_dict:
@@ -1629,6 +1822,7 @@ class HydrideService:
                 if chain_id_remapped and chain_id_map is not None
                 else None
             ),
+            "has_water": has_water,
         }
 
         # # iterating over all residues

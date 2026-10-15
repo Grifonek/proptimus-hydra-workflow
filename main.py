@@ -130,6 +130,9 @@ class MainRunner:
         # global run timer
         self.timings = dict()
 
+        # for storing info whether protein has water in it or not
+        self.has_water = False
+
         # timestamp of creating of folder
         timestamp = datetime.now().strftime("%Y-%m-%d_%H-%M-%S_%f")
 
@@ -231,11 +234,17 @@ class MainRunner:
         chain_id_map_path: str | None,
         dimorphite_charge_mask: list[bool] | np.ndarray | None = None,
         interresidual_target_residue_keys: list[tuple[str, str, int, str, str]] | None = None,
+        pH: float = 7.2,
+        prepared_structure_path: str | None = None,
+        has_water: bool = False,
     ) -> dict[str, object]:
         return self.hydride_services.add_hs_with_hydride(
             structure_path=structure_path,
             formal_charges_arr=formal_charges_arr,
             suffix=suffix,
+            pH=pH,
+            prepared_structure_path=prepared_structure_path,
+            has_water=has_water,
             chain_id_map_path=chain_id_map_path,
             dimorphite_charge_mask=dimorphite_charge_mask,
             interresidual_target_residue_keys=interresidual_target_residue_keys,
@@ -315,6 +324,9 @@ class MainRunner:
         # making sure that specific results dir exists
         os.makedirs(self.output_dir, exist_ok=True)
 
+        # variable for keeping track of water in protein
+        self.has_water = False
+
         # for benchmark of the run
         run_started_at = time.perf_counter()
         benchmark_status = "success"
@@ -369,6 +381,9 @@ class MainRunner:
                 ligands_dict=charged_ligands_dict,
                 suffix=suffix,
             )
+            self.has_water = bool(
+                prot_w_hydrogenated_ligs.get("has_water", False)
+            )
 
             # --------- assigning charges to whole protein except ligand molecules (those are already with charge) ---------
             source_formal_charges = self.assign_formal_charges_to_protein(
@@ -385,6 +400,9 @@ class MainRunner:
                 structure_path=prot_w_hydrogenated_ligs["full_protein"],
                 formal_charges_arr=source_formal_charges,
                 suffix=suffix,
+                pH=pH,
+                prepared_structure_path=self.protein_services.prepared_structure_path,
+                has_water=self.has_water,
                 chain_id_map_path=prot_w_hydrogenated_ligs.get(
                     "chain_id_map_path"),
                 dimorphite_charge_mask=prot_w_hydrogenated_ligs.get(

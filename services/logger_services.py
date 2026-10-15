@@ -38,6 +38,16 @@ class GlobalLogger:
             event["data"] = self._safe_json_obj(data)
         self._events.append(event)
 
+    def add_event(self, event: dict[str, object]) -> None:
+        """Append an existing JSON event without changing its contents"""
+        
+        try:
+            copied_event = json.loads(json.dumps(event))
+        except TypeError:
+            copied_event = self._safe_json_obj(event)
+        if isinstance(copied_event, dict):
+            self._events.append(copied_event)
+
     def add_exception(self, exc: BaseException, message: str = "Unhandled exception") -> None:
         self.add(
             message=message,
