@@ -17,6 +17,9 @@ from Bio.PDB.mmcifio import MMCIFIO
 from Bio.PDB.NeighborSearch import NeighborSearch
 from Bio.PDB.Polypeptide import is_aa
 from Bio.PDB.MMCIF2Dict import MMCIF2Dict
+from Bio.PDB.Structure import Structure
+from Bio.PDB.Model import Model
+from Bio.PDB.Chain import Chain
 
 
 # formal charges used by Hydride's histidine reference structures
@@ -40,16 +43,7 @@ from pdbfixer import PDBFixer
 
 from openmm.app import PDBFile as openmm_PDB, PDBxFile
 from services.logger_services import logger
-
-
-class AtomSelector(PDB.Select):
-    """
-    Support class for Biopython.
-    After initialization, a set with all full ids of the atoms to be written into the substructure must be stored in self.full_ids.
-    """
-
-    def accept_atom(self, atom: Any) -> int:
-        return int(atom.full_id in self.full_ids)
+from services.hydride_services import build_short_chain_id_map
 
 
 class ProteinService:
@@ -96,6 +90,7 @@ class ProteinService:
     def __build_moleculekit_atom_lookup(
         self,
         mol: Molecule,
+        chain_id_map: dict[str, str] | None = None,
     ) -> dict[tuple[str, int, str], dict[str, object]]:
         """
         Build a stable atom lookup from a MoleculeKit molecule keyed by
@@ -104,12 +99,18 @@ class ProteinService:
         Hydrogens added by systemPrepare are naturally included, but they do
         not shift the mapping for the original heavy atoms because we match on
         atom identity rather than atom position.
+
+        Optional chain_id_map translates chain ids of the molecule back to original ones.
         """
+        chain_id_map = chain_id_map or {}
         lookup: dict[tuple[str, int, str], dict[str, object]] = {}
 
         for i in range(mol.numAtoms):
+            chain = str(mol.chain[i])
+            chain = chain_id_map.get(chain.strip(), chain)
+
             key = self.__atom_identity_key(
-                chain=str(mol.chain[i]),
+                chain=chain,
                 resid=int(mol.resid[i]),
                 atom_name=str(mol.name[i]),
             )
@@ -117,7 +118,7 @@ class ProteinService:
             # if it already exists, return key:value, if not, insert
             lookup.setdefault(key, {
                 "atom_index": i,
-                "chain": str(mol.chain[i]),
+                "chain": chain,
                 "resid": int(mol.resid[i]),
                 "resname": str(mol.resname[i]),
                 "atom_name": str(mol.name[i]),
@@ -669,9 +670,11 @@ class ProteinService:
     def __build_formal_charge_lookup_from_pdb(
         self,
         pdb_path: str,
+        chain_id_map: dict[str, str] | None = None,
     ) -> dict[tuple[str, int, str, str], int]:
         """
         Build atom-level formal charge lookup from a prepared PDB file.
+        Optional chain_id_map translates chain ids of the PDB file back to original ones.
         Returns:
             {
                 (chain_id, resid, resname, atom_name): formal_charge
@@ -679,6 +682,7 @@ class ProteinService:
         """
 
         # init
+        chain_id_map = chain_id_map or {}
         parser = PDBParser(QUIET=True)
 
         # loading structure
@@ -698,7 +702,7 @@ class ProteinService:
             chain = residue.get_parent()
 
             resid = int(residue.id[1])
-            chain_id = str(chain.id)
+            chain_id = chain_id_map.get(str(chain.id), str(chain.id))
             atom_name = self.__normalize_name(atom.name)
             resname = self.__normalize_name(residue.resname)
 
@@ -1405,6 +1409,56 @@ class ProteinService:
 
         return formal_charges_arr
 
+    def __build_neighborhood_structure(
+        self,
+        nearby_residues: list[Any],
+        atom_to_global_idx: dict[int, int],
+    ) -> tuple[Structure, dict[str, str]]:
+        """
+        Build a small structure from nearby residues (without hydrogens) with
+        one-char chain ids, so it can be saved by PDBIO.
+        Returns the structure and mapping of short chain ids back to original ones.
+        """
+
+        # keeping original order of residues in the model
+        ordered_residues = sorted(
+            nearby_residues,
+            key=lambda res: atom_to_global_idx[id(next(res.get_atoms()))]
+        )
+
+        # local remapping (neighbourhood contains only few chains)
+        chain_id_map = build_short_chain_id_map(
+            res.get_parent().id for res in ordered_residues
+        )
+        if chain_id_map is None:
+            raise ValueError(
+                "Too many unique chain IDs in residue neighbourhood for PDB one-char chain encoding"
+            )
+
+        structure = Structure("structure")
+        model = Model(0)
+        structure.add(model)
+
+        for residue in ordered_residues:
+            short_chain_id = chain_id_map[str(residue.get_parent().id)]
+            if short_chain_id not in model:
+                model.add(Chain(short_chain_id))
+
+            # copy, so the original structure stays untouched
+            residue_cp = residue.copy()
+            for atom in list(residue_cp.get_atoms()):
+                if atom.name.startswith("H"):
+                    residue_cp.detach_child(atom.id)
+
+            model[short_chain_id].add(residue_cp)
+
+        short_to_original = {
+            short_id: original_id
+            for original_id, short_id in chain_id_map.items()
+        }
+
+        return structure, short_to_original
+
     def __assign_charges_to_cif(
         self,
         path: str,
@@ -1501,14 +1555,10 @@ class ProteinService:
                 level="R"
             )
 
-            # getting all atoms of nearby residues without Hs
-            nearby_residues_atoms = list(
-                atom for res in nearby_residues for atom in res.get_atoms() if not atom.name.startswith("H")
-            )
-
-            selector = AtomSelector()
-            selector.full_ids = set(
-                list(atom.full_id for atom in nearby_residues_atoms)
+            # nearby residues without Hs with one-char chain ids (PDB format limit)
+            neighborhood_structure, short_to_original_chain_ids = self.__build_neighborhood_structure(
+                nearby_residues=nearby_residues,
+                atom_to_global_idx=atom_to_global_idx,
             )
 
             target_chain = str(residue.parent.id)
@@ -1527,10 +1577,9 @@ class ProteinService:
             ]
 
             # saving temp PDB file
-            io.set_structure(orig_protein_structure)
+            io.set_structure(neighborhood_structure)
             io.save(
                 file=pdb_path,
-                select=selector,
                 preserve_atom_numbering=False
                 # preserve_atom_numbering=True
             )
@@ -1552,7 +1601,10 @@ class ProteinService:
             tmp_pdb = f"{res_dir_mk}/{safe_name}.pdb"
             prepped_res.write(str(tmp_pdb))
 
-            prepared_atom_lookup = self.__build_moleculekit_atom_lookup(prepped_res)
+            prepared_atom_lookup = self.__build_moleculekit_atom_lookup(
+                prepped_res,
+                chain_id_map=short_to_original_chain_ids,
+            )
 
             target_prepared_atom_indices = set()
             target_prepared_lookup_keys = set()
@@ -1609,7 +1661,10 @@ class ProteinService:
             # ---------------------------------------------------
 
             # atom-level formal charges for the prepared neighborhood
-            local_lookup = self.__build_formal_charge_lookup_from_pdb(tmp_pdb)
+            local_lookup = self.__build_formal_charge_lookup_from_pdb(
+                tmp_pdb,
+                chain_id_map=short_to_original_chain_ids,
+            )
 
             # keep only atoms of the currently processed residue
             residue_kdtree_formal_charge = 0

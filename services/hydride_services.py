@@ -42,6 +42,49 @@ WATER_RESIDUE_NAMES = frozenset({
 })
 
 
+def build_short_chain_id_map(chain_ids: Any) -> dict[str, str] | None:
+    """
+    Deterministic, collision-free remapping of chain IDs to valid one-char PDB IDs.
+    Returns None if there are too many unique chain IDs.
+    """
+
+    # creating list of valid ids
+    valid_ids = list(string.ascii_uppercase + string.ascii_lowercase + string.digits)
+
+    # creating list of already present chain ids
+    unique_ids_in_order = list(dict.fromkeys(str(x) for x in chain_ids))
+
+    # list of already taken 1-char chain ids
+    kept_single_char_ids = [
+        cid for cid in unique_ids_in_order if len(cid) == 1
+    ]
+
+    # list of available chain ids
+    available_ids = [
+        cid for cid in valid_ids if cid not in kept_single_char_ids
+    ]
+
+    mapping: dict[str, str] = {}
+    next_idx = 0
+
+    for original_id in unique_ids_in_order:
+        # 1-char original id -> ok
+        if len(original_id) == 1:
+            mapping[original_id] = original_id
+            continue
+
+        # all available ids were used
+        if next_idx >= len(available_ids):
+            return None
+
+        # take available chain id
+        mapping[original_id] = available_ids[next_idx]
+
+        next_idx += 1
+
+    return mapping
+
+
 class AtomSelector(Select):
     def __init__(self, full_ids: set[Any] | None = None) -> None:
         self.full_ids = full_ids or set()
@@ -67,43 +110,6 @@ class HydrideService:
             return np.asarray(structure.get_annotation("chain_id")).astype(str)
         except Exception:
             return None
-
-    def _build_short_chain_id_map(self, chain_ids: np.ndarray) -> dict[str, str] | None:
-        # creating list of valid ids
-        valid_ids = list(string.ascii_uppercase + string.ascii_lowercase + string.digits)
-
-        # creating list of already present chain ids
-        unique_ids_in_order = list(dict.fromkeys(str(x) for x in chain_ids))
-
-        # list of already taken 1-char chain ids
-        kept_single_char_ids = [
-            cid for cid in unique_ids_in_order if len(cid) == 1
-        ]
-
-        # list of available chain ids
-        available_ids = [
-            cid for cid in valid_ids if cid not in kept_single_char_ids
-        ]
-
-        mapping: dict[str, str] = {}
-        next_idx = 0
-
-        for original_id in unique_ids_in_order:
-            # 1-char original id -> ok
-            if len(original_id) == 1:
-                mapping[original_id] = original_id
-                continue
-
-            # all available ids were used
-            if next_idx >= len(available_ids):
-                return None
-
-            # take available chain id
-            mapping[original_id] = available_ids[next_idx]
-
-            next_idx += 1
-
-        return mapping
 
     def _apply_chain_id_map(
         self,
@@ -264,7 +270,7 @@ class HydrideService:
         # deterministic, collision-free remapping of chain IDs to valid one-char PDB IDs
         # created because of some PDBs which were problematic
         model_chain_ids = np.asarray([str(chain_cp.id) for chain_cp in model_cp], dtype=object)
-        chain_id_map = self._build_short_chain_id_map(model_chain_ids)
+        chain_id_map = build_short_chain_id_map(model_chain_ids)
         if chain_id_map is None:
             logger.add(
                 "Too many unique chain IDs to create a collision-free one-char PDB mapping",
@@ -1746,7 +1752,7 @@ class HydrideService:
 
                 if has_multi_char_chain_id:
                     # building collision-free remaping of chain ids
-                    chain_id_map = self._build_short_chain_id_map(chain_ids)
+                    chain_id_map = build_short_chain_id_map(chain_ids)
 
                     if chain_id_map is None:
                         warning_msg = (
