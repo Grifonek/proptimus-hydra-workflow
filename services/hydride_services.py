@@ -342,6 +342,85 @@ class HydrideService:
     def __normalize_atom_name(self, atom_name: str) -> str:
         return str(atom_name).strip().upper()
 
+    def _prepare_disulfide_bonds(self, structure: Any) -> np.ndarray:
+        """Restore disulfide topology and return sulfur atoms to exclude from Hydride"""
+
+        cysteine_sulfur_indices = [
+            index
+            for index, (res_name, atom_name) in enumerate(
+                zip(structure.res_name, structure.atom_name)
+            )
+            if str(res_name).strip().upper() in {"CYS", "CYX"}
+            and str(atom_name).strip().upper() in {"SG", "S"}
+        ]
+        disulfide_mask = np.zeros(structure.array_length(), dtype=bool)
+
+        if len(cysteine_sulfur_indices) < 2:
+            return disulfide_mask
+
+        existing_bonds = set()
+        if structure.bonds is not None:
+            existing_bonds = {
+                frozenset((int(atom_1), int(atom_2)))
+                for atom_1, atom_2 in structure.bonds.as_array()[:, :2]
+            }
+
+        sulfur_set = set(cysteine_sulfur_indices)
+        explicit_pairs = sorted([
+            (atom_1, atom_2)
+            for atom_1, atom_2 in (
+                tuple(sorted(pair)) for pair in existing_bonds
+            )
+            if atom_1 in sulfur_set and atom_2 in sulfur_set
+        ])
+
+        # PDBIO/Biotite intermediate writes can drop CONECT records. Use the
+        # sulfur-sulfur distance as a conservative fallback for those files.
+        distance_pairs = []
+        for position, atom_1 in enumerate(cysteine_sulfur_indices):
+            for atom_2 in cysteine_sulfur_indices[position + 1:]:
+                distance = float(np.linalg.norm(
+                    structure.coord[atom_1] - structure.coord[atom_2]
+                ))
+                if distance <= 2.7:
+                    distance_pairs.append((distance, atom_1, atom_2))
+
+        selected_pairs = []
+        used_sulfur_indices = set()
+        for atom_1, atom_2 in explicit_pairs:
+            if atom_1 not in used_sulfur_indices and atom_2 not in used_sulfur_indices:
+                selected_pairs.append((atom_1, atom_2))
+                used_sulfur_indices.update((atom_1, atom_2))
+
+        for _, atom_1, atom_2 in sorted(distance_pairs):
+            if atom_1 not in used_sulfur_indices and atom_2 not in used_sulfur_indices:
+                selected_pairs.append((atom_1, atom_2))
+                used_sulfur_indices.update((atom_1, atom_2))
+
+        if not selected_pairs:
+            return disulfide_mask
+
+        if structure.bonds is None:
+            structure.bonds = BondList(structure.array_length())
+
+        existing_bond_pairs = {
+            frozenset((int(atom_1), int(atom_2)))
+            for atom_1, atom_2 in structure.bonds.as_array()[:, :2]
+        }
+        for atom_1, atom_2 in selected_pairs:
+            if frozenset((atom_1, atom_2)) not in existing_bond_pairs:
+                structure.bonds.add_bond(atom_1, atom_2, BondType.SINGLE)
+            disulfide_mask[atom_1] = True
+            disulfide_mask[atom_2] = True
+
+        logger.add(
+            "Prepared disulfide bonds for Hydride",
+            level="INFO",
+            disulfide_bond_count=len(selected_pairs),
+            sulfur_atom_count=int(disulfide_mask.sum()),
+        )
+        return disulfide_mask
+
     def _assign_charges_to_residue_instance_from_atom_map(
         self,
         residue: Any,
@@ -1338,7 +1417,9 @@ class HydrideService:
         protein.set_annotation("charge", formal_charges_arr)
 
         # creating mask so every atoms gets Hs
-        mask = [True] * n_atoms
+        mask = np.ones(n_atoms, dtype=bool)
+        disulfide_mask = self._prepare_disulfide_bonds(protein)
+        mask[disulfide_mask] = False
 
         # assigning mask to protein
         protein.set_annotation("hydride_mask", mask)
@@ -1346,6 +1427,8 @@ class HydrideService:
         # removing present hydrogens by hydride
         non_h_mask = protein.element != "H"
         protein = protein[non_h_mask]
+        mask = mask[non_h_mask]
+        protein.set_annotation("hydride_mask", mask)
         if dimorphite_charge_mask is not None:
             dimorphite_charge_mask = dimorphite_charge_mask[non_h_mask]
 
@@ -1400,7 +1483,7 @@ class HydrideService:
         sys.stderr = open("hydride_whole_structure.log", "w")
 
         # adding hydrogens to whole protein
-        protein_h, _ = hydride.add_hydrogen(protein)
+        protein_h, _ = hydride.add_hydrogen(protein, mask=mask)
 
         # hydride stuff
         sys.stderr = stderr_backup
@@ -1444,7 +1527,8 @@ class HydrideService:
                 raise
 
         # final cleanup: make atom serials monotonic again before saving
-        # self._reset_atom_ids_sequentially(protein_h)
+        # if disulfide_mask.any():
+        #     self._reset_atom_ids_sequentially(protein_h)
 
         # saving output structure
         strucio.save_structure(
