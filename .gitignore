@@ -20,6 +20,7 @@ pdb_charges_reff/
 
 *.txt
 *.json
+!ligand_protonation_table.json
 *.log
 
 protein_structures/

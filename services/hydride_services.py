@@ -1891,6 +1891,11 @@ class HydrideService:
         np.save(str(hydride_mask_path), new_hydride_mask)
         np.save(str(charges_path), new_charges)
 
+        # inputs of the final hydrogenation step, reused by manual recomputation
+        np.save(str(res_dir / "dimorphite_charge_mask.npy"), new_dimorphite_charge_mask)
+        with open(res_dir / "interresidual_targets.json", "w", encoding="utf-8") as file:
+            json.dump([list(key) for key in interresidual_target_residue_keys], file, indent=2)
+
         logger.add(
             "Ligand-only hydrogenation completed",
             output_protein=str(output_structure_path),
