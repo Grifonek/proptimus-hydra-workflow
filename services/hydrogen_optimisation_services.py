@@ -353,10 +353,10 @@ class HydrogenOptimisationService:
             constrained_atom_indices.append(str(atom_index))
 
         # add hydrogens to broken C-C bonds by openbabel
+        # -O writes the PDB directly, so obabel's "1 molecule converted" message (stderr) cannot end up in it
         self._run_command(
-            ["obabel", "-iPDB", "-oPDB", "substructure.pdb", "-h"],
+            ["obabel", "-iPDB", "-oPDB", "substructure.pdb", "-O", "readded_hydrogens_substructure.pdb", "-h"],
             cwd=substructure_data_dir,
-            stdout_path=Path(substructure_data_dir) / "readded_hydrogens_substructure.pdb",
         )
         with open(f"{substructure_data_dir}/readded_hydrogens_substructure.pdb") as readded_hydrogens_substructure_file:
             atom_lines = [line for line in readded_hydrogens_substructure_file.readlines() if line[:4] in ["ATOM", "HETA"]]
