@@ -160,26 +160,21 @@ class HydrogenOptimisationService:
         self.io.save(f"{self.data_dir}/{self.output_mmCIF_file}")
         self.logger.print("ok")
 
-    def optimise_hydrogens(
-        self,
-        structure_path: str,
-        delete_auxiliary_files: bool | None = None,
-    ) -> dict[str, object]:
+    def optimise_hydrogens(self, structure_path: str) -> dict[str, object]:
+        """Optimise the hydrogens; only hydrogen_optimization/final/<stem>_optimized<suffix> is kept.
+
+        The per-atom substructure folders (several GB for a large protein) are
+        deleted as soon as each atom is done, and the working folder after the run.
+        """
+
         if self.workflow_output_path is None:
             raise ValueError("workflow output_path was not configured for HydrogenOptimisationService")
-
-        cleanup_auxiliary_files = (
-            self.delete_auxiliary_files
-            if delete_auxiliary_files is None
-            else delete_auxiliary_files
-        )
 
         source_path = Path(structure_path)
         self.logger.add("Optimizing final hydrogenated structure")
 
         optimization_root = self.workflow_output_path / "hydrogen_optimization"
         data_dir = optimization_root / f"{source_path.stem}_{datetime.now().strftime('%Y-%m-%d_%H-%M-%S_%f')}"
-        data_dir.mkdir(parents=True, exist_ok=True)
 
         output_dir = optimization_root / "final"
         output_dir.mkdir(parents=True, exist_ok=True)
@@ -210,12 +205,13 @@ class HydrogenOptimisationService:
                 "skipped_reason": reason,
             }
 
+        data_dir.mkdir(parents=True, exist_ok=True)
         legacy = HydrogenOptimisationService(
             input_mmCIF_file=str(source_path),
             logger=self.logger,
             output_mmCIF_file=output_file,
             data_dir=str(data_dir),
-            delete_auxiliary_files=False,
+            delete_auxiliary_files=True,  # each substructure folder right after its atom
         )
         try:
             legacy.optimise()
@@ -238,8 +234,7 @@ class HydrogenOptimisationService:
                 "optimized_file": str(final_output_path),
                 "skipped_reason": reason,
             }
-
-        if cleanup_auxiliary_files:
+        finally:
             shutil.rmtree(data_dir, ignore_errors=True)
 
         self._log_optimization_completed(

@@ -251,15 +251,8 @@ class MainRunner:
         )
 
     @timed_step("optimise_hydrogens")
-    def optimise_hydrogens(
-        self,
-        structure_path: str,
-        delete_auxiliary_files: bool | None = None,
-    ) -> dict[str, object]:
-        return self.hydrogen_optimisation_service.optimise_hydrogens(
-            structure_path=structure_path,
-            delete_auxiliary_files=delete_auxiliary_files,
-        )
+    def optimise_hydrogens(self, structure_path: str) -> dict[str, object]:
+        return self.hydrogen_optimisation_service.optimise_hydrogens(structure_path=structure_path)
 
     def _delete_auxiliary_files(
         self,
@@ -420,10 +413,7 @@ class MainRunner:
 
             # --------- optional Hs optimalisation ---------
             if hydrogens_optimization_enabled:
-                optimization_result = self.optimise_hydrogens(
-                    structure_path=final_result_path,
-                    delete_auxiliary_files=not keep_auxiliary_files,
-                )
+                optimization_result = self.optimise_hydrogens(structure_path=final_result_path)
                 if isinstance(optimization_result, dict):
                     optimized_result_path = optimization_result.get("result_path")
                     if optimized_result_path:
