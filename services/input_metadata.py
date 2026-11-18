@@ -30,18 +30,28 @@ residue_map.json schema (version 1)::
 - Insertion codes are stored as "" when absent ("?" / "." in mmCIF).
 
 For CIF input, ``<run>/input_metadata/preserved_blocks.cif`` (F3) holds the
-input's ``_entity``, ``_struct_asym``, ``_entity_poly`` and ``_entity_poly_seq``
-categories (F3) and its ``_struct_conn`` and ``_struct_conn_type`` categories
-(F6) verbatim (each only if present), in one data block. The OutputFinalizer
-copies the entity categories into the CIF result, so the restored label columns
-of ``atom_site`` point to existing parents, and replaces the result's
-``_struct_conn`` with the input rows whose partner atoms still exist.
+input's ``_entry``, ``_struct``, ``_cell``, ``_symmetry``, ``_chem_comp`` and
+``_atom_type`` categories (F5), its ``_entity``, ``_struct_asym``,
+``_entity_poly`` and ``_entity_poly_seq`` categories (F3) and its
+``_struct_conn`` and ``_struct_conn_type`` categories (F6) verbatim (each only
+if present), in one data block named like the input's data block (F5; an input
+without a valid block name gives the block ``preserved``). The OutputFinalizer
+copies the metadata and entity categories into the CIF result, so the restored
+label columns of ``atom_site`` point to existing parents, fits ``_chem_comp``
+and ``_atom_type`` to the result, names the result's data block like the
+input's and replaces the result's ``_struct_conn`` with the input rows whose
+partner atoms still exist.
+
+For PDB input, ``<run>/input_metadata/cryst1.pdb`` (F5) holds the input's
+``CRYST1`` record verbatim (one line), only when the input has one. The
+OutputFinalizer copies it into the PDB result.
 """
 
 from __future__ import annotations
 
 import difflib
 import json
+import re
 from pathlib import Path
 from typing import Any
 
@@ -57,14 +67,22 @@ RESIDUE_MAP_VERSION = 1
 INPUT_METADATA_DIRNAME = "input_metadata"
 RESIDUE_MAP_FILENAME = "residue_map.json"
 PRESERVED_BLOCKS_FILENAME = "preserved_blocks.cif"
+CRYST1_FILENAME = "cryst1.pdb"
 ATOM_B_FACTORS_FILENAME = "atom_b_factors.json"
 ATOM_B_FACTORS_VERSION = 1
 HYDROGEN_ELEMENTS = ("H", "D")
-# input categories copied verbatim to the CIF result (F3 entity categories,
-# F6 struct_conn / struct_conn_type)
+# input categories copied to the CIF result (F5 metadata categories, F3 entity
+# categories, F6 struct_conn / struct_conn_type)
+METADATA_CATEGORIES = ("entry", "struct", "cell", "symmetry", "chem_comp", "atom_type")
 ENTITY_CATEGORIES = ("entity", "struct_asym", "entity_poly", "entity_poly_seq")
 BOND_CATEGORIES = ("struct_conn", "struct_conn_type")
-PRESERVED_CATEGORIES = ENTITY_CATEGORIES + BOND_CATEGORIES
+PRESERVED_CATEGORIES = METADATA_CATEGORIES + ENTITY_CATEGORIES + BOND_CATEGORIES
+# data block name of the CIF result when the input's is unknown or invalid (F5),
+# and the block name of preserved_blocks.cif files that do not carry the input's
+DEFAULT_BLOCK_NAME = "structure"
+_UNNAMED_PRESERVED_BLOCK = "preserved"
+# CIF block code: non-blank printable ASCII characters
+_BLOCK_NAME_PATTERN = re.compile(r"[!-~]{1,75}")
 
 _CIF_LABEL_FIELDS = (
     "label_comp_id",
@@ -86,12 +104,23 @@ def atom_b_factors_path(output_dir: str | Path) -> Path:
     return Path(output_dir) / INPUT_METADATA_DIRNAME / ATOM_B_FACTORS_FILENAME
 
 
-def save_preserved_blocks(structure_path: str | Path, output_dir: str | Path) -> Path | None:
-    """F3/F6: copy the PRESERVED_CATEGORIES present in the first data block of a
-    CIF input to preserved_blocks.cif. Returns its path, or None when the input
-    has none of them (no file is written)."""
+def cryst1_path(output_dir: str | Path) -> Path:
+    return Path(output_dir) / INPUT_METADATA_DIRNAME / CRYST1_FILENAME
 
-    source = pdbx.CIFFile.read(str(structure_path)).block
+
+def is_valid_block_name(name: str) -> bool:
+    return bool(_BLOCK_NAME_PATTERN.fullmatch(name))
+
+
+def save_preserved_blocks(structure_path: str | Path, output_dir: str | Path) -> Path | None:
+    """F3/F5/F6: copy the PRESERVED_CATEGORIES present in the data block of a
+    CIF input to preserved_blocks.cif, under the input's block name. Returns
+    its path, or None when the input has none of them and no valid block name
+    (no file is written)."""
+
+    source_file = pdbx.CIFFile.read(str(structure_path))
+    source = source_file.block
+    source_name = next(iter(source_file.keys()))
     block = pdbx.CIFBlock()
     for name in PRESERVED_CATEGORIES:
         if name in source:
@@ -102,21 +131,58 @@ def save_preserved_blocks(structure_path: str | Path, output_dir: str | Path) ->
             del block["struct_conn"]
         else:
             block["struct_conn"] = struct_conn
-    if not len(block):
-        logger.add("Input has no entity or struct_conn categories to preserve")
+    valid_name = is_valid_block_name(source_name)
+    if not valid_name:
+        logger.add(
+            "Input data block name is not a valid CIF block name, the result uses the default",
+            level="WARNING",
+            input_block_name=source_name,
+            result_block_name=DEFAULT_BLOCK_NAME,
+        )
+    if not len(block) and not valid_name:
+        logger.add("Input has no metadata, entity or struct_conn categories to preserve")
         return None
 
     preserved = pdbx.CIFFile()
-    preserved["preserved"] = block
+    preserved[source_name if valid_name else _UNNAMED_PRESERVED_BLOCK] = block
     path = preserved_blocks_path(output_dir)
     path.parent.mkdir(parents=True, exist_ok=True)
     preserved.write(str(path))
     logger.add(
-        "Input entity and struct_conn categories preserved",
+        "Input metadata, entity and struct_conn categories preserved",
         categories=list(block.keys()),
+        absent_categories=[name for name in PRESERVED_CATEGORIES if name not in block],
+        input_block_name=source_name,
         preserved_blocks_path=str(path),
     )
     return path
+
+
+def save_cryst1(structure_path: str | Path, output_dir: str | Path) -> Path | None:
+    """F5: copy the first CRYST1 record of a PDB input verbatim to cryst1.pdb.
+    Returns its path, or None when the input has none (no file is written)."""
+
+    with open(structure_path, encoding="utf-8", errors="replace") as handle:
+        line = next((line for line in handle if line.startswith("CRYST1")), None)
+    if line is None:
+        logger.add("Input has no CRYST1 record, the result gets none")
+        return None
+    path = cryst1_path(output_dir)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(line.rstrip("\r\n") + "\n", encoding="utf-8")
+    logger.add("Input CRYST1 record preserved", cryst1_path=str(path))
+    return path
+
+
+def load_cryst1(path: str | Path) -> str | None:
+    """The CRYST1 line of cryst1.pdb (without the line break), None when the
+    file does not exist or holds no CRYST1 record."""
+
+    path = Path(path)
+    if not path.is_file():
+        return None
+    line = path.read_text(encoding="utf-8").split("\n", 1)[0].rstrip("\r")
+    return line if line.startswith("CRYST1") else None
 
 
 _NULL_ALT_IDS = ("", ".", "?")
@@ -246,15 +312,21 @@ def _struct_conn_for_kept_altlocs(struct_conn: Any, atom_site: Any) -> Any | Non
     return taken
 
 
-def load_preserved_categories(path: str | Path) -> dict[str, Any] | None:
-    """Category name -> CIFCategory from preserved_blocks.cif, None when the
-    file does not exist."""
+def load_preserved_categories(path: str | Path) -> tuple[str, dict[str, Any]] | None:
+    """(input data block name, category name -> CIFCategory) from
+    preserved_blocks.cif, None when the file does not exist. Files without the
+    input's block name (written before F5, or for an input without a valid
+    one) give DEFAULT_BLOCK_NAME."""
 
     path = Path(path)
     if not path.is_file():
         return None
-    block = pdbx.CIFFile.read(str(path)).block
-    return {name: block[name] for name in block.keys()}
+    preserved = pdbx.CIFFile.read(str(path))
+    name = next(iter(preserved.keys()))
+    block = preserved.block
+    if name == _UNNAMED_PRESERVED_BLOCK or not is_valid_block_name(name):
+        name = DEFAULT_BLOCK_NAME
+    return name, {category: block[category] for category in block.keys()}
 
 
 def normalize_ins_code(value: Any) -> str:

@@ -6,6 +6,7 @@ import numpy as np
 import biotite.structure as struc
 import biotite.structure.io.pdb as pdb
 import biotite.structure.io.pdbx as pdbx
+from biotite.structure.info import get_from_ccd
 from biotite.structure.io.pdb.hybrid36 import decode_hybrid36, encode_hybrid36
 # private helpers of biotite==1.2.0 (pinned): the BondType -> chem_comp_bond
 # order mapping and the struct_conn writer that pdbx.set_structure uses
@@ -16,9 +17,13 @@ from biotite.structure.io.pdbx.convert import (
 
 from services.input_metadata import (
     BOND_CATEGORIES,
+    DEFAULT_BLOCK_NAME,
+    ENTITY_CATEGORIES,
     HYDROGEN_ELEMENTS,
+    METADATA_CATEGORIES,
     atom_site_identities,
     load_atom_b_factors,
+    load_cryst1,
     load_preserved_categories,
     load_residue_lookup,
     normalize_ins_code,
@@ -54,6 +59,15 @@ _LABEL_COLUMNS = ("label_asym_id", "label_entity_id", "label_seq_id")
 BFactorLookup = dict[AtomKey, float | None]
 # copied struct_conn types whose partners are checked for hydrogens (F6)
 _HYDROGEN_FORBIDDING_CONN_TYPES = ("disulf",)
+# input categories fitted to the result instead of copied verbatim (F5)
+_FITTED_CATEGORIES = ("chem_comp", "atom_type")
+# category order of the CIF result (F5); categories not listed follow in
+# their current order
+_CIF_CATEGORY_ORDER = (
+    "entry", "struct", "cell", "symmetry",
+    *ENTITY_CATEGORIES,
+    "chem_comp", "atom_type", "atom_site",
+)
 
 
 class OutputFinalizer:
@@ -62,7 +76,8 @@ class OutputFinalizer:
     without changing coordinates or which atoms exist.
 
     Step order: formal charges (C1) -> occupancy (F2) -> numbering/labels
-    restore (F4/F3) -> B-factors (F2b) -> bonds (F6) -> atom ids (F1, last).
+    restore (F4/F3) -> B-factors (F2b) -> bonds (F6) -> metadata categories
+    (F5) -> atom ids (F1, last).
     B-factors are matched by the original atom identity. The charges and
     bonds are matched by atom keys in the internal residue numbering, so the
     keys are read before F4 restores the original numbers.
@@ -76,6 +91,7 @@ class OutputFinalizer:
         preserved_blocks_path: str | Path | None = None,
         bonds: Iterable[BondEntry] | None = None,
         atom_b_factors_path: str | Path | None = None,
+        cryst1_path: str | Path | None = None,
         **context: Any,
     ) -> str:
         """
@@ -95,7 +111,15 @@ class OutputFinalizer:
         (CIF input only). When it exists, its entity categories are copied
         into a CIF result (F3), and its struct_conn rows whose partner atoms
         exist replace the result's struct_conn, with struct_conn_type (F6).
+        Its _entry, _struct, _cell and _symmetry are copied verbatim, its
+        _chem_comp and _atom_type are fitted to the comp_ids and elements of
+        the result, and the result's data block gets the input's name (F5).
         PDB results ignore it.
+
+        cryst1_path: input_metadata/cryst1.pdb of the run (PDB input only).
+        When it exists, its CRYST1 line is written verbatim into a PDB result
+        before the first MODEL/ATOM/HETATM record, replacing any CRYST1 there
+        (F5). CIF results ignore it.
 
         bonds: final bond list as returned by the hydride step
         ("final_bonds"). A CIF result gets _chem_comp_bond (union of the
@@ -131,7 +155,13 @@ class OutputFinalizer:
                     b_factor_lookup,
                 )
             elif suffix == ".pdb":
-                self._finalize_pdb(path, charge_lookup, residue_lookup, b_factor_lookup)
+                self._finalize_pdb(
+                    path,
+                    charge_lookup,
+                    residue_lookup,
+                    b_factor_lookup,
+                    load_cryst1(cryst1_path) if cryst1_path else None,
+                )
             else:
                 raise ValueError(f"Unsupported result file format: {path.name}")
         except Exception as exc:
@@ -415,14 +445,14 @@ class OutputFinalizer:
 
     # --------- label columns and entity categories (F3) ---------
     @staticmethod
-    def _preserved_categories(path: str | Path | None) -> dict[str, Any] | None:
-        categories = load_preserved_categories(path) if path else None
-        if categories is None:
+    def _preserved_categories(path: str | Path | None) -> tuple[str, dict[str, Any]] | None:
+        preserved = load_preserved_categories(path) if path else None
+        if preserved is None:
             logger.add(
-                "No preserved entity categories, the result keeps none",
+                "No preserved input categories, the result keeps none",
                 preserved_blocks_path=str(path) if path else None,
             )
-        return categories
+        return preserved
 
     def _restore_labels_cif(
         self, atom_site: Any, originals: list[dict[str, Any] | None]
@@ -481,11 +511,12 @@ class OutputFinalizer:
 
     @staticmethod
     def _insert_preserved_categories(block: Any, categories: dict[str, Any]) -> None:
-        """F3: copy the input's entity categories, replacing any of the same name."""
+        """F3/F5: copy the input's entity and metadata categories verbatim,
+        replacing any of the same name."""
 
         for name, category in categories.items():
             block[name] = category
-        logger.add("Entity categories copied to the result", categories=list(categories))
+        logger.add("Input categories copied to the result", categories=list(categories))
 
     @staticmethod
     def _check_label_consistency(block: Any) -> None:
@@ -535,15 +566,23 @@ class OutputFinalizer:
         bonds: list[BondEntry] | None = None,
         b_factor_lookup: BFactorLookup | None = None,
     ) -> None:
-        preserved_categories = dict(preserved_categories or {})
+        block_name, preserved_categories = preserved_categories or (DEFAULT_BLOCK_NAME, {})
+        preserved_categories = dict(preserved_categories)
         bond_categories = {
             name: preserved_categories.pop(name)
             for name in BOND_CATEGORIES
             if name in preserved_categories
         }
+        fitted_categories = {
+            name: preserved_categories.pop(name)
+            for name in _FITTED_CATEGORIES
+            if name in preserved_categories
+        }
         cif_file = pdbx.CIFFile.read(str(path))
-        for block in cif_file.values():
+        result_file = pdbx.CIFFile()
+        for name, block in cif_file.items():
             if "atom_site" not in block:
+                result_file[name] = block
                 continue
             atom_site = block["atom_site"]
             # F6: atoms and bonds in the internal numbering, read before any edit
@@ -561,14 +600,167 @@ class OutputFinalizer:
                 self._set_b_factors_cif(atom_site, b_factor_lookup)
             if preserved_categories:
                 self._insert_preserved_categories(block, preserved_categories)
+            if any(name in preserved_categories for name in ENTITY_CATEGORIES):
                 self._check_label_consistency(block)
             # F6: after the restore, struct_conn rows match the original identities
             self._write_bonds_cif(block, bonded_atoms, bond_categories)
+            # F5: from the final label_comp_id / type_symbol and _chem_comp_bond
+            self._write_metadata_cif(block, fitted_categories, block_name)
             # F1: _atom_site.id is the category key, renumber 1..N in file order
             self._set_cif_column(
                 atom_site, "id", np.arange(1, atom_site.row_count + 1)
             )
-        cif_file.write(str(path))
+            result_file[block_name] = self._ordered_block(block)
+        result_file.write(str(path))
+
+    # --------- metadata categories (F5) ---------
+    def _write_metadata_cif(
+        self, block: Any, fitted_categories: dict[str, Any], block_name: str
+    ) -> None:
+        """F5: _chem_comp and _atom_type fitted to the result (only when the
+        input has them), and a log of the copied and absent categories."""
+
+        atom_site = block["atom_site"]
+        if "chem_comp" in fitted_categories:
+            comp_ids = list(dict.fromkeys(
+                str(comp_id).strip() for comp_id in atom_site["label_comp_id"].as_array(str)
+            ))
+            if "chem_comp_bond" in block:
+                # _chem_comp_bond.comp_id is a child of _chem_comp.id as well
+                comp_ids.extend(
+                    comp_id for comp_id in dict.fromkeys(
+                        str(comp_id).strip()
+                        for comp_id in block["chem_comp_bond"]["comp_id"].as_array(str)
+                    )
+                    if comp_id not in comp_ids
+                )
+            block["chem_comp"] = self._chem_comp(fitted_categories["chem_comp"], comp_ids)
+        if "atom_type" in fitted_categories:
+            symbols = list(dict.fromkeys(
+                str(symbol).strip() for symbol in atom_site["type_symbol"].as_array(str)
+            ))
+            block["atom_type"] = self._atom_type(fitted_categories["atom_type"], symbols)
+        logger.add(
+            "Metadata categories written",
+            block_name=block_name,
+            copied_categories=[name for name in METADATA_CATEGORIES if name in block],
+            absent_in_input=[name for name in METADATA_CATEGORIES if name not in block],
+        )
+
+    @staticmethod
+    def _chem_comp(input_chem_comp: Any, comp_ids: list[str]) -> Any:
+        """F5: the input rows of the comp_ids in the result, plus a row from
+        biotite's bundled CCD for each comp_id the input did not list (only
+        the input's columns; '?' where the CCD has no value or no entry)."""
+
+        input_ids = np.char.strip(input_chem_comp["id"].as_array(str))
+        keep = np.isin(input_ids, comp_ids)
+        dropped = list(dict.fromkeys(input_ids[~keep].tolist()))
+        known = set(input_ids.tolist())
+        added = [comp_id for comp_id in comp_ids if comp_id not in known]
+
+        added_rows: list[dict[str, tuple[str, Any]]] = []
+        not_in_ccd = []
+        for comp_id in added:
+            ccd = get_from_ccd("chem_comp", comp_id)
+            if ccd is None:
+                not_in_ccd.append(comp_id)
+            row = {}
+            for name in input_chem_comp.keys():
+                if name == "id":
+                    row[name] = (comp_id, pdbx.MaskValue.PRESENT)
+                elif ccd is not None and name in ccd:
+                    column = ccd[name]
+                    mask = (
+                        pdbx.MaskValue(int(column.mask.array[0]))
+                        if column.mask is not None else pdbx.MaskValue.PRESENT
+                    )
+                    row[name] = (str(column.as_array(str)[0]), mask)
+                else:
+                    row[name] = ("?", pdbx.MaskValue.MISSING)
+            added_rows.append(row)
+
+        chem_comp = take_category_rows(input_chem_comp, keep)
+        if added_rows:
+            chem_comp = OutputFinalizer._append_rows(chem_comp, added_rows)
+        logger.add(
+            "_chem_comp fitted to the result comp_ids",
+            level="WARNING" if not_in_ccd else "INFO",
+            row_count=chem_comp.row_count,
+            dropped_comp_ids=dropped,
+            added_comp_ids=added,
+            added_comp_ids_not_in_ccd=not_in_ccd,
+        )
+        return chem_comp
+
+    @staticmethod
+    def _atom_type(input_atom_type: Any, symbols: list[str]) -> Any:
+        """F5: the input rows, plus a row (symbol, '?' elsewhere) for each
+        element of the result the input did not list. Symbols compare case
+        insensitively, as the mmCIF dictionary defines them."""
+
+        known = {
+            str(symbol).strip().upper()
+            for symbol in input_atom_type["symbol"].as_array(str)
+        }
+        added = [symbol for symbol in symbols if symbol.upper() not in known]
+        atom_type = input_atom_type
+        if added:
+            atom_type = OutputFinalizer._append_rows(
+                take_category_rows(
+                    input_atom_type, np.ones(input_atom_type.row_count, dtype=bool)
+                ),
+                [
+                    {
+                        name: (symbol, pdbx.MaskValue.PRESENT) if name == "symbol"
+                        else ("?", pdbx.MaskValue.MISSING)
+                        for name in input_atom_type.keys()
+                    }
+                    for symbol in added
+                ],
+            )
+        logger.add(
+            "_atom_type fitted to the result elements",
+            row_count=atom_type.row_count,
+            added_symbols=added,
+        )
+        return atom_type
+
+    @staticmethod
+    def _append_rows(category: Any, rows: list[dict[str, tuple[str, Any]]]) -> Any:
+        """New CIFCategory with ``rows`` (column -> (value, MaskValue)) after
+        the rows of ``category``. Existing values and masks are kept."""
+
+        extended = pdbx.CIFCategory()
+        for name in category.keys():
+            column = category[name]
+            values = np.concatenate([
+                column.data.array.astype(str),
+                np.array([row[name][0] for row in rows], dtype=str),
+            ])
+            existing_mask = (
+                column.mask.array if column.mask is not None
+                else np.full(category.row_count, pdbx.MaskValue.PRESENT, dtype=np.uint8)
+            )
+            mask = np.concatenate([
+                existing_mask.astype(np.uint8),
+                np.array([row[name][1] for row in rows], dtype=np.uint8),
+            ])
+            extended[name] = pdbx.CIFColumn(pdbx.CIFData(values), mask)
+        return extended
+
+    @staticmethod
+    def _ordered_block(block: Any) -> Any:
+        """F5: the block's categories in _CIF_CATEGORY_ORDER, then the rest."""
+
+        ordered = pdbx.CIFBlock()
+        for name in _CIF_CATEGORY_ORDER:
+            if name in block:
+                ordered[name] = block[name]
+        for name in block.keys():
+            if name not in ordered:
+                ordered[name] = block[name]
+        return ordered
 
     # --------- bonds (F6) ---------
     def _bonded_atoms_cif(self, block: Any, bonds: list[BondEntry]) -> Any:
@@ -842,6 +1034,7 @@ class OutputFinalizer:
         charge_lookup: dict[AtomKey, int] | None,
         residue_lookup: ResidueLookup | None = None,
         b_factor_lookup: BFactorLookup | None = None,
+        cryst1: str | None = None,
     ) -> None:
         pdb_file = pdb.PDBFile.read(str(path))
         lines = pdb_file.lines
@@ -861,8 +1054,28 @@ class OutputFinalizer:
             # F2b: matched by the original identity the restore wrote
             self._set_b_factors_pdb(lines, models, residue_lookup, b_factor_lookup)
         self._renumber_serials_pdb(lines)
+        if cryst1 is not None:
+            self._set_cryst1_pdb(lines, cryst1)
 
         pdb_file.write(str(path))
+
+    @staticmethod
+    def _set_cryst1_pdb(lines: list[str], cryst1: str) -> None:
+        """F5: the input's CRYST1 line, verbatim, before the first MODEL /
+        ATOM / HETATM record. Any CRYST1 already in the file is removed; no
+        other line changes."""
+
+        replaced = sum(1 for line in lines if line.startswith("CRYST1"))
+        lines[:] = [line for line in lines if not line.startswith("CRYST1")]
+        position = next(
+            (
+                i for i, line in enumerate(lines)
+                if line[:6].strip() in ("MODEL", "ATOM", "HETATM")
+            ),
+            len(lines),
+        )
+        lines.insert(position, cryst1)
+        logger.add("Input CRYST1 record written", line_index=position, replaced_count=replaced)
 
     @staticmethod
     def _parse_models_pdb(pdb_file: pdb.PDBFile) -> list[tuple[list[int], Any]]:

@@ -21,8 +21,10 @@ from services.input_metadata import (
     atom_b_factors_path,
     capture_atom_b_factors,
     capture_input_residues,
+    cryst1_path,
     preserved_blocks_path,
     residue_map_path,
+    save_cryst1,
     save_preserved_blocks,
 )
 
@@ -179,8 +181,12 @@ class MainRunner:
     @timed_step("capture_input_metadata")
     def capture_input_metadata(self, structure_path: str, suffix: str) -> list[dict[str, object]]:
         if suffix == "cif":
-            # F3/F6: entity and struct_conn categories, copied to the CIF result by the OutputFinalizer
+            # F3/F5/F6: metadata, entity and struct_conn categories and the data block name,
+            # copied to the CIF result by the OutputFinalizer
             save_preserved_blocks(structure_path, self.output_dir)
+        else:
+            # F5: CRYST1 record, copied to the PDB result by the OutputFinalizer
+            save_cryst1(structure_path, self.output_dir)
         # F2b: per-atom input B-factors, restored by the OutputFinalizer
         capture_atom_b_factors(structure_path, suffix, self.output_dir)
         return capture_input_residues(structure_path=structure_path, suffix=suffix)
@@ -293,6 +299,7 @@ class MainRunner:
             residue_map_path=residue_map_path(self.output_dir),
             preserved_blocks_path=preserved_blocks_path(self.output_dir),
             atom_b_factors_path=atom_b_factors_path(self.output_dir),
+            cryst1_path=cryst1_path(self.output_dir),
         )
 
     def _delete_auxiliary_files(
@@ -532,10 +539,11 @@ class MainRunner:
                         prot_w_hydrogenated_ligs["full_protein"],
                         result_protein["formal_charges_path"],
                         self.output_dir / "formal_charges" / "formal_charges.json",
-                        # original residue identity and entity categories, always kept
+                        # original residue identity and input metadata, always kept
                         residue_map_path(self.output_dir),
                         preserved_blocks_path(self.output_dir),
                         atom_b_factors_path(self.output_dir),
+                        cryst1_path(self.output_dir),
                         benchmark_path,
                         log_path,
                     )
