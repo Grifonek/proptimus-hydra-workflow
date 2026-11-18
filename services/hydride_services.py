@@ -206,8 +206,8 @@ class HydrideService:
         Biotite prefers atom serials to be strictly increasing when a PDB file
         is written with CONECT records and when that file is later read back
         with bond reconstruction enabled. Hydride leaves newly added hydrogens
-        without reliable atom IDs, so we normalize them here as a final,
-        opt-in cleanup step.
+        with atom ID 0, so we normalize them here as a final cleanup step
+        before the result is saved.
         """
         try:
             n_atoms = structure.array_length()
@@ -1526,13 +1526,19 @@ class HydrideService:
                 )
                 raise
 
-        # final cleanup: make atom serials monotonic again before saving
-        # if disulfide_mask.any():
-        #     self._reset_atom_ids_sequentially(protein_h)
+        # final cleanup: hydride leaves added hydrogens with atom_id 0, so give
+        # every atom a unique serial; PDB CONECT records are written from these
+        self._reset_atom_ids_sequentially(protein_h)
 
-        # saving output structure
+        # saving output structure; above 99,999 atoms plain PDB serials wrap and
+        # CONECT records become ambiguous, hybrid-36 keeps the serials unique
+        save_options = (
+            {"hybrid36": True}
+            if suffix == "pdb" and protein_h.array_length() > 99999
+            else {}
+        )
         strucio.save_structure(
-            str(output_structure_path), protein_h
+            str(output_structure_path), protein_h, **save_options
         )
 
         return {

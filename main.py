@@ -16,6 +16,7 @@ from services.ligands_services import GettingLigands
 from services.charges_services import ChargesService
 from services.hydride_services import HydrideService
 from services.hydrogen_optimisation_services import HydrogenOptimisationService
+from services.output_finalizer import OutputFinalizer
 
 
 def load_arguments(argv: list[str] | None = None) -> argparse.Namespace:
@@ -151,7 +152,8 @@ class MainRunner:
         self.hydride_services = HydrideService(
             output_path=str(self.output_dir)
         )
-    
+        self.output_finalizer = OutputFinalizer()
+
     # --------- all services functions using decorator for time measuring ---------
     @timed_step("detect_input_format")
     def detect_input_format(self, structure_path: str) -> str:
@@ -253,6 +255,10 @@ class MainRunner:
     @timed_step("optimise_hydrogens")
     def optimise_hydrogens(self, structure_path: str) -> dict[str, object]:
         return self.hydrogen_optimisation_service.optimise_hydrogens(structure_path=structure_path)
+
+    @timed_step("finalize_output")
+    def finalize_output(self, result_path: str) -> str:
+        return self.output_finalizer.finalize(result_path)
 
     def _delete_auxiliary_files(
         self,
@@ -418,6 +424,9 @@ class MainRunner:
                     optimized_result_path = optimization_result.get("result_path")
                     if optimized_result_path:
                         final_result_path = str(optimized_result_path)
+
+            # --------- last step: fix format-level issues of the result file ---------
+            final_result_path = self.finalize_output(final_result_path)
 
             logger.add(
                 "Pipeline completed successfully",
