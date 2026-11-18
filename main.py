@@ -17,6 +17,7 @@ from services.charges_services import ChargesService
 from services.hydride_services import HydrideService
 from services.hydrogen_optimisation_services import HydrogenOptimisationService
 from services.output_finalizer import OutputFinalizer
+from services.input_metadata import capture_input_residues, residue_map_path
 
 
 def load_arguments(argv: list[str] | None = None) -> argparse.Namespace:
@@ -168,11 +169,21 @@ class MainRunner:
             suffix=suffix,
         )
 
+    @timed_step("capture_input_metadata")
+    def capture_input_metadata(self, structure_path: str, suffix: str) -> list[dict[str, object]]:
+        return capture_input_residues(structure_path=structure_path, suffix=suffix)
+
     @timed_step("normalize_residue_ids")
-    def normalize_residue_ids(self, structure_path: str, suffix: str) -> str:
+    def normalize_residue_ids(
+        self,
+        structure_path: str,
+        suffix: str,
+        original_residues: list[dict[str, object]] | None = None,
+    ) -> str:
         return self.protein_services.normalize_residue_ids_with_biotite(
             structure_path=structure_path,
             suffix=suffix,
+            original_residues=original_residues,
         )
 
     @timed_step("extract_ligands")
@@ -260,7 +271,11 @@ class MainRunner:
     def finalize_output(
         self, result_path: str, atom_charges: list[object] | None = None
     ) -> str:
-        return self.output_finalizer.finalize(result_path, atom_charges=atom_charges)
+        return self.output_finalizer.finalize(
+            result_path,
+            atom_charges=atom_charges,
+            residue_map_path=residue_map_path(self.output_dir),
+        )
 
     def _delete_auxiliary_files(
         self,
@@ -354,6 +369,12 @@ class MainRunner:
             # path of protein used by downstream steps
             main_protein_path = input_protein
 
+            # --------- original residue identities, before anything changes them ---------
+            original_residues = self.capture_input_metadata(
+                structure_path=input_protein,
+                suffix=suffix,
+            )
+
             # --------- optional PDBFixer ---------
             if PDBFixer_enabled:
                 main_protein_path = self.fix_structure(
@@ -361,10 +382,11 @@ class MainRunner:
                     suffix=suffix,
                 )
 
-            # --------- repairing skipped residue's indexes ---------
+            # --------- unique internal residue numbering + residue_map.json ---------
             main_protein_path = self.normalize_residue_ids(
                 structure_path=main_protein_path,
                 suffix=suffix,
+                original_residues=original_residues,
             )
 
             # --------- getting ligands, assigning charges and adding hydrogens ---------
@@ -491,6 +513,8 @@ class MainRunner:
                         prot_w_hydrogenated_ligs["full_protein"],
                         result_protein["formal_charges_path"],
                         self.output_dir / "formal_charges" / "formal_charges.json",
+                        # original residue identity, always kept
+                        residue_map_path(self.output_dir),
                         benchmark_path,
                         log_path,
                     )

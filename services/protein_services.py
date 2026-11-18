@@ -6,7 +6,7 @@ from pprint import pprint
 
 import numpy as np
 
-from biotite.structure import check_res_id_continuity, create_continuous_res_ids
+from biotite.structure import AtomArrayStack, check_res_id_continuity
 from moleculekit.molecule import Molecule
 from moleculekit.tools.preparation import systemPrepare
 
@@ -44,6 +44,12 @@ from pdbfixer import PDBFixer
 from openmm.app import PDBFile as openmm_PDB, PDBxFile
 from services.logger_services import logger
 from services.hydride_services import build_short_chain_id_map
+from services.input_metadata import (
+    RESIDUE_MAP_VERSION,
+    build_residue_map,
+    internal_residue_ids,
+    write_residue_map,
+)
 
 
 class ProteinService:
@@ -154,11 +160,25 @@ class ProteinService:
 
         return suffix
 
-    def normalize_residue_ids_with_biotite(self, structure_path: str, suffix: str) -> str:
+    def normalize_residue_ids_with_biotite(
+        self,
+        structure_path: str,
+        suffix: str,
+        original_residues: list[dict[str, Any]] | None = None,
+    ) -> str:
         """
-        Rewrite the input structure with continuous residue IDs.
+        Rewrite the input structure with unique internal residue IDs.
 
-        This is done at the start of the workflow so all later steps use a stable residue numbering scheme.
+        Residues are numbered 1..n per chain_id in file order, never restarting
+        within a chain_id, and insertion codes are cleared, so the internal key
+        (chain_id, res_id) is unique. This is done at the start of the workflow
+        so all later steps use a stable, collision-free residue numbering.
+
+        original_residues (from input_metadata.capture_input_residues) are
+        joined to the internal residues and saved as
+        input_metadata/residue_map.json; the OutputFinalizer restores the
+        original numbering from it. If normalisation fails, an identity map of
+        the unchanged file is saved instead.
 
         It returns file with same suffix, so PDB -> PDB and CIF -> CIF.
         """
@@ -232,7 +252,17 @@ class ProteinService:
                 structure = load_structure(str(source_path)) # for pdb proteins
 
             discontinuities_before = check_res_id_continuity(structure)
-            structure.res_id = create_continuous_res_ids(structure)
+
+            # unique internal numbering; the map joins it to the original identity
+            first_model = structure[0] if isinstance(structure, AtomArrayStack) else structure
+            internal_ids = internal_residue_ids(first_model)
+            residue_map = build_residue_map(
+                first_model, internal_ids, original_residues, suffix
+            )
+            structure.set_annotation("res_id", internal_ids)
+            structure.set_annotation(
+                "ins_code", np.full(structure.array_length(), "", dtype="<U1")
+            )
 
             # proper saving for pdb and cif files
             if suffix == "cif":
@@ -244,6 +274,8 @@ class ProteinService:
                 source_cif.write(str(normalized_path))
             else:
                 save_structure(str(normalized_path), structure)
+
+            write_residue_map(self.output_dir, residue_map)
 
             discontinuities_after = check_res_id_continuity(structure)
 
@@ -273,7 +305,31 @@ class ProteinService:
                     "continuing with the original input file"
                 ),
             )
+            self.__write_identity_residue_map(source_path, suffix, original_residues)
             return str(source_path)
+
+    def __write_identity_residue_map(
+        self,
+        structure_path: Path,
+        suffix: str,
+        original_residues: list[dict[str, Any]] | None,
+    ) -> None:
+        """residue_map.json for a file whose residues keep their numbering, so
+        the OutputFinalizer still has a consistent map."""
+
+        try:
+            structure = load_structure(str(structure_path), model=1)
+            residue_map = build_residue_map(structure, None, original_residues, suffix)
+        except Exception as exc:
+            logger.add_exception(
+                exc, message="Failed to build the identity residue map; saving an empty map"
+            )
+            residue_map = {
+                "version": RESIDUE_MAP_VERSION,
+                "input_format": suffix,
+                "residues": [],
+            }
+        write_residue_map(self.output_dir, residue_map)
 
     def __prepare_cif_single_model_for_pdbfixer(self, protein: str, res_dir: str) -> str:
         """
