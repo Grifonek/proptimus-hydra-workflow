@@ -9,8 +9,10 @@ from biotite.structure.io.pdb.hybrid36 import decode_hybrid36, encode_hybrid36
 from services.logger_services import logger
 
 
-# PDB fixed columns of the atom serial (ATOM/HETATM/TER) and of the CONECT fields
+# PDB fixed columns of the atom serial (ATOM/HETATM/TER), the occupancy
+# (ATOM/HETATM, columns 55-60) and the CONECT fields
 _SERIAL = slice(6, 11)
+_OCCUPANCY = slice(54, 60)
 _CONECT_FIELDS = range(6, 31, 5)
 
 
@@ -54,7 +56,16 @@ class OutputFinalizer:
             self._set_cif_column(
                 atom_site, "id", np.arange(1, atom_site.row_count + 1)
             )
+            self._set_full_occupancy_cif(atom_site)
         cif_file.write(str(path))
+
+    def _set_full_occupancy_cif(self, atom_site: Any) -> None:
+        """F2: HYDRA keeps a single conformer, so every written atom is fully
+        present. Adds the column if missing, B_iso_or_equiv stays untouched."""
+
+        self._set_cif_column(
+            atom_site, "occupancy", np.full(atom_site.row_count, 1.0)
+        )
 
     @staticmethod
     def _set_cif_column(category: Any, name: str, values: Any) -> None:
@@ -112,7 +123,22 @@ class OutputFinalizer:
             # PDBFile.read pads lines to 80 columns, CONECT records are written unpadded
             lines[i] = line.rstrip()
 
+        self._set_full_occupancy_pdb(lines)
+
         pdb_file.write(str(path))
+
+    @staticmethod
+    def _set_full_occupancy_pdb(lines: list[str]) -> None:
+        """F2: occupancy 1.00 on every ATOM/HETATM record. Only columns 55-60
+        are rewritten, so the B-factor and all other fields stay as they are."""
+
+        for i, line in enumerate(lines):
+            if line[:6].strip() in ("ATOM", "HETATM"):
+                lines[i] = (
+                    line[:_OCCUPANCY.start].ljust(_OCCUPANCY.start)
+                    + f"{1.0:6.2f}"
+                    + line[_OCCUPANCY.stop:]
+                )
 
     @staticmethod
     def _decode_serial(text: str) -> int | None:
