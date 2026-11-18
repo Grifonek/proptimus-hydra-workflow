@@ -16,7 +16,9 @@ from biotite.structure.io.pdbx.convert import (
 
 from services.input_metadata import (
     BOND_CATEGORIES,
+    HYDROGEN_ELEMENTS,
     atom_site_identities,
+    load_atom_b_factors,
     load_preserved_categories,
     load_residue_lookup,
     normalize_ins_code,
@@ -31,6 +33,7 @@ from services.logger_services import logger
 # CONECT fields
 _SERIAL = slice(6, 11)
 _OCCUPANCY = slice(54, 60)
+_B_FACTOR = slice(60, 66)
 _CHARGE = slice(78, 80)
 # chainID, resSeq and iCode of ATOM/HETATM/TER records
 _CHAIN_ID = slice(21, 22)
@@ -47,6 +50,8 @@ ResidueLookup = dict[tuple[str, int, str], dict[str, Any] | None]
 BondEntry = tuple[AtomKey, AtomKey, int]
 # atom_site label columns restored from residue_map.json (F3)
 _LABEL_COLUMNS = ("label_asym_id", "label_entity_id", "label_seq_id")
+# original atom key -> input B-factor (None: '?' / '.' in the input), F2b
+BFactorLookup = dict[AtomKey, float | None]
 # copied struct_conn types whose partners are checked for hydrogens (F6)
 _HYDROGEN_FORBIDDING_CONN_TYPES = ("disulf",)
 
@@ -57,7 +62,8 @@ class OutputFinalizer:
     without changing coordinates or which atoms exist.
 
     Step order: formal charges (C1) -> occupancy (F2) -> numbering/labels
-    restore (F4/F3) -> bonds (F6) -> atom ids (F1, last). The charges and
+    restore (F4/F3) -> B-factors (F2b) -> bonds (F6) -> atom ids (F1, last).
+    B-factors are matched by the original atom identity. The charges and
     bonds are matched by atom keys in the internal residue numbering, so the
     keys are read before F4 restores the original numbers.
     """
@@ -69,6 +75,7 @@ class OutputFinalizer:
         residue_map_path: str | Path | None = None,
         preserved_blocks_path: str | Path | None = None,
         bonds: Iterable[BondEntry] | None = None,
+        atom_b_factors_path: str | Path | None = None,
         **context: Any,
     ) -> str:
         """
@@ -96,6 +103,12 @@ class OutputFinalizer:
         struct_conn, a struct_conn of the inter-residue bonds (F6). PDB
         results ignore it (CONECT records stay as written).
 
+        atom_b_factors_path: input_metadata/atom_b_factors.json of the run.
+        When it exists, heavy atoms get their input B-factor, matched by the
+        original atom identity (after the F4 restore); hydrogens, atoms added
+        by PDBFixer and atoms with a missing input value get '?' (CIF) or
+        0.00 (PDB) (F2b). Otherwise the step is skipped with a warning.
+
         Raises on any failure, so the job fails instead of returning an
         invalid file.
         """
@@ -107,6 +120,7 @@ class OutputFinalizer:
                 self._charge_lookup(atom_charges) if atom_charges is not None else None
             )
             residue_lookup = self._residue_lookup(residue_map_path)
+            b_factor_lookup = self._b_factor_lookup(atom_b_factors_path)
             if suffix == ".cif":
                 self._finalize_cif(
                     path,
@@ -114,9 +128,10 @@ class OutputFinalizer:
                     residue_lookup,
                     self._preserved_categories(preserved_blocks_path),
                     list(bonds) if bonds is not None else None,
+                    b_factor_lookup,
                 )
             elif suffix == ".pdb":
-                self._finalize_pdb(path, charge_lookup, residue_lookup)
+                self._finalize_pdb(path, charge_lookup, residue_lookup, b_factor_lookup)
             else:
                 raise ValueError(f"Unsupported result file format: {path.name}")
         except Exception as exc:
@@ -276,6 +291,128 @@ class OutputFinalizer:
         self._set_cif_column(atom_site, "pdbx_PDB_ins_code", np.array(new_ins_codes))
         return originals
 
+    # --------- B-factors (F2b) ---------
+    @staticmethod
+    def _b_factor_lookup(path: str | Path | None) -> BFactorLookup | None:
+        lookup = load_atom_b_factors(path) if path else None
+        if lookup is None:
+            logger.add(
+                "No input B-factors, the B-factor column is left as written",
+                level="WARNING",
+                atom_b_factors_path=str(path) if path else None,
+            )
+        return lookup
+
+    @staticmethod
+    def _match_b_factors(
+        keys: list[AtomKey | None],
+        elements: Iterable[Any],
+        lookup: BFactorLookup,
+    ) -> list[float | None]:
+        """Input B-factor per atom, matched by the original atom key. None
+        (unknown) for hydrogens, unmatched heavy atoms (expected: atoms added
+        by PDBFixer) and heavy atoms whose input value is missing."""
+
+        values: list[float | None] = []
+        matched = unmatched = hydrogens = null_inputs = 0
+        for key, element in zip(keys, elements):
+            if str(element).strip().upper() in HYDROGEN_ELEMENTS:
+                hydrogens += 1
+                values.append(None)
+                continue
+            if key is None or key not in lookup:
+                unmatched += 1
+                values.append(None)
+                continue
+            value = lookup[key]
+            if value is None:
+                null_inputs += 1
+            else:
+                matched += 1
+            values.append(value)
+        logger.add(
+            "Input B-factors restored",
+            matched_heavy_atom_count=matched,
+            unmatched_heavy_atom_count=unmatched,
+            hydrogen_count=hydrogens,
+            null_input_b_factor_count=null_inputs,
+        )
+        return values
+
+    def _set_b_factors_cif(self, atom_site: Any, lookup: BFactorLookup) -> None:
+        """F2b: B_iso_or_equiv from the input, '?' where unknown. Run after
+        the F4 restore, so the author fields hold the original identity."""
+
+        def column(*names: str) -> np.ndarray:
+            for name in names:
+                if name in atom_site:
+                    return atom_site[name].as_array(str)
+            return np.full(atom_site.row_count, "")
+
+        keys = [
+            self._atom_key(*fields)
+            for fields in zip(
+                column("auth_asym_id", "label_asym_id"),
+                column("auth_seq_id", "label_seq_id"),
+                column("pdbx_PDB_ins_code"),
+                column("auth_comp_id", "label_comp_id"),
+                column("auth_atom_id", "label_atom_id"),
+            )
+        ]
+        values = self._match_b_factors(keys, column("type_symbol"), lookup)
+        self._set_cif_column(
+            atom_site,
+            "B_iso_or_equiv",
+            np.array(["?" if value is None else repr(value) for value in values]),
+            np.array([
+                pdbx.MaskValue.MISSING if value is None else pdbx.MaskValue.PRESENT
+                for value in values
+            ]),
+        )
+
+    def _set_b_factors_pdb(
+        self,
+        lines: list[str],
+        models: list[tuple[list[int], Any]],
+        residue_lookup: ResidueLookup | None,
+        lookup: BFactorLookup,
+    ) -> None:
+        """F2b: tempFactor (columns 61-66) from the input, 0.00 where unknown
+        (the PDB format has no 'unknown'). Atoms are matched by the original
+        identity the F4 restore wrote. Only these columns are rewritten."""
+
+        for line_indices, atoms in models:
+            keys: list[AtomKey | None] = []
+            for chain, res_id, ins, res_name, atom_name in zip(
+                atoms.chain_id, atoms.res_id, atoms.ins_code, atoms.res_name, atoms.atom_name
+            ):
+                residue_key = self._residue_key(chain, res_id, ins)
+                original = (
+                    residue_lookup.get(residue_key)
+                    if residue_lookup is not None and residue_key is not None
+                    else None
+                )
+                if original is not None:
+                    chain = original["auth_asym_id"]
+                    res_id = original["auth_seq_id"]
+                    ins = original["pdbx_PDB_ins_code"]
+                keys.append(self._atom_key(chain, res_id, ins, res_name, atom_name))
+            values = self._match_b_factors(keys, atoms.element, lookup)
+            too_wide = 0
+            for i, value in zip(line_indices, values):
+                text = f"{0.0 if value is None else value:6.2f}"
+                if len(text) > 6:
+                    too_wide += 1
+                    text = f"{0.0:6.2f}"
+                line = lines[i]
+                lines[i] = line[:_B_FACTOR.start].ljust(_B_FACTOR.start) + text + line[_B_FACTOR.stop:]
+            if too_wide:
+                logger.add(
+                    "B-factors too wide for the PDB format, written as 0.00",
+                    level="WARNING",
+                    atom_count=too_wide,
+                )
+
     # --------- label columns and entity categories (F3) ---------
     @staticmethod
     def _preserved_categories(path: str | Path | None) -> dict[str, Any] | None:
@@ -396,6 +533,7 @@ class OutputFinalizer:
         residue_lookup: ResidueLookup | None = None,
         preserved_categories: dict[str, Any] | None = None,
         bonds: list[BondEntry] | None = None,
+        b_factor_lookup: BFactorLookup | None = None,
     ) -> None:
         preserved_categories = dict(preserved_categories or {})
         bond_categories = {
@@ -418,6 +556,9 @@ class OutputFinalizer:
             if residue_lookup is not None:
                 originals = self._restore_residue_identity_cif(atom_site, residue_lookup)
                 self._restore_labels_cif(atom_site, originals)
+            # F2b: after the restore, keys are the original atom identities
+            if b_factor_lookup is not None:
+                self._set_b_factors_cif(atom_site, b_factor_lookup)
             if preserved_categories:
                 self._insert_preserved_categories(block, preserved_categories)
                 self._check_label_consistency(block)
@@ -678,7 +819,7 @@ class OutputFinalizer:
 
     def _set_full_occupancy_cif(self, atom_site: Any) -> None:
         """F2: HYDRA keeps a single conformer, so every written atom is fully
-        present. Adds the column if missing, B_iso_or_equiv stays untouched."""
+        present. Adds the column if missing; B_iso_or_equiv is set by F2b."""
 
         self._set_cif_column(
             atom_site, "occupancy", np.full(atom_site.row_count, 1.0)
@@ -700,19 +841,25 @@ class OutputFinalizer:
         path: Path,
         charge_lookup: dict[AtomKey, int] | None,
         residue_lookup: ResidueLookup | None = None,
+        b_factor_lookup: BFactorLookup | None = None,
     ) -> None:
         pdb_file = pdb.PDBFile.read(str(path))
         lines = pdb_file.lines
 
         # parse the file before any line is changed
         models = self._parse_models_pdb(pdb_file) if (
-            charge_lookup is not None or residue_lookup is not None
+            charge_lookup is not None
+            or residue_lookup is not None
+            or b_factor_lookup is not None
         ) else []
         if charge_lookup is not None:
             self._write_formal_charges_pdb(lines, models, charge_lookup)
         self._set_full_occupancy_pdb(lines)
         if residue_lookup is not None:
             self._restore_residue_identity_pdb(lines, models, residue_lookup)
+        if b_factor_lookup is not None:
+            # F2b: matched by the original identity the restore wrote
+            self._set_b_factors_pdb(lines, models, residue_lookup, b_factor_lookup)
         self._renumber_serials_pdb(lines)
 
         pdb_file.write(str(path))

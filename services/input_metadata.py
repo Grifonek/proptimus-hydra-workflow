@@ -57,6 +57,9 @@ RESIDUE_MAP_VERSION = 1
 INPUT_METADATA_DIRNAME = "input_metadata"
 RESIDUE_MAP_FILENAME = "residue_map.json"
 PRESERVED_BLOCKS_FILENAME = "preserved_blocks.cif"
+ATOM_B_FACTORS_FILENAME = "atom_b_factors.json"
+ATOM_B_FACTORS_VERSION = 1
+HYDROGEN_ELEMENTS = ("H", "D")
 # input categories copied verbatim to the CIF result (F3 entity categories,
 # F6 struct_conn / struct_conn_type)
 ENTITY_CATEGORIES = ("entity", "struct_asym", "entity_poly", "entity_poly_seq")
@@ -77,6 +80,10 @@ def residue_map_path(output_dir: str | Path) -> Path:
 
 def preserved_blocks_path(output_dir: str | Path) -> Path:
     return Path(output_dir) / INPUT_METADATA_DIRNAME / PRESERVED_BLOCKS_FILENAME
+
+
+def atom_b_factors_path(output_dir: str | Path) -> Path:
+    return Path(output_dir) / INPUT_METADATA_DIRNAME / ATOM_B_FACTORS_FILENAME
 
 
 def save_preserved_blocks(structure_path: str | Path, output_dir: str | Path) -> Path | None:
@@ -497,4 +504,119 @@ def load_residue_lookup(
             normalize_ins_code(internal.get("ins_code", "")),
         )
         lookup.setdefault(key, entry.get("original"))
+    return lookup
+
+
+def capture_atom_b_factors(
+    structure_path: str | Path, suffix: str, output_dir: str | Path
+) -> Path:
+    """F2b: B-factor of every heavy atom of the input (model 1, first altloc,
+    author fields, as HYDRA reads it), keyed by its original identity, written
+    to atom_b_factors.json. A missing input value ('?' / '.') is stored as null.
+
+    atom_b_factors.json schema (version 1)::
+
+        {"version": 1, "input_format": "cif",
+         "atoms": [["A", 1, "", "MET", "N", 23.45], ...]}   # chain, res_id, ins_code,
+                                                            # res_name, atom_name, B or null
+    """
+
+    path = Path(structure_path)
+    if suffix == "cif":
+        cif = pdbx.CIFFile.read(str(path))
+        atoms = pdbx.get_structure(
+            cif, model=1, use_author_fields=True, extra_fields=["b_factor", "atom_id"]
+        )
+        atom_site = cif.block["atom_site"]
+        # biotite reads '?' and '.' as 0.0: take the raw column with its mask
+        b_factors: list[float | None] = [float(value) for value in atoms.b_factor]
+        if "B_iso_or_equiv" in atom_site and "id" in atom_site:
+            column = atom_site["B_iso_or_equiv"]
+            present = (
+                column.mask.array == pdbx.MaskValue.PRESENT
+                if column.mask is not None
+                else np.ones(atom_site.row_count, dtype=bool)
+            )
+            raw_values = column.as_array(float, masked_value=0.0)
+            by_id = {
+                int(atom_id): (float(value) if is_present else None)
+                for atom_id, value, is_present in zip(
+                    atom_site["id"].as_array(int), raw_values, present
+                )
+            }
+            b_factors = [by_id.get(int(atom_id)) for atom_id in atoms.atom_id]
+        elif "B_iso_or_equiv" not in atom_site:
+            b_factors = [None] * atoms.array_length()
+        else:
+            # no _atom_site.id to join the raw column on: biotite's values are
+            # used, so an input '?' / '.' cannot be told apart from 0.0
+            logger.add(
+                "Input atom_site has no id column, missing B-factors are read as 0.0",
+                level="WARNING",
+            )
+    else:
+        atoms = _first_model(load_structure(str(path), model=1, extra_fields=["b_factor"]))
+        b_factors = [float(value) for value in atoms.b_factor]
+
+    entries: list[list[Any]] = []
+    seen: set[tuple[str, int, str, str, str]] = set()
+    duplicates = 0
+    hydrogens = 0
+    for i, b_factor in enumerate(b_factors):
+        if str(atoms.element[i]).strip().upper() in HYDROGEN_ELEMENTS:
+            hydrogens += 1
+            continue
+        key = (
+            str(atoms.chain_id[i]).strip(),
+            int(atoms.res_id[i]),
+            normalize_ins_code(atoms.ins_code[i]),
+            str(atoms.res_name[i]).strip(),
+            str(atoms.atom_name[i]).strip(),
+        )
+        if key in seen:
+            duplicates += 1
+            continue
+        seen.add(key)
+        entries.append([*key, b_factor])
+
+    out_path = atom_b_factors_path(output_dir)
+    out_path.parent.mkdir(parents=True, exist_ok=True)
+    out_path.write_text(
+        json.dumps({
+            "version": ATOM_B_FACTORS_VERSION,
+            "input_format": suffix,
+            "atoms": entries,
+        }),
+        encoding="utf-8",
+    )
+    if duplicates:
+        logger.add(
+            "Duplicate input atom keys, the first B-factor is kept",
+            level="WARNING",
+            duplicate_atom_count=duplicates,
+        )
+    logger.add(
+        "Input B-factors captured",
+        heavy_atom_count=len(entries),
+        missing_b_factor_count=sum(1 for entry in entries if entry[-1] is None),
+        skipped_hydrogen_count=hydrogens,
+        atom_b_factors_path=str(out_path),
+    )
+    return out_path
+
+
+def load_atom_b_factors(
+    path: str | Path,
+) -> dict[tuple[str, int, str, str, str], float | None] | None:
+    """Original atom key -> input B-factor (None: missing in the input). None
+    when the file does not exist."""
+
+    path = Path(path)
+    if not path.is_file():
+        return None
+    payload = json.loads(path.read_text(encoding="utf-8"))
+    lookup: dict[tuple[str, int, str, str, str], float | None] = {}
+    for chain, res_id, ins_code, res_name, atom_name, b_factor in payload.get("atoms", []):
+        key = (str(chain), int(res_id), normalize_ins_code(ins_code), str(res_name), str(atom_name))
+        lookup.setdefault(key, None if b_factor is None else float(b_factor))
     return lookup

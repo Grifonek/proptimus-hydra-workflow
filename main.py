@@ -18,6 +18,8 @@ from services.hydride_services import HydrideService
 from services.hydrogen_optimisation_services import HydrogenOptimisationService
 from services.output_finalizer import OutputFinalizer
 from services.input_metadata import (
+    atom_b_factors_path,
+    capture_atom_b_factors,
     capture_input_residues,
     preserved_blocks_path,
     residue_map_path,
@@ -179,6 +181,8 @@ class MainRunner:
         if suffix == "cif":
             # F3/F6: entity and struct_conn categories, copied to the CIF result by the OutputFinalizer
             save_preserved_blocks(structure_path, self.output_dir)
+        # F2b: per-atom input B-factors, restored by the OutputFinalizer
+        capture_atom_b_factors(structure_path, suffix, self.output_dir)
         return capture_input_residues(structure_path=structure_path, suffix=suffix)
 
     @timed_step("normalize_residue_ids")
@@ -288,6 +292,7 @@ class MainRunner:
             bonds=bonds,
             residue_map_path=residue_map_path(self.output_dir),
             preserved_blocks_path=preserved_blocks_path(self.output_dir),
+            atom_b_factors_path=atom_b_factors_path(self.output_dir),
         )
 
     def _delete_auxiliary_files(
@@ -530,6 +535,7 @@ class MainRunner:
                         # original residue identity and entity categories, always kept
                         residue_map_path(self.output_dir),
                         preserved_blocks_path(self.output_dir),
+                        atom_b_factors_path(self.output_dir),
                         benchmark_path,
                         log_path,
                     )
