@@ -21,6 +21,7 @@ from services.input_metadata import (
     ENTITY_CATEGORIES,
     HYDROGEN_ELEMENTS,
     METADATA_CATEGORIES,
+    SCHEME_CATEGORIES,
     atom_site_identities,
     load_atom_b_factors,
     load_cryst1,
@@ -77,7 +78,8 @@ class OutputFinalizer:
 
     Step order: formal charges (C1) -> occupancy (F2) -> numbering/labels
     restore (F4/F3) -> B-factors (F2b) -> bonds (F6, with _chem_comp_atom
-    F5b) -> metadata categories (F5) -> atom ids (F1, last).
+    F5b) -> residue schemes (F5c) -> metadata categories (F5) -> atom ids
+    (F1, last).
     B-factors are matched by the original atom identity. The charges and
     bonds are matched by atom keys in the internal residue numbering, so the
     keys are read before F4 restores the original numbers.
@@ -114,7 +116,8 @@ class OutputFinalizer:
         Its _entry, _struct, _cell and _symmetry are copied verbatim, its
         _chem_comp and _atom_type are fitted to the comp_ids and elements of
         the result, and the result's data block gets the input's name (F5).
-        PDB results ignore it.
+        Its _pdbx_poly_seq_scheme and _pdbx_nonpoly_scheme are reconciled
+        with the result's atom_site (F5c). PDB results ignore it.
 
         cryst1_path: input_metadata/cryst1.pdb of the run (PDB input only).
         When it exists, its CRYST1 line is written verbatim into a PDB result
@@ -579,6 +582,11 @@ class OutputFinalizer:
             for name in _FITTED_CATEGORIES
             if name in preserved_categories
         }
+        scheme_categories = {
+            name: preserved_categories.pop(name)
+            for name in SCHEME_CATEGORIES
+            if name in preserved_categories
+        }
         cif_file = pdbx.CIFFile.read(str(path))
         result_file = pdbx.CIFFile()
         for name, block in cif_file.items():
@@ -605,6 +613,8 @@ class OutputFinalizer:
                 self._check_label_consistency(block)
             # F6: after the restore, struct_conn rows match the original identities
             self._write_bonds_cif(block, bonded_atoms, bond_categories)
+            # F5c: after the restore, scheme rows match the original author identities
+            self._write_schemes_cif(block, scheme_categories)
             # F5: from the final label_comp_id / type_symbol and _chem_comp_bond
             self._write_metadata_cif(block, fitted_categories, block_name)
             # F1: _atom_site.id is the category key, renumber 1..N in file order
@@ -613,6 +623,141 @@ class OutputFinalizer:
             )
             result_file[block_name] = self._ordered_block(block)
         result_file.write(str(path))
+
+    # --------- residue schemes (F5c) ---------
+    def _write_schemes_cif(self, block: Any, scheme_categories: dict[str, Any]) -> None:
+        """F5c: the input's _pdbx_poly_seq_scheme and _pdbx_nonpoly_scheme
+        (only when present), reconciled with the result's atom_site by author
+        identity (pdb_strand_id, pdb_seq_num, pdb_ins_code, mon_id).
+        poly_seq_scheme: a matched row the input did not model gets its author
+        fields filled, an unmatched row the input modelled gets '?'. nonpoly_scheme:
+        unmatched rows are dropped. Result residues without a row are logged only."""
+
+        if not scheme_categories:
+            logger.add("Input has no residue scheme categories, the result gets none")
+            return
+        atom_site = block["atom_site"]
+
+        def column(*names: str) -> np.ndarray:
+            for name in names:
+                if name in atom_site:
+                    return atom_site[name].as_array(str)
+            return np.full(atom_site.row_count, ".")
+
+        # (auth_asym_id, auth_seq_id, pdbx_PDB_ins_code, auth_comp_id) of the result
+        present = {
+            (str(chain).strip(), str(seq).strip(), normalize_ins_code(ins), str(comp).strip())
+            for chain, seq, ins, comp in zip(
+                column("auth_asym_id", "label_asym_id"),
+                column("auth_seq_id", "label_seq_id"),
+                column("pdbx_PDB_ins_code"),
+                column("auth_comp_id", "label_comp_id"),
+            )
+        }
+        covered: set[tuple[str, str, str, str]] = set()
+
+        for name, category in scheme_categories.items():
+            keys = self._scheme_keys(category)
+            covered.update(keys)
+            matched = np.array([key in present for key in keys], dtype=bool)
+            if name == "pdbx_poly_seq_scheme":
+                # a copy: the preserved category stays unchanged for other blocks
+                category = self._reconcile_poly_seq_scheme(
+                    take_category_rows(category, np.ones(category.row_count, dtype=bool)),
+                    matched,
+                )
+            else:
+                dropped = int((~matched).sum())
+                logger.add(
+                    "Input _pdbx_nonpoly_scheme reconciled with the result",
+                    level="WARNING" if dropped else "INFO",
+                    input_row_count=category.row_count,
+                    copied_row_count=int(matched.sum()),
+                    dropped_row_count=dropped,
+                    dropped_residues=[
+                        " ".join(filter(None, key)) for key, m in zip(keys, matched) if not m
+                    ],
+                )
+                if not matched.any():
+                    continue
+                category = take_category_rows(category, matched)
+            block[name] = category
+
+        unmatched = sorted(present - covered)
+        if unmatched:
+            logger.add(
+                "Result residues without a residue scheme row (no row added)",
+                level="WARNING",
+                residue_count=len(unmatched),
+                residues=[" ".join(filter(None, key)) for key in unmatched],
+            )
+
+    @staticmethod
+    def _scheme_keys(category: Any) -> list[tuple[str, str, str, str]]:
+        """(pdb_strand_id, pdb_seq_num, pdb_ins_code, mon_id) per scheme row,
+        comparable to the (auth_asym_id, auth_seq_id, pdbx_PDB_ins_code,
+        auth_comp_id) of atom_site."""
+
+        def column(name: str) -> np.ndarray:
+            return (
+                category[name].as_array(str) if name in category
+                else np.full(category.row_count, ".")
+            )
+
+        return [
+            (str(chain).strip(), str(seq).strip(), normalize_ins_code(ins), str(comp).strip())
+            for chain, seq, ins, comp in zip(
+                column("pdb_strand_id"), column("pdb_seq_num"),
+                column("pdb_ins_code"), column("mon_id"),
+            )
+        ]
+
+    def _reconcile_poly_seq_scheme(self, category: Any, matched: np.ndarray) -> Any:
+        """F5c: fill auth_seq_num, pdb_mon_id and auth_mon_id of matched rows
+        the input did not model (from pdb_seq_num / mon_id); set them to '?' in
+        unmatched rows the input modelled. Other rows stay verbatim."""
+
+        author_fields = ("auth_seq_num", "pdb_mon_id", "auth_mon_id")
+        sources = {"auth_seq_num": "pdb_seq_num", "pdb_mon_id": "mon_id", "auth_mon_id": "mon_id"}
+        if "auth_seq_num" in category:
+            column = category["auth_seq_num"]
+            modelled = (
+                column.mask.array == pdbx.MaskValue.PRESENT if column.mask is not None
+                else np.ones(category.row_count, dtype=bool)
+            )
+        else:
+            modelled = np.zeros(category.row_count, dtype=bool)
+        fill = matched & ~modelled
+        unset = ~matched & modelled
+
+        if fill.any() or unset.any():
+            for name in author_fields:
+                if name not in category or sources[name] not in category:
+                    continue
+                column = category[name]
+                values = column.as_array(str).astype(object)
+                mask = (
+                    column.mask.array.copy() if column.mask is not None
+                    else np.full(category.row_count, pdbx.MaskValue.PRESENT)
+                )
+                values[fill] = category[sources[name]].as_array(str)[fill]
+                mask[fill] = pdbx.MaskValue.PRESENT
+                values[unset] = "?"
+                mask[unset] = pdbx.MaskValue.MISSING
+                self._set_cif_column(category, name, values.astype(str), mask)
+
+        keys = self._scheme_keys(category)
+        logger.add(
+            "Input _pdbx_poly_seq_scheme reconciled with the result",
+            level="WARNING" if unset.any() else "INFO",
+            input_row_count=category.row_count,
+            copied_row_count=int(category.row_count - fill.sum() - unset.sum()),
+            filled_row_count=int(fill.sum()),
+            unset_row_count=int(unset.sum()),
+            filled_residues=[" ".join(filter(None, k)) for k, f in zip(keys, fill) if f],
+            unset_residues=[" ".join(filter(None, k)) for k, u in zip(keys, unset) if u],
+        )
+        return category
 
     # --------- metadata categories (F5) ---------
     def _write_metadata_cif(

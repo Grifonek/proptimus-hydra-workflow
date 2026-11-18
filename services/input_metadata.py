@@ -32,15 +32,17 @@ residue_map.json schema (version 1)::
 For CIF input, ``<run>/input_metadata/preserved_blocks.cif`` (F3) holds the
 input's ``_entry``, ``_struct``, ``_cell``, ``_symmetry``, ``_chem_comp`` and
 ``_atom_type`` categories (F5), its ``_entity``, ``_struct_asym``,
-``_entity_poly`` and ``_entity_poly_seq`` categories (F3) and its
-``_struct_conn`` and ``_struct_conn_type`` categories (F6) verbatim (each only
-if present), in one data block named like the input's data block (F5; an input
+``_entity_poly`` and ``_entity_poly_seq`` categories (F3), its
+``_struct_conn`` and ``_struct_conn_type`` categories (F6) and its
+``_pdbx_poly_seq_scheme`` and ``_pdbx_nonpoly_scheme`` categories (F5c)
+verbatim (each only if present), in one data block named like the input's data block (F5; an input
 without a valid block name gives the block ``preserved``). The OutputFinalizer
 copies the metadata and entity categories into the CIF result, so the restored
 label columns of ``atom_site`` point to existing parents, fits ``_chem_comp``
 and ``_atom_type`` to the result, names the result's data block like the
-input's and replaces the result's ``_struct_conn`` with the input rows whose
-partner atoms still exist.
+input's, replaces the result's ``_struct_conn`` with the input rows whose
+partner atoms still exist and reconciles the residue schemes with the
+result's ``atom_site`` (F5c).
 
 For PDB input, ``<run>/input_metadata/cryst1.pdb`` (F5) holds the input's
 ``CRYST1`` record verbatim (one line), only when the input has one. The
@@ -72,11 +74,15 @@ ATOM_B_FACTORS_FILENAME = "atom_b_factors.json"
 ATOM_B_FACTORS_VERSION = 1
 HYDROGEN_ELEMENTS = ("H", "D")
 # input categories copied to the CIF result (F5 metadata categories, F3 entity
-# categories, F6 struct_conn / struct_conn_type)
+# categories, F6 struct_conn / struct_conn_type, F5c residue schemes)
 METADATA_CATEGORIES = ("entry", "struct", "cell", "symmetry", "chem_comp", "atom_type")
 ENTITY_CATEGORIES = ("entity", "struct_asym", "entity_poly", "entity_poly_seq")
 BOND_CATEGORIES = ("struct_conn", "struct_conn_type")
-PRESERVED_CATEGORIES = METADATA_CATEGORIES + ENTITY_CATEGORIES + BOND_CATEGORIES
+# residue scheme categories, reconciled with the result's atom_site (F5c)
+SCHEME_CATEGORIES = ("pdbx_poly_seq_scheme", "pdbx_nonpoly_scheme")
+PRESERVED_CATEGORIES = (
+    METADATA_CATEGORIES + ENTITY_CATEGORIES + BOND_CATEGORIES + SCHEME_CATEGORIES
+)
 # data block name of the CIF result when the input's is unknown or invalid (F5),
 # and the block name of preserved_blocks.cif files that do not carry the input's
 DEFAULT_BLOCK_NAME = "structure"
