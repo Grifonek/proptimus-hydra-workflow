@@ -76,8 +76,8 @@ class OutputFinalizer:
     without changing coordinates or which atoms exist.
 
     Step order: formal charges (C1) -> occupancy (F2) -> numbering/labels
-    restore (F4/F3) -> B-factors (F2b) -> bonds (F6) -> metadata categories
-    (F5) -> atom ids (F1, last).
+    restore (F4/F3) -> B-factors (F2b) -> bonds (F6, with _chem_comp_atom
+    F5b) -> metadata categories (F5) -> atom ids (F1, last).
     B-factors are matched by the original atom identity. The charges and
     bonds are matched by atom keys in the internal residue numbering, so the
     keys are read before F4 restores the original numbers.
@@ -123,7 +123,8 @@ class OutputFinalizer:
 
         bonds: final bond list as returned by the hydride step
         ("final_bonds"). A CIF result gets _chem_comp_bond (union of the
-        intra-residue bonds per comp_id) from it, and, when the input has no
+        intra-residue bonds per comp_id) from it, a _chem_comp_atom (union of
+        the atom_site atoms per comp_id, F5b), and, when the input has no
         struct_conn, a struct_conn of the inter-residue bonds (F6). PDB
         results ignore it (CONECT records stay as written).
 
@@ -635,6 +636,12 @@ class OutputFinalizer:
                     if comp_id not in comp_ids
                 )
             block["chem_comp"] = self._chem_comp(fitted_categories["chem_comp"], comp_ids)
+        elif "chem_comp_atom" in block or "chem_comp_bond" in block:
+            # F5b: accepted edge case, the children are written without parent
+            logger.add(
+                "Input has no _chem_comp: _chem_comp_atom / _chem_comp_bond written without their parent",
+                level="WARNING",
+            )
         if "atom_type" in fitted_categories:
             symbols = list(dict.fromkeys(
                 str(symbol).strip() for symbol in atom_site["type_symbol"].as_array(str)
@@ -751,13 +758,19 @@ class OutputFinalizer:
 
     @staticmethod
     def _ordered_block(block: Any) -> Any:
-        """F5: the block's categories in _CIF_CATEGORY_ORDER, then the rest."""
+        """F5: the block's categories in _CIF_CATEGORY_ORDER, then the rest
+        (F5b: chem_comp_atom right before chem_comp_bond)."""
 
         ordered = pdbx.CIFBlock()
         for name in _CIF_CATEGORY_ORDER:
             if name in block:
                 ordered[name] = block[name]
         for name in block.keys():
+            if name == "chem_comp_atom" and "chem_comp_bond" in block:
+                continue
+            if name == "chem_comp_bond" and "chem_comp_atom" in block:
+                # F5b: the parent category right before chem_comp_bond
+                ordered["chem_comp_atom"] = block["chem_comp_atom"]
             if name not in ordered:
                 ordered[name] = block[name]
         return ordered
@@ -821,6 +834,12 @@ class OutputFinalizer:
                 block["chem_comp_bond"] = chem_comp_bond
             elif "chem_comp_bond" in block:
                 del block["chem_comp_bond"]
+            # F5b: the parent of chem_comp_bond (_ordered_block moves it in front)
+            chem_comp_atom = self._chem_comp_atom(atoms, atom_site, chem_comp_bond)
+            block["chem_comp_atom"] = chem_comp_atom
+            self._check_chem_comp_atom_complete(
+                chem_comp_atom, atoms, atom_site, chem_comp_bond
+            )
 
         input_struct_conn = bond_categories.get("struct_conn")
         struct_conn = (
@@ -849,11 +868,9 @@ class OutputFinalizer:
             del block["struct_conn"]
 
     @staticmethod
-    def _chem_comp_bond(atoms: Any, atom_site: Any) -> Any | None:
-        """Union of the intra-residue bonds over all instances of each comp_id,
-        one row per (comp_id, atom pair). Orders and aromatic flags map from
-        BondType as in biotite's set_structure; ANY (and COORDINATION, which
-        chem_comp_bond cannot express) is written as '?'."""
+    def _component_atom_ids(atoms: Any, atom_site: Any) -> tuple[np.ndarray, np.ndarray]:
+        """(comp_id, atom_id) per atom_site row: label_comp_id / label_atom_id,
+        or the residue / atom names when the label columns are missing."""
 
         comp_ids = (
             atom_site["label_comp_id"].as_array(str) if "label_comp_id" in atom_site
@@ -863,6 +880,107 @@ class OutputFinalizer:
             atom_site["label_atom_id"].as_array(str) if "label_atom_id" in atom_site
             else atoms.atom_name
         )
+        return comp_ids, atom_ids
+
+    @staticmethod
+    def _chem_comp_atom(atoms: Any, atom_site: Any, chem_comp_bond: Any | None) -> Any:
+        """F5b: one row per (comp_id, atom_id) of atom_site, the union over all
+        instances of each comp_id, in order of first appearance. The aromatic
+        flag is 'Y' when the atom is in a _chem_comp_bond row flagged 'Y'
+        (the union of the aromatic intra-residue bonds; on a bond type
+        conflict, the type _chem_comp_bond writes). No charge column:
+        instances of one comp_id can differ in formal charge (C1)."""
+
+        comp_ids, atom_ids = OutputFinalizer._component_atom_ids(atoms, atom_site)
+        type_symbols = atom_site["type_symbol"].as_array(str)
+
+        aromatic: set[tuple[str, str]] = set()
+        if chem_comp_bond is not None:
+            flags = chem_comp_bond["pdbx_aromatic_flag"]
+            aromatic_rows = (flags.as_array(str) == "Y") & (
+                flags.mask is None or flags.mask.array == pdbx.MaskValue.PRESENT
+            )
+            bond_comp_ids = chem_comp_bond["comp_id"].as_array(str)[aromatic_rows]
+            for column in ("atom_id_1", "atom_id_2"):
+                aromatic.update(zip(
+                    bond_comp_ids, chem_comp_bond[column].as_array(str)[aromatic_rows]
+                ))
+
+        # comp_id -> atom_id -> type_symbol, both in order of first appearance
+        components: dict[str, dict[str, str]] = {}
+        conflicting: set[tuple[str, str]] = set()
+        for comp_id, atom_id, symbol in zip(comp_ids, atom_ids, type_symbols):
+            comp_id, atom_id, symbol = str(comp_id), str(atom_id), str(symbol)
+            symbols = components.setdefault(comp_id, {})
+            if atom_id not in symbols:
+                symbols[atom_id] = symbol
+            elif symbols[atom_id] != symbol:
+                conflicting.add((comp_id, atom_id))
+        if conflicting:
+            logger.add(
+                "Residues of the same comp_id differ in an atom type_symbol, the first one is written",
+                level="WARNING",
+                conflicting_atom_count=len(conflicting),
+                comp_ids=sorted({comp_id for comp_id, _ in conflicting}),
+            )
+
+        rows = [
+            (comp_id, atom_id, symbol)
+            for comp_id, symbols in components.items()
+            for atom_id, symbol in symbols.items()
+        ]
+        chem_comp_atom = pdbx.CIFCategory()
+        chem_comp_atom["comp_id"] = np.array([row[0] for row in rows])
+        chem_comp_atom["atom_id"] = np.array([row[1] for row in rows])
+        chem_comp_atom["type_symbol"] = np.array([row[2] for row in rows])
+        chem_comp_atom["pdbx_aromatic_flag"] = np.array(
+            ["Y" if (row[0], row[1]) in aromatic else "N" for row in rows]
+        )
+        chem_comp_atom["pdbx_ordinal"] = np.arange(1, len(rows) + 1)
+        logger.add(
+            "chem_comp_atom written from the final atom_site",
+            row_count=len(rows),
+            comp_id_count=len(components),
+            aromatic_atom_count=sum((row[0], row[1]) in aromatic for row in rows),
+        )
+        return chem_comp_atom
+
+    @staticmethod
+    def _check_chem_comp_atom_complete(
+        chem_comp_atom: Any, atoms: Any, atom_site: Any, chem_comp_bond: Any | None
+    ) -> None:
+        """F5b: every (comp_id, atom_id) of atom_site and every (comp_id,
+        atom_id_1/2) of _chem_comp_bond must be a _chem_comp_atom row
+        (expected by construction, logged as an error otherwise)."""
+
+        known = set(zip(
+            chem_comp_atom["comp_id"].as_array(str),
+            chem_comp_atom["atom_id"].as_array(str),
+        ))
+        required = set(zip(*OutputFinalizer._component_atom_ids(atoms, atom_site)))
+        if chem_comp_bond is not None:
+            bond_comp_ids = chem_comp_bond["comp_id"].as_array(str)
+            for column in ("atom_id_1", "atom_id_2"):
+                required.update(zip(bond_comp_ids, chem_comp_bond[column].as_array(str)))
+        missing = {
+            (str(comp_id), str(atom_id)) for comp_id, atom_id in required
+        } - known
+        if missing:
+            logger.add(
+                "atom_site / chem_comp_bond atoms missing from chem_comp_atom",
+                level="ERROR",
+                missing_atom_count=len(missing),
+                comp_ids=sorted({comp_id for comp_id, _ in missing}),
+            )
+
+    @staticmethod
+    def _chem_comp_bond(atoms: Any, atom_site: Any) -> Any | None:
+        """Union of the intra-residue bonds over all instances of each comp_id,
+        one row per (comp_id, atom pair). Orders and aromatic flags map from
+        BondType as in biotite's set_structure; ANY (and COORDINATION, which
+        chem_comp_bond cannot express) is written as '?'."""
+
+        comp_ids, atom_ids = OutputFinalizer._component_atom_ids(atoms, atom_site)
         bond_array = atoms.bonds.as_array()
         residue_starts = struc.get_residue_starts_for(
             atoms, bond_array[:, :2].flatten()
