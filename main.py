@@ -257,8 +257,10 @@ class MainRunner:
         return self.hydrogen_optimisation_service.optimise_hydrogens(structure_path=structure_path)
 
     @timed_step("finalize_output")
-    def finalize_output(self, result_path: str) -> str:
-        return self.output_finalizer.finalize(result_path)
+    def finalize_output(
+        self, result_path: str, atom_charges: list[object] | None = None
+    ) -> str:
+        return self.output_finalizer.finalize(result_path, atom_charges=atom_charges)
 
     def _delete_auxiliary_files(
         self,
@@ -426,7 +428,10 @@ class MainRunner:
                         final_result_path = str(optimized_result_path)
 
             # --------- last step: fix format-level issues of the result file ---------
-            final_result_path = self.finalize_output(final_result_path)
+            final_result_path = self.finalize_output(
+                final_result_path,
+                atom_charges=result_protein["final_atom_charges"],
+            )
 
             logger.add(
                 "Pipeline completed successfully",

@@ -1504,6 +1504,12 @@ class HydrideService:
         formal_charges_path = res_dir / "formal_charges.npy"
         np.save(str(formal_charges_path), formal_charges_arr)
 
+        # final per-atom charges of the written structure (hydrogens 0), keyed
+        # after the chain ID restore below; the OutputFinalizer writes them
+        final_charges = np.where(
+            protein_h.element == "H", 0.0, np.asarray(protein_h.charge, dtype=float)
+        )
+
         # delete charge annotation as then moleculekit is unable to load protein with this annotation
         protein_h.del_annotation("charge")
 
@@ -1530,6 +1536,22 @@ class HydrideService:
         # every atom a unique serial; PDB CONECT records are written from these
         self._reset_atom_ids_sequentially(protein_h)
 
+        # (chain_id, res_id, ins_code, res_name, atom_name) -> charge, with the
+        # chain IDs of the file actually written
+        final_atom_charges = [
+            (
+                (
+                    str(protein_h.chain_id[i]),
+                    int(protein_h.res_id[i]),
+                    str(protein_h.ins_code[i]),
+                    str(protein_h.res_name[i]),
+                    str(protein_h.atom_name[i]),
+                ),
+                float(final_charges[i]),
+            )
+            for i in range(protein_h.array_length())
+        ]
+
         # saving output structure; above 99,999 atoms plain PDB serials wrap and
         # CONECT records become ambiguous, hybrid-36 keeps the serials unique
         save_options = (
@@ -1545,6 +1567,7 @@ class HydrideService:
             "result_path": str(output_structure_path),
             "formal_charges_path": str(formal_charges_path),
             "formal_charges_arr": formal_charges_arr.tolist(),
+            "final_atom_charges": final_atom_charges,
         }
 
     def add_hs_to_ligands_only_with_hydride(
