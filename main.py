@@ -177,7 +177,7 @@ class MainRunner:
     @timed_step("capture_input_metadata")
     def capture_input_metadata(self, structure_path: str, suffix: str) -> list[dict[str, object]]:
         if suffix == "cif":
-            # F3: entity categories, copied to the CIF result by the OutputFinalizer
+            # F3/F6: entity and struct_conn categories, copied to the CIF result by the OutputFinalizer
             save_preserved_blocks(structure_path, self.output_dir)
         return capture_input_residues(structure_path=structure_path, suffix=suffix)
 
@@ -277,11 +277,15 @@ class MainRunner:
 
     @timed_step("finalize_output")
     def finalize_output(
-        self, result_path: str, atom_charges: list[object] | None = None
+        self,
+        result_path: str,
+        atom_charges: list[object] | None = None,
+        bonds: list[object] | None = None,
     ) -> str:
         return self.output_finalizer.finalize(
             result_path,
             atom_charges=atom_charges,
+            bonds=bonds,
             residue_map_path=residue_map_path(self.output_dir),
             preserved_blocks_path=preserved_blocks_path(self.output_dir),
         )
@@ -462,6 +466,7 @@ class MainRunner:
             final_result_path = self.finalize_output(
                 final_result_path,
                 atom_charges=result_protein["final_atom_charges"],
+                bonds=result_protein["final_bonds"],
             )
 
             logger.add(

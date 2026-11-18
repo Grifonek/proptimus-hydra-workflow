@@ -3,14 +3,25 @@ from pathlib import Path
 from typing import Any
 
 import numpy as np
+import biotite.structure as struc
 import biotite.structure.io.pdb as pdb
 import biotite.structure.io.pdbx as pdbx
 from biotite.structure.io.pdb.hybrid36 import decode_hybrid36, encode_hybrid36
+# private helpers of biotite==1.2.0 (pinned): the BondType -> chem_comp_bond
+# order mapping and the struct_conn writer that pdbx.set_structure uses
+from biotite.structure.io.pdbx.convert import (
+    COMP_BOND_TYPE_TO_ORDER,
+    _set_inter_residue_bonds,
+)
 
 from services.input_metadata import (
+    BOND_CATEGORIES,
+    atom_site_identities,
     load_preserved_categories,
     load_residue_lookup,
     normalize_ins_code,
+    struct_conn_partners,
+    take_category_rows,
 )
 from services.logger_services import logger
 
@@ -32,8 +43,12 @@ AtomKey = tuple[str, int, str, str, str]
 # (internal chain_id, res_id, ins_code) -> original identity from residue_map.json
 # (None: the residue has no original and keeps its internal identity)
 ResidueLookup = dict[tuple[str, int, str], dict[str, Any] | None]
+# (atom key, atom key, int(BondType)), as returned by the hydride step (F6)
+BondEntry = tuple[AtomKey, AtomKey, int]
 # atom_site label columns restored from residue_map.json (F3)
 _LABEL_COLUMNS = ("label_asym_id", "label_entity_id", "label_seq_id")
+# copied struct_conn types whose partners are checked for hydrogens (F6)
+_HYDROGEN_FORBIDDING_CONN_TYPES = ("disulf",)
 
 
 class OutputFinalizer:
@@ -42,9 +57,9 @@ class OutputFinalizer:
     without changing coordinates or which atoms exist.
 
     Step order: formal charges (C1) -> occupancy (F2) -> numbering/labels
-    restore (F4/F3) -> bonds (F6) -> atom ids (F1, last). The charges are
-    matched by atom keys in the internal residue numbering, so they must run
-    before F4 restores the original numbers.
+    restore (F4/F3) -> bonds (F6) -> atom ids (F1, last). The charges and
+    bonds are matched by atom keys in the internal residue numbering, so the
+    keys are read before F4 restores the original numbers.
     """
 
     def finalize(
@@ -53,6 +68,7 @@ class OutputFinalizer:
         atom_charges: Iterable[tuple[AtomKey, float]] | None = None,
         residue_map_path: str | Path | None = None,
         preserved_blocks_path: str | Path | None = None,
+        bonds: Iterable[BondEntry] | None = None,
         **context: Any,
     ) -> str:
         """
@@ -70,7 +86,15 @@ class OutputFinalizer:
 
         preserved_blocks_path: input_metadata/preserved_blocks.cif of the run
         (CIF input only). When it exists, its entity categories are copied
-        into a CIF result (F3). PDB results ignore it.
+        into a CIF result (F3), and its struct_conn rows whose partner atoms
+        exist replace the result's struct_conn, with struct_conn_type (F6).
+        PDB results ignore it.
+
+        bonds: final bond list as returned by the hydride step
+        ("final_bonds"). A CIF result gets _chem_comp_bond (union of the
+        intra-residue bonds per comp_id) from it, and, when the input has no
+        struct_conn, a struct_conn of the inter-residue bonds (F6). PDB
+        results ignore it (CONECT records stay as written).
 
         Raises on any failure, so the job fails instead of returning an
         invalid file.
@@ -89,6 +113,7 @@ class OutputFinalizer:
                     charge_lookup,
                     residue_lookup,
                     self._preserved_categories(preserved_blocks_path),
+                    list(bonds) if bonds is not None else None,
                 )
             elif suffix == ".pdb":
                 self._finalize_pdb(path, charge_lookup, residue_lookup)
@@ -370,26 +395,261 @@ class OutputFinalizer:
         charge_lookup: dict[AtomKey, int] | None,
         residue_lookup: ResidueLookup | None = None,
         preserved_categories: dict[str, Any] | None = None,
+        bonds: list[BondEntry] | None = None,
     ) -> None:
+        preserved_categories = dict(preserved_categories or {})
+        bond_categories = {
+            name: preserved_categories.pop(name)
+            for name in BOND_CATEGORIES
+            if name in preserved_categories
+        }
         cif_file = pdbx.CIFFile.read(str(path))
         for block in cif_file.values():
             if "atom_site" not in block:
                 continue
             atom_site = block["atom_site"]
+            # F6: atoms and bonds in the internal numbering, read before any edit
+            bonded_atoms = (
+                self._bonded_atoms_cif(block, bonds) if bonds is not None else None
+            )
             if charge_lookup is not None:
                 self._write_formal_charges_cif(atom_site, charge_lookup)
             self._set_full_occupancy_cif(atom_site)
             if residue_lookup is not None:
                 originals = self._restore_residue_identity_cif(atom_site, residue_lookup)
                 self._restore_labels_cif(atom_site, originals)
-            if preserved_categories is not None:
+            if preserved_categories:
                 self._insert_preserved_categories(block, preserved_categories)
                 self._check_label_consistency(block)
+            # F6: after the restore, struct_conn rows match the original identities
+            self._write_bonds_cif(block, bonded_atoms, bond_categories)
             # F1: _atom_site.id is the category key, renumber 1..N in file order
             self._set_cif_column(
                 atom_site, "id", np.arange(1, atom_site.row_count + 1)
             )
         cif_file.write(str(path))
+
+    # --------- bonds (F6) ---------
+    def _bonded_atoms_cif(self, block: Any, bonds: list[BondEntry]) -> Any:
+        """AtomArray of the atom_site rows (one per row, internal numbering)
+        with the final bond list attached by atom key lookup. Bonds whose
+        atoms are not found are counted in a warning (expected 0)."""
+
+        atom_site = block["atom_site"]
+        atoms = pdbx.get_structure(block, model=1, use_author_fields=True, altloc="all")
+        if atoms.array_length() != atom_site.row_count:
+            raise ValueError(
+                f"atom_site has {atom_site.row_count} rows but model 1 has "
+                f"{atoms.array_length()} atoms: cannot attach bonds"
+            )
+        index: dict[AtomKey, int] = {}
+        for i, fields in enumerate(zip(
+            atoms.chain_id, atoms.res_id, atoms.ins_code, atoms.res_name, atoms.atom_name
+        )):
+            key = self._atom_key(*fields)
+            if key is not None:
+                index.setdefault(key, i)
+
+        pairs: list[tuple[int, int, int]] = []
+        unmatched = 0
+        for key_1, key_2, bond_type in bonds:
+            atom_1 = index.get(self._atom_key(*key_1))
+            atom_2 = index.get(self._atom_key(*key_2))
+            if atom_1 is None or atom_2 is None:
+                unmatched += 1
+                continue
+            pairs.append((atom_1, atom_2, int(bond_type)))
+        atoms.bonds = struc.BondList(
+            atoms.array_length(),
+            np.array(pairs, dtype=np.int64).reshape(-1, 3),
+        )
+        logger.add(
+            "Final bonds attached to the result atoms",
+            level="WARNING" if unmatched else "INFO",
+            bond_count=len(pairs),
+            unmatched_bond_count=unmatched,
+        )
+        return atoms
+
+    def _write_bonds_cif(
+        self,
+        block: Any,
+        atoms: Any | None,
+        bond_categories: dict[str, Any],
+    ) -> None:
+        """F6: _chem_comp_bond from the final bonds; _struct_conn from the
+        input rows whose partners exist (with _struct_conn_type), or, if no
+        input row is left, from the final inter-residue bonds."""
+
+        atom_site = block["atom_site"]
+        if atoms is not None:
+            chem_comp_bond = self._chem_comp_bond(atoms, atom_site)
+            if chem_comp_bond is not None:
+                block["chem_comp_bond"] = chem_comp_bond
+            elif "chem_comp_bond" in block:
+                del block["chem_comp_bond"]
+
+        input_struct_conn = bond_categories.get("struct_conn")
+        struct_conn = (
+            self._existing_struct_conn_rows(input_struct_conn, atom_site)
+            if input_struct_conn is not None else None
+        )
+        if struct_conn is not None:
+            if atoms is not None:
+                self._warn_hydrogens_at_copied_bonds(struct_conn, atom_site, atoms)
+            if "struct_conn_type" in bond_categories:
+                block["struct_conn_type"] = bond_categories["struct_conn_type"]
+        elif atoms is not None:
+            # labels already restored, biotite reads the partner fields per row
+            struct_conn = _set_inter_residue_bonds(atoms, atom_site)
+            logger.add(
+                "No input struct_conn rows, inter-residue bonds written from the final bond list",
+                row_count=struct_conn.row_count if struct_conn is not None else 0,
+            )
+        else:
+            # no bond information: keep the file's struct_conn as written
+            return
+
+        if struct_conn is not None:
+            block["struct_conn"] = struct_conn
+        elif "struct_conn" in block:
+            del block["struct_conn"]
+
+    @staticmethod
+    def _chem_comp_bond(atoms: Any, atom_site: Any) -> Any | None:
+        """Union of the intra-residue bonds over all instances of each comp_id,
+        one row per (comp_id, atom pair). Orders and aromatic flags map from
+        BondType as in biotite's set_structure; ANY (and COORDINATION, which
+        chem_comp_bond cannot express) is written as '?'."""
+
+        comp_ids = (
+            atom_site["label_comp_id"].as_array(str) if "label_comp_id" in atom_site
+            else atoms.res_name
+        )
+        atom_ids = (
+            atom_site["label_atom_id"].as_array(str) if "label_atom_id" in atom_site
+            else atoms.atom_name
+        )
+        bond_array = atoms.bonds.as_array()
+        residue_starts = struc.get_residue_starts_for(
+            atoms, bond_array[:, :2].flatten()
+        ).reshape(-1, 2)
+
+        rows: dict[tuple[str, frozenset[str]], tuple[str, str, str, int]] = {}
+        conflicting: set[tuple[str, frozenset[str]]] = set()
+        for (atom_1, atom_2, bond_type), (start_1, start_2) in zip(bond_array, residue_starts):
+            if start_1 != start_2:
+                continue
+            comp_id = str(comp_ids[atom_1])
+            name_1, name_2 = str(atom_ids[atom_1]), str(atom_ids[atom_2])
+            key = (comp_id, frozenset((name_1, name_2)))
+            if key not in rows:
+                rows[key] = (comp_id, name_1, name_2, int(bond_type))
+            elif rows[key][3] != int(bond_type):
+                conflicting.add(key)
+        if conflicting:
+            logger.add(
+                "Residues of the same comp_id differ in a bond type, the first one is written",
+                level="WARNING",
+                conflicting_bond_count=len(conflicting),
+                comp_ids=sorted({comp_id for comp_id, _ in conflicting}),
+            )
+        if not rows:
+            return None
+
+        orders, aromatic_flags, masks = [], [], []
+        for _, _, _, bond_type in rows.values():
+            order = COMP_BOND_TYPE_TO_ORDER.get(struc.BondType(bond_type))
+            orders.append(order[0] if order else "")
+            aromatic_flags.append(order[1] if order else "")
+            masks.append(pdbx.MaskValue.PRESENT if order else pdbx.MaskValue.MISSING)
+        mask = np.array(masks, dtype=np.uint8)
+
+        chem_comp_bond = pdbx.CIFCategory()
+        chem_comp_bond["comp_id"] = np.array([row[0] for row in rows.values()])
+        chem_comp_bond["atom_id_1"] = np.array([row[1] for row in rows.values()])
+        chem_comp_bond["atom_id_2"] = np.array([row[2] for row in rows.values()])
+        chem_comp_bond["value_order"] = pdbx.CIFColumn(pdbx.CIFData(np.array(orders)), mask)
+        chem_comp_bond["pdbx_aromatic_flag"] = pdbx.CIFColumn(
+            pdbx.CIFData(np.array(aromatic_flags)), mask
+        )
+        chem_comp_bond["pdbx_ordinal"] = np.arange(1, len(rows) + 1)
+        logger.add(
+            "chem_comp_bond written from the final bonds",
+            row_count=len(rows),
+            comp_id_count=len({row[0] for row in rows.values()}),
+            unknown_order_count=int((mask != pdbx.MaskValue.PRESENT).sum()),
+        )
+        return chem_comp_bond
+
+    @staticmethod
+    def _existing_struct_conn_rows(struct_conn: Any, atom_site: Any) -> Any | None:
+        """Input struct_conn rows whose two partner atoms exist in the
+        (restored) atom_site; the dropped ones are logged. None when no row is
+        left."""
+
+        keep = np.ones(struct_conn.row_count, dtype=bool)
+        missing: dict[str, list[str]] = {}
+        row_ids = (
+            struct_conn["id"].as_array(str) if "id" in struct_conn
+            else np.arange(1, struct_conn.row_count + 1).astype(str)
+        )
+        for partner in (1, 2):
+            partners, use_auth = struct_conn_partners(struct_conn, partner)
+            existing = set(atom_site_identities(atom_site, use_auth))
+            for row, identity in enumerate(partners):
+                if identity not in existing:
+                    keep[row] = False
+                    missing.setdefault(str(row_ids[row]), []).append(" ".join(filter(None, identity)))
+
+        logger.add(
+            "Input struct_conn rows copied to the result",
+            level="WARNING" if missing else "INFO",
+            input_row_count=struct_conn.row_count,
+            copied_row_count=int(keep.sum()),
+            dropped_row_count=len(missing),
+            dropped_rows={
+                row_id: f"partner atom not in the result: {', '.join(atoms)}"
+                for row_id, atoms in missing.items()
+            },
+        )
+        return take_category_rows(struct_conn, keep) if keep.any() else None
+
+    @staticmethod
+    def _warn_hydrogens_at_copied_bonds(struct_conn: Any, atom_site: Any, atoms: Any) -> None:
+        """Log copied disulf rows whose partner atom carries a hydrogen in the
+        result (the bond and the hydrogen contradict each other). Logged only,
+        the chemistry is not changed."""
+
+        conn_types = struct_conn["conn_type_id"].as_array(str)
+        row_ids = struct_conn["id"].as_array(str) if "id" in struct_conn else conn_types
+        hydrogen_count = np.zeros(atoms.array_length(), dtype=int)
+        is_hydrogen = atoms.element == "H"
+        for atom_1, atom_2, _ in atoms.bonds.as_array():
+            if is_hydrogen[atom_2]:
+                hydrogen_count[atom_1] += 1
+            if is_hydrogen[atom_1]:
+                hydrogen_count[atom_2] += 1
+
+        conflicts: list[str] = []
+        for partner in (1, 2):
+            partners, use_auth = struct_conn_partners(struct_conn, partner)
+            index = {
+                identity: i
+                for i, identity in reversed(list(enumerate(atom_site_identities(atom_site, use_auth))))
+            }
+            for row, identity in enumerate(partners):
+                if str(conn_types[row]) not in _HYDROGEN_FORBIDDING_CONN_TYPES:
+                    continue
+                atom = index.get(identity)
+                if atom is not None and hydrogen_count[atom]:
+                    conflicts.append(f"{row_ids[row]}: {' '.join(filter(None, identity))}")
+        if conflicts:
+            logger.add(
+                "Copied struct_conn partner atoms carry a hydrogen the bond forbids",
+                level="WARNING",
+                conflicts=conflicts,
+            )
 
     def _write_formal_charges_cif(
         self, atom_site: Any, charge_lookup: dict[AtomKey, int]

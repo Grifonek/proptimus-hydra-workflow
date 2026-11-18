@@ -31,9 +31,11 @@ residue_map.json schema (version 1)::
 
 For CIF input, ``<run>/input_metadata/preserved_blocks.cif`` (F3) holds the
 input's ``_entity``, ``_struct_asym``, ``_entity_poly`` and ``_entity_poly_seq``
-categories verbatim (each only if present), in one data block. The
-OutputFinalizer copies them into the CIF result, so the restored label columns
-of ``atom_site`` point to existing parents.
+categories (F3) and its ``_struct_conn`` and ``_struct_conn_type`` categories
+(F6) verbatim (each only if present), in one data block. The OutputFinalizer
+copies the entity categories into the CIF result, so the restored label columns
+of ``atom_site`` point to existing parents, and replaces the result's
+``_struct_conn`` with the input rows whose partner atoms still exist.
 """
 
 from __future__ import annotations
@@ -55,8 +57,11 @@ RESIDUE_MAP_VERSION = 1
 INPUT_METADATA_DIRNAME = "input_metadata"
 RESIDUE_MAP_FILENAME = "residue_map.json"
 PRESERVED_BLOCKS_FILENAME = "preserved_blocks.cif"
-# input categories copied verbatim to the CIF result (F3)
-PRESERVED_CATEGORIES = ("entity", "struct_asym", "entity_poly", "entity_poly_seq")
+# input categories copied verbatim to the CIF result (F3 entity categories,
+# F6 struct_conn / struct_conn_type)
+ENTITY_CATEGORIES = ("entity", "struct_asym", "entity_poly", "entity_poly_seq")
+BOND_CATEGORIES = ("struct_conn", "struct_conn_type")
+PRESERVED_CATEGORIES = ENTITY_CATEGORIES + BOND_CATEGORIES
 
 _CIF_LABEL_FIELDS = (
     "label_comp_id",
@@ -75,7 +80,7 @@ def preserved_blocks_path(output_dir: str | Path) -> Path:
 
 
 def save_preserved_blocks(structure_path: str | Path, output_dir: str | Path) -> Path | None:
-    """F3: copy the PRESERVED_CATEGORIES present in the first data block of a
+    """F3/F6: copy the PRESERVED_CATEGORIES present in the first data block of a
     CIF input to preserved_blocks.cif. Returns its path, or None when the input
     has none of them (no file is written)."""
 
@@ -84,8 +89,14 @@ def save_preserved_blocks(structure_path: str | Path, output_dir: str | Path) ->
     for name in PRESERVED_CATEGORIES:
         if name in source:
             block[name] = source[name]
+    if "struct_conn" in block and "atom_site" in source:
+        struct_conn = _struct_conn_for_kept_altlocs(block["struct_conn"], source["atom_site"])
+        if struct_conn is None:
+            del block["struct_conn"]
+        else:
+            block["struct_conn"] = struct_conn
     if not len(block):
-        logger.add("Input has no entity categories to preserve")
+        logger.add("Input has no entity or struct_conn categories to preserve")
         return None
 
     preserved = pdbx.CIFFile()
@@ -94,11 +105,138 @@ def save_preserved_blocks(structure_path: str | Path, output_dir: str | Path) ->
     path.parent.mkdir(parents=True, exist_ok=True)
     preserved.write(str(path))
     logger.add(
-        "Input entity categories preserved",
+        "Input entity and struct_conn categories preserved",
         categories=list(block.keys()),
         preserved_blocks_path=str(path),
     )
     return path
+
+
+_NULL_ALT_IDS = ("", ".", "?")
+
+
+def _column(category: Any, *names: str, default: str = ".") -> np.ndarray:
+    """First present column of ``names`` as strings, else ``default`` per row."""
+
+    for name in names:
+        if name in category:
+            return category[name].as_array(str)
+    return np.full(category.row_count, default)
+
+
+def _identities(*columns: np.ndarray) -> list[tuple[str, str, str, str, str]]:
+    """(chain, seq_id, ins_code, comp_id, atom_id) per row of the given columns."""
+
+    return [
+        (str(c).strip(), str(s).strip(), normalize_ins_code(i), str(comp).strip(), str(a).strip())
+        for c, s, i, comp, a in zip(*columns)
+    ]
+
+
+def struct_conn_partners(
+    struct_conn: Any, partner: int
+) -> tuple[list[tuple[str, str, str, str, str]], bool]:
+    """(chain, seq_id, ins_code, comp_id, atom_id) of partner 1 or 2 of every
+    struct_conn row, and whether the author fields are used (True) or the
+    label fields, when the author fields are absent (False)."""
+
+    ptnr = f"ptnr{partner}"
+    use_auth = f"{ptnr}_auth_asym_id" in struct_conn and f"{ptnr}_auth_seq_id" in struct_conn
+    prefix = "auth" if use_auth else "label"
+    partners = _identities(
+        _column(struct_conn, f"{ptnr}_{prefix}_asym_id"),
+        _column(struct_conn, f"{ptnr}_{prefix}_seq_id"),
+        _column(struct_conn, f"pdbx_{ptnr}_PDB_ins_code"),
+        _column(struct_conn, f"{ptnr}_label_comp_id", f"{ptnr}_auth_comp_id"),
+        _column(struct_conn, f"{ptnr}_label_atom_id"),
+    )
+    return partners, use_auth
+
+
+def atom_site_identities(atom_site: Any, use_auth: bool) -> list[tuple[str, str, str, str, str]]:
+    """(chain, seq_id, ins_code, comp_id, atom_id) of every atom_site row, in
+    the same fields struct_conn_partners uses."""
+
+    if use_auth:
+        chains = _column(atom_site, "auth_asym_id", "label_asym_id")
+        seq_ids = _column(atom_site, "auth_seq_id", "label_seq_id")
+    else:
+        chains = _column(atom_site, "label_asym_id", "auth_asym_id")
+        seq_ids = _column(atom_site, "label_seq_id", "auth_seq_id")
+    return _identities(
+        chains,
+        seq_ids,
+        _column(atom_site, "pdbx_PDB_ins_code"),
+        _column(atom_site, "label_comp_id", "auth_comp_id"),
+        _column(atom_site, "label_atom_id", "auth_atom_id"),
+    )
+
+
+def take_category_rows(category: Any, keep: np.ndarray) -> Any:
+    """New CIFCategory with the rows of ``category`` where ``keep`` is True,
+    values and masks copied unchanged."""
+
+    taken = pdbx.CIFCategory()
+    for name in category.keys():
+        column = category[name]
+        mask = column.mask.array[keep] if column.mask is not None else None
+        taken[name] = pdbx.CIFColumn(pdbx.CIFData(column.data.array[keep]), mask)
+    return taken
+
+
+def _struct_conn_for_kept_altlocs(struct_conn: Any, atom_site: Any) -> Any | None:
+    """F6: HYDRA keeps the first altloc of each residue (model 1), as biotite
+    reads it. Drop struct_conn rows whose partner has another alt ID and write
+    '.' as the alt ID of the kept ones. None when no row is left."""
+
+    if "pdbx_PDB_model_num" in atom_site:
+        models = atom_site["pdbx_PDB_model_num"].as_array(str)
+        in_first_model = models == models[0]
+    else:
+        in_first_model = np.ones(atom_site.row_count, dtype=bool)
+    atom_alt_ids = _column(atom_site, "label_alt_id")
+
+    keep = np.ones(struct_conn.row_count, dtype=bool)
+    for partner in (1, 2):
+        alt_name = f"pdbx_ptnr{partner}_label_alt_id"
+        if alt_name not in struct_conn:
+            continue
+        partners, use_auth = struct_conn_partners(struct_conn, partner)
+        # first alt ID per residue (chain, seq_id, ins_code), in file order
+        kept_alt: dict[tuple[str, str, str], str] = {}
+        for identity, alt, in_model_1 in zip(
+            atom_site_identities(atom_site, use_auth), atom_alt_ids, in_first_model
+        ):
+            alt = str(alt).strip()
+            if in_model_1 and alt not in _NULL_ALT_IDS:
+                kept_alt.setdefault(identity[:3], alt)
+        alt_ids = struct_conn[alt_name].as_array(str)
+        for row, (identity, alt) in enumerate(zip(partners, alt_ids)):
+            alt = str(alt).strip()
+            if alt not in _NULL_ALT_IDS and kept_alt.get(identity[:3]) != alt:
+                keep[row] = False
+
+    dropped = int((~keep).sum())
+    if dropped:
+        logger.add(
+            "struct_conn rows of a dropped alternate location removed",
+            level="WARNING",
+            dropped_row_count=dropped,
+            kept_row_count=int(keep.sum()),
+        )
+    if not keep.any():
+        return None
+    taken = take_category_rows(struct_conn, keep)
+    for partner in (1, 2):
+        alt_name = f"pdbx_ptnr{partner}_label_alt_id"
+        if alt_name not in taken:
+            continue
+        alt_ids = taken[alt_name].as_array(str)
+        # the result has a single conformer: kept alt IDs become '.'
+        taken[alt_name] = pdbx.CIFColumn(pdbx.CIFData(
+            np.where(np.isin(np.char.strip(alt_ids), _NULL_ALT_IDS[1:]), alt_ids, ".")
+        ))
+    return taken
 
 
 def load_preserved_categories(path: str | Path) -> dict[str, Any] | None:

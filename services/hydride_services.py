@@ -1552,6 +1552,16 @@ class HydrideService:
             for i in range(protein_h.array_length())
         ]
 
+        # F6: final bond list as (atom key, atom key, int(BondType)), same keys
+        # as final_atom_charges; the OutputFinalizer writes _chem_comp_bond from it
+        final_bonds = []
+        if protein_h.bonds is not None:
+            atom_keys = [key for key, _ in final_atom_charges]
+            final_bonds = [
+                (atom_keys[int(i)], atom_keys[int(j)], int(bond_type))
+                for i, j, bond_type in protein_h.bonds.as_array()
+            ]
+
         # saving output structure; above 99,999 atoms plain PDB serials wrap and
         # CONECT records become ambiguous, hybrid-36 keeps the serials unique
         save_options = (
@@ -1568,6 +1578,7 @@ class HydrideService:
             "formal_charges_path": str(formal_charges_path),
             "formal_charges_arr": formal_charges_arr.tolist(),
             "final_atom_charges": final_atom_charges,
+            "final_bonds": final_bonds,
         }
 
     def add_hs_to_ligands_only_with_hydride(
