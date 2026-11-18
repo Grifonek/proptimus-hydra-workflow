@@ -17,7 +17,12 @@ from services.charges_services import ChargesService
 from services.hydride_services import HydrideService
 from services.hydrogen_optimisation_services import HydrogenOptimisationService
 from services.output_finalizer import OutputFinalizer
-from services.input_metadata import capture_input_residues, residue_map_path
+from services.input_metadata import (
+    capture_input_residues,
+    preserved_blocks_path,
+    residue_map_path,
+    save_preserved_blocks,
+)
 
 
 def load_arguments(argv: list[str] | None = None) -> argparse.Namespace:
@@ -171,6 +176,9 @@ class MainRunner:
 
     @timed_step("capture_input_metadata")
     def capture_input_metadata(self, structure_path: str, suffix: str) -> list[dict[str, object]]:
+        if suffix == "cif":
+            # F3: entity categories, copied to the CIF result by the OutputFinalizer
+            save_preserved_blocks(structure_path, self.output_dir)
         return capture_input_residues(structure_path=structure_path, suffix=suffix)
 
     @timed_step("normalize_residue_ids")
@@ -275,6 +283,7 @@ class MainRunner:
             result_path,
             atom_charges=atom_charges,
             residue_map_path=residue_map_path(self.output_dir),
+            preserved_blocks_path=preserved_blocks_path(self.output_dir),
         )
 
     def _delete_auxiliary_files(
@@ -513,8 +522,9 @@ class MainRunner:
                         prot_w_hydrogenated_ligs["full_protein"],
                         result_protein["formal_charges_path"],
                         self.output_dir / "formal_charges" / "formal_charges.json",
-                        # original residue identity, always kept
+                        # original residue identity and entity categories, always kept
                         residue_map_path(self.output_dir),
+                        preserved_blocks_path(self.output_dir),
                         benchmark_path,
                         log_path,
                     )

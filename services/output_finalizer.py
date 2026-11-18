@@ -7,7 +7,11 @@ import biotite.structure.io.pdb as pdb
 import biotite.structure.io.pdbx as pdbx
 from biotite.structure.io.pdb.hybrid36 import decode_hybrid36, encode_hybrid36
 
-from services.input_metadata import load_residue_lookup, normalize_ins_code
+from services.input_metadata import (
+    load_preserved_categories,
+    load_residue_lookup,
+    normalize_ins_code,
+)
 from services.logger_services import logger
 
 
@@ -28,6 +32,8 @@ AtomKey = tuple[str, int, str, str, str]
 # (internal chain_id, res_id, ins_code) -> original identity from residue_map.json
 # (None: the residue has no original and keeps its internal identity)
 ResidueLookup = dict[tuple[str, int, str], dict[str, Any] | None]
+# atom_site label columns restored from residue_map.json (F3)
+_LABEL_COLUMNS = ("label_asym_id", "label_entity_id", "label_seq_id")
 
 
 class OutputFinalizer:
@@ -46,6 +52,7 @@ class OutputFinalizer:
         result_path: str | Path,
         atom_charges: Iterable[tuple[AtomKey, float]] | None = None,
         residue_map_path: str | Path | None = None,
+        preserved_blocks_path: str | Path | None = None,
         **context: Any,
     ) -> str:
         """
@@ -57,7 +64,13 @@ class OutputFinalizer:
 
         residue_map_path: input_metadata/residue_map.json of the run. When it
         exists, the original residue numbering, insertion codes and author
-        chain IDs are restored (F4); otherwise the step is skipped.
+        chain IDs are restored (F4); otherwise the step is skipped. For CIF
+        input, the label_asym_id, label_entity_id and label_seq_id columns
+        are restored from it as well (F3).
+
+        preserved_blocks_path: input_metadata/preserved_blocks.cif of the run
+        (CIF input only). When it exists, its entity categories are copied
+        into a CIF result (F3). PDB results ignore it.
 
         Raises on any failure, so the job fails instead of returning an
         invalid file.
@@ -71,7 +84,12 @@ class OutputFinalizer:
             )
             residue_lookup = self._residue_lookup(residue_map_path)
             if suffix == ".cif":
-                self._finalize_cif(path, charge_lookup, residue_lookup)
+                self._finalize_cif(
+                    path,
+                    charge_lookup,
+                    residue_lookup,
+                    self._preserved_categories(preserved_blocks_path),
+                )
             elif suffix == ".pdb":
                 self._finalize_pdb(path, charge_lookup, residue_lookup)
             else:
@@ -200,9 +218,11 @@ class OutputFinalizer:
             return None
         return (str(chain_id).strip(), residue_number, normalize_ins_code(ins_code))
 
-    def _restore_residue_identity_cif(self, atom_site: Any, lookup: ResidueLookup) -> None:
-        """F4: original auth_asym_id, auth_seq_id and pdbx_PDB_ins_code. The
-        label columns stay as written (F3)."""
+    def _restore_residue_identity_cif(
+        self, atom_site: Any, lookup: ResidueLookup
+    ) -> list[dict[str, Any] | None]:
+        """F4: original auth_asym_id, auth_seq_id and pdbx_PDB_ins_code.
+        Returns the original identity per atom row (None: kept internal)."""
 
         def column(*names: str) -> np.ndarray:
             for name in names:
@@ -229,6 +249,119 @@ class OutputFinalizer:
         self._set_cif_column(atom_site, "auth_asym_id", np.array(new_chains))
         self._set_cif_column(atom_site, "auth_seq_id", np.array(new_seq_ids))
         self._set_cif_column(atom_site, "pdbx_PDB_ins_code", np.array(new_ins_codes))
+        return originals
+
+    # --------- label columns and entity categories (F3) ---------
+    @staticmethod
+    def _preserved_categories(path: str | Path | None) -> dict[str, Any] | None:
+        categories = load_preserved_categories(path) if path else None
+        if categories is None:
+            logger.add(
+                "No preserved entity categories, the result keeps none",
+                preserved_blocks_path=str(path) if path else None,
+            )
+        return categories
+
+    def _restore_labels_cif(
+        self, atom_site: Any, originals: list[dict[str, Any] | None]
+    ) -> None:
+        """F3: original label_asym_id, label_entity_id and label_seq_id per
+        residue (CIF input only). Hydrogens and added atoms inherit their
+        residue's labels. Residues without original labels keep the computed
+        ones. A null label_seq_id (non-polymer) is written as '.'."""
+
+        def has_labels(original: dict[str, Any] | None) -> bool:
+            # PDB input has no label fields; '.' means the capture found none
+            return original is not None and str(
+                original.get("label_asym_id", ".")
+            ).strip() not in ("", ".", "?")
+
+        labeled = [has_labels(original) for original in originals]
+        if not any(labeled):
+            logger.add("No original label fields, the computed labels are kept")
+            return
+
+        for name in _LABEL_COLUMNS:
+            computed = (
+                atom_site[name].as_array(str) if name in atom_site
+                else np.full(atom_site.row_count, ".")
+            )
+            labels = np.array([
+                str(original[name]).strip() or "." if is_labeled else str(value)
+                for original, is_labeled, value in zip(originals, labeled, computed)
+            ])
+            # '.' and '?' are written unquoted, as deposited, never as a number
+            mask = np.select(
+                [labels == ".", labels == "?"],
+                [pdbx.MaskValue.INAPPLICABLE, pdbx.MaskValue.MISSING],
+                pdbx.MaskValue.PRESENT,
+            )
+            self._set_cif_column(atom_site, name, labels, mask)
+
+        # residues are counted by their (restored) author identity
+        computed_label_residues = {
+            fields
+            for fields, is_labeled in zip(
+                zip(*(
+                    atom_site[name].as_array(str)
+                    for name in ("auth_asym_id", "auth_seq_id", "pdbx_PDB_ins_code")
+                )),
+                labeled,
+            )
+            if not is_labeled
+        }
+        if computed_label_residues:
+            logger.add(
+                "Residues without original label fields keep the computed labels",
+                level="WARNING",
+                residue_count=len(computed_label_residues),
+            )
+
+    @staticmethod
+    def _insert_preserved_categories(block: Any, categories: dict[str, Any]) -> None:
+        """F3: copy the input's entity categories, replacing any of the same name."""
+
+        for name, category in categories.items():
+            block[name] = category
+        logger.add("Entity categories copied to the result", categories=list(categories))
+
+    @staticmethod
+    def _check_label_consistency(block: Any) -> None:
+        """F3: every label_entity_id of atom_site exists in _entity, every
+        (label_asym_id, label_entity_id) pair in _struct_asym. Logged only."""
+
+        atom_site = block["atom_site"]
+        if "label_asym_id" not in atom_site or "label_entity_id" not in atom_site:
+            return
+        used = set(zip(
+            atom_site["label_asym_id"].as_array(str),
+            atom_site["label_entity_id"].as_array(str),
+        ))
+        entities = (
+            set(block["entity"]["id"].as_array(str)) if "entity" in block else set()
+        )
+        asym_pairs = (
+            set(zip(
+                block["struct_asym"]["id"].as_array(str),
+                block["struct_asym"]["entity_id"].as_array(str),
+            ))
+            if "struct_asym" in block and "entity_id" in block["struct_asym"]
+            else set()
+        )
+        missing_entities = sorted({entity for _, entity in used} - entities)
+        missing_pairs = sorted(used - asym_pairs)
+        if missing_entities or missing_pairs:
+            logger.add(
+                "atom_site labels without a parent in _entity / _struct_asym",
+                level="WARNING",
+                missing_entity_ids=missing_entities,
+                missing_asym_entity_pairs=[list(pair) for pair in missing_pairs],
+            )
+        else:
+            logger.add(
+                "atom_site labels consistent with _entity and _struct_asym",
+                label_asym_entity_pair_count=len(used),
+            )
 
     # --------- CIF ---------
     def _finalize_cif(
@@ -236,6 +369,7 @@ class OutputFinalizer:
         path: Path,
         charge_lookup: dict[AtomKey, int] | None,
         residue_lookup: ResidueLookup | None = None,
+        preserved_categories: dict[str, Any] | None = None,
     ) -> None:
         cif_file = pdbx.CIFFile.read(str(path))
         for block in cif_file.values():
@@ -246,7 +380,11 @@ class OutputFinalizer:
                 self._write_formal_charges_cif(atom_site, charge_lookup)
             self._set_full_occupancy_cif(atom_site)
             if residue_lookup is not None:
-                self._restore_residue_identity_cif(atom_site, residue_lookup)
+                originals = self._restore_residue_identity_cif(atom_site, residue_lookup)
+                self._restore_labels_cif(atom_site, originals)
+            if preserved_categories is not None:
+                self._insert_preserved_categories(block, preserved_categories)
+                self._check_label_consistency(block)
             # F1: _atom_site.id is the category key, renumber 1..N in file order
             self._set_cif_column(
                 atom_site, "id", np.arange(1, atom_site.row_count + 1)
@@ -287,14 +425,14 @@ class OutputFinalizer:
         )
 
     @staticmethod
-    def _set_cif_column(category: Any, name: str, values: Any) -> None:
+    def _set_cif_column(category: Any, name: str, values: Any, mask: Any = None) -> None:
         """Replace one column of a CIF category, leaving the others untouched."""
         
         if len(values) != category.row_count:
             raise ValueError(
                 f"Column '{name}' needs {category.row_count} values, got {len(values)}"
             )
-        category[name] = pdbx.CIFColumn(pdbx.CIFData(values))
+        category[name] = pdbx.CIFColumn(pdbx.CIFData(values), mask)
 
     # --------- PDB ---------
     def _finalize_pdb(

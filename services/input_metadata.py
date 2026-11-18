@@ -28,6 +28,12 @@ residue_map.json schema (version 1)::
   residue added by PDBFixer); such a residue keeps its internal identity.
 - For PDB input the label fields are absent; ``label_comp_id`` holds resName.
 - Insertion codes are stored as "" when absent ("?" / "." in mmCIF).
+
+For CIF input, ``<run>/input_metadata/preserved_blocks.cif`` (F3) holds the
+input's ``_entity``, ``_struct_asym``, ``_entity_poly`` and ``_entity_poly_seq``
+categories verbatim (each only if present), in one data block. The
+OutputFinalizer copies them into the CIF result, so the restored label columns
+of ``atom_site`` point to existing parents.
 """
 
 from __future__ import annotations
@@ -48,6 +54,9 @@ from services.logger_services import logger
 RESIDUE_MAP_VERSION = 1
 INPUT_METADATA_DIRNAME = "input_metadata"
 RESIDUE_MAP_FILENAME = "residue_map.json"
+PRESERVED_BLOCKS_FILENAME = "preserved_blocks.cif"
+# input categories copied verbatim to the CIF result (F3)
+PRESERVED_CATEGORIES = ("entity", "struct_asym", "entity_poly", "entity_poly_seq")
 
 _CIF_LABEL_FIELDS = (
     "label_comp_id",
@@ -59,6 +68,48 @@ _CIF_LABEL_FIELDS = (
 
 def residue_map_path(output_dir: str | Path) -> Path:
     return Path(output_dir) / INPUT_METADATA_DIRNAME / RESIDUE_MAP_FILENAME
+
+
+def preserved_blocks_path(output_dir: str | Path) -> Path:
+    return Path(output_dir) / INPUT_METADATA_DIRNAME / PRESERVED_BLOCKS_FILENAME
+
+
+def save_preserved_blocks(structure_path: str | Path, output_dir: str | Path) -> Path | None:
+    """F3: copy the PRESERVED_CATEGORIES present in the first data block of a
+    CIF input to preserved_blocks.cif. Returns its path, or None when the input
+    has none of them (no file is written)."""
+
+    source = pdbx.CIFFile.read(str(structure_path)).block
+    block = pdbx.CIFBlock()
+    for name in PRESERVED_CATEGORIES:
+        if name in source:
+            block[name] = source[name]
+    if not len(block):
+        logger.add("Input has no entity categories to preserve")
+        return None
+
+    preserved = pdbx.CIFFile()
+    preserved["preserved"] = block
+    path = preserved_blocks_path(output_dir)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    preserved.write(str(path))
+    logger.add(
+        "Input entity categories preserved",
+        categories=list(block.keys()),
+        preserved_blocks_path=str(path),
+    )
+    return path
+
+
+def load_preserved_categories(path: str | Path) -> dict[str, Any] | None:
+    """Category name -> CIFCategory from preserved_blocks.cif, None when the
+    file does not exist."""
+
+    path = Path(path)
+    if not path.is_file():
+        return None
+    block = pdbx.CIFFile.read(str(path)).block
+    return {name: block[name] for name in block.keys()}
 
 
 def normalize_ins_code(value: Any) -> str:
