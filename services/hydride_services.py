@@ -24,6 +24,11 @@ from Bio.PDB.MMCIFParser import MMCIFParser
 from Bio.PDB.PDBExceptions import PDBIOException
 import tempfile
 from services.logger_services import logger
+from services.hydride_warnings import (
+    add_hydrogen_with_warnings,
+    log_hydride_warnings,
+    map_hydride_warnings,
+)
 
 
 WATER_RESIDUE_NAMES = frozenset({
@@ -1478,15 +1483,37 @@ class HydrideService:
             protein.set_annotation("charge", correction_charges)
             formal_charges_arr[non_h_mask] = correction_charges
 
-        # hydride warnings
-        stderr_backup = sys.stderr
-        sys.stderr = open("hydride_whole_structure.log", "w")
+        # chain IDs of a CIF input remapped to 1 character for the PDB intermediate;
+        # used for the hydride warnings and restored before the final CIF save
+        short_to_original: dict[str, str] = {}
+        if suffix == "cif" and chain_id_map_path:
+            try:
+                if Path(chain_id_map_path).exists():
+                    with open(chain_id_map_path, "r", encoding="utf-8") as fh:
+                        chain_map_payload = json.load(fh)
 
-        # adding hydrogens to whole protein
-        protein_h, _ = hydride.add_hydrogen(protein, mask=mask)
+                    short_to_original = chain_map_payload.get(
+                        "short_to_original", {}) or {}
+            except Exception as exc:
+                logger.add_exception(
+                    exc,
+                    message="Failed to restore original chain IDs before final CIF save"
+                )
+                raise
 
-        # hydride stuff
-        sys.stderr = stderr_backup
+        # adding hydrogens to whole protein; hydride warnings also go to the log file
+        protein_h, warning_messages = add_hydrogen_with_warnings(
+            protein, mask, "hydride_whole_structure.log"
+        )
+        hydride_warnings = map_hydride_warnings(
+            warning_messages,
+            protein,
+            mask,
+            stage="final",
+            output_dir=self.output_path,
+            short_to_original=short_to_original,
+        )
+        log_hydride_warnings(hydride_warnings, stage="final")
 
         if has_water:
             self.apply_system_prepare_water_coordinates(
@@ -1515,22 +1542,8 @@ class HydrideService:
 
         # if CIF was temporarily remapped to one-char chain ids during PDB workflow,
         # restore original multi-char ids before writing final CIF result
-        if suffix == "cif" and chain_id_map_path:
-            try:
-                if Path(chain_id_map_path).exists():
-                    with open(chain_id_map_path, "r", encoding="utf-8") as fh:
-                        chain_map_payload = json.load(fh)
-
-                    short_to_original = chain_map_payload.get(
-                        "short_to_original", {})
-                    if short_to_original:
-                        self._apply_chain_id_map(protein_h, short_to_original)
-            except Exception as exc:
-                logger.add_exception(
-                    exc,
-                    message="Failed to restore original chain IDs before final CIF save"
-                )
-                raise
+        if short_to_original:
+            self._apply_chain_id_map(protein_h, short_to_original)
 
         # final cleanup: hydride leaves added hydrogens with atom_id 0, so give
         # every atom a unique serial; PDB CONECT records are written from these
@@ -1579,6 +1592,7 @@ class HydrideService:
             "formal_charges_arr": formal_charges_arr.tolist(),
             "final_atom_charges": final_atom_charges,
             "final_bonds": final_bonds,
+            "hydride_warnings": hydride_warnings,
         }
 
     def add_hs_to_ligands_only_with_hydride(
@@ -1816,19 +1830,21 @@ class HydrideService:
         protein_without_hydrogens.set_annotation("charge", charges)
         protein_without_hydrogens.set_annotation("hydride_mask", hydride_mask)
 
-        # hydride stuff
-        stderr_backup = sys.stderr
-        sys.stderr = open("hydride_ligands.log", "w")
-
-        # adding hydrogens to ligand molecules
-        protein_h, _ = hydride.add_hydrogen(
+        # adding hydrogens to ligand molecules; hydride warnings also go to the log file
+        protein_h, warning_messages = add_hydrogen_with_warnings(
             protein_without_hydrogens,
-            mask=protein_without_hydrogens.hydride_mask
+            protein_without_hydrogens.hydride_mask,
+            "hydride_ligands.log",
         )
-
-        # hydride stuff
-        sys.stderr.close()
-        sys.stderr = stderr_backup
+        # chain IDs are still the original ones here (the 1-character remap comes later)
+        hydride_warnings = map_hydride_warnings(
+            warning_messages,
+            protein_without_hydrogens,
+            protein_without_hydrogens.hydride_mask,
+            stage="ligands",
+            output_dir=self.output_path,
+        )
+        log_hydride_warnings(hydride_warnings, stage="ligands")
 
         # getting updated charges and mask arrays (extended because of new Hs)
         new_hydride_mask = protein_h.hydride_mask
@@ -1909,7 +1925,7 @@ class HydrideService:
                                 )
 
         # final cleanup -> make atom serials monotonic again before saving
-        # self._reset_atom_ids_sequentially(protein_h)
+        self._reset_atom_ids_sequentially(protein_h)
 
         interresidual_target_residue_keys = [
             self._residue_identity_key(residue)
@@ -1958,6 +1974,7 @@ class HydrideService:
                 else None
             ),
             "has_water": has_water,
+            "hydride_warnings": hydride_warnings,
         }
 
         # # iterating over all residues

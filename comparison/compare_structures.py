@@ -2,9 +2,12 @@ from pprint import pprint
 from collections import defaultdict
 from typing import Any
 
+import io
 import os
 import json
 
+from Bio.PDB.MMCIF2Dict import MMCIF2Dict
+from Bio.PDB.mmcifio import MMCIFIO
 from Bio.PDB.MMCIFParser import MMCIFParser
 from Bio.PDB.PDBParser import PDBParser
 from Bio.PDB.NeighborSearch import NeighborSearch
@@ -15,7 +18,19 @@ def load_structure(path: str, structure_id: str) -> Any:
     ext = os.path.splitext(path)[1].lower()
 
     if ext == ".cif":
-        parser = MMCIFParser(QUIET=True)
+        # Biopython rejects unknown B-factors ('?' / '.'), which HYDRA writes
+        # for added hydrogens (F2b). Use a 0.0 placeholder, in memory only;
+        # the comparison does not use B-factors.
+        mmcif_dict = MMCIF2Dict(path)
+        key = "_atom_site.B_iso_or_equiv"
+        if key in mmcif_dict:
+            mmcif_dict[key] = ["0.0" if b in ("?", ".") else b for b in mmcif_dict[key]]
+        handle = io.StringIO()
+        writer = MMCIFIO()
+        writer.set_dict(mmcif_dict)
+        writer.save(handle)
+        handle.seek(0)
+        return MMCIFParser(QUIET=True).get_structure(structure_id, handle)
     elif ext == ".pdb":
         parser = PDBParser(QUIET=True)
     else:
@@ -42,6 +57,20 @@ def atom_id(atom: Any) -> str:
     return f"{chain.id}:{res.resname}:{res.id[1]}:{atom.get_name()}"
 
 
+def identity_key(atom: Any) -> tuple[str, int, str, str, str]:
+    """chain, residue number, insertion code, residue name, atom name
+    (hetflag left out: PDB and CIF parsers may set it differently)"""
+    res = atom.get_parent()
+    chain = res.get_parent()
+    return (
+        str(chain.id),
+        int(res.id[1]),
+        str(res.id[2]).strip(),
+        str(res.resname).strip(),
+        atom.get_name().strip(),
+    )
+
+
 def atom_info(atom: Any) -> dict[str, object]:
     """structured atom info for json output"""
     res = atom.get_parent()
@@ -62,11 +91,20 @@ def residue_id_from_atom(atom: Any) -> str:
     return f"{chain.id}:{res.resname}:{res.id[1]}"
 
 
+# minimal H search radius for heavy atoms with long X-H bonds
+# (S-H ~1.34-1.37 A, Se-H ~1.45-1.56 A); nearest non-bonded H is ~2.4 A away
+ELEMENT_H_RADIUS = {"S": 1.6, "SE": 1.7}
+
+
 def count_bound_hydrogens(atom: Any, kdtree: Any, radius: float = 1.3) -> int:
     """count bonded hydrogens for same residue"""
 
     # getting residue where atom belongs
     res = atom.get_parent()
+
+    # longer X-H bonds need a larger radius than the default
+    element = atom.element.strip().upper() if atom.element else ""
+    radius = max(radius, ELEMENT_H_RADIUS.get(element, 0.0))
 
     # searching for neighbors of that atom
     neighbors = kdtree.search(atom.coord, radius, level="A")
@@ -168,6 +206,11 @@ def compare_structures(
     pdb_charges_kdtree = NeighborSearch(pdb_charges_atoms)
     pdb_charges_heavy_kdtree = NeighborSearch(pdb_charges_heavy_atoms)
 
+    # fallback lookup by atom identity for heavy atoms whose coordinates moved
+    pdb_charges_heavy_by_identity = {}
+    for a in pdb_charges_heavy_atoms:
+        pdb_charges_heavy_by_identity.setdefault(identity_key(a), a)
+
     no_matches_arr = []
     no_h_count_matches = []
 
@@ -176,15 +219,22 @@ def compare_structures(
             my_heavy_atom.coord, radius, level="A"
         )
 
-        if not matches:
+        if matches:
+            pdb_charges_atom = matches[0]
+            matched_by = "coordinates"
+        else:
             print(f"no match: {atom_id(my_heavy_atom)}")
             no_matches_arr.append({
                 "protein_1_atom": atom_info(my_heavy_atom),
                 "reason": f"No matching heavy atom found in protein_2 within radius {radius}"
             })
-            continue
-
-        pdb_charges_atom = matches[0]
+            # still compare hydrogens of the same-named atom, if it exists
+            pdb_charges_atom = pdb_charges_heavy_by_identity.get(
+                identity_key(my_heavy_atom)
+            )
+            if pdb_charges_atom is None:
+                continue
+            matched_by = "identity"
 
         my_h_count = count_bound_hydrogens(
             my_heavy_atom, my_kdtree, hydrogen_radius
@@ -200,6 +250,7 @@ def compare_structures(
                 "protein_2_atom": atom_info(pdb_charges_atom),
                 "protein_2_h_count": int(pdb_charges_h_count),
                 "difference": int(my_h_count - pdb_charges_h_count),
+                "matched_by": matched_by,
             })
 
     save_mismatch_report(

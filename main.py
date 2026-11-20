@@ -494,6 +494,10 @@ class MainRunner:
                 "formal_charges_path": str(result_protein["formal_charges_path"]),
                 "source_formal_charges_arr": source_formal_charges.tolist(),
                 "formal_charges_arr": result_protein["formal_charges_arr"],
+                "hydride_warnings": [
+                    *prot_w_hydrogenated_ligs.get("hydride_warnings", []),
+                    *result_protein.get("hydride_warnings", []),
+                ],
             }
 
         except Exception as exc:
