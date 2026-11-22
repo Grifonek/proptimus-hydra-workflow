@@ -33,7 +33,6 @@ def compare_two_structures(
     }
 
 
-# custom arguments for running script
 def parse_args() -> argparse.Namespace:
     parser = argparse.ArgumentParser(
         description="Compare 2 protein structures (PDB or CIF) the same way as run_pdb_cif_comparison.py"

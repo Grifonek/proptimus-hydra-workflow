@@ -1,4 +1,4 @@
-"""Original residue identity of the input structure (F4).
+"""Original residue identity of the input structure.
 
 The workflow renumbers residues internally (1..n per chain_id, in file order),
 so that residue keys never collide. This module records the original identity
@@ -29,22 +29,20 @@ residue_map.json schema (version 1)::
 - For PDB input the label fields are absent; ``label_comp_id`` holds resName.
 - Insertion codes are stored as "" when absent ("?" / "." in mmCIF).
 
-For CIF input, ``<run>/input_metadata/preserved_blocks.cif`` (F3) holds the
-input's ``_entry``, ``_struct``, ``_cell``, ``_symmetry``, ``_chem_comp`` and
-``_atom_type`` categories (F5), its ``_entity``, ``_struct_asym``,
-``_entity_poly`` and ``_entity_poly_seq`` categories (F3), its
-``_struct_conn`` and ``_struct_conn_type`` categories (F6) and its
-``_pdbx_poly_seq_scheme`` and ``_pdbx_nonpoly_scheme`` categories (F5c)
-verbatim (each only if present), in one data block named like the input's data block (F5; an input
-without a valid block name gives the block ``preserved``). The OutputFinalizer
-copies the metadata and entity categories into the CIF result, so the restored
-label columns of ``atom_site`` point to existing parents, fits ``_chem_comp``
-and ``_atom_type`` to the result, names the result's data block like the
-input's, replaces the result's ``_struct_conn`` with the input rows whose
-partner atoms still exist and reconciles the residue schemes with the
-result's ``atom_site`` (F5c).
+For CIF input, ``<run>/input_metadata/preserved_blocks.cif`` holds the
+input's metadata (``_entry``, ``_struct``, ``_cell``, ``_symmetry``,
+``_chem_comp``, ``_atom_type``), entity (``_entity``, ``_struct_asym``,
+``_entity_poly``, ``_entity_poly_seq``), bond (``_struct_conn``,
+``_struct_conn_type``) and residue scheme (``_pdbx_poly_seq_scheme``,
+``_pdbx_nonpoly_scheme``) categories verbatim, each only if present, in one
+data block named like the input's (``preserved`` when the input has no valid
+block name). The OutputFinalizer copies the metadata and entity categories
+into the CIF result, so the restored ``atom_site`` labels point to existing
+parents, fits ``_chem_comp`` and ``_atom_type`` to the result, gives the
+result the input's block name, keeps the ``_struct_conn`` rows whose partner
+atoms still exist and reconciles the residue schemes with ``atom_site``.
 
-For PDB input, ``<run>/input_metadata/cryst1.pdb`` (F5) holds the input's
+For PDB input, ``<run>/input_metadata/cryst1.pdb`` holds the input's
 ``CRYST1`` record verbatim (one line), only when the input has one. The
 OutputFinalizer copies it into the PDB result.
 """
@@ -73,17 +71,16 @@ CRYST1_FILENAME = "cryst1.pdb"
 ATOM_B_FACTORS_FILENAME = "atom_b_factors.json"
 ATOM_B_FACTORS_VERSION = 1
 HYDROGEN_ELEMENTS = ("H", "D")
-# input categories copied to the CIF result (F5 metadata categories, F3 entity
-# categories, F6 struct_conn / struct_conn_type, F5c residue schemes)
+# input categories copied to the CIF result
 METADATA_CATEGORIES = ("entry", "struct", "cell", "symmetry", "chem_comp", "atom_type")
 ENTITY_CATEGORIES = ("entity", "struct_asym", "entity_poly", "entity_poly_seq")
 BOND_CATEGORIES = ("struct_conn", "struct_conn_type")
-# residue scheme categories, reconciled with the result's atom_site (F5c)
+# residue scheme categories, reconciled with the result's atom_site
 SCHEME_CATEGORIES = ("pdbx_poly_seq_scheme", "pdbx_nonpoly_scheme")
 PRESERVED_CATEGORIES = (
     METADATA_CATEGORIES + ENTITY_CATEGORIES + BOND_CATEGORIES + SCHEME_CATEGORIES
 )
-# data block name of the CIF result when the input's is unknown or invalid (F5),
+# data block name of the CIF result when the input's is unknown or invalid,
 # and the block name of preserved_blocks.cif files that do not carry the input's
 DEFAULT_BLOCK_NAME = "structure"
 _UNNAMED_PRESERVED_BLOCK = "preserved"
@@ -119,7 +116,7 @@ def is_valid_block_name(name: str) -> bool:
 
 
 def save_preserved_blocks(structure_path: str | Path, output_dir: str | Path) -> Path | None:
-    """F3/F5/F6: copy the PRESERVED_CATEGORIES present in the data block of a
+    """Copy the PRESERVED_CATEGORIES present in the data block of a
     CIF input to preserved_blocks.cif, under the input's block name. Returns
     its path, or None when the input has none of them and no valid block name
     (no file is written)."""
@@ -165,7 +162,7 @@ def save_preserved_blocks(structure_path: str | Path, output_dir: str | Path) ->
 
 
 def save_cryst1(structure_path: str | Path, output_dir: str | Path) -> Path | None:
-    """F5: copy the first CRYST1 record of a PDB input verbatim to cryst1.pdb.
+    """Copy the first CRYST1 record of a PDB input verbatim to cryst1.pdb.
     Returns its path, or None when the input has none (no file is written)."""
 
     with open(structure_path, encoding="utf-8", errors="replace") as handle:
@@ -264,7 +261,7 @@ def take_category_rows(category: Any, keep: np.ndarray) -> Any:
 
 
 def _struct_conn_for_kept_altlocs(struct_conn: Any, atom_site: Any) -> Any | None:
-    """F6: HYDRA keeps the first altloc of each residue (model 1), as biotite
+    """HYDRA keeps the first altloc of each residue (model 1), as biotite
     reads it. Drop struct_conn rows whose partner has another alt ID and write
     '.' as the alt ID of the kept ones. None when no row is left."""
 
@@ -320,9 +317,8 @@ def _struct_conn_for_kept_altlocs(struct_conn: Any, atom_site: Any) -> Any | Non
 
 def load_preserved_categories(path: str | Path) -> tuple[str, dict[str, Any]] | None:
     """(input data block name, category name -> CIFCategory) from
-    preserved_blocks.cif, None when the file does not exist. Files without the
-    input's block name (written before F5, or for an input without a valid
-    one) give DEFAULT_BLOCK_NAME."""
+    preserved_blocks.cif, None when the file does not exist. A file without
+    the input's block name gives DEFAULT_BLOCK_NAME."""
 
     path = Path(path)
     if not path.is_file():
@@ -588,7 +584,7 @@ def load_residue_lookup(
 def capture_atom_b_factors(
     structure_path: str | Path, suffix: str, output_dir: str | Path
 ) -> Path:
-    """F2b: B-factor of every heavy atom of the input (model 1, first altloc,
+    """B-factor of every heavy atom of the input (model 1, first altloc,
     author fields, as HYDRA reads it), keyed by its original identity, written
     to atom_b_factors.json. A missing input value ('?' / '.') is stored as null.
 

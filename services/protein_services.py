@@ -121,7 +121,7 @@ class ProteinService:
                 atom_name=str(mol.name[i]),
             )
 
-            # if it already exists, return key:value, if not, insert
+            # keep the first atom for a duplicate key
             lookup.setdefault(key, {
                 "atom_index": i,
                 "chain": chain,
@@ -133,9 +133,7 @@ class ProteinService:
         return lookup
 
     def pdb_or_mmcif(self, structure_path: str) -> str:
-        """
-        Function for checking if given file is .pdb or .cif
-        """
+        """Return "pdb" or "cif" based on the file suffix."""
 
         logger.add("Detecting input structure format")
 
@@ -185,7 +183,6 @@ class ProteinService:
 
         logger.add("Normalizing residue IDs with Biotite")
 
-        # input path and file structure
         source_path = Path(structure_path)
         normalized_dir = self.output_dir / "normalized_input"
         normalized_dir.mkdir(parents=True, exist_ok=True)
@@ -193,15 +190,12 @@ class ProteinService:
             f"{source_path.stem}_continuous_res_ids.{suffix}"
         )
 
-        # --------- checking and repairing residues idxs ---------
         try:
-            # loading structure properly
-            # special loading for cif proteins because of special fields
-            if suffix == "cif": # for cif proteins
+            # cif is read via CIFFile so non-standard atom_site fields survive the rewrite
+            if suffix == "cif":
                 source_cif = biotite_mmCIF.CIFFile.read(str(source_path))
                 atom_site = source_cif.block["atom_site"]
 
-                # all cif fields
                 standard_fields = {
                     "group_PDB",
                     "type_symbol",
@@ -226,7 +220,7 @@ class ProteinService:
                     "occupancy": "occupancy",
                     "pdbx_formal_charge": "charge",
                 }
-                # non-standard and non-optinal fields
+                # fields that are neither standard nor optional
                 custom_fields = [
                     field
                     for field in atom_site.keys()
@@ -238,18 +232,16 @@ class ProteinService:
 
                 if "label_entity_id" in atom_site:
                     extra_fields.append("label_entity_id")
-                
-                # all optional fields + custom fields
+
                 extra_fields.extend(custom_fields)
 
-                # loading structure with all possible fields
                 structure = biotite_mmCIF.get_structure(
                     source_cif,
                     use_author_fields=True,
                     extra_fields=extra_fields,
                 )
             else:
-                structure = load_structure(str(source_path)) # for pdb proteins
+                structure = load_structure(str(source_path))
 
             discontinuities_before = check_res_id_continuity(structure)
 
@@ -264,7 +256,6 @@ class ProteinService:
                 "ins_code", np.full(structure.array_length(), "", dtype="<U1")
             )
 
-            # proper saving for pdb and cif files
             if suffix == "cif":
                 biotite_mmCIF.set_structure(
                     source_cif,
@@ -279,7 +270,6 @@ class ProteinService:
 
             discontinuities_after = check_res_id_continuity(structure)
 
-            # log warning when there is a problem with idxs after the fix
             if len(discontinuities_after) > 0:
                 logger.add_warning(
                     "Residue-ID discontinuities remain after Biotite normalization",
@@ -341,14 +331,11 @@ class ProteinService:
         write it to a dedicated file.
         """
 
-        # init
         source_path = Path(protein)
         prepared_path = Path(res_dir) / f"{source_path.stem}_model_1_for_pdbfixer.cif"
 
-        # loading structure with biotite and selecting only 1st model
         structure = load_structure(str(source_path), model=1)
 
-        # saving structure with biotite
         save_structure(str(prepared_path), structure)
 
         logger.add(
@@ -413,11 +400,8 @@ class ProteinService:
         destination_path: str,
         suffix: str,
     ) -> str:
-        """
-        Function for saving input structure with biopython.
-        """
+        """Re-save the structure with Biopython; warn if the atom count changes."""
 
-        # init
         source = Path(source_path)
         destination = Path(destination_path)
 
@@ -428,27 +412,20 @@ class ProteinService:
             parser = MMCIFParser(QUIET=True)
             io = MMCIFIO()
 
-        # opening structure with biopython
         structure = parser.get_structure("structure", str(source))
 
-        # count of atoms after opening
         source_atom_count = self.__count_biopython_atoms(structure)
 
-        # saving structure with biopython
         io.set_structure(structure)
         io.save(str(destination))
 
-        # --- comment out ---
-        # fix for SEC error, basically inserting line to pdb file
+        # PDBIO shifts the element column; realign so two-letter elements (e.g. SE) parse
         if suffix == "pdb":
             self.__align_biopython_pdb_records(destination)
-        # --- comment out ---
 
-        # opening structure again and re-counting atoms
         saved_structure = parser.get_structure("structure_saved", str(destination))
         saved_atom_count = self.__count_biopython_atoms(saved_structure)
 
-        # if count of atoms differ, create logger warning
         if source_atom_count != saved_atom_count:
             logger.add_warning(
                 "Atom count changed after saving with Biopython",
@@ -474,25 +451,20 @@ class ProteinService:
         suffix: str,
         metadata_source_path: str | None = None,
     ) -> str:
-        """
-        Function for saving input structure with biotite. # dopsat proč to dělám
-        """
+        """Re-save the structure with Biotite; warn if the atom count changes."""
 
-        # init
         source = Path(source_path)
         destination = Path(destination_path)
 
         if suffix == "cif":
-            # special fields to prevent errors
+            # extra atom_site fields to keep
             atom_site_fields = [
                 "atom_id",
                 "b_factor",
                 "occupancy",
                 "charge",
-                # "entity_id",
             ]
 
-            # opening fixed structure
             source_cif = biotite_mmCIF.CIFFile.read(str(source))
             structure = biotite_mmCIF.get_structure(
                 source_cif,
@@ -501,14 +473,10 @@ class ProteinService:
                 extra_fields=atom_site_fields,
             )
 
-            # counting atoms before saving
             source_atom_count = self.__count_biotite_atoms(structure)
 
-            # preserving all non-atom_site metadata from the original fixed mmCIF file
-            # metadata_source_path = fixed protein
-            # source = fixed protein saved with biopython
+            # keep the non-atom_site metadata of the source file
             target_path = source
-            # target_path = Path(metadata_source_path) if metadata_source_path else source
             target_cif = biotite_mmCIF.CIFFile.read(str(target_path))
             biotite_mmCIF.set_structure(target_cif, structure)
             target_cif.write(str(destination))
@@ -541,20 +509,15 @@ class ProteinService:
             )
             return str(destination)
 
-        # opening structure with biotite
         structure = load_structure(str(source))
 
-        # count of atoms after opening
         source_atom_count = self.__count_biotite_atoms(structure)
 
-        # saving structure with biotite
         save_structure(str(destination), structure)
 
-        # opening structure again and re-counting atoms
         saved_structure = load_structure(str(destination))
         saved_atom_count = self.__count_biotite_atoms(saved_structure)
 
-        # if atoms counts differ, create logger warning
         if source_atom_count != saved_atom_count:
             logger.add_warning(
                 "Atom count changed after saving with Biotite",
@@ -598,131 +561,6 @@ class ProteinService:
             metadata_source_path=metadata_source_path,
         )
 
-    # kdtree computing of formal charges
-    # def __compute_formal_charge_kdtree_for_residue(self, pdb_path, target_chain, target_resid):
-    #     # init
-    #     parser = PDBParser(QUIET=True)
-
-    #     # getting protein structure
-    #     structure = parser.get_structure("protein", str(pdb_path))
-
-    #     # getting all atoms of protein
-    #     atoms = list(structure.get_atoms())
-
-    #     kdtree = NeighborSearch(atoms)
-
-    #     formal_charge_lookup = {}
-
-    #     for atom in atoms:
-    #         # residue of current atom
-    #         residue = atom.get_parent()
-
-    #         # chain of current atom
-    #         chain = residue.get_parent()
-
-    #         resid = residue.id[1]
-    #         chain_id = str(chain.id)
-    #         atom_name = str(atom.name)
-    #         resname = str(residue.resname)
-
-    #         # skipping ligands
-    #         # if atom.id[0] != " ":  # standard residue
-    #         #     continue
-
-    #         atom_key = (chain_id, int(resid), resname, atom_name)
-    #         formal_charge_lookup[atom_key] = 0
-
-    #         # first residue of chain
-    #         if atom_name == "N":
-    #             near_atoms = [
-    #                 near_atom for near_atom in kdtree.search(atom.coord, 1.75, level="A")
-    #                 if near_atom.get_parent() == residue
-    #             ]
-    #             if len(near_atoms) == 5:
-    #                 formal_charge_lookup[atom_key] = 1
-
-    #         # last residue of chain
-    #         elif atom_name == "OXT":
-    #             near_atoms = [
-    #                 near_atom for near_atom in kdtree.search(atom.coord, 1.3, level="A")
-    #                 if near_atom.element == "H"
-    #             ]
-    #             if len(near_atoms) == 0:
-    #                 formal_charge_lookup[atom_key] = -1
-
-    #         elif atom_name == "NZ" and resname == "LYS":
-    #             near_atoms = [
-    #                 near_atom for near_atom in kdtree.search(atom.coord, 1.75, level="A")
-    #                 if near_atom.get_parent() == residue
-    #             ]
-    #             if len(near_atoms) == 5:
-    #                 formal_charge_lookup[atom_key] = 1
-
-    #         # elif atom_name == "NH1" and resname == "ARG":
-    #         elif atom_name == "NH2" and resname == "ARG":
-    #             bonded_h = [
-    #                 near_atom for near_atom in kdtree.search(atom.coord, 2.25, level="A")
-    #                 if (
-    #                     near_atom.get_parent() == residue
-    #                     and near_atom.element == "H"
-    #                 )
-    #             ]
-    #             if len(bonded_h) == 5:
-    #                 formal_charge_lookup[atom_key] = 1
-
-    #         # elif atom_name == "NE2" and resname == "HIS":
-    #         elif atom_name == "ND1" and resname == "HIS":
-    #             bonded_h = [
-    #                 near_atom for near_atom in kdtree.search(atom.coord, 2.25, level="A")
-    #                 if (
-    #                     near_atom.get_parent() == residue
-    #                     and near_atom.element == "H"
-    #                 )
-    #             ]
-    #             if len(bonded_h) == 3:
-    #                 formal_charge_lookup[atom_key] = 1
-
-    #         elif atom_name == "OD2" and resname == "ASP":
-    #             bonded_h = [
-    #                 near_atom for near_atom in kdtree.search(atom.coord, 2.25, level="A")
-    #                 if (
-    #                     near_atom.get_parent() == residue
-    #                     and near_atom.element == "H"
-    #                 )
-    #             ]
-    #             if len(bonded_h) == 0:
-    #                 formal_charge_lookup[atom_key] = -1
-
-    #         elif atom_name == "OE2" and resname == "GLU":
-    #             bonded_h = [
-    #                 near_atom for near_atom in kdtree.search(atom.coord, 2.25, level="A")
-    #                 if (
-    #                     near_atom.get_parent() == residue
-    #                     and near_atom.element == "H"
-    #                 )
-    #             ]
-    #             if len(bonded_h) == 0:
-    #                 formal_charge_lookup[atom_key] = -1
-
-    #     residue_formal_charge = 0
-    #     # atom_details = []
-
-    #     for (chain_id, resid, resname, atom_name), formal_charge in formal_charge_lookup.items():
-    #         if (
-    #             chain_id == str(target_chain)
-    #             and int(resid) == int(target_resid)
-    #         ):
-    #             residue_formal_charge += int(formal_charge)
-    #             # atom_details.append({
-    #             #     "chain": chain_id,
-    #             #     "resid": int(resid),
-    #             #     "resname": resname,
-    #             #     "atom_name": atom_name,
-    #             #     "kdtree_formal_charge": int(formal_charge),
-    #             # })
-
-    #     return residue_formal_charge
-
     def __build_formal_charge_lookup_from_pdb(
         self,
         pdb_path: str,
@@ -737,22 +575,17 @@ class ProteinService:
             }
         """
 
-        # init
         chain_id_map = chain_id_map or {}
         parser = PDBParser(QUIET=True)
 
-        # loading structure
         structure = parser.get_structure("protein", str(pdb_path))
 
-        # list of all atoms
         atoms = list(structure.get_atoms())
 
-        # init kdtree
         kdtree = NeighborSearch(atoms)
 
         formal_charge_lookup: dict[tuple[str, int, str, str], int] = {}
 
-        # iterating over all atoms
         for atom in atoms:
             residue = atom.get_parent()
             chain = residue.get_parent()
@@ -762,7 +595,6 @@ class ProteinService:
             atom_name = self.__normalize_name(atom.name)
             resname = self.__normalize_name(residue.resname)
 
-            # unique atom key
             atom_key = (chain_id, resid, resname, atom_name)
             formal_charge_lookup[atom_key] = 0
 
@@ -798,13 +630,13 @@ class ProteinService:
                 if len(bonded_h) == 5:
                     formal_charge_lookup[atom_key] = 1
 
-            # handling histidine's tautomers
+            # explicit histidine tautomers (HID/HIE/HIP)
             elif (resname, atom_name) in HISTIDINE_VARIANT_ATOM_CHARGES:
                 formal_charge_lookup[atom_key] = HISTIDINE_VARIANT_ATOM_CHARGES[
                     (resname, atom_name)
                 ]
 
-            # default histidine
+            # plain HIS
             elif atom_name == "ND1" and resname == "HIS":
                 bonded_h = [
                     near_atom for near_atom in kdtree.search(atom.get_parent()["CE1"].coord, 2.25, level="A")
@@ -951,7 +783,7 @@ class ProteinService:
         with open(path, "w", encoding="utf-8") as f:
             json.dump(data, f, indent=2)
 
-    # for debug log file for formal charges and moleculekit names check
+    # debug audit output
     def __classify_atom_charge_rule(
         self,
         residue_name: str,
@@ -1037,7 +869,7 @@ class ProteinService:
             "histidine_mode": None,
         }
 
-    # for debug log file for formal charges and moleculekit names check
+    # debug audit output
     def __build_atom_audit_row(
         self,
         atom_index: int,
@@ -1094,7 +926,7 @@ class ProteinService:
             "hydride_masked": bool(hydride_masked),
         }
 
-    # for debug log file for formal charges and moleculekit names check
+    # debug audit output
     def __write_atom_audit_json(
         self,
         res_dir: str,
@@ -1271,24 +1103,21 @@ class ProteinService:
         pH: float = 7.2
     ) -> np.ndarray:
         """
-        Main function for assigning charges to PDB files
+        Assign formal charges to a PDB structure in one systemPrepare run.
+        Hydride-masked (ligand) atoms take their charges from charges_path.
         """
 
         self.prepared_structure_path = None
-    
-        # init folders
+
         res_dir = f"{self.output_dir}/formal_charges"
         self.__ensure_dir(res_dir)
 
-        # loading hydride mask and formal charges arr
         hydride_mask = np.load(hydride_mask_path)
         ligand_charges = np.load(charges_path)
 
-        # getting number of atoms
         protein = Molecule(str(path))
         num_of_atoms = protein.numAtoms
 
-        # if number of atoms and length of hydride mask do not match, return
         if num_of_atoms != hydride_mask.shape[0]:
             logger.add(
                 "Atom count mismatch between structure and hydride_mask",
@@ -1300,41 +1129,37 @@ class ProteinService:
             raise ValueError(
                 "Atom count mismatch between structure and hydride_mask")
 
-        # creating copy of protein and setting its charges to 0
+        # copy with ligand (hydride-masked) charges zeroed
         protein_cp = Molecule(str(path))
         protein_cp.charge[hydride_mask] = 0.0
 
-        # running moleculekit systemPrepare on copied protein to get charges and residue's special names
+        # systemPrepare gives partial charges and protonation-state residue names
         protein_cp_prepped, _ = systemPrepare(
             protein_cp,
             return_details=True,
             verbose=False,
-            # residue_smiles=residue_smiles, # 2jt9 error
+            # residue_smiles is not passed: it makes systemPrepare fail on some structures
             pH=pH,
             hold_nonpeptidic_bonds=False,
             ignore_ns=True # ignore non-standard residues
         )
 
-        # saving systemPrepare protein for checking
         tmp_pdb = f"{res_dir}/after_system_prepare.pdb"
         protein_cp_prepped.write(str(tmp_pdb))
         self.prepared_structure_path = tmp_pdb
 
-        # for debug log file for formal charges and moleculekit names check
+        # maps original atoms to their (possibly renamed) MoleculeKit atoms
         prepared_atom_lookup = self.__build_moleculekit_atom_lookup(protein_cp_prepped)
 
-        # for log check
+        # partial charges, used only for logs
         residues_partial, residue_atoms_partial = self.__build_partial_charge_summary_from_prepared_molecule(
             protein_cp_prepped
         )
 
-        # creating formal charge map for each atom in protein
         formal_charge_lookup = self.__build_formal_charge_lookup_from_pdb(tmp_pdb)
 
-        # creating formal charge map for each residue in protein from map from previous step
         kdtree_residue_sum, kdtree_atoms_by_res = self.__sum_residue_formal_charges(formal_charge_lookup)
 
-        # logging stuff
         self.__write_conflicts_json(
             res_dir=res_dir,
             residues_partial=residues_partial,
@@ -1343,7 +1168,6 @@ class ProteinService:
             kdtree_atoms_by_res=kdtree_atoms_by_res,
         )
 
-        # logging stuff
         self.__write_residue_comparison_json(
             res_dir=res_dir,
             residues_partial=residues_partial,
@@ -1357,7 +1181,6 @@ class ProteinService:
             hydride_mask,
         )
 
-        # logging stuff
         for (chain, resid), residue_info in residues_partial.items():
             if (str(chain), int(resid)) in ligand_residue_keys:
                 continue
@@ -1373,12 +1196,10 @@ class ProteinService:
                 kdtree_formal_charge=int(kdtree_residue_sum.get((chain, resid), 0)),
             )
 
-        # creating array full of zeros
         formal_charges_arr = np.zeros(num_of_atoms, dtype=float)
 
-        # iterating over all atoms in loaded protein with Hs on ligands
         for i in range(num_of_atoms):
-            # ligands are already marked True in hydride mask, so just copy the charge of ligand
+            # ligand atoms keep their precomputed charge
             if hydride_mask[i]:
                 formal_charges_arr[i] = ligand_charges[i]
                 continue
@@ -1403,14 +1224,11 @@ class ProteinService:
 
             formal_charges_arr[i] = float(formal_charge_lookup.get(lookup_key, 0))
 
-        # setting charges to the protein based on build formal charges arr
         protein.charge = formal_charges_arr
 
-        # writing final protein to file
         out_path = f"{res_dir}/protein_before_hydride.pdb"
         protein.write(str(out_path))
 
-        # logging stuff
         self.__write_atom_debug_json_from_molecule(
             res_dir=res_dir,
             mol=protein,
@@ -1426,7 +1244,6 @@ class ProteinService:
                 formal_charge_count=int(len(formal_charges_arr)),
             )
 
-        # logging stuff
         audit_rows = []
         for i in range(protein.numAtoms):
             original_key = self.__atom_identity_key(
@@ -1525,19 +1342,16 @@ class ProteinService:
         pH: float = 7.2
     ) -> np.ndarray:
         """
-        Main function for assigning charges to CIF files
+        Assign formal charges to a CIF structure residue by residue: systemPrepare
+        runs on each residue's neighbourhood within cutoff_radius (Å).
+        Hydride-masked (ligand) atoms take their charges from charges_path.
         """
 
         self.prepared_structure_path = None
 
-        # init
         parser = FastMMCIFParser(QUIET=True) # reads only ATOM and HETATM
         io = PDBIO()
 
-        # mmcif = MMCIF2Dict(path)
-        # print("_atom_site.B_iso_or_equiv" in mmcif)
-
-        # creating output folders
         res_dir_charges = f"{self.output_dir}/formal_charges"
         res_dir_pdbs = f"{self.output_dir}/pdbs"
         res_dir_mk = f"{self.output_dir}/moleculekit_preps"
@@ -1545,28 +1359,24 @@ class ProteinService:
         os.makedirs(res_dir_pdbs, exist_ok=True)
         os.makedirs(res_dir_mk, exist_ok=True)
 
-        # loading hydride mask and charges array
         hydride_mask = np.load(hydride_mask_path)
         ligand_charges = np.load(charges_path)
 
-        # loading protein structure
         orig_protein_structure = parser.get_structure("structure", path)
 
-        # always selecting first model if more are available
+        # always the first model
         model = orig_protein_structure[0]
 
-        # getting all atoms (with hydrogens on ligands)
+        # includes the hydrogens on ligands
         all_atoms = list(atom for atom in model.get_atoms())
 
-        # unique atom id with its global index
+        # id(atom) -> global atom index
         atom_to_global_idx = {
             id(atom): index for index, atom in enumerate(all_atoms)
         }
 
-        # number of all atoms
         num_of_atoms = len(all_atoms)
 
-        # check
         if num_of_atoms != hydride_mask.shape[0]:
             logger.add(
                 "Atom count mismatch between CIF structure and hydride_mask",
@@ -1585,7 +1395,6 @@ class ProteinService:
             if not atom.name.startswith("H")
         )
 
-        # init kdtree
         kdtree = NeighborSearch(heavy_atoms)
 
         # standard AA residues only
@@ -1594,7 +1403,7 @@ class ProteinService:
             if is_aa(res, standard=True)
         )
 
-        # final dict with AA with its formal charge
+        # per-residue charge summary
         final = {}
         formal_charges_arr_residue_debug = list()
 
@@ -1602,9 +1411,8 @@ class ProteinService:
         global_formal_charge_lookup = {}
         atom_audit_rows_by_key: dict[tuple[str, int, str], dict[str, object]] = {}
 
-        # iterating over all residues
         for residue in residues_list:
-            # residues within 12 A of residue
+            # residues within cutoff_radius (Å)
             nearby_residues = kdtree.search(
                 center=residue.center_of_mass(geometric=True),
                 radius=cutoff_radius,
@@ -1624,7 +1432,6 @@ class ProteinService:
             safe_name = f"{target_chain}_{target_resid}_{target_name}"
             pdb_path = f"{res_dir_pdbs}/{safe_name}.pdb"
 
-            # getting all atoms of current residue
             res_atoms = list(residue.get_atoms())
 
             # pairing residue atoms with its global idx (same protein model so same id())
@@ -1632,23 +1439,19 @@ class ProteinService:
                 atom_to_global_idx[id(atom)] for atom in res_atoms
             ]
 
-            # saving temp PDB file
             io.set_structure(neighborhood_structure)
             io.save(
                 file=pdb_path,
                 preserve_atom_numbering=False
-                # preserve_atom_numbering=True
             )
 
-            # molecule from pdb file
             pdb_molecule = Molecule(pdb_path)
 
-            # running moleculekit systemPrepare on pdb file
             prepped_res = systemPrepare(
                 pdb_molecule,
                 return_details=False,
                 verbose=False,
-                # residue_smiles=residue_smiles, # 2jt9 error
+                # residue_smiles is not passed: it makes systemPrepare fail on some structures
                 pH=pH,
                 hold_nonpeptidic_bonds=False,
                 ignore_ns=True # ignore non-standard residues
@@ -1665,7 +1468,6 @@ class ProteinService:
             target_prepared_atom_indices = set()
             target_prepared_lookup_keys = set()
 
-            # iterating over each atom of current residue
             for atom in res_atoms:
                 original_chain, original_resid, original_resname, original_atom_name = (
                     self.__atom_charge_key_from_biopython_atom(atom)
@@ -1701,21 +1503,13 @@ class ProteinService:
 
             res_key = (target_chain, target_resid, target_name)
 
-            # ---------------------------------------------------
-            # calculating formal charge by sum of partial charges
-            # ---------------------------------------------------
-
-            # current residue charge
+            # residue charge as the sum of partial charges
             res_charge = 0.0
 
-            # sum the charge of current residue
             for prepared_atom_idx in target_prepared_atom_indices:
                 res_charge += float(prepped_res.charge[prepared_atom_idx])
 
-            # ---------------------------------------------------
-            # calculating formal charge with kdtree method
-            # ---------------------------------------------------
-
+            # residue charge with the kdtree method:
             # atom-level formal charges for the prepared neighborhood
             local_lookup = self.__build_formal_charge_lookup_from_pdb(
                 tmp_pdb,
@@ -1825,10 +1619,7 @@ class ProteinService:
         self.__write_json(json_path, output_data)
         print(f"Saved JSON to: {json_path}")
 
-        # ---------------------------------------------------------
-        # build final atom-level charge array for the full CIF file
-        # ---------------------------------------------------------
-
+        # final atom-level charge array for the full CIF file
         formal_charges_arr = np.zeros(num_of_atoms, dtype=float)
 
         debug_data = {"atoms": {}}
@@ -1937,14 +1728,10 @@ class ProteinService:
         cutoff_radius: float = 12.0,
         pH: float = 7.2
     ) -> np.ndarray:
-        """
-        Function for loading and adding charges to protein given by path to PDB/CIF file.
-        Achieved with moleculekit.
-        """
+        """Assign formal charges to a PDB/CIF protein using MoleculeKit systemPrepare."""
 
         logger.add("Assigning formal charges to full protein")
 
-        # creating output folder
         res_dir = f"{self.output_dir}/formal_charges"
         self.__ensure_dir(res_dir)
 
@@ -1972,18 +1759,14 @@ class ProteinService:
             raise
 
     def fix_structure(self, structure_path: str, suffix: str) -> str:
-        """
-        Function for running protein through PDBFixer. It's for both PDB and CIF files.
-        """
+        """Run a PDB or CIF structure through PDBFixer."""
 
         logger.add("Fixing input protein with PDBFixer")
 
-        # creating output folder
         res_dir = f"{self.output_dir}/fixed_structure"
         os.makedirs(res_dir, exist_ok=True)
 
         try:
-            # for PDB files
             if suffix == "pdb":
                 """
                 PDB file is fixed by tool PDBFixer.
@@ -1993,7 +1776,6 @@ class ProteinService:
                 It selects the first model, alternative locations, fills in missing heavy atoms, etc.
                 """
 
-                # load structure by PDBFixer
                 fixer = PDBFixer(filename=structure_path)
 
                 # download templates for heteroresidues
@@ -2025,8 +1807,8 @@ class ProteinService:
                 openmm_PDB.writeFile(fixer.topology, fixer.positions, open(
                     fixed_protein_path, 'w'), keepIds=True)
 
-                # remove atoms with duplicit names
-                # duplicit atoms could be directly in PDB or can be produces as bug in PDBFixer (2ki4)
+                # re-saving with Biopython drops atoms with duplicate names,
+                # which can come from the input or from PDBFixer itself
                 structure = PDB.PDBParser(QUIET=True).get_structure(
                     id="structure", file=fixed_protein_path)[0]
                 io = PDB.PDBIO()
@@ -2034,12 +1816,10 @@ class ProteinService:
                 duplicate_atoms_removed_path = f"{res_dir}/duplicate_atoms_removed.pdb"
                 io.save(file=duplicate_atoms_removed_path)
 
-                # --- comment out ---
-                # fix for SEC error (3U5S), basically inserting line to pdb file
+                # PDBIO shifts the element column; realign so two-letter elements (e.g. SE) parse
                 self.__align_biopython_pdb_records(duplicate_atoms_removed_path)
-                # --- comment out ---
 
-                # special workaround for solving crazy errors caused by problematic input structure
+                # Biopython + Biotite round-trip normalises problematic input files
                 final_fixed_path = self.__process_with_biopython_and_biotite(
                     source_path=duplicate_atoms_removed_path,
                     biopython_destination_path=f"{res_dir}/pdbfixer_biopython.pdb",
@@ -2062,8 +1842,7 @@ class ProteinService:
                 It selects the first model, alternative locations, fills in missing heavy atoms, etc.
                 """
 
-                # path of fixed protein
-                fixed_protein_path = f"{res_dir}/pdbfixer.cif" # zamyslet se
+                fixed_protein_path = f"{res_dir}/pdbfixer.cif"
 
                 # PDBFixer can reject multi-model mmCIF files when atom
                 # ordering differs between models. Extract model 1 with Biotite first
@@ -2072,7 +1851,6 @@ class ProteinService:
                     res_dir=res_dir,
                 )
 
-                # init PDBFixer
                 fixer = PDBFixer(filename=cif_for_pdbfixer)
                 set_of_resnames = set([x.name for x in fixer.topology.residues()])
 
@@ -2081,7 +1859,6 @@ class ProteinService:
                 fixer.findMissingAtoms()
                 fixer.addMissingAtoms()
 
-                # write fixed structure to file
                 PDBxFile.writeFile(fixer.topology, fixer.positions, open(
                     fixed_protein_path, 'w'), keepIds=True)
 
@@ -2097,7 +1874,7 @@ class ProteinService:
                 repaired_mmcif_string = mmcif_string.replace("\n# ", "\n# \n")
                 open(fixed_protein_path, "w").write(repaired_mmcif_string)
 
-                # special workaround for solving crazy errors caused by problematic input structure
+                # Biopython + Biotite round-trip normalises problematic input files
                 final_fixed_path = self.__process_with_biopython_and_biotite(
                     source_path=fixed_protein_path,
                     biopython_destination_path=f"{res_dir}/pdbfixer_biopython.cif",

@@ -31,7 +31,6 @@ def clear_results_dirs(protein_dirs: list[Path]) -> None:
             print(f"Cleared previous results: {results_dir}")
 
 
-# function for finding protein files in the folder
 def find_input_files(protein_dir: Path) -> dict[str, Path]:
     """
     Expected inside one protein folder:
@@ -49,17 +48,14 @@ def find_input_files(protein_dir: Path) -> dict[str, Path]:
 
     errors = list()
 
-    # if not exactly 1 pdb file
     if len(all_pdbs) != 1:
         errors.append(f"Expected exactly 1 .pdb file, found {len(all_pdbs)}")
 
-    # if not exactly 1 cif file
     if len(normal_cif) != 1:
         errors.append(
             f"Expected exactly 1 normal .cif file (without 'pdbcharges'), found {len(normal_cif)}"
         )
 
-    # if not exactly 1 pdbcharges cif file
     if len(pdbcharges_cif) != 1:
         errors.append(
             f"Expected exactly 1 pdbcharges .cif file, found {len(pdbcharges_cif)}"
@@ -75,7 +71,6 @@ def find_input_files(protein_dir: Path) -> dict[str, Path]:
     }
 
 
-# function for running analysis for 1 protein file (pdb/cif)
 def run_single_analysis(
     input_path: Path,
     base_output_dir: Path,
@@ -89,7 +84,6 @@ def run_single_analysis(
     - result structure path
     - run output directory
     """
-    # main function from main.py
     runner = MainRunner(base_output_dir=str(base_output_dir))
 
     result_path = runner.run(
@@ -113,14 +107,12 @@ def run_single_analysis(
     return Path(output_path), Path(runner.output_dir)
 
 
-# function for saving json files
 def save_json(path: Path, data: dict[str, object] | list[object]) -> None:
     ensure_dir(path.parent)
     with open(path, "w", encoding="utf-8") as f:
         json.dump(data, f, indent=2)
 
 
-# function for comparison of 2 protein files
 def compare_and_save(
     protein_1: Path,
     protein_2: Path,
@@ -128,7 +120,6 @@ def compare_and_save(
     radius: float = 0.1,
     hydrogen_radius: float = 1.3,
 ) -> dict[str, object]:
-    # main structures comparison
     no_matches_arr, no_h_count_matches = compare_structures(
         protein_1=str(protein_1),
         protein_2=str(protein_2),
@@ -146,7 +137,6 @@ def compare_and_save(
     }
 
 
-# function for processing 1 protein folder
 def process_protein_folder(
     protein_dir: Path,
     fix: bool,
@@ -161,7 +151,6 @@ def process_protein_folder(
     Creates:
       protein_dir/results/
     """
-    # creating folders
     protein_name = protein_dir.name
     results_dir = protein_dir / "results"
     analysis_runs_dir = results_dir / "analysis_runs"
@@ -171,7 +160,6 @@ def process_protein_folder(
     ensure_dir(analysis_runs_dir)
     ensure_dir(comparison_dir)
 
-    # finding all files with protein structure
     files = find_input_files(protein_dir)
     pdb_input = files["pdb"]
     cif_input = files["cif"]
@@ -183,7 +171,6 @@ def process_protein_folder(
     print(f"CIF:         {cif_input.name}")
     print(f"PDBCHARGES:  {pdbcharges_input.name}")
 
-    # running analysis for pdb file
     print("\n--- Running PDB analysis ---")
     pdb_result_path, pdb_run_dir = run_single_analysis(
         input_path=pdb_input,
@@ -194,7 +181,6 @@ def process_protein_folder(
         optimize_hydrogens=optimize_hydrogens,
     )
 
-    # running analysis for cif file
     print("\n--- Running CIF analysis ---")
     cif_result_path, cif_run_dir = run_single_analysis(
         input_path=cif_input,
@@ -205,7 +191,6 @@ def process_protein_folder(
         optimize_hydrogens=optimize_hydrogens,
     )
 
-    # copying result structures into the result folder
     pdb_result_copy = results_dir / "MAIN_RESULT_from_pdb.pdb"
     cif_result_copy = results_dir / "MAIN_RESULT_from_cif.cif"
     pdbcharges_copy = results_dir / pdbcharges_input.name
@@ -214,7 +199,6 @@ def process_protein_folder(
     copy_file(cif_result_path, cif_result_copy)
     copy_file(pdbcharges_input, pdbcharges_copy)
 
-    # saving metadata
     metadata = {
         "protein_name": protein_name,
         "inputs": {
@@ -242,7 +226,6 @@ def process_protein_folder(
     }
     save_json(results_dir / "metadata.json", metadata)
 
-    # running comparison for pdb and cif result
     print("\n--- Comparing PDB result vs CIF result ---")
     summary_pdb_vs_cif = compare_and_save(
         protein_1=pdb_result_copy,
@@ -252,7 +235,6 @@ def process_protein_folder(
         hydrogen_radius=hydrogen_radius,
     )
 
-    # running comparison for pdb result and pdbcharges
     print("\n--- Comparing PDB result vs pdbcharges CIF ---")
     summary_pdb_vs_pdbcharges = compare_and_save(
         protein_1=pdb_result_copy,
@@ -262,7 +244,6 @@ def process_protein_folder(
         hydrogen_radius=hydrogen_radius,
     )
 
-    # running comparison for cif result and pdbcharges
     print("\n--- Comparing CIF result vs pdbcharges CIF ---")
     summary_cif_vs_pdbcharges = compare_and_save(
         protein_1=cif_result_copy,
@@ -272,7 +253,6 @@ def process_protein_folder(
         hydrogen_radius=hydrogen_radius,
     )
 
-    # creating final summary json file
     final_summary = {
         "protein_name": protein_name,
         "status": "success",
@@ -293,7 +273,6 @@ def process_protein_folder(
     return final_summary
 
 
-# function for selecting protein folder
 def get_protein_dirs(root_path: Path, protein_name: str | None = None) -> list[Path]:
     """
     Return either:
@@ -328,23 +307,19 @@ def process_all_protein_folders(
     compare_radius: float = 0.1,
     hydrogen_radius: float = 1.3,
 ) -> None:
-    # main folder with all proteins
     root_path = Path(root_dir)
 
     if not root_path.exists():
         raise FileNotFoundError(f"Root directory does not exist: {root_path}")
 
-    # getting folder/s with protein/s
     protein_dirs = get_protein_dirs(root_path, protein_name=protein_name)
 
     if not protein_dirs:
         print(f"No protein folders found in: {root_path}")
         return
 
-    # remove result folders before creating fresh analysis results
     clear_results_dirs(protein_dirs)
 
-    # final result after running all protein folders
     batch_results = {
         "root_dir": str(root_path),
         "selected_protein": protein_name,
@@ -360,7 +335,6 @@ def process_all_protein_folders(
     else:
         print(f"Found {len(protein_dirs)} protein folders in {root_path}")
 
-    # iterating over each protein folder
     for protein_dir in protein_dirs:
         try:
             result = process_protein_folder(
@@ -390,7 +364,6 @@ def process_all_protein_folders(
             print(str(e))
             print("Continuing with next folder...")
 
-            # append error info
             results_dir = protein_dir / "results"
             ensure_dir(results_dir)
             save_json(results_dir / "error.json", error_info)
@@ -409,7 +382,6 @@ def process_all_protein_folders(
     print(f"Summary file:  {root_path / summary_name}")
 
 
-# custom arguments for running script
 def parse_args() -> argparse.Namespace:
     parser = argparse.ArgumentParser(
         description=(

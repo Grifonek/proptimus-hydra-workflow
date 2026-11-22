@@ -53,18 +53,15 @@ def build_short_chain_id_map(chain_ids: Any) -> dict[str, str] | None:
     Returns None if there are too many unique chain IDs.
     """
 
-    # creating list of valid ids
     valid_ids = list(string.ascii_uppercase + string.ascii_lowercase + string.digits)
 
-    # creating list of already present chain ids
     unique_ids_in_order = list(dict.fromkeys(str(x) for x in chain_ids))
 
-    # list of already taken 1-char chain ids
+    # existing 1-char ids are kept as-is, so they are not available for remapping
     kept_single_char_ids = [
         cid for cid in unique_ids_in_order if len(cid) == 1
     ]
 
-    # list of available chain ids
     available_ids = [
         cid for cid in valid_ids if cid not in kept_single_char_ids
     ]
@@ -73,16 +70,13 @@ def build_short_chain_id_map(chain_ids: Any) -> dict[str, str] | None:
     next_idx = 0
 
     for original_id in unique_ids_in_order:
-        # 1-char original id -> ok
         if len(original_id) == 1:
             mapping[original_id] = original_id
             continue
 
-        # all available ids were used
         if next_idx >= len(available_ids):
             return None
 
-        # take available chain id
         mapping[original_id] = available_ids[next_idx]
 
         next_idx += 1
@@ -100,9 +94,8 @@ class AtomSelector(Select):
 
 class HydrideService:
     """
-    Service to add hydrogens to a ligand using hydride + biotite.
-    The add_hs method accepts an RDKit Mol (without explicit Hs) and writes a PDB with Hs.
-    It returns the path to the written PDB.
+    Adds hydrogens to structures with Hydride + Biotite, first to ligands
+    (with assigned formal charges), then to the whole structure.
     """
 
     def __init__(self, output_path: str = "./results") -> None:
@@ -121,20 +114,17 @@ class HydrideService:
         structure: Any,
         chain_id_map: dict[str, str],
     ) -> None:
-        # getting chain ids of structure
         chain_ids = self._get_chain_id_array(structure)
 
         if chain_ids is None:
             return
 
-        # if chain id exists, use the mapped value
-        # if not, keep original value
+        # unmapped chain ids keep their original value
         mapped_chain_ids = np.asarray(
             [chain_id_map.get(str(cid), str(cid)) for cid in chain_ids],
             dtype="<U8" # unicode with maximally 8 chars
         )
 
-        # setting correct anotation
         structure.set_annotation("chain_id", mapped_chain_ids)
 
     def _restore_annotation_by_atom_id(
@@ -206,13 +196,10 @@ class HydrideService:
 
     def _reset_atom_ids_sequentially(self, structure: Any) -> Any:
         """
-        Assign clean sequential atom IDs before writing final structures.
+        Assign sequential atom IDs before saving.
 
-        Biotite prefers atom serials to be strictly increasing when a PDB file
-        is written with CONECT records and when that file is later read back
-        with bond reconstruction enabled. Hydride leaves newly added hydrogens
-        with atom ID 0, so we normalize them here as a final cleanup step
-        before the result is saved.
+        Hydride leaves added hydrogens with atom ID 0, but Biotite needs strictly
+        increasing serials to write CONECT records and read the bonds back.
         """
         try:
             n_atoms = structure.array_length()
@@ -240,14 +227,12 @@ class HydrideService:
             or None if mapping fails.
         """
 
-        # all atoms from residue, sorted
         res_atoms = sorted(residue.get_atoms(), key=lambda x: x.serial_number)
 
         if not res_atoms:
             return None
 
-        # creating copy of model
-        # structure -> model -> chain -> residue -> atom
+        # copy the parent model (residue -> chain -> model)
         model_cp = copy.deepcopy(residue.get_parent().get_parent())
 
         # locate the copied residue
@@ -256,12 +241,10 @@ class HydrideService:
         target_resname = residue.resname
         residue_cp = None
         for chain_cp in model_cp:
-            # checking equal chain
             if chain_cp.id != target_chain_id:
                 continue
-            
+
             for res_cp in chain_cp:
-                # if res id and res name are equal, return
                 if res_cp.id == target_res_id and res_cp.resname == target_resname:
                     residue_cp = res_cp
                     break
@@ -272,8 +255,7 @@ class HydrideService:
         if residue_cp is None:
             return None
 
-        # deterministic, collision-free remapping of chain IDs to valid one-char PDB IDs
-        # created because of some PDBs which were problematic
+        # PDB format allows only one-char chain IDs, so remap them before PDBIO writes the model
         model_chain_ids = np.asarray([str(chain_cp.id) for chain_cp in model_cp], dtype=object)
         chain_id_map = build_short_chain_id_map(model_chain_ids)
         if chain_id_map is None:
@@ -284,7 +266,6 @@ class HydrideService:
             )
             return None
 
-        # passing valid chain ids to chains
         for chain_cp in model_cp:
             chain_cp.id = chain_id_map[str(chain_cp.id)]
 
@@ -443,34 +424,29 @@ class HydrideService:
         This path is used for ligands covered by the local JSON table and does not depend on CCD or MCS mapping.
         """
 
-        # getting all atoms of current ligand, again sorted for correct mapping of global index using residue_atom_indices
+        # sorted by serial to match the order of residue_atom_indices
         res_atoms = sorted(residue.get_atoms(), key=lambda x: x.serial_number)
 
         residue_atom_lookup: dict[str, tuple[int, int]] = {}
 
-        # iterating over all atoms of current ligand
         for local_idx, structure_atom in enumerate(res_atoms):
-            # putting atom name in uppercase
             atom_name = self.__normalize_atom_name(structure_atom.name)
 
-            # getting global index of current atom
             structure_global_idx = residue_atom_indices[local_idx]
 
-            # putting that atom name in the map of atoms if is not already here
+            # first occurrence of a duplicate atom name wins
             if atom_name not in residue_atom_lookup:
                 residue_atom_lookup[atom_name] = (
                     local_idx,
                     structure_global_idx,
                 )
-            
-            # marking of all ligand atoms as True in hydride mask
+
             hydride_mask[structure_global_idx] = True
             charged_by_dimorphite[structure_global_idx] = False
 
         normalized_charge_map: dict[str, int] = {}
 
-        # iterating over atoms with non-zero formal charge from custom JSON table
-        # this is here mainly for putting atom names to the uppercase format
+        # the JSON table lists only atoms with a non-zero formal charge
         for atom_name, formal_charge in formal_charge_map.items():
             try:
                 normalized_charge_map[self.__normalize_atom_name(atom_name)] = int(
@@ -488,12 +464,9 @@ class HydrideService:
         matched_table_atom_count = 0
         missing_table_atoms: list[str] = []
 
-        # iterating over uppercased atom names with non-zero formal charge from JSON table
         for atom_name, formal_charge in normalized_charge_map.items():
-            # getting indices for current atom
             lookup = residue_atom_lookup.get(atom_name)
 
-            # if nothing found, issue and skip
             if lookup is None:
                 missing_table_atoms.append(atom_name)
                 continue
@@ -501,7 +474,6 @@ class HydrideService:
             # (local atom idx, global atom idx)
             _, structure_global_idx = lookup
 
-            # setting charges array at global index to correct formal charge for current atom
             charges[structure_global_idx] = float(formal_charge)
 
             matched_table_atom_count += 1
@@ -565,13 +537,13 @@ class HydrideService:
         between the residue in the structure and the CCD reference molecule.
         """
 
-        # this is for custom JSON ligands
+        # set only for ligands from the curated JSON table
         formal_charges_map = ligand_obj.get("formal_charges_map")
 
-        # rdkit molecule for CCD + Dimo
+        # RDKit mol from CCD (possibly protonated by Dimorphite-DL)
         ccd_mol = ligand_obj.get("ligand")
 
-        # list of formal charges for CCD + Dimo
+        # per-atom formal charges, set only by Dimorphite-DL
         formal_charges = ligand_obj.get("formal_charges")
 
         message = ligand_obj.get("message")
@@ -580,7 +552,6 @@ class HydrideService:
             or ("LigandTable" if formal_charges_map is not None else ("CCD" if formal_charges is None else "Dimorphite-DL"))
         )
 
-        # for custom JSON ligands
         if isinstance(formal_charges_map, dict):
             return self._assign_charges_to_residue_instance_from_atom_map(
                 residue=residue,
@@ -593,7 +564,6 @@ class HydrideService:
                 message=message,
             )
 
-        # when no mol is present, issue
         if ccd_mol is None:
             logger.add(
                 "Missing CCD molecule for residue charge assignment",
@@ -602,8 +572,7 @@ class HydrideService:
             )
             return False, f"{residue.resname}: missing CCD molecule"
 
-        # use CCD formal charges when there are not self computed charges
-        # only Dimorphite returns array of formal charges, CCD result does not
+        # CCD results carry no charge list, so read the charges from the mol
         if formal_charges is None:
             formal_charges = list(
                 atom.GetFormalCharge() for atom in ccd_mol.GetAtoms()
@@ -622,11 +591,9 @@ class HydrideService:
                 "MCS mapping between structure residue and CCD failed"
             )
 
-        # all atoms of residue, sorted
         res_atoms = sorted(residue.get_atoms(), key=lambda x: x.serial_number)
 
-        # mapping but allowing maximally 1 atom not mapped
-        # i had to do this because with strict equality there were errors
+        # tolerate at most one unmapped atom; a strict full match fails on some residues
         if len(atom_map) < max(1, len(res_atoms) - 1):
             logger.add(
                 "Incomplete mapping between residue and CCD atoms",
@@ -645,10 +612,8 @@ class HydrideService:
             if ccd_idx is None:
                 continue
 
-            # getting current atom global index from init protein
             structure_global_idx = residue_atom_indices[local_idx]
 
-            # setting charges and mask array on that global idx to right values
             charges[structure_global_idx] = formal_charges[ccd_idx]
             hydride_mask[structure_global_idx] = True
             ccd_atom = ccd_mol.GetAtomWithIdx(ccd_idx)
@@ -682,17 +647,15 @@ class HydrideService:
     ) -> None:
         """Detect and add covalent bonds between selected residues and their neighbours.
 
-        This is the two-representation equivalent of the inter-residual block in
-        ``EXAMPLE.py``.  Biopython provides residue hierarchy and spatial search;
-        Biotite owns the bond list passed to Hydride.  The arrays use Biotite's
-        atom order, so serial numbers are translated through ``serial_to_global_idx``
-        instead of assuming that ``serial_number - 1`` is a valid array index.
+        Biopython provides residue hierarchy and spatial search; Biotite owns the
+        bond list passed to Hydride. The arrays use Biotite's atom order, so serial
+        numbers are translated through ``serial_to_global_idx`` instead of assuming
+        that ``serial_number - 1`` is a valid array index.
         """
 
-        # The reference implementation also processes the first residue of
-        # every nucleic-acid chain.  MoleculeKit may remove an atom from that
-        # residue, so it must be included in the inter-residual correction
-        # even though it is not part of the ligand list.
+        # the first residue of every nucleic-acid chain is also processed:
+        # MoleculeKit may remove an atom from it, so it needs the correction
+        # even though it is not a ligand
         target_residues = list(target_residues or [])
         for chain in structure.get_chains():
             chain_residues = list(chain.get_residues())
@@ -713,29 +676,8 @@ class HydrideService:
             )
 
         logger.add("Inter-residual bond correction started", level="DEBUG")
-        # pprint({
-        #     "target_residue_count": len(target_residues),
-        #     "target_residues": [
-        #         {
-        #             "chain": str(residue.get_parent().id),
-        #             "residue_id": residue.id,
-        #             "residue_name": str(residue.resname),
-        #         }
-        #         for residue in target_residues
-        #     ],
-        #     "charge_array_length": len(charges),
-        #     "hydride_mask_length": len(hydride_mask),
-        #     "charged_by_dimorphite_length": len(charged_by_dimorphite),
-        #     "serial_mapping_size": len(serial_to_global_idx),
-        #     "protein_atom_count": protein.array_length(),
-        #     "protein_bond_count_before": (
-        #         0
-        #         if protein.bonds is None
-        #         else len(protein.bonds.as_array())
-        #     ),
-        # })
 
-        # creating copy if something fails
+        # snapshot for rollback on failure
         original_charges = charges.copy()
         original_bond_array = (
             None
@@ -743,7 +685,6 @@ class HydrideService:
             else protein.bonds.as_array().copy()
         )
 
-        # function for restoring original charges and bonds if something fails
         def restore_original_state() -> None:
             charges[:] = original_charges
             if original_bond_array is None:
@@ -762,11 +703,6 @@ class HydrideService:
                 pdb_serials.append(int(serial_number))
             except (TypeError, ValueError):
                 continue
-        # pprint({
-        #     "biopython_atom_count": len(structure_atoms_for_pdb_check),
-        #     "pdb_serial_min": min(pdb_serials, default=None),
-        #     "pdb_serial_max": max(pdb_serials, default=None),
-        # })
         if len(structure_atoms_for_pdb_check) > 99999:
             logger.add(
                 "Skipped inter-residual bond correction because the structure is too large for temporary PDB serialization",
@@ -788,10 +724,6 @@ class HydrideService:
                 invalid_serial_numbers.append(serial_number)
 
         if invalid_serial_numbers:
-            # pprint({
-            #     "invalid_serial_number_count": len(invalid_serial_numbers),
-            #     "invalid_serial_numbers": invalid_serial_numbers[:20],
-            # })
             logger.add(
                 "Skipped inter-residual bond correction because atom serial numbers are not PDB-compatible",
                 level="WARNING",
@@ -799,7 +731,6 @@ class HydrideService:
             )
             return
 
-        # getting all structure atoms which have valid serial number in the dict
         structure_atoms = [
             atom
             for atom in structure.get_atoms()
@@ -812,14 +743,6 @@ class HydrideService:
             )
             return
 
-        # pprint({
-        #     "mapped_structure_atom_count": len(structure_atoms),
-        #     "first_mapped_serials": [
-        #         int(atom.serial_number) for atom in structure_atoms[:10]
-        #     ],
-        # })
-
-        # init
         kdtree = NeighborSearch(structure_atoms)
         selector = AtomSelector()
         io = PDBIO()
@@ -837,30 +760,10 @@ class HydrideService:
             Chem.BondType.DOUBLE: BondType.DOUBLE,
         }
 
-        # pprint({
-        #     "protein_bond_count_before_processing": len(
-        #         protein.bonds.as_array()
-        #     ),
-        #     "existing_bond_index_examples": list(biotite_bonds_set)[:10],
-        # })
-
         for residue in target_residues:
             residue_atoms = list(residue.get_atoms())
             if not residue_atoms:
-                # pprint({
-                #     "residue": str(residue.resname),
-                #     "status": "skipped: residue has no atoms",
-                # })
                 continue
-
-            # pprint({
-            #     "processing_residue": {
-            #         "chain": str(residue.get_parent().id),
-            #         "residue_id": residue.id,
-            #         "residue_name": str(residue.resname),
-            #     },
-            #     "residue_atom_count": len(residue_atoms),
-            # })
 
             residue_center = residue.center_of_mass(geometric=True)
             residue_radius = max([dist(residue_center, atom.coord) for atom in residue_atoms])
@@ -879,13 +782,6 @@ class HydrideService:
                     residue_id=int(residue.id[1]),
                 )
                 continue
-
-            # pprint({
-            #     "substructure_atom_count": len(substructure_atoms),
-            #     "substructure_serials": [
-            #         int(atom.serial_number) for atom in substructure_atoms
-            #     ],
-            # })
 
             selector.full_ids = {atom.full_id for atom in substructure_atoms}
             with tempfile.NamedTemporaryFile(suffix="_substructure.pdb", delete=False) as tmp:
@@ -911,11 +807,6 @@ class HydrideService:
                     )
                     return
 
-                # pprint({
-                #     "temporary_pdb_path": tmp_path,
-                #     "temporary_pdb_size": os.path.getsize(tmp_path),
-                # })
-
                 rdkit_mol = Chem.MolFromPDBFile(
                     pdbFileName=str(tmp_path),
                     removeHs=False,
@@ -933,10 +824,6 @@ class HydrideService:
                     return
 
                 rdkit_bonds = list(rdkit_mol.GetBonds())
-                # pprint({
-                #     "rdkit_atom_count": rdkit_mol.GetNumAtoms(),
-                #     "rdkit_bond_count": len(rdkit_bonds),
-                # })
 
                 for bond in rdkit_bonds:
                     ba1_serial_number = bond.GetBeginAtom().GetPDBResidueInfo().GetSerialNumber()
@@ -948,19 +835,6 @@ class HydrideService:
                     # are one-based; use the same serial number for every lookup.
                     global_idx_1 = serial_to_global_idx.get(ba1_serial_number)
                     global_idx_2 = serial_to_global_idx.get(ba2_serial_number)
-                    # pprint({
-                    #     "rdkit_bond": {
-                    #         "begin_serial": ba1_serial_number,
-                    #         "end_serial": ba2_serial_number,
-                    #         "begin_zero_based_index": ba1_zero_based_index,
-                    #         "end_zero_based_index": ba2_zero_based_index,
-                    #         "bond_type": str(bond.GetBondType()),
-                    #     },
-                    #     "mapped_global_indices": {
-                    #         "begin": global_idx_1,
-                    #         "end": global_idx_2,
-                    #     },
-                    # })
                     if global_idx_1 is None or global_idx_2 is None:
                         logger.add(
                             "Skipped inter-residual bond because serial mapping failed",
@@ -970,7 +844,6 @@ class HydrideService:
                         )
                         continue
 
-                    # finding first atom which satisfies condition
                     atom_1 = next(
                         (
                             atom
@@ -998,14 +871,6 @@ class HydrideService:
 
                     residue_1 = atom_1.get_parent()
                     residue_2 = atom_2.get_parent()
-                    # pprint({
-                    #     "resolved_atoms": {
-                    #         "begin": f"{atom_1.get_parent().resname}:{atom_1.name}",
-                    #         "end": f"{atom_2.get_parent().resname}:{atom_2.name}",
-                    #     },
-                    #     "is_inter_residual": residue_1 != residue_2,
-                    #     "belongs_to_current_residue": residue in (residue_1, residue_2),
-                    # })
                     if residue_1 == residue_2 or residue not in (residue_1, residue_2):
                         logger.add(
                             "Skipped bond because it is not an inter-residual bond for the current residue",
@@ -1030,14 +895,6 @@ class HydrideService:
                             ) if atom.element == "O"
                         ]
                         if len(bonded_oxygens) == 1:
-                            # pprint({
-                            #     "peptide_charge_reset": True,
-                            #     "begin_global_index": global_idx_1,
-                            #     "end_global_index": global_idx_2,
-                            #     "oxygen_global_index": serial_to_global_idx.get(
-                            #         bonded_oxygens[0].serial_number
-                            #     ),
-                            # })
                             charges[global_idx_1] = 0
                             charges[global_idx_2] = 0
                             oxygen_idx = serial_to_global_idx.get(
@@ -1051,28 +908,14 @@ class HydrideService:
                                 level="DEBUG",
                                 bonded_carbonyl_oxygen_count=len(bonded_oxygens),
                             )
-                            # pprint({
-                            #     "peptide_charge_reset": False,
-                            #     "bonded_carbonyl_oxygen_count": len(bonded_oxygens),
-                            # })
 
                     # Only charges specifically introduced by Dimorphite-DL are reset.
-                    # pprint({
-                    #     "dimorphite_charge_flags": {
-                    #         "begin": bool(charged_by_dimorphite[global_idx_1]),
-                    #         "end": bool(charged_by_dimorphite[global_idx_2]),
-                    #     },
-                    # })
                     if charged_by_dimorphite[global_idx_1]:
                         charges[global_idx_1] = 0
                     if charged_by_dimorphite[global_idx_2]:
                         charges[global_idx_2] = 0
 
                     bond_key = frozenset((global_idx_1, global_idx_2))
-                    # pprint({
-                    #     "bond_already_present": bond_key in biotite_bonds_set,
-                    #     "bond_key": tuple(sorted(bond_key)),
-                    # })
                     if bond_key not in biotite_bonds_set:
                         bond_type = rdkit_biotite_bonds_converter.get(
                             bond.GetBondType(), BondType.ANY
@@ -1087,11 +930,9 @@ class HydrideService:
                             bond_type=str(bond_type),
                         )
 
-                    # The target ligand is already masked by charge mapping.  Do
-                    # not mask its protein-side neighbour here: this project has
-                    # a separate protein-charge stage that treats every masked
-                    # atom as a ligand.  The second Hydride stage processes all
-                    # heavy atoms, including this covalently linked neighbour.
+                    # The protein-side neighbour is not masked here: the protein-charge
+                    # stage treats every masked atom as a ligand, and the second
+                    # Hydride stage processes all heavy atoms anyway.
 
                 # Dimorphite-DL differs from the desired nucleic-acid treatment.
                 if Polypeptide.is_nucleic(residue):
@@ -1106,12 +947,6 @@ class HydrideService:
                         if atom.element == "N":
                             global_idx = serial_to_global_idx.get(atom.serial_number)
                             if global_idx is not None:
-                                # pprint({
-                                #     "nucleic_nitrogen_charge_reset": {
-                                #         "atom_name": atom.name,
-                                #         "global_index": global_idx,
-                                #     },
-                                # })
                                 charges[global_idx] = 0
             finally:
                 try:
@@ -1173,19 +1008,6 @@ class HydrideService:
                 metal_interresidual_bonds_removed=removed_metal_bond_count,
             )
 
-        # pprint({
-        #     "correction_finished": True,
-        #     "protein_bond_count_after": len(protein.bonds.as_array()),
-        #     "added_bond_count": len(protein.bonds.as_array()) - (
-        #         0
-        #         if original_bond_array is None
-        #         else len(original_bond_array)
-        #     ),
-        #     "changed_charge_indices": np.flatnonzero(
-        #         charges != original_charges
-        #     ).tolist(),
-        # })
-
         return
 
     def _residue_identity_key(
@@ -1218,7 +1040,7 @@ class HydrideService:
         )
         water_groups: dict[tuple[str, int, str], list[int]] = {}
 
-        # getting water info from hydride final protein
+        # group water atoms of the Hydride result by residue
         for index in range(structure.array_length()):
             resname = str(structure.res_name[index]).strip().upper()
             if resname not in water_names:
@@ -1231,7 +1053,6 @@ class HydrideService:
             )
             water_groups.setdefault(key, []).append(index)
 
-        # if now water found, return
         if not water_groups:
             return
 
@@ -1240,11 +1061,11 @@ class HydrideService:
                 prefix="system_prepare_water_",
                 dir=self.output_path,
             ) as temporary_directory:
-                # if structurePrepare was already used in the app, use that structure
+                # reuse an earlier systemPrepare result when one exists
                 if prepared_structure_path and Path(prepared_structure_path).is_file():
                     prepared_structure = Molecule(str(prepared_structure_path))
                     coordinate_source = "existing systemPrepare result"
-                else: # else run new systemPrepare
+                else:
                     source_suffix = Path(structure_path).suffix.lower()
                     molecule_suffix = ".cif" if source_suffix in {".cif", ".mmcif"} else ".pdb"
                     temporary_path = (
@@ -1269,7 +1090,6 @@ class HydrideService:
                     np.full(prepared_structure.numAtoms, "", dtype=str),
                 )
                 prepared_groups: dict[tuple[str, int, str], list[int]] = {}
-                # getting info about waters from systemPrepare structure
                 for index in range(prepared_structure.numAtoms):
                     resname = str(prepared_structure.resname[index]).strip().upper()
                     if resname not in water_names:
@@ -1369,13 +1189,11 @@ class HydrideService:
         has_water: bool = False,
     ) -> dict[str, object]:
         """
-        Function for adding hydrogens to protein.
-        Achieved with hydride.
+        Add hydrogens to the whole structure with Hydride and save the final result.
         """
 
         logger.add("Adding hydrogens to full structure")
 
-        # creating output folders
         final_protein_dir = Path(self.output_path) / "main_results"
         res_dir = Path(self.output_path) / "formal_charges"
         os.makedirs(final_protein_dir, exist_ok=True)
@@ -1387,13 +1205,10 @@ class HydrideService:
             model=1,
             include_bonds=True,
             extra_fields=["atom_id", "b_factor", "occupancy", "charge"]
-            # use_author_fields=False, # only for cif files
         )
 
-        # number of atoms
         n_atoms = protein.array_length()
 
-        # choosing output format
         if suffix == "pdb":
             output_filename = "MAIN_RESULT.pdb"
         else:
@@ -1401,7 +1216,6 @@ class HydrideService:
 
         output_structure_path = final_protein_dir / output_filename
 
-        # creating formal charges numpy array
         formal_charges_arr = np.asarray(formal_charges_arr, dtype=float)
         if formal_charges_arr.shape[0] != n_atoms:
             raise ValueError(
@@ -1418,18 +1232,16 @@ class HydrideService:
                     f"expected {n_atoms}, got {dimorphite_charge_mask.shape[0]}"
                 )
 
-        # assigning formal charges to protein
         protein.set_annotation("charge", formal_charges_arr)
 
-        # creating mask so every atoms gets Hs
+        # every atom gets Hs except disulfide-bonded sulfurs
         mask = np.ones(n_atoms, dtype=bool)
         disulfide_mask = self._prepare_disulfide_bonds(protein)
         mask[disulfide_mask] = False
 
-        # assigning mask to protein
         protein.set_annotation("hydride_mask", mask)
 
-        # removing present hydrogens by hydride
+        # drop existing hydrogens; Hydride adds them all again
         non_h_mask = protein.element != "H"
         protein = protein[non_h_mask]
         mask = mask[non_h_mask]
@@ -1477,8 +1289,7 @@ class HydrideService:
                 serial_to_global_idx,
                 target_residues,
             )
-            # Optional final-stage correction. Comment out this one line to
-            # disable this second application while retaining the first-stage one.
+            # second application of the inter-residual correction; the first runs in the ligand stage
             self._apply_interresidual_bond_corrections(*final_interresidual_correction_args)
             protein.set_annotation("charge", correction_charges)
             formal_charges_arr[non_h_mask] = correction_charges
@@ -1565,7 +1376,7 @@ class HydrideService:
             for i in range(protein_h.array_length())
         ]
 
-        # F6: final bond list as (atom key, atom key, int(BondType)), same keys
+        # final bond list as (atom key, atom key, int(BondType)), same keys
         # as final_atom_charges; the OutputFinalizer writes _chem_comp_bond from it
         final_bonds = []
         if protein_h.bonds is not None:
@@ -1602,27 +1413,22 @@ class HydrideService:
         suffix: str,
     ) -> dict[str, object]:
         """
-        structure_path: PDB/mmCIF file with protein + ligands
-        ligands_dict: dict with protonated ligands
+        Add hydrogens only to ligands of a PDB/mmCIF structure.
 
-        Returns structure with hydrogens added only to ligands.
-        Output format follows the input format:
-        - .pdb input -> .pdb output
-        - .cif input -> .cif output
+        ligands_dict maps residue names to protonated ligand data. The result is
+        written as PDB, except for CIF inputs with >= 100000 atoms or chain IDs
+        that cannot be remapped to one character, which stay CIF.
         """
 
         logger.add("Adding hydrogens to ligands with Hydride")
 
-        # creating output folder
         res_dir = Path(self.output_path) / "hydride"
         os.makedirs(res_dir, exist_ok=True)
 
-        # creating routes
         hydride_mask_path = res_dir / "hydride_mask.npy"
         charges_path = res_dir / "ligand_charges.npy"
         chain_id_map_path = res_dir / "chain_id_map.json"
 
-        # loading full protein with ligands
         protein = strucio.load_structure(
             structure_path,
             model=1,
@@ -1631,8 +1437,7 @@ class HydrideService:
             extra_fields=["atom_id", "b_factor", "occupancy", "charge"]
         )
 
-        # remove all existing hydrogens from input structure
-        # else hydride would show error during adding hydrogens
+        # Hydride fails if the input already contains hydrogens
         if hasattr(protein, "element") and protein.element is not None:
             non_h_mask = protein.element != "H"
         else:
@@ -1640,18 +1445,15 @@ class HydrideService:
                 [not str(name).startswith("H") for name in protein.atom_name]
             )
 
-        # selecting protein without hydrogens
         protein_without_hydrogens = protein[non_h_mask]
 
-        # count of atoms in whole structure without hydrogens
         n_atoms = protein_without_hydrogens.array_length()
 
-        # choosing output format
-        # converting internally from cif to pdb because of performance issues
-        if suffix == "pdb" or n_atoms < 100000:  # for pdb and small cif files, choose pdb
+        # small CIF inputs go through a PDB intermediate for performance
+        if suffix == "pdb" or n_atoms < 100000:
             output_filename = "protein_w_hs_on_ligands.pdb"
             output_format = "pdb"
-        else: # else cif
+        else:
             output_filename = "protein_w_hs_on_ligands.cif"
             output_format = "cif"
 
@@ -1659,14 +1461,13 @@ class HydrideService:
         chain_id_remapped = False
         chain_id_map = None
 
-        # init charges and mask (True/False) arrays, length of protein without hydrogens
         charges = np.zeros(n_atoms, dtype=float)
         hydride_mask = np.zeros(n_atoms, dtype=bool)
         # Retain the source of each charge only until inter-residual corrections
         # have been applied.  It is deliberately not persisted as output data.
         charged_by_dimorphite = np.zeros(n_atoms, dtype=bool)
 
-        # parsing structure with Biopython for residue processing
+        # Biopython parse for residue processing
         if suffix == "pdb":
             parser = PDBParser(QUIET=True)
         else:
@@ -1674,8 +1475,7 @@ class HydrideService:
 
         structure = parser.get_structure("input_structure", structure_path)
 
-        # building better mapping of atoms with serial number
-        # dict looks like this (key: value) -> original index of atom: index of atom after removed hydrogens
+        # atom serial -> index in the hydrogen-free array
         serial_to_global_idx = {}
         if hasattr(protein_without_hydrogens, "atom_id"):
             for idx, atom_serial in enumerate(protein_without_hydrogens.atom_id):
@@ -1691,19 +1491,16 @@ class HydrideService:
         successfully_mapped_ligand_residues = []
         has_water = False
 
-        # iterating over all residues of input protein with possible hydrogens
         for residue in structure.get_residues():
-            # getting residue name
             resname = residue.resname.strip().upper()
 
             if resname in WATER_RESIDUE_NAMES:
                 has_water = True
 
-            # when residue not found among ligands, continue
             if resname not in ligands_dict:
                 continue
 
-            # check for nonsense residues
+            # UNX/UNL are placeholder residues with unknown chemistry
             if resname in {"UNX", "UNL"}:
                 warning_msg = (
                     f"Skipping unknown residue {resname} at {residue.get_parent().id}:{residue.id}"
@@ -1721,10 +1518,8 @@ class HydrideService:
                 )
                 continue
 
-            # selecting current ligand
             ligand_obj = ligands_dict[resname]
 
-            # getting all atoms of current ligand
             res_atoms = sorted(
                 residue.get_atoms(),
                 key=lambda x: x.serial_number
@@ -1732,19 +1527,15 @@ class HydrideService:
             
             residue_atom_indices = []
 
-            # iterating over all atoms of current ligand
             for atom in res_atoms:
-                # getting reliable identificator of each atom
                 serial = getattr(atom, "serial_number", None)
                 if serial is None:
                     continue
                 global_idx = serial_to_global_idx.get(int(serial))
 
-                # append global atom index to list of indices
                 if global_idx is not None:
                     residue_atom_indices.append(global_idx)
 
-            # if there is mismatch between count of all atoms in residue and count of found indices, continue
             if len(residue_atom_indices) != len(res_atoms):
                 warning_msg = (
                     f"{resname} at {residue.get_parent().id}:{residue.id}: "
@@ -1763,8 +1554,7 @@ class HydrideService:
                 )
                 continue
 
-            # assigning charges to current ligand residue
-            # also charges and mask arrays are filled with correct values
+            # fills charges, hydride_mask and charged_by_dimorphite in place
             ok, msg = self._assign_charges_to_residue_instance(
                 residue=residue,
                 residue_atom_indices=residue_atom_indices,
@@ -1813,14 +1603,12 @@ class HydrideService:
             for w in warnings:
                 print(w)
 
-        # setting updated annotations to protein
-        # Optional inter-residual covalent-bond detection/correction. Comment out
-        # this one line to restore the previous ligand-only Hydride behaviour.
+        # detect covalent bonds between mapped ligands and their neighbours
         interresidual_correction_args = (
-            protein_without_hydrogens, # protein without Hs
-            structure, # orig protein
-            charges, # charges array
-            hydride_mask, # hydride mask
+            protein_without_hydrogens,
+            structure, # Biopython parse of the input
+            charges,
+            hydride_mask,
             charged_by_dimorphite,
             serial_to_global_idx,
             successfully_mapped_ligand_residues,
@@ -1861,7 +1649,7 @@ class HydrideService:
             dtype=bool,
         )
 
-        # for saving protein without errors
+        # the charge annotation breaks saving / MoleculeKit loading
         protein_h.del_annotation("charge")
 
         # restoring source values for existing atoms and using format defaults for hydrogens added by Hydride
@@ -1881,17 +1669,14 @@ class HydrideService:
         # if original input is CIF but this step outputs PDB,
         # remap potentially multi-char chain IDs to one-char IDs for PDB compatibility
         if suffix == "cif" and output_format == "pdb":
-            # getting chain ids array
             chain_ids = self._get_chain_id_array(protein_h)
 
             if chain_ids is not None:
-                # checking invalid multi-char ids
                 has_multi_char_chain_id = any(
                     len(str(cid)) > 1 for cid in chain_ids
                 )
 
                 if has_multi_char_chain_id:
-                    # building collision-free remaping of chain ids
                     chain_id_map = build_short_chain_id_map(chain_ids)
 
                     if chain_id_map is None:
@@ -1904,7 +1689,6 @@ class HydrideService:
                         output_format = "cif"
                         output_structure_path = res_dir / output_filename
                     else:
-                        # applying correct chain ids to protein
                         self._apply_chain_id_map(protein_h, chain_id_map)
 
                         chain_id_remapped = True
@@ -1940,10 +1724,8 @@ class HydrideService:
                 for residue_key in interresidual_target_residue_keys
             ]
 
-        # saving structure
         strucio.save_structure(str(output_structure_path), protein_h)
 
-        # saving charges and mask arrays
         np.save(str(hydride_mask_path), new_hydride_mask)
         np.save(str(charges_path), new_charges)
 
@@ -1976,108 +1758,3 @@ class HydrideService:
             "has_water": has_water,
             "hydride_warnings": hydride_warnings,
         }
-
-        # # iterating over all residues
-        # for resname in np.unique(protein.res_name):
-        #     # if not ligand, skip
-        #     if resname not in ligands_dict:
-        #         continue
-
-        #     ligand_obj = ligands_dict[resname]
-        #     print("-------- ligand obj ----------")
-        #     print(ligand_obj)
-        #     print("-------- ligand obj ----------")
-        #     formal_charges = ligand_obj["formal_charges"]
-        #     print("-------- formal charges ----------")
-        #     print(formal_charges)
-        #     print(len(formal_charges))
-        #     print("-------- formal charges ----------")
-
-        #     if formal_charges is None:
-        #         continue
-
-        #     # atoms indices for ligands
-        #     res_atom_indices = np.where(protein.res_name == resname)[0]
-        #     print("--- atom indices ---")
-        #     print(res_atom_indices)
-        #     print(len(res_atom_indices))
-        #     print("--- atom indices ---")
-
-        #     # if count of indices and formal charges do not match, error - error when 2 IBP
-        #     if len(res_atom_indices) != len(formal_charges):
-        #         raise ValueError(
-        #             f"Atom count mismatch for {resname}: structure ({len(res_atom_indices)}), formal_charges ({len(formal_charges)})")
-
-        #     # mapping of formal charges to charges array
-        #     for idx, charge in zip(res_atom_indices, formal_charges):
-        #         charges[idx] = charge
-        #         hydride_mask[idx] = True
-
-        # # annotations for hydride
-        # # protein.charge = charges # list of charges
-        # protein.set_annotation("charge", charges)  # list of charges
-        # # list of True/False
-        # protein.set_annotation("hydride_mask", hydride_mask)
-
-        # # hydride warnings
-        # stderr_backup = sys.stderr
-        # sys.stderr = open("hydride_ligands.log", "w")
-
-        # # adding hydrogens to ligands
-        # protein_h, _ = hydride.add_hydrogen(
-        #     protein,
-        #     mask=protein.hydride_mask
-        # )
-
-        # sys.stderr = stderr_backup
-
-        # # getting new mask and charges array for protein with Hs on ligands
-        # new_hydride_mask = protein_h.hydride_mask
-        # new_charges = protein_h.get_annotation("charge")
-
-        # # delete charge annotation as then moleculekit is unable to load protein with this annotation
-        # protein_h.del_annotation("charge")
-
-        # # ensure b_factor exists for all atoms
-        # if "b_factor" not in protein_h.get_annotation_categories():
-        #     protein_h.set_annotation(
-        #         "b_factor",
-        #         np.zeros(protein_h.array_length(), dtype=float)
-        #     )
-        # else:
-        #     bf = protein_h.get_annotation("b_factor")
-        #     if len(bf) != protein_h.array_length():
-        #         new_bf = np.zeros(protein_h.array_length(), dtype=float)
-        #         new_bf[:len(bf)] = bf
-        #         protein_h.set_annotation("b_factor", new_bf)
-
-        # # ensure occupancy exists for all atoms
-        # if "occupancy" not in protein_h.get_annotation_categories():
-        #     protein_h.set_annotation(
-        #         "occupancy",
-        #         np.ones(protein_h.array_length(), dtype=float)
-        #     )
-        # else:
-        #     occ = protein_h.get_annotation("occupancy")
-        #     if len(occ) != protein_h.array_length():
-        #         new_occ = np.ones(protein_h.array_length(), dtype=float)
-        #         new_occ[:len(occ)] = occ
-        #         protein_h.set_annotation("occupancy", new_occ)
-
-        # # saving output structure in same format as input
-        # strucio.save_structure(str(output_structure_path), protein_h)
-
-        # # saving hydride mask - new one
-        # np.save(str(hydride_mask_path), new_hydride_mask)
-
-        # # saving charges
-        # np.save(str(charges_path), new_charges)
-
-        # return {
-        #     "full_protein": str(output_structure_path),
-        #     "charges": new_charges,
-        #     "charges_path": str(charges_path),
-        #     "hydride_mask": new_hydride_mask,
-        #     "hydride_mask_path": str(hydride_mask_path),
-        #     "output_format": output_format,
-        # }

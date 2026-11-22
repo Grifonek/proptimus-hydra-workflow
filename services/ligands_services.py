@@ -19,10 +19,9 @@ class GettingLigands:
 
     def __extract_ligands_from_structure(self, structure: Any) -> list[str]:
         """
-        Main function for extracting ligands from loaded PDB or CIF files
+        Sorted unique names of the residues PDB2PQR does not process
         """
 
-        # if residue not in that dict, it has to be ligand
         ligands = [
             residue for residue in structure.get_residues()
             if residue.resname.strip().upper() not in self.RESIDUES_PROCESSED_BY_PDB2PQR

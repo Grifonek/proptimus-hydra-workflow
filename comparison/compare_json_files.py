@@ -10,26 +10,9 @@ def load_json(path: str | Path) -> dict[str, Any]:
 
 def normalize_residue_entry(entry: dict[str, Any], source_label: str) -> dict[str, Any]:
     """
-    Convert one residue entry from either JSON format into a common structure.
-    Expected supported formats:
-
-    Format A:
-    {
-        "chain": "A",
-        "resid": 15,
-        "resname": "GLU",
-        "partial_charge_sum": -0.99,
-        "kdtree_formal_charge": -1
-    }
-
-    Format B:
-    {
-        "chain": "A",
-        "resid": 15,
-        "resname": "GLU",
-        "partial_charge_sum": -0.99,
-        "kdtree_residue_formal_charge_sum": -1
-    }
+    Convert one residue entry into a common structure. The two supported
+    JSON formats differ only in the formal charge key:
+    "kdtree_formal_charge" or "kdtree_residue_formal_charge_sum".
     """
     chain = str(entry["chain"])
     resid = int(entry["resid"])
@@ -121,7 +104,6 @@ def compare_charge_jsons(
         kdtree_1 = entry1["kdtree_formal_charge"]
         kdtree_2 = entry2["kdtree_formal_charge"]
 
-        # compare both quantities
         partial_mismatch = partial_sum_rounded_1 != partial_sum_rounded_2
         kdtree_mismatch = kdtree_1 != kdtree_2
 

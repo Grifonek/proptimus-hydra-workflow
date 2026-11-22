@@ -28,7 +28,6 @@ class ChargesService:
         self.ligand_table_path = Path(ligand_table_path)
         self.ligand_table = self.__load_ligand_table(self.ligand_table_path)
 
-    # putting name in upper format
     def __normalize_name(self, value: Any) -> str:
         return str(value).strip().upper()
 
@@ -37,7 +36,7 @@ class ChargesService:
         mol_no_h = Chem.RemoveAllHs(mol)
         return Chem.MolToSmiles(mol_no_h, canonical=True)
 
-    # getting total charge and count of charged molecules
+    # total formal charge and number of charged atoms
     def __charge_stats(self, mol: Chem.Mol) -> tuple[int, int]:
         total_charge = sum(atom.GetFormalCharge() for atom in mol.GetAtoms())
         charged_atoms_count = sum(
@@ -45,7 +44,7 @@ class ChargesService:
         )
         return total_charge, charged_atoms_count
 
-    # fixing possible mistakes for pH ranges
+    # (lower, upper) with reversed bounds swapped; None if invalid
     def __normalize_pH_range(self, value: Any) -> tuple[float, float] | None:
         if not isinstance(value, (list, tuple)) or len(value) != 2:
             return None
@@ -62,7 +61,6 @@ class ChargesService:
         return lower, upper
 
     def __load_ligand_table(self, table_path: Path) -> dict[str, list[dict[str, Any]]]:
-        # checking if JSON table exists
         if not table_path.exists():
             logger.add(
                 "Curated ligand table not found; falling back to CCD/Dimorphite only",
@@ -71,7 +69,6 @@ class ChargesService:
             )
             return {}
 
-        # loading JSON table
         try:
             payload = json.loads(table_path.read_text(encoding="utf-8"))
         except Exception as exc:
@@ -113,7 +110,6 @@ class ChargesService:
                 # getting pH range e.g. [0.0, 2.0]
                 pH_range = self.__normalize_pH_range(raw_entry.get("pH_range"))
 
-                # if one of these is missing, skip
                 if not pH_range:
                     logger.add(
                         "Skipping invalid curated ligand table entry",
@@ -122,10 +118,8 @@ class ChargesService:
                     )
                     continue
 
-                # getting dict of formal charges
                 raw_charge_map = raw_entry.get("formal_charges_map", {})
 
-                # if formal charges is not dict, skip
                 if not isinstance(raw_charge_map, dict):
                     logger.add(
                         "Skipping curated ligand table entry with invalid charge map",
@@ -136,10 +130,8 @@ class ChargesService:
 
                 normalized_charge_map: dict[str, int] = {}
                 for atom_name, charge in raw_charge_map.items():
-                    # getting atom name with charge
                     normalized_atom_name = self.__normalize_name(atom_name)
 
-                    # if no atom name, skip
                     if not normalized_atom_name:
                         continue
 
@@ -162,7 +154,6 @@ class ChargesService:
 
         return table
 
-    # checking if a pH value falls into a pH range setting
     def __pH_matches(self, pH: float, pH_range: list[float]) -> bool:
         lower_bound, upper_bound = float(pH_range[0]), float(pH_range[1])
         return lower_bound <= float(pH) <= upper_bound
@@ -173,26 +164,22 @@ class ChargesService:
         pH: float,
     ) -> dict[str, Any] | None:
         """
-        Function for checking if ligand is present in my custom JSON table
+        Curated table entry of the ligand whose pH range contains pH, or None.
         """
 
-        # check my normalized JSON for ligand
         entries = self.ligand_table.get(ligand_name, [])
 
-        # select pH range match from possibly more entries
         matches = [
             entry
             for entry in entries
             if self.__pH_matches(pH, entry["pH_range"])
         ]
 
-        # if there is no match, return
         if not matches:
             return None
 
-        # if there are more matches, create warning and select best match based on pH range
         if len(matches) > 1:
-            # selecting: highest lower pH and lowest higher pH if lowest pH values are equal
+            # highest lower bound wins; on a tie, the lowest upper bound
             selected_match = max(
                 matches,
                 key=lambda entry: (
@@ -235,7 +222,7 @@ class ChargesService:
                 supplier.SetData(CCD_mol_sdf)
                 ccd_mol = next(supplier)
 
-                # if no ccd_mol or issue, skip
+                # unloadable molecule or unknown residue (UNX/UNL): left neutral
                 if ccd_mol is None or mol_name in {"UNX", "UNL"}:
                     logger.add(
                         "CCD molecule could not be loaded or is unknown residue",
@@ -249,13 +236,11 @@ class ChargesService:
                     }
                     continue
 
-                # preparing ligand # rename
                 ccd_mol = Chem.RemoveAllHs(ccd_mol)
                 smiles_ccd = Chem.MolToSmiles(ccd_mol)
                 canonical_smiles_ccd = self.__canonical_smiles_no_h(ccd_mol)
 
-                # check whether Dimo generates only 1 variant
-                # if only 1 variant is generated, take CCD variant
+                # a single Dimorphite-DL variant over pH 0-14 means the CCD charges are used
                 try:
                     broad_pH_variants = protonate_smiles(
                         smiles_ccd,
@@ -287,7 +272,6 @@ class ChargesService:
                     )
                     continue
 
-                # protonate with Dimo at requested pH
                 dimo_protonated_variants = protonate_smiles(
                     smiles_ccd,
                     ph_min=pH,
@@ -295,7 +279,6 @@ class ChargesService:
                     max_variants=self.max_variants,
                 )
 
-                # if protonation fails, keep CCD charges
                 if not dimo_protonated_variants:
                     logger.add(
                         "Dimorphite-DL returned no protonation variants",
@@ -309,7 +292,6 @@ class ChargesService:
                     }
                     continue
 
-                # ----- block -----
                 selected_variant_smiles = None
                 selected_variant_mol = None
                 fallback_candidates = list()
@@ -317,7 +299,6 @@ class ChargesService:
                 ccd_total_charge, ccd_charged_atoms_count = self.__charge_stats(ccd_mol)
 
                 # special case: keep CCD charged state when a single neutral variant is returned from Dimorphite
-                # if single neutral variant is returned from Dimorphite, keep CCD charged state
                 if len(dimo_protonated_variants) == 1:
                     single_variant_mol = Chem.MolFromSmiles(dimo_protonated_variants[0])
                     if single_variant_mol is not None:
@@ -358,7 +339,6 @@ class ChargesService:
                             selected_variant_mol = variant_mol
                             break
 
-                        # creating list of candidates
                         fallback_candidates.append(
                             (
                                 variant_smiles,
@@ -384,7 +364,6 @@ class ChargesService:
                         }
                         continue
 
-                    # selecting best candidate
                     selected_variant_smiles, selected_variant_mol, _, _ = min(
                         fallback_candidates,
                         key=lambda x: (abs(x[2]), x[3]),
@@ -443,8 +422,7 @@ class ChargesService:
                         for bonded_atom in bonded_atoms:
                             bonded_atoms_over_two_bonds.extend(bonded_atom.GetNeighbors())
 
-                        # delete this if, Ondra told to do it :D
-                        # if all(list(atom.GetFormalCharge() == 0 for atom in bonded_atoms + bonded_atoms_over_two_bonds)):
+                        # charged regardless of the charges of neighbouring atoms
                         ccd_atom.SetProp("ChargedByDimorphite", "1")
                         ccd_atom.SetFormalCharge(dim_formal_charge)
 
@@ -488,7 +466,6 @@ class ChargesService:
 
         logger.add("Assigning formal charges to extracted ligands")
 
-        # safety function to keep ligands always uppercase
         normalized_ligands = [
             self.__normalize_name(name)
             for name in ligands_list
@@ -498,15 +475,9 @@ class ChargesService:
         results = dict()
         remaining_ligands = set()
 
-        # iterating over ligands
         for ligand_name in normalized_ligands:
-            # for testing purposes when i want to run code without custom JSON ligands
-            # json_entry = None
-
-            # check whether there is ligand present in my ligands experimental data and return it if so
             json_entry = self.__select_json_entry(ligand_name, pH)
 
-            # if there is a match with my custom JSON table, return that result
             if json_entry is not None:
                 results[ligand_name] = {
                     "formal_charges_map": dict(json_entry["formal_charges_map"]),
@@ -526,10 +497,9 @@ class ChargesService:
                 )
                 continue
 
-            # if there is not a match, put that ligand in list and process that ligands with CCD and Dimorphite
             remaining_ligands.add(ligand_name)
 
-        # if there are some ligands not found in my JSON, process them with CCD and Dimorphite
+        # ligands missing from the curated table go through CCD and Dimorphite-DL
         if remaining_ligands:
             fallback_results = self.__assign_remaining_ligands_from_ccd_and_dimo(
                 ccd_path=ccd_path,
@@ -552,19 +522,17 @@ class ChargesService:
         pH: float = 7.0,
     ) -> Chem.Mol:
         """
-        Function for loading and protonating molecule given by path to PDB file.
-        Achieved with dimorphite_dl.
+        Load the first molecule of an SDF file and protonate it at pH with
+        Dimorphite-DL.
         """
 
         print("---- [protonation] Loading molecule and preparing SMILES... ----")
 
-        # loading molecule, removing H and generating SMILES
         CCD_mol = [x for x in Chem.SDMolSupplier(path)][0]
         CCD_mol = Chem.RemoveAllHs(CCD_mol)
         CCD_mol_smiles = Chem.MolToSmiles(CCD_mol)
         print(f"---- [protonation] Base SMILES: {CCD_mol_smiles} ----")
 
-        # protonating SMILES with dimorphite
         prot_list = protonate_smiles(
             CCD_mol_smiles,
             ph_min=pH,
@@ -579,13 +547,12 @@ class ChargesService:
             )
             raise RuntimeError("Dimorphite-DL failed to protonate SMILES")
 
-        # protonated SMILES (choosing from variants, taking first variant)
+        # first Dimorphite-DL variant
         protonated_smiles = prot_list[0]
         print(
             f"---- [protonation] Protonated SMILES (pH {pH}): {protonated_smiles} ----"
         )
 
-        # creating Mol from SMILES
         prot_mol_no_h = Chem.MolFromSmiles(protonated_smiles)
         if prot_mol_no_h is None:
             logger.add(

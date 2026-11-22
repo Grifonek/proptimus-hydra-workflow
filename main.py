@@ -181,13 +181,13 @@ class MainRunner:
     @timed_step("capture_input_metadata")
     def capture_input_metadata(self, structure_path: str, suffix: str) -> list[dict[str, object]]:
         if suffix == "cif":
-            # F3/F5/F6: metadata, entity and struct_conn categories and the data block name,
+            # metadata, entity and struct_conn categories and the data block name,
             # copied to the CIF result by the OutputFinalizer
             save_preserved_blocks(structure_path, self.output_dir)
         else:
-            # F5: CRYST1 record, copied to the PDB result by the OutputFinalizer
+            # CRYST1 record, copied to the PDB result by the OutputFinalizer
             save_cryst1(structure_path, self.output_dir)
-        # F2b: per-atom input B-factors, restored by the OutputFinalizer
+        # per-atom input B-factors, restored by the OutputFinalizer
         capture_atom_b_factors(structure_path, suffix, self.output_dir)
         return capture_input_residues(structure_path=structure_path, suffix=suffix)
 

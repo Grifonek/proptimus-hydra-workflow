@@ -19,7 +19,7 @@ def load_structure(path: str, structure_id: str) -> Any:
 
     if ext == ".cif":
         # Biopython rejects unknown B-factors ('?' / '.'), which HYDRA writes
-        # for added hydrogens (F2b). Use a 0.0 placeholder, in memory only;
+        # for added hydrogens. Use a 0.0 placeholder, in memory only;
         # the comparison does not use B-factors.
         mmcif_dict = MMCIF2Dict(path)
         key = "_atom_site.B_iso_or_equiv"
@@ -43,7 +43,7 @@ def is_hydrogen(atom: Any) -> bool:
     """returning true if atom is hydrogen"""
     element = atom.element.strip() if atom.element else ""
     name = atom.get_name().strip()
-    return element == "H" or name.startswith("H")  # .............
+    return element == "H" or name.startswith("H")
 
 
 def is_heavy(atom: Any) -> bool:
@@ -99,21 +99,18 @@ ELEMENT_H_RADIUS = {"S": 1.6, "SE": 1.7}
 def count_bound_hydrogens(atom: Any, kdtree: Any, radius: float = 1.3) -> int:
     """count bonded hydrogens for same residue"""
 
-    # getting residue where atom belongs
     res = atom.get_parent()
 
     # longer X-H bonds need a larger radius than the default
     element = atom.element.strip().upper() if atom.element else ""
     radius = max(radius, ELEMENT_H_RADIUS.get(element, 0.0))
 
-    # searching for neighbors of that atom
     neighbors = kdtree.search(atom.coord, radius, level="A")
 
-    # hydrogens count on that same residue
     hydrogens = [
-        a for a in neighbors  # iterating over neighbors
-        if is_hydrogen(a)  # checking if atom is hydrogen
-        # same residue for atom and atom in neighbors (prevents taking random hydrogen from another molecule/residue nearby atom)
+        a for a in neighbors
+        if is_hydrogen(a)
+        # same residue only, so hydrogens of nearby residues are not counted
         and a.get_parent() == res
     ]
     return len(hydrogens)
@@ -133,7 +130,6 @@ def save_mismatch_report(
         "hydrogen_count_mismatches": []
     })
 
-    # no coordinate match section
     no_match_entries = []
     for item in no_matches_arr:
         atom_data = item["protein_1_atom"]
@@ -143,7 +139,6 @@ def save_mismatch_report(
         grouped_by_residue[residue_key]["no_coordinate_match_atoms"].append(
             item)
 
-    # hydrogen mismatch section
     h_mismatch_entries = []
     for item in no_h_count_matches:
         atom_data = item["protein_1_atom"]
@@ -262,13 +257,3 @@ def compare_structures(
     )
 
     return no_matches_arr, no_h_count_matches
-
-
-# pprint(compare_structures("./results/MAIN_RESULT.pdb",
-#        "./mmCIFs/pdb_charges/2pws.cif"))
-# pprint(
-#     compare_structures(
-#         "./comparison/structures/1H2O_final_final_3/MAIN_RESULT_pdb.pdb",
-#         "./pdb_charges_reff/1H2O/1h2o.cif",
-#     )
-# )
