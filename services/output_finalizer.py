@@ -1433,10 +1433,12 @@ class OutputFinalizer:
 
     @staticmethod
     def _set_residue_fields(line: str, chain_id: str, res_seq: int, ins_code: str) -> str:
-        if len(chain_id) != 1 or len(ins_code) > 1:
+        if len(chain_id) > 1 or len(ins_code) > 1:
             raise ValueError(
                 f"Residue {chain_id} {res_seq}{ins_code} does not fit the PDB format"
             )
+        # a blank PDB chainID is stored as an empty string in the input metadata
+        chain_id = chain_id or " "
         res_text = str(res_seq) if res_seq < 0 else encode_hybrid36(res_seq, 4)
         if len(res_text) > 4:
             raise ValueError(f"Residue number {res_seq} does not fit the PDB format")
