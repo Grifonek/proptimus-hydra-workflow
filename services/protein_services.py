@@ -41,6 +41,7 @@ from biotite.structure.io import load_structure, save_structure
 
 from pdbfixer import PDBFixer
 
+from openmm import unit
 from openmm.app import PDBFile as openmm_PDB, PDBxFile
 from services.logger_services import logger
 from services.hydride_services import build_short_chain_id_map
@@ -345,6 +346,42 @@ class ProteinService:
         )
 
         return str(prepared_path)
+
+    def __find_unmarked_c_termini(self, fixer: PDBFixer) -> list[Any]:
+        """
+        Return C-terminal amino acids that miss OXT but are not in fixer.missingTerminals.
+
+        PDBFixer adds OXT only to the last residue of a topology chain. The single-model
+        mmCIF written for PDBFixer keeps ligands and waters in the chain of their author
+        chain ID, so the last amino acid of a chain is usually not the last residue.
+        A residue is a C-terminus when the next residue of its chain is not an amino acid
+        and no atom of another residue lies within 2 Å of its C atom (a cap or covalent link).
+        """
+
+        backbone = {"C", "O", "CA"}
+        amino_acids = {
+            name for name, template in fixer.templates.items()
+            if backbone <= {atom.name for atom in template.topology.atoms()}
+        }
+        positions = np.array(fixer.positions.value_in_unit(unit.nanometer))
+
+        c_termini = []
+        for chain in fixer.topology.chains():
+            residues = list(chain.residues())
+            for residue, next_residue in zip(residues, residues[1:] + [None]):
+                if residue.name not in amino_acids or residue in fixer.missingTerminals:
+                    continue
+                if next_residue is not None and next_residue.name in amino_acids:
+                    continue
+                atoms = {atom.name: atom for atom in residue.atoms()}
+                if "OXT" in atoms or not backbone <= atoms.keys():
+                    continue
+                distances = np.linalg.norm(positions - positions[atoms["C"].index], axis=1)
+                distances[[atom.index for atom in residue.atoms()]] = np.inf
+                if distances.min() < 0.2:
+                    continue
+                c_termini.append(residue)
+        return c_termini
 
     def __count_biopython_atoms(self, structure: Any) -> int:
         return sum(1 for _ in structure.get_atoms())
@@ -1857,6 +1894,17 @@ class ProteinService:
                 # add heavy atoms
                 fixer.missingResidues = {}
                 fixer.findMissingAtoms()
+                for residue in self.__find_unmarked_c_termini(fixer):
+                    fixer.missingTerminals[residue] = ["OXT"]
+                    warning = "Atom(s) OXT were added by PDBFixer."
+                    logger.add(
+                        warning,
+                        level="WARNING",
+                        residue_name=residue.name,
+                        chain_id=residue.chain.id,
+                        residue_number=residue.id,
+                    )
+                    print(warning)
                 fixer.addMissingAtoms()
 
                 PDBxFile.writeFile(fixer.topology, fixer.positions, open(
