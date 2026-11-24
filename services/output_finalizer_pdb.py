@@ -16,6 +16,7 @@ from services.output_finalizer_shared import (
     ResidueLookup,
     atom_key,
     match_b_factors,
+    match_charge_sources,
     match_charges,
     original_residues,
     residue_key,
@@ -42,7 +43,11 @@ def finalize_pdb(
     residue_lookup: ResidueLookup | None = None,
     b_factor_lookup: BFactorLookup | None = None,
     cryst1: str | None = None,
-) -> None:
+    source_lookup: dict[AtomKey, int] | None = None,
+) -> list[int] | None:
+    """Returns the charge source code per atom of the first model when
+    source_lookup is given, else None."""
+
     pdb_file = pdb.PDBFile.read(str(path))
     lines = pdb_file.lines
 
@@ -51,7 +56,21 @@ def finalize_pdb(
         charge_lookup is not None
         or residue_lookup is not None
         or b_factor_lookup is not None
+        or source_lookup is not None
     ) else []
+    charge_sources = None
+    if source_lookup is not None and models:
+        _, atoms = models[0]
+        charge_sources = match_charge_sources(
+            [
+                atom_key(*fields)
+                for fields in zip(
+                    atoms.chain_id, atoms.res_id, atoms.ins_code, atoms.res_name, atoms.atom_name
+                )
+            ],
+            atoms.element,
+            source_lookup,
+        )
     if charge_lookup is not None:
         _write_formal_charges_pdb(lines, models, charge_lookup)
     _set_full_occupancy_pdb(lines)
@@ -65,6 +84,7 @@ def finalize_pdb(
         _set_cryst1_pdb(lines, cryst1)
 
     pdb_file.write(str(path))
+    return charge_sources
 
 
 def _set_cryst1_pdb(lines: list[str], cryst1: str) -> None:

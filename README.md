@@ -30,6 +30,15 @@ sha256sum workflow/CCD/components-pub.sdf   # must equal CCD_SHA256 in api/Docke
 
 The API image build fails if the file is missing or its checksum differs.
 
+## Output: formal charge sources
+
+Each run records which tool or data set gave every atom its formal charge (`services/charge_sources.py`):
+`MoleculeKit` (protein step), `Curated table`, `CCD` or `Dimorphite-DL` (ligands, per atom from the
+Dimorphite-DL mask) and `Manual` (atoms whose charge a recompute changed); hydrogens have none. It is written
+twice as `{"labels": [...], "codes": [...]}`: `formal_charges/charge_sources.json` in the hydride source
+order (like `formal_charges.npy`; recomputes inherit and update it) and `charge_sources.json` next to the
+result file, in its atom order (served to the viewer). It does not change the result.
+
 ## Output: numbering and preserved input data
 
 Residues are numbered internally 1..n per chain (in file order, no insertion codes), so residue keys

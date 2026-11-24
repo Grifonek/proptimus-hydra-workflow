@@ -12,6 +12,7 @@ from services.input_metadata import (
     load_preserved_categories,
     load_residue_lookup,
 )
+from services.charge_sources import CHARGE_SOURCES_FILENAME, write_charge_sources
 from services.logger_services import logger
 from services.output_finalizer_cif import finalize_cif
 from services.output_finalizer_pdb import finalize_pdb
@@ -46,6 +47,7 @@ class OutputFinalizer:
         bonds: Iterable[BondEntry] | None = None,
         atom_b_factors_path: str | Path | None = None,
         cryst1_path: str | Path | None = None,
+        atom_charge_sources: Iterable[tuple[AtomKey, int]] | None = None,
     ) -> str:
         """
         Post-process the final result file in place and return its path.
@@ -88,6 +90,11 @@ class OutputFinalizer:
         by PDBFixer and atoms with a missing input value get '?' (CIF) or
         0.00 (PDB). Otherwise the step is skipped with a warning.
 
+        atom_charge_sources: formal charge source code per atom key, as
+        returned by the hydride step ("final_atom_charge_sources"). When
+        given, the codes in the result file's atom order are written to
+        charge_sources.json next to the result (see services.charge_sources).
+
         Raises on any failure, so the job fails instead of returning an
         invalid file.
         """
@@ -100,25 +107,34 @@ class OutputFinalizer:
             )
             residue_lookup = self._residue_lookup(residue_map_path)
             b_factor_lookup = self._b_factor_lookup(atom_b_factors_path)
+            source_lookup = (
+                self._source_lookup(atom_charge_sources)
+                if atom_charge_sources is not None
+                else None
+            )
             if suffix == ".cif":
-                finalize_cif(
+                charge_sources = finalize_cif(
                     path,
                     charge_lookup,
                     residue_lookup,
                     self._preserved_categories(preserved_blocks_path),
                     list(bonds) if bonds is not None else None,
                     b_factor_lookup,
+                    source_lookup,
                 )
             elif suffix == ".pdb":
-                finalize_pdb(
+                charge_sources = finalize_pdb(
                     path,
                     charge_lookup,
                     residue_lookup,
                     b_factor_lookup,
                     load_cryst1(cryst1_path) if cryst1_path else None,
+                    source_lookup,
                 )
             else:
                 raise ValueError(f"Unsupported result file format: {path.name}")
+            if charge_sources is not None:
+                write_charge_sources(path.parent / CHARGE_SOURCES_FILENAME, charge_sources)
         except Exception as exc:
             logger.add_exception(exc, message="Failed to finalize the result file")
             raise
@@ -152,6 +168,17 @@ class OutputFinalizer:
                 level="WARNING",
                 conflicting_atom_count=conflicting,
             )
+        return lookup
+
+    @staticmethod
+    def _source_lookup(atom_charge_sources: Iterable[tuple[AtomKey, int]]) -> dict[AtomKey, int]:
+        """Atom key -> charge source code; the first one wins, as for the charges."""
+
+        lookup: dict[AtomKey, int] = {}
+        for raw_key, code in atom_charge_sources:
+            key = atom_key(*raw_key)
+            if key is not None:
+                lookup.setdefault(key, int(code))
         return lookup
 
     @staticmethod

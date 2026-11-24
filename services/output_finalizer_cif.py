@@ -28,6 +28,7 @@ from services.output_finalizer_shared import (
     ResidueLookup,
     atom_key,
     match_b_factors,
+    match_charge_sources,
     match_charges,
     original_residues,
     residue_key,
@@ -54,7 +55,11 @@ def finalize_cif(
     preserved_categories: tuple[str, dict[str, Any]] | None = None,
     bonds: list[BondEntry] | None = None,
     b_factor_lookup: BFactorLookup | None = None,
-) -> None:
+    source_lookup: dict[AtomKey, int] | None = None,
+) -> list[int] | None:
+    """Returns the charge source code per atom_site row of the first block
+    with atoms when source_lookup is given, else None."""
+
     block_name, preserved_categories = preserved_categories or (DEFAULT_BLOCK_NAME, {})
     preserved_categories = dict(preserved_categories)
     bond_categories = {
@@ -74,6 +79,7 @@ def finalize_cif(
     }
     cif_file = pdbx.CIFFile.read(str(path))
     result_file = pdbx.CIFFile()
+    charge_sources = None
     for name, block in cif_file.items():
         if "atom_site" not in block:
             result_file[name] = block
@@ -81,6 +87,8 @@ def finalize_cif(
         atom_site = block["atom_site"]
         # atoms and bonds in the internal numbering, read before any edit
         atoms = bonded_atoms(block, bonds) if bonds is not None else None
+        if source_lookup is not None and charge_sources is None:
+            charge_sources = _match_charge_sources_cif(atom_site, source_lookup)
         if charge_lookup is not None:
             _write_formal_charges_cif(atom_site, charge_lookup)
         _set_full_occupancy_cif(atom_site)
@@ -106,12 +114,13 @@ def finalize_cif(
         )
         result_file[block_name] = _ordered_block(block)
     result_file.write(str(path))
+    return charge_sources
 
 
 # --------- atom_site columns ---------
-def _write_formal_charges_cif(atom_site: Any, charge_lookup: dict[AtomKey, int]) -> None:
-    """Add or replace _atom_site.pdbx_formal_charge (integers, 0 for
-    neutral atoms). Keys use the author fields, as biotite reads them."""
+def _atom_site_keys(atom_site: Any) -> tuple[list[AtomKey | None], np.ndarray]:
+    """Atom key and element per atom_site row, keyed by the author fields as
+    biotite reads them."""
 
     def column(*names: str) -> np.ndarray:
         for name in names:
@@ -129,7 +138,20 @@ def _write_formal_charges_cif(atom_site: Any, charge_lookup: dict[AtomKey, int])
             column("auth_atom_id", "label_atom_id"),
         )
     ]
-    charges = match_charges(keys, column("type_symbol"), charge_lookup)
+    return keys, column("type_symbol")
+
+
+def _match_charge_sources_cif(atom_site: Any, source_lookup: dict[AtomKey, int]) -> list[int]:
+    keys, elements = _atom_site_keys(atom_site)
+    return match_charge_sources(keys, elements, source_lookup)
+
+
+def _write_formal_charges_cif(atom_site: Any, charge_lookup: dict[AtomKey, int]) -> None:
+    """Add or replace _atom_site.pdbx_formal_charge (integers, 0 for
+    neutral atoms). Keys use the author fields, as biotite reads them."""
+
+    keys, elements = _atom_site_keys(atom_site)
+    charges = match_charges(keys, elements, charge_lookup)
     _set_cif_column(atom_site, "pdbx_formal_charge", charges)
 
 

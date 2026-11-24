@@ -1,0 +1,83 @@
+"""Per-atom source of the formal charges: the tool or data that assigned each
+atom's charge. Shown in the result viewer, it does not change any result.
+
+Stored as JSON {"labels": [...], "codes": [...]}: one code per atom, an index
+into labels, or NO_SOURCE (-1) for hydrogens and unmatched atoms.
+- formal_charges/charge_sources.json: hydride source atom order, like
+  formal_charges.npy; inherited and updated by manual recomputes.
+- charge_sources.json next to the result file: result file atom order, read
+  by the viewer.
+"""
+
+import json
+from collections.abc import Iterable
+from pathlib import Path
+
+import numpy as np
+
+from services.input_metadata import HYDROGEN_ELEMENTS
+
+
+CHARGE_SOURCES_FILENAME = "charge_sources.json"
+
+MOLECULEKIT = 0
+CURATED_TABLE = 1
+CCD = 2
+DIMORPHITE = 3
+MANUAL = 4
+NO_SOURCE = -1
+CHARGE_SOURCE_LABELS = ("MoleculeKit", "Curated table", "CCD", "Dimorphite-DL", "Manual")
+
+
+def hydrogen_mask(elements: Iterable[object]) -> np.ndarray:
+    return np.asarray(
+        [str(element).strip().upper() in HYDROGEN_ELEMENTS for element in elements],
+        dtype=bool,
+    )
+
+
+def build_charge_sources(
+    elements: Iterable[object],
+    ligand_mask: np.ndarray,
+    curated_mask: np.ndarray,
+    dimorphite_mask: np.ndarray,
+) -> np.ndarray:
+    """Source per atom after the ligand stage. Ligand atoms (ligand_mask) come
+    from the curated table, from Dimorphite-DL (dimorphite_mask) or else from
+    the CCD; every other heavy atom gets its charge from MoleculeKit in the
+    protein stage. Hydrogens have no source."""
+
+    ligand_mask = np.asarray(ligand_mask, dtype=bool)
+    codes = np.full(ligand_mask.shape[0], MOLECULEKIT, dtype=int)
+    codes[ligand_mask] = CCD
+    codes[ligand_mask & np.asarray(dimorphite_mask, dtype=bool)] = DIMORPHITE
+    codes[ligand_mask & np.asarray(curated_mask, dtype=bool)] = CURATED_TABLE
+    codes[hydrogen_mask(elements)] = NO_SOURCE
+    return codes
+
+
+def write_charge_sources(path: str | Path, codes: Iterable[int]) -> None:
+    with open(path, "w", encoding="utf-8") as file:
+        json.dump(
+            {
+                "labels": list(CHARGE_SOURCE_LABELS),
+                "codes": [int(code) for code in codes],
+            },
+            file,
+        )
+
+
+def load_charge_sources(path: str | Path) -> np.ndarray | None:
+    """Codes of a charge_sources.json; None when the file is missing or invalid."""
+
+    try:
+        with open(path, "r", encoding="utf-8") as file:
+            payload = json.load(file)
+    except (OSError, ValueError):
+        return None
+    if not isinstance(payload, dict) or payload.get("labels") != list(CHARGE_SOURCE_LABELS):
+        return None
+    codes = payload.get("codes")
+    if not isinstance(codes, list) or not all(isinstance(code, int) for code in codes):
+        return None
+    return np.asarray(codes, dtype=int)

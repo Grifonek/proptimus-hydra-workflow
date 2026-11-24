@@ -24,6 +24,13 @@ from Bio.PDB.MMCIFParser import MMCIFParser
 from Bio.PDB.PDBExceptions import PDBIOException
 import tempfile
 from services.logger_services import logger
+from services.charge_sources import (
+    CHARGE_SOURCES_FILENAME,
+    NO_SOURCE,
+    build_charge_sources,
+    hydrogen_mask,
+    write_charge_sources,
+)
 from services.hydride_warnings import (
     add_hydrogen_with_warnings,
     log_hydride_warnings,
@@ -1187,6 +1194,7 @@ class HydrideService:
         pH: float = 7.2,
         prepared_structure_path: str | None = None,
         has_water: bool = False,
+        charge_sources: list[int] | np.ndarray | None = None,
     ) -> dict[str, object]:
         """
         Add hydrogens to the whole structure with Hydride and save the final result.
@@ -1232,6 +1240,15 @@ class HydrideService:
                     f"expected {n_atoms}, got {dimorphite_charge_mask.shape[0]}"
                 )
 
+        if charge_sources is not None:
+            charge_sources = np.asarray(charge_sources, dtype=int)
+            if charge_sources.shape[0] != n_atoms:
+                raise ValueError(
+                    "charge_sources length mismatch: "
+                    f"expected {n_atoms}, got {charge_sources.shape[0]}"
+                )
+            write_charge_sources(res_dir / CHARGE_SOURCES_FILENAME, charge_sources)
+
         protein.set_annotation("charge", formal_charges_arr)
 
         # every atom gets Hs except disulfide-bonded sulfurs
@@ -1248,6 +1265,9 @@ class HydrideService:
         protein.set_annotation("hydride_mask", mask)
         if dimorphite_charge_mask is not None:
             dimorphite_charge_mask = dimorphite_charge_mask[non_h_mask]
+        # carried through Hydride like the charge annotation; hydrogens get no source below
+        if charge_sources is not None:
+            protein.set_annotation("charge_source", charge_sources[non_h_mask])
 
         if interresidual_target_residue_keys:
             structure_parser = (
@@ -1351,6 +1371,15 @@ class HydrideService:
         # delete charge annotation as then moleculekit is unable to load protein with this annotation
         protein_h.del_annotation("charge")
 
+        final_charge_sources = None
+        if charge_sources is not None:
+            final_charge_sources = np.where(
+                hydrogen_mask(protein_h.element),
+                NO_SOURCE,
+                np.asarray(protein_h.get_annotation("charge_source"), dtype=int),
+            )
+            protein_h.del_annotation("charge_source")
+
         # if CIF was temporarily remapped to one-char chain ids during PDB workflow,
         # restore original multi-char ids before writing final CIF result
         if short_to_original:
@@ -1375,6 +1404,15 @@ class HydrideService:
             )
             for i in range(protein_h.array_length())
         ]
+        # same keys as final_atom_charges; the OutputFinalizer writes them in file order
+        final_atom_charge_sources = (
+            [
+                (key, int(code))
+                for (key, _), code in zip(final_atom_charges, final_charge_sources)
+            ]
+            if final_charge_sources is not None
+            else None
+        )
 
         # final bond list as (atom key, atom key, int(BondType)), same keys
         # as final_atom_charges; the OutputFinalizer writes _chem_comp_bond from it
@@ -1402,6 +1440,7 @@ class HydrideService:
             "formal_charges_path": str(formal_charges_path),
             "formal_charges_arr": formal_charges_arr.tolist(),
             "final_atom_charges": final_atom_charges,
+            "final_atom_charge_sources": final_atom_charge_sources,
             "final_bonds": final_bonds,
             "hydride_warnings": hydride_warnings,
         }
@@ -1649,6 +1688,22 @@ class HydrideService:
             dtype=bool,
         )
 
+        # source of each atom's formal charge, in the order of the saved file
+        curated_residue_names = [
+            name
+            for name, ligand_obj in ligands_dict.items()
+            if isinstance(ligand_obj.get("formal_charges_map"), dict)
+        ]
+        charge_sources = build_charge_sources(
+            elements=protein_h.element,
+            ligand_mask=new_hydride_mask,
+            curated_mask=np.isin(
+                [str(name).strip().upper() for name in protein_h.res_name],
+                curated_residue_names,
+            ),
+            dimorphite_mask=new_dimorphite_charge_mask,
+        )
+
         # the charge annotation breaks saving / MoleculeKit loading
         protein_h.del_annotation("charge")
 
@@ -1747,6 +1802,7 @@ class HydrideService:
             "hydride_mask": new_hydride_mask,
             "hydride_mask_path": str(hydride_mask_path),
             "dimorphite_charge_mask": new_dimorphite_charge_mask,
+            "charge_sources": charge_sources,
             "interresidual_target_residue_keys": interresidual_target_residue_keys,
             "output_format": output_format,
             "chain_id_remapped": chain_id_remapped,

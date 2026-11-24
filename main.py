@@ -14,6 +14,7 @@ from services.logger_services import logger
 from services.protein_services import ProteinService
 from services.ligands_services import GettingLigands
 from services.charges_services import ChargesService
+from services.charge_sources import CHARGE_SOURCES_FILENAME
 from services.hydride_services import HydrideService
 from services.hydrogen_optimisation_services import HydrogenOptimisationService
 from services.output_finalizer import OutputFinalizer
@@ -268,6 +269,7 @@ class MainRunner:
         pH: float = 7.2,
         prepared_structure_path: str | None = None,
         has_water: bool = False,
+        charge_sources: list[int] | np.ndarray | None = None,
     ) -> dict[str, object]:
         return self.hydride_services.add_hs_with_hydride(
             structure_path=structure_path,
@@ -279,6 +281,7 @@ class MainRunner:
             chain_id_map_path=chain_id_map_path,
             dimorphite_charge_mask=dimorphite_charge_mask,
             interresidual_target_residue_keys=interresidual_target_residue_keys,
+            charge_sources=charge_sources,
         )
 
     @timed_step("optimise_hydrogens")
@@ -291,11 +294,13 @@ class MainRunner:
         result_path: str,
         atom_charges: list[object] | None = None,
         bonds: list[object] | None = None,
+        atom_charge_sources: list[object] | None = None,
     ) -> str:
         return self.output_finalizer.finalize(
             result_path,
             atom_charges=atom_charges,
             bonds=bonds,
+            atom_charge_sources=atom_charge_sources,
             residue_map_path=residue_map_path(self.output_dir),
             preserved_blocks_path=preserved_blocks_path(self.output_dir),
             atom_b_factors_path=atom_b_factors_path(self.output_dir),
@@ -457,6 +462,7 @@ class MainRunner:
                     "dimorphite_charge_mask"),
                 interresidual_target_residue_keys=prot_w_hydrogenated_ligs.get(
                     "interresidual_target_residue_keys"),
+                charge_sources=prot_w_hydrogenated_ligs.get("charge_sources"),
             )
 
             # if Hydride fails
@@ -479,6 +485,7 @@ class MainRunner:
                 final_result_path,
                 atom_charges=result_protein["final_atom_charges"],
                 bonds=result_protein["final_bonds"],
+                atom_charge_sources=result_protein.get("final_atom_charge_sources"),
             )
 
             logger.add(
@@ -543,7 +550,8 @@ class MainRunner:
                         prot_w_hydrogenated_ligs["full_protein"],
                         result_protein["formal_charges_path"],
                         self.output_dir / "formal_charges" / "formal_charges.json",
-                        # original residue identity and input metadata, always kept
+                        self.output_dir / "formal_charges" / CHARGE_SOURCES_FILENAME,
+                        Path(final_result_path).parent / CHARGE_SOURCES_FILENAME,
                         residue_map_path(self.output_dir),
                         preserved_blocks_path(self.output_dir),
                         atom_b_factors_path(self.output_dir),

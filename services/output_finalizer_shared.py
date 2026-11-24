@@ -6,6 +6,7 @@ from typing import Any
 
 import numpy as np
 
+from services.charge_sources import NO_SOURCE
 from services.input_metadata import HYDROGEN_ELEMENTS, normalize_ins_code
 from services.logger_services import logger
 
@@ -79,6 +80,22 @@ def match_charges(
 
 
 # --------- residue identity ---------
+def match_charge_sources(
+    keys: list[AtomKey | None],
+    elements: Iterable[str],
+    lookup: dict[AtomKey, int],
+) -> list[int]:
+    """Charge source code per atom of the file: hydrogens and unmatched atoms
+    get NO_SOURCE."""
+
+    return [
+        NO_SOURCE
+        if str(element).strip().upper() in HYDROGEN_ELEMENTS or key is None
+        else lookup.get(key, NO_SOURCE)
+        for key, element in zip(keys, elements)
+    ]
+
+
 def original_residues(
     keys: list[tuple[str, int, str] | None], lookup: ResidueLookup
 ) -> list[dict[str, Any] | None]:
