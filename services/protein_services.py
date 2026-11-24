@@ -43,7 +43,7 @@ from pdbfixer import PDBFixer
 
 from openmm import unit
 from openmm.app import PDBFile as openmm_PDB, PDBxFile
-from services.logger_services import logger
+from services.logger_services import logger, original_residue_fields
 from services.hydride_services import build_short_chain_id_map
 from services.input_metadata import (
     RESIDUE_MAP_VERSION,
@@ -51,6 +51,58 @@ from services.input_metadata import (
     internal_residue_ids,
     write_residue_map,
 )
+
+
+def _openmm_residue_fields(residue: Any) -> dict[str, object]:
+    """Log data of an OpenMM residue. PDBFixer runs before renumbering, so the
+    identity is the original one."""
+
+    return original_residue_fields(
+        residue.name, residue.chain.id, residue.id, (residue.insertionCode or "").strip()
+    )
+
+
+def _log_pdbfixer_additions(fixer: Any) -> None:
+    """One WARNING per residue that addMissingAtoms will add heavy or terminal atoms to"""
+
+    added: dict[Any, list[str]] = {}
+    for residue, atoms in fixer.missingAtoms.items():
+        added.setdefault(residue, []).extend(atom.name for atom in atoms)
+    for residue, atom_names in fixer.missingTerminals.items():
+        added.setdefault(residue, []).extend(atom_names)
+    for residue, atom_names in added.items():
+        logger.add_warning(
+            f"Atom(s) {' '.join(atom_names)} were added by PDBFixer.",
+            **_openmm_residue_fields(residue),
+        )
+
+
+def _log_duplicate_atoms(fixer: Any) -> None:
+    """One WARNING per residue with duplicate atom names; the Biopython re-save keeps only the first"""
+
+    for residue in fixer.topology.residues():
+        names = [atom.name for atom in residue.atoms()]
+        duplicates = sorted({name for name in names if names.count(name) > 1})
+        if duplicates:
+            logger.add_warning(
+                f"Duplicate atom(s) {' '.join(duplicates)} were removed, the first one is kept.",
+                **_openmm_residue_fields(residue),
+            )
+
+
+def _log_charge_conflict(
+    residue_name: str, chain_id: str, residue_id: int, partial_charge_sum: float, formal_charge: int
+) -> None:
+    """WARNING when the residue formal charge differs from its rounded MoleculeKit partial charge sum"""
+
+    if np.isnan(partial_charge_sum) or formal_charge == int(round(partial_charge_sum)):
+        return
+    logger.add_warning(
+        f"Formal charge {formal_charge} differs from the MoleculeKit partial charge sum {partial_charge_sum:.2f}",
+        residue_name=residue_name,
+        chain_id=chain_id,
+        residue_id=residue_id,
+    )
 
 
 class ProteinService:
@@ -1232,6 +1284,13 @@ class ProteinService:
                 partial_charge_sum=float(residue_info.get("partial_charge_sum", 0.0)),
                 kdtree_formal_charge=int(kdtree_residue_sum.get((chain, resid), 0)),
             )
+            _log_charge_conflict(
+                str(residue_info.get("residue_name", "")),
+                str(chain),
+                int(resid),
+                float(residue_info.get("partial_charge_sum", 0.0)),
+                int(kdtree_residue_sum.get((chain, resid), 0)),
+            )
 
         formal_charges_arr = np.zeros(num_of_atoms, dtype=float)
 
@@ -1631,6 +1690,9 @@ class ProteinService:
                 partial_charge_sum=float(res_charge),
                 kdtree_formal_charge=int(residue_kdtree_formal_charge),
             )
+            _log_charge_conflict(
+                target_name, target_chain, target_resid, float(res_charge), int(residue_kdtree_formal_charge)
+            )
 
             formal_charges_arr_residue_debug.append(res_charge)
 
@@ -1824,22 +1886,17 @@ class ProteinService:
                             warning = "PDBFixer could not download the template for this residue."
                             logger.add_exception(
                                 exc,
-                                message=f"PDBFixer could not download template for residue {residue.name}"
+                                message="PDBFixer could not download the template for this residue",
+                                **_openmm_residue_fields(residue),
                             )
                             print(warning)
 
                 # add heavy atoms
                 fixer.missingResidues = {}
                 fixer.findMissingAtoms()
-                for residue, missing_atoms in fixer.missingAtoms.items():
-                    warning = f"Atom(s) {' '.join(atom.name for atom in missing_atoms)} were added by PDBFixer."
-                    logger.add(
-                        warning,
-                        level="WARNING",
-                        residue_name=residue.name
-                    )
-                    print(warning)
+                _log_pdbfixer_additions(fixer)
                 fixer.addMissingAtoms()
+                _log_duplicate_atoms(fixer)
                 fixed_protein_path = f"{res_dir}/pdbfixer.pdb"
                 openmm_PDB.writeFile(fixer.topology, fixer.positions, open(
                     fixed_protein_path, 'w'), keepIds=True)
@@ -1896,15 +1953,7 @@ class ProteinService:
                 fixer.findMissingAtoms()
                 for residue in self.__find_unmarked_c_termini(fixer):
                     fixer.missingTerminals[residue] = ["OXT"]
-                    warning = "Atom(s) OXT were added by PDBFixer."
-                    logger.add(
-                        warning,
-                        level="WARNING",
-                        residue_name=residue.name,
-                        chain_id=residue.chain.id,
-                        residue_number=residue.id,
-                    )
-                    print(warning)
+                _log_pdbfixer_additions(fixer)
                 fixer.addMissingAtoms()
 
                 PDBxFile.writeFile(fixer.topology, fixer.positions, open(

@@ -423,7 +423,6 @@ class HydrideService:
         hydride_mask: np.ndarray,
         charged_by_dimorphite: np.ndarray,
         source_tool: str,
-        message: str | None = None,
     ) -> tuple[bool, str | None]:
         """
         Assign charges directly from a atom name -> formal charges map.
@@ -461,10 +460,11 @@ class HydrideService:
                 )
             except (TypeError, ValueError):
                 logger.add(
-                    "Skipping invalid formal charge in curated ligand table assignment",
+                    f"Skipping invalid formal charge of atom {atom_name} in curated ligand table assignment",
                     level="WARNING",
                     residue_name=str(residue.resname),
-                    atom_name=str(atom_name),
+                    chain_id=str(residue.get_parent().id),
+                    residue_id=int(residue.id[1]),
                     source_tool=source_tool,
                 )
 
@@ -486,35 +486,13 @@ class HydrideService:
             matched_table_atom_count += 1
 
         if normalized_charge_map and matched_table_atom_count == 0:
-            logger.add(
-                "Curated ligand table atom names did not match residue atom names",
-                level="WARNING",
-                residue_name=str(residue.resname),
-                chain_id=str(residue.get_parent().id),
-                residue_id=int(residue.id[1]),
-                assignment_tool=source_tool,
-                missing_table_atom_count=len(normalized_charge_map),
-            )
-            return False, (
-                f"{residue.resname} {residue.get_parent().id}:{residue.id}: "
-                "curated ligand table atom names did not match residue atom names"
-            )
+            return False, "Curated ligand table atom names did not match residue atom names"
 
         warning_msg = None
         if missing_table_atoms:
             warning_msg = (
-                f"{residue.resname} {residue.get_parent().id}:{residue.id}: "
-                "some curated ligand table atom names were not found in the residue: "
+                "Some curated ligand table atom names were not found in the residue: "
                 + ", ".join(sorted(missing_table_atoms))
-            )
-            logger.add(
-                "Some curated ligand table atom names were not found in the residue",
-                level="WARNING",
-                residue_name=str(residue.resname),
-                chain_id=str(residue.get_parent().id),
-                residue_id=int(residue.id[1]),
-                assignment_tool=source_tool,
-                missing_table_atom_count=len(missing_table_atoms),
             )
 
         logger.add(
@@ -528,7 +506,7 @@ class HydrideService:
             residue_status="assigned",
         )
 
-        return True, warning_msg or message
+        return True, warning_msg
 
     def _assign_charges_to_residue_instance(
         self,
@@ -553,7 +531,6 @@ class HydrideService:
         # per-atom formal charges, set only by Dimorphite-DL
         formal_charges = ligand_obj.get("formal_charges")
 
-        message = ligand_obj.get("message")
         source_tool = str(
             ligand_obj.get("source_tool")
             or ("LigandTable" if formal_charges_map is not None else ("CCD" if formal_charges is None else "Dimorphite-DL"))
@@ -568,16 +545,11 @@ class HydrideService:
                 hydride_mask=hydride_mask,
                 charged_by_dimorphite=charged_by_dimorphite,
                 source_tool=source_tool,
-                message=message,
             )
 
+        # only ligands without a CCD molecule, whose ligand message says why
         if ccd_mol is None:
-            logger.add(
-                "Missing CCD molecule for residue charge assignment",
-                level="WARNING",
-                residue_name=residue.resname
-            )
-            return False, f"{residue.resname}: missing CCD molecule"
+            return False, None
 
         # CCD results carry no charge list, so read the charges from the mol
         if formal_charges is None:
@@ -588,30 +560,14 @@ class HydrideService:
         atom_map = self._map_structure_residue_to_ccd(residue, ccd_mol)
 
         if atom_map is None:
-            logger.add(
-                "MCS mapping between structure residue and CCD failed",
-                level="WARNING",
-                residue_name=residue.resname
-            )
-            return False, (
-                f"{residue.resname} {residue.get_parent().id}:{residue.id}: "
-                "MCS mapping between structure residue and CCD failed"
-            )
+            return False, "MCS mapping between structure residue and CCD failed"
 
         res_atoms = sorted(residue.get_atoms(), key=lambda x: x.serial_number)
 
         # tolerate at most one unmapped atom; a strict full match fails on some residues
         if len(atom_map) < max(1, len(res_atoms) - 1):
-            logger.add(
-                "Incomplete mapping between residue and CCD atoms",
-                level="WARNING",
-                residue_name=residue.resname,
-                mapped_atom_count=len(atom_map),
-                residue_atom_count=len(res_atoms)
-            )
             return False, (
-                f"{residue.resname} {residue.get_parent().id}:{residue.id}: "
-                f"incomplete mapping ({len(atom_map)}/{len(res_atoms)} atoms)"
+                f"Incomplete mapping between residue and CCD atoms ({len(atom_map)}/{len(res_atoms)} atoms)"
             )
 
         for local_idx, structure_atom in enumerate(res_atoms):
@@ -640,7 +596,7 @@ class HydrideService:
             residue_status="assigned",
         )
 
-        return True, message
+        return True, None
 
     def _apply_interresidual_bond_corrections(
         self,
@@ -806,6 +762,9 @@ class HydrideService:
                     logger.add_exception(
                         exc,
                         message="Skipped inter-residual bond correction because temporary PDB serialization failed",
+                        residue_name=str(residue.resname),
+                        chain_id=str(residue.get_parent().id),
+                        residue_id=int(residue.id[1]),
                     )
                     logger.add(
                         "Temporary PDB serialization details",
@@ -1541,9 +1500,7 @@ class HydrideService:
 
             # UNX/UNL are placeholder residues with unknown chemistry
             if resname in {"UNX", "UNL"}:
-                warning_msg = (
-                    f"Skipping unknown residue {resname} at {residue.get_parent().id}:{residue.id}"
-                )
+                warning_msg = "Skipping unknown residue"
                 warnings.append(warning_msg)
                 logger.add(
                     warning_msg,
@@ -1576,10 +1533,7 @@ class HydrideService:
                     residue_atom_indices.append(global_idx)
 
             if len(residue_atom_indices) != len(res_atoms):
-                warning_msg = (
-                    f"{resname} at {residue.get_parent().id}:{residue.id}: "
-                    "could not map all structure atoms to array indices"
-                )
+                warning_msg = "Could not map all structure atoms to array indices"
                 warnings.append(warning_msg)
                 logger.add(
                     warning_msg,
@@ -1603,20 +1557,8 @@ class HydrideService:
                 charged_by_dimorphite=charged_by_dimorphite,
             )
 
-            if not ok:
-                warnings.append(msg)
-                logger.add(
-                    msg,
-                    level="WARNING",
-                    residue_name=resname,
-                    chain_id=str(residue.get_parent().id),
-                    residue_id=int(residue.id[1]),
-                    log_type="residue",
-                    residue_status="warning",
-                    assignment_tool=str(ligand_obj.get("source_tool") or "CCD"),
-                )
-            elif msg:
-                warning_msg = f"{resname} at {residue.get_parent().id}:{residue.id}: {msg}"
+            # the ligand-level message (charges_services) and this instance's own problem
+            for warning_msg in filter(None, (ligand_obj.get("message"), msg)):
                 warnings.append(warning_msg)
                 logger.add(
                     warning_msg,
@@ -1635,7 +1577,7 @@ class HydrideService:
         if warnings:
             logger.add(
                 "Hydride ligand mapping produced warnings",
-                level="WARNING",
+                level="INFO",
                 warning_count=len(warnings)
             )
             print("--- ligand charge mapping warnings ---") # delete

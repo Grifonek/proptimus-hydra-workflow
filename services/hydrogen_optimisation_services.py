@@ -145,10 +145,10 @@ class HydrogenOptimisationService:
                     continue
             if non_optimised_hydrogens:
                 warning = f"Optimisation of hydrogen(s) {' '.join(non_optimised_hydrogens)} failed."
-                self.logger.add_warning(chain=residue.get_parent().id,
-                                        resnum=residue.id[1],
-                                        resname=residue.resname,
-                                        warning=warning)
+                self.logger.add_warning(warning,
+                                        residue_name=residue.resname,
+                                        chain_id=residue.get_parent().id,
+                                        residue_id=residue.id[1])
         self.logger.print("ok", silence=True)
 
         self.logger.print("Writing structure with optimised hydrogens to file... ", end="")

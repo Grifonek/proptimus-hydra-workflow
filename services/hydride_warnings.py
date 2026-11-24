@@ -30,7 +30,7 @@ import numpy as np
 from biotite.structure import BondType
 
 from services.input_metadata import load_residue_lookup, normalize_ins_code, residue_map_path
-from services.logger_services import logger
+from services.logger_services import logger, original_residue_fields
 
 
 _MISSING_FRAGMENT = re.compile(r"Missing fragment for atom '(?P<atom>.*)' at position (?P<index>\d+)$")
@@ -154,7 +154,9 @@ def map_hydride_warnings(
             if candidates:
                 index = candidates.pop(0)
         else:
-            continue  # not a "this atom may have wrong hydrogens" warning
+            # not a "this atom may have wrong hydrogens" warning
+            logger.add_warning(f"Hydride warning ({stage} stage): {message}", stage=stage)
+            continue
 
         if index is None:
             entries.append(
@@ -202,13 +204,13 @@ def map_hydride_warnings(
 
 
 def log_hydride_warnings(entries: list[dict[str, Any]], stage: str) -> None:
-    """one WARNING event with the count and the list, only when there are warnings"""
+    """one WARNING event per atom; the identity is already the original one"""
 
-    if entries:
-        logger.add(
-            f"{len(entries)} atom(s) may have wrong hydrogens (Hydride, {stage} stage)",
-            level="WARNING",
+    for entry in entries:
+        logger.add_warning(
+            f"Atom {entry['atom_name'] or '?'} may have wrong hydrogens (Hydride, {stage} stage): {entry['message']}",
             stage=stage,
-            warning_count=len(entries),
-            hydride_warnings=entries,
+            **original_residue_fields(
+                entry["residue_name"], entry["chain_id"], entry["residue_number"], entry["insertion_code"]
+            ),
         )

@@ -112,7 +112,7 @@ def original_residues(
     if kept:
         logger.add(
             "Residues without an original identity keep their internal numbering",
-            level="WARNING",
+            level="INFO",  # each one is a WARNING of the residue map
             residue_count=len(kept),
         )
     return originals

@@ -19,7 +19,7 @@ from services.input_metadata import (
     normalize_ins_code,
     take_category_rows,
 )
-from services.logger_services import logger
+from services.logger_services import logger, original_residue_fields
 from services.output_finalizer_cif_bonds import bonded_atoms, write_bonds
 from services.output_finalizer_shared import (
     AtomKey,
@@ -247,7 +247,7 @@ def _restore_labels_cif(atom_site: Any, originals: list[dict[str, Any] | None]) 
     if computed_label_residues:
         logger.add(
             "Residues without original label fields keep the computed labels",
-            level="WARNING",
+            level="INFO",  # residues without an original identity, each one a WARNING of the residue map
             residue_count=len(computed_label_residues),
         )
 
@@ -385,30 +385,35 @@ def _write_schemes_cif(block: Any, scheme_categories: dict[str, Any]) -> None:
                 matched,
             )
         else:
-            dropped = int((~matched).sum())
             logger.add(
                 "Input _pdbx_nonpoly_scheme reconciled with the result",
-                level="WARNING" if dropped else "INFO",
                 input_row_count=category.row_count,
                 copied_row_count=int(matched.sum()),
-                dropped_row_count=dropped,
-                dropped_residues=[
-                    " ".join(filter(None, key)) for key, m in zip(keys, matched) if not m
-                ],
+                dropped_row_count=int((~matched).sum()),
             )
+            for key, m in zip(keys, matched):
+                if not m:
+                    logger.add_warning(
+                        "Input _pdbx_nonpoly_scheme row dropped: the residue is not in the result",
+                        **_scheme_residue_fields(key),
+                    )
             if not matched.any():
                 continue
             category = take_category_rows(category, matched)
         block[name] = category
 
-    unmatched = sorted(present - covered)
-    if unmatched:
-        logger.add(
-            "Result residues without a residue scheme row (no row added)",
-            level="WARNING",
-            residue_count=len(unmatched),
-            residues=[" ".join(filter(None, key)) for key in unmatched],
+    for key in sorted(present - covered):
+        logger.add_warning(
+            "Residue has no residue scheme row (no row added)",
+            **_scheme_residue_fields(key),
         )
+
+
+def _scheme_residue_fields(key: tuple[str, str, str, str]) -> dict[str, object]:
+    """Log data of a (chain, seq, ins, comp) scheme key, in the original numbering"""
+
+    chain, seq, ins, comp = key
+    return original_residue_fields(comp, chain, seq, ins)
 
 
 def _scheme_keys(category: Any) -> list[tuple[str, str, str, str]]:
@@ -468,14 +473,18 @@ def _reconcile_poly_seq_scheme(category: Any, matched: np.ndarray) -> Any:
     keys = _scheme_keys(category)
     logger.add(
         "Input _pdbx_poly_seq_scheme reconciled with the result",
-        level="WARNING" if unset.any() else "INFO",
         input_row_count=category.row_count,
         copied_row_count=int(category.row_count - fill.sum() - unset.sum()),
         filled_row_count=int(fill.sum()),
         unset_row_count=int(unset.sum()),
         filled_residues=[" ".join(filter(None, k)) for k, f in zip(keys, fill) if f],
-        unset_residues=[" ".join(filter(None, k)) for k, u in zip(keys, unset) if u],
     )
+    for key, u in zip(keys, unset):
+        if u:
+            logger.add_warning(
+                "Input _pdbx_poly_seq_scheme author fields set to '?': the residue is not in the result",
+                **_scheme_residue_fields(key),
+            )
     return category
 
 

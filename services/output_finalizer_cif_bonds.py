@@ -19,7 +19,7 @@ from services.input_metadata import (
     struct_conn_partners,
     take_category_rows,
 )
-from services.logger_services import logger
+from services.logger_services import logger, original_residue_fields
 from services.output_finalizer_shared import AtomKey, BondEntry, atom_key
 
 
@@ -291,7 +291,6 @@ def _existing_struct_conn_rows(struct_conn: Any, atom_site: Any) -> Any | None:
     left."""
 
     keep = np.ones(struct_conn.row_count, dtype=bool)
-    missing: dict[str, list[str]] = {}
     row_ids = (
         struct_conn["id"].as_array(str) if "id" in struct_conn
         else np.arange(1, struct_conn.row_count + 1).astype(str)
@@ -302,18 +301,16 @@ def _existing_struct_conn_rows(struct_conn: Any, atom_site: Any) -> Any | None:
         for row, identity in enumerate(partners):
             if identity not in existing:
                 keep[row] = False
-                missing.setdefault(str(row_ids[row]), []).append(" ".join(filter(None, identity)))
+                logger.add_warning(
+                    f"Input struct_conn row {row_ids[row]} dropped: partner atom {identity[4]} is not in the result",
+                    **_partner_residue_fields(identity, use_auth),
+                )
 
     logger.add(
         "Input struct_conn rows copied to the result",
-        level="WARNING" if missing else "INFO",
         input_row_count=struct_conn.row_count,
         copied_row_count=int(keep.sum()),
-        dropped_row_count=len(missing),
-        dropped_rows={
-            row_id: f"partner atom not in the result: {', '.join(atoms)}"
-            for row_id, atoms in missing.items()
-        },
+        dropped_row_count=int((~keep).sum()),
     )
     return take_category_rows(struct_conn, keep) if keep.any() else None
 
@@ -333,7 +330,6 @@ def _warn_hydrogens_at_copied_bonds(struct_conn: Any, atom_site: Any, atoms: Any
         if is_hydrogen[atom_1]:
             hydrogen_count[atom_2] += 1
 
-    conflicts: list[str] = []
     for partner in (1, 2):
         partners, use_auth = struct_conn_partners(struct_conn, partner)
         index = {
@@ -345,10 +341,17 @@ def _warn_hydrogens_at_copied_bonds(struct_conn: Any, atom_site: Any, atoms: Any
                 continue
             atom = index.get(identity)
             if atom is not None and hydrogen_count[atom]:
-                conflicts.append(f"{row_ids[row]}: {' '.join(filter(None, identity))}")
-    if conflicts:
-        logger.add(
-            "Copied struct_conn partner atoms carry a hydrogen the bond forbids",
-            level="WARNING",
-            conflicts=conflicts,
-        )
+                logger.add_warning(
+                    f"Copied struct_conn row {row_ids[row]}: partner atom {identity[4]} carries a hydrogen the bond forbids",
+                    **_partner_residue_fields(identity, use_auth),
+                )
+
+
+def _partner_residue_fields(identity: tuple[str, str, str, str, str], use_auth: bool) -> dict[str, object]:
+    """Log data of a struct_conn partner, in the original numbering; label fields
+    are no author identity, so only the name"""
+
+    chain, seq, ins, comp, _atom = identity
+    if not use_auth:
+        return {"residue_name": comp}
+    return original_residue_fields(comp, chain, seq, ins)

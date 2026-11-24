@@ -26,6 +26,7 @@ class ChargesService:
     ) -> None:
         self.max_variants = max_variants  # 128 is dimorphite default
         self.ligand_table_path = Path(ligand_table_path)
+        self.ligand_table_problems: list[tuple[str | None, str, str]] = []
         self.ligand_table = self.__load_ligand_table(self.ligand_table_path)
 
     def __normalize_name(self, value: Any) -> str:
@@ -61,29 +62,19 @@ class ChargesService:
         return lower, upper
 
     def __load_ligand_table(self, table_path: Path) -> dict[str, list[dict[str, Any]]]:
+        problems = self.ligand_table_problems
         if not table_path.exists():
-            logger.add(
-                "Curated ligand table not found; falling back to CCD/Dimorphite only",
-                level="WARNING",
-                table_path=str(table_path),
-            )
+            problems.append((None, "WARNING", "Curated ligand table not found; falling back to CCD/Dimorphite only"))
             return {}
 
         try:
             payload = json.loads(table_path.read_text(encoding="utf-8"))
         except Exception as exc:
-            logger.add_exception(
-                exc,
-                message="Failed to load curated ligand table",
-                table_path=str(table_path),
-            )
+            problems.append((None, "ERROR", f"Failed to load curated ligand table: {exc}"))
             return {}
 
         if not isinstance(payload, dict):
-            logger.add(
-                "Curated ligand table must contain a JSON object",
-                level="WARNING",
-            )
+            problems.append((None, "WARNING", "Curated ligand table must contain a JSON object"))
             return {}
 
         table: dict[str, list[dict[str, Any]]] = {}
@@ -91,41 +82,25 @@ class ChargesService:
         for raw_ligand_name, raw_entries in payload.items():
             ligand_name = self.__normalize_name(raw_ligand_name)
             if not ligand_name or not isinstance(raw_entries, list):
-                logger.add(
-                    "Skipping invalid curated ligand table entry",
-                    level="WARNING",
-                    ligand_name=raw_ligand_name,
-                )
+                problems.append((ligand_name, "WARNING", f"Curated ligand table entry for {raw_ligand_name} skipped: invalid entry"))
                 continue
 
             for raw_entry in raw_entries:
                 if not isinstance(raw_entry, dict):
-                    logger.add(
-                        "Skipping invalid curated ligand table entry",
-                        level="WARNING",
-                        ligand_name=ligand_name,
-                    )
+                    problems.append((ligand_name, "WARNING", f"Curated ligand table entry for {ligand_name} skipped: invalid entry"))
                     continue
 
                 # getting pH range e.g. [0.0, 2.0]
                 pH_range = self.__normalize_pH_range(raw_entry.get("pH_range"))
 
                 if not pH_range:
-                    logger.add(
-                        "Skipping invalid curated ligand table entry",
-                        level="WARNING",
-                        ligand_name=ligand_name,
-                    )
+                    problems.append((ligand_name, "WARNING", f"Curated ligand table entry for {ligand_name} skipped: invalid pH range"))
                     continue
 
                 raw_charge_map = raw_entry.get("formal_charges_map", {})
 
                 if not isinstance(raw_charge_map, dict):
-                    logger.add(
-                        "Skipping curated ligand table entry with invalid charge map",
-                        level="WARNING",
-                        ligand_name=ligand_name,
-                    )
+                    problems.append((ligand_name, "WARNING", f"Curated ligand table entry for {ligand_name} skipped: invalid charge map"))
                     continue
 
                 normalized_charge_map: dict[str, int] = {}
@@ -138,12 +113,7 @@ class ChargesService:
                     try:
                         normalized_charge_map[normalized_atom_name] = int(charge)
                     except (TypeError, ValueError):
-                        logger.add(
-                            "Skipping non-integer formal charge in curated ligand table",
-                            level="WARNING",
-                            ligand_name=ligand_name,
-                            atom_name=atom_name,
-                        )
+                        problems.append((ligand_name, "WARNING", f"Curated ligand table entry for {ligand_name}: non-integer formal charge of atom {atom_name} skipped"))
 
                 normalized_entry = {
                     "ligand_name": ligand_name,
@@ -187,15 +157,17 @@ class ChargesService:
                     -float(entry["pH_range"][1]),
                 ),
             )
+            message = "Multiple curated ligand states matched the requested pH; using the most specific highest-pH entry"
             logger.add(
-                "Multiple curated ligand states matched the requested pH; using the most specific highest-pH entry",
-                level="WARNING",
+                message,
+                level="INFO",
                 ligand_name=ligand_name,
                 pH=pH,
                 match_count=len(matches),
                 selected_pH_range=selected_match["pH_range"],
             )
-            return selected_match
+            # the message is logged per ligand instance by the Hydride ligand stage
+            return {**selected_match, "message": message}
 
         return matches[0]
 
@@ -226,7 +198,7 @@ class ChargesService:
                 if ccd_mol is None or mol_name in {"UNX", "UNL"}:
                     logger.add(
                         "CCD molecule could not be loaded or is unknown residue",
-                        level="WARNING",
+                        level="INFO",
                         molecule_name=mol_name,
                     )
                     results[mol_name] = {
@@ -251,7 +223,7 @@ class ChargesService:
                 except Exception as exc:
                     logger.add_exception(
                         exc,
-                        message="Dimorphite-DL broad pH probe failed; continuing with requested pH",
+                        message=f"Dimorphite-DL broad pH probe failed for {mol_name}; continuing with requested pH",
                         molecule_name=mol_name,
                     )
                     broad_pH_variants = None
@@ -262,7 +234,8 @@ class ChargesService:
                             atom.GetFormalCharge() for atom in ccd_mol.GetAtoms()
                         ],
                         "source_tool": "CCD",
-                        "message": "Dimorphite-DL returned one variant over pH 0-14; formal charges are taken from CCD.",
+                        # an expected outcome (INFO below), not a warning for each instance
+                        "message": None,
                     }
                     logger.add(
                         "Ligand has a unique Dimorphite-DL state over pH 0-14; using CCD charges",
@@ -282,7 +255,7 @@ class ChargesService:
                 if not dimo_protonated_variants:
                     logger.add(
                         "Dimorphite-DL returned no protonation variants",
-                        level="WARNING",
+                        level="INFO",
                         molecule_name=mol_name,
                     )
                     results[mol_name] = {
@@ -354,7 +327,7 @@ class ChargesService:
                     if not fallback_candidates:
                         logger.add(
                             "All protonation variants failed to parse",
-                            level="WARNING",
+                            level="INFO",
                             molecule_name=mol_name,
                         )
                         results[mol_name] = {
@@ -394,7 +367,7 @@ class ChargesService:
                 if len(dim_mol.GetAtoms()) != len(atom_indices_map):
                     logger.add(
                         "Formal charge mapping from Dimorphite-DL to CCD failed",
-                        level="WARNING",
+                        level="INFO",
                         molecule_name=mol_name,
                         dim_atom_count=len(dim_mol.GetAtoms()),
                         mapped_atom_count=len(atom_indices_map),
@@ -434,6 +407,14 @@ class ChargesService:
                     "message": None,
                 }
 
+        # no assignment, as before; the entry only makes the Hydride ligand stage log each instance
+        for mol_name in ligands_list - results.keys():
+            results[mol_name] = {
+                "ligand": None,
+                "source_tool": "CCD",
+                "message": "The ligand is not in the CCD file, so no formal charges are assigned from CCD or Dimorphite-DL.",
+            }
+
         return results
 
     def assign_formal_charges_to_ligands(
@@ -456,7 +437,7 @@ class ChargesService:
                 "source_tool": "tool or data source used for the assignment",
                 "charge_assignment_mode": "assignment strategy, for curated entries",
                 "pH_range": "pH range of the matching curated entry",
-                "message": "additional status or fallback information, or None",
+                "message": "warning logged for each instance of the ligand, or None",
             }
         }
 
@@ -472,6 +453,11 @@ class ChargesService:
             if str(name).strip()
         ]
 
+        # table-wide problems always, entry problems only for ligands of this structure
+        for ligand_name, level, message in self.ligand_table_problems:
+            if ligand_name is None or ligand_name in normalized_ligands:
+                logger.add(message, level=level)
+
         results = dict()
         remaining_ligands = set()
 
@@ -484,7 +470,7 @@ class ChargesService:
                     "source_tool": "LigandTable",
                     "charge_assignment_mode": "direct_atom_map",
                     "pH_range": list(json_entry["pH_range"]),
-                    "message": None,
+                    "message": json_entry.get("message"),
                 }
 
                 logger.add(

@@ -532,11 +532,17 @@ def build_residue_map(
                 key: value for key, value in originals[j].items() if key != "res_name"
             }
         entries.append({"internal": internal, "original": original})
+        if original is None:
+            logger.add_warning(
+                "Residue has no match in the input, it keeps the internal numbering",
+                residue_name=res_name,
+                chain_id=internal["chain_id"],
+                residue_id=internal["res_id"],
+            )
 
     unmatched = matched.count(None)
     logger.add(
         "Residue map built",
-        level="WARNING" if unmatched else "INFO",
         residue_count=len(entries),
         exact_matches=counts["exact"],
         renamed_matches=counts["renamed"],

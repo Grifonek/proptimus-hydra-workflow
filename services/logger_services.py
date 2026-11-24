@@ -48,13 +48,14 @@ class GlobalLogger:
         if isinstance(copied_event, dict):
             self._events.append(copied_event)
 
-    def add_exception(self, exc: BaseException, message: str = "Unhandled exception") -> None:
+    def add_exception(self, exc: BaseException, message: str = "Unhandled exception", **data: object) -> None:
         self.add(
             message=message,
             level="ERROR",
             exception_type=type(exc).__name__,
             exception_message=str(exc),
             traceback=traceback.format_exc(),
+            **data,
         )
 
     def add_warning(self, message: str, **data: object) -> None:
@@ -95,3 +96,16 @@ class GlobalLogger:
 
 
 logger = GlobalLogger()
+
+
+def original_residue_fields(
+    residue_name: object, chain_id: object, residue_number: object, insertion_code: object
+) -> dict[str, object]:
+    """Log data of a residue in the original numbering (residue_number, not translated by the API)"""
+
+    return {
+        "residue_name": residue_name,
+        "chain_id": chain_id,
+        "residue_number": residue_number,
+        "insertion_code": insertion_code,
+    }
