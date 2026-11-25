@@ -24,6 +24,7 @@ from Bio.PDB.MMCIFParser import MMCIFParser
 from Bio.PDB.PDBExceptions import PDBIOException
 import tempfile
 from services.logger_services import logger
+from services.pdb_alignment import align_biopython_pdb_records
 from services.charge_sources import (
     CHARGE_SOURCES_FILENAME,
     NO_SOURCE,
@@ -288,6 +289,8 @@ class HydrideService:
 
         try:
             io.save(tmp_path, select=selector, preserve_atom_numbering=True)
+            # PDBIO shifts the element column; realign so two-letter elements (e.g. FE) parse
+            align_biopython_pdb_records(tmp_path)
 
             rdkit_mol = Chem.MolFromPDBFile(
                 tmp_path,
@@ -772,6 +775,9 @@ class HydrideService:
                         temporary_path=tmp_path,
                     )
                     return
+
+                # PDBIO shifts the element column; realign so two-letter elements (e.g. FE) parse
+                align_biopython_pdb_records(tmp_path)
 
                 rdkit_mol = Chem.MolFromPDBFile(
                     pdbFileName=str(tmp_path),
