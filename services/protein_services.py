@@ -59,6 +59,13 @@ from openmm.app import PDBFile as openmm_PDB, PDBxFile
 from services.logger_services import logger, original_residue_fields
 from services.hydride_services import build_short_chain_id_map
 from services.pdb_alignment import align_biopython_pdb_records
+from services.pdbfixer_helpers import (
+    drop_oxt_of_linked_residues,
+    fix_added_oxt_geometry,
+    residues_with_missing_oxt,
+    restore_author_chain_ids,
+    write_first_model_cif,
+)
 from services.input_metadata import (
     RESIDUE_MAP_VERSION,
     build_residue_map,
@@ -401,9 +408,11 @@ class ProteinService:
         source_path = Path(protein)
         prepared_path = Path(res_dir) / f"{source_path.stem}_model_1_for_pdbfixer.cif"
 
-        structure = load_structure(str(source_path), model=1)
-
-        save_structure(str(prepared_path), structure)
+        # Previous approach, kept for an easy revert (biotite merges protein, ligands
+        # and waters into one chain, so PDBFixer misses C-terminal OXT):
+        # structure = load_structure(str(source_path), model=1)
+        # save_structure(str(prepared_path), structure)
+        write_first_model_cif(str(source_path), str(prepared_path))
 
         logger.add(
             "Prepared single-model mmCIF for PDBFixer",
@@ -412,6 +421,24 @@ class ProteinService:
         )
 
         return str(prepared_path)
+
+    def __drop_oxt_of_linked_residues(self, fixer: PDBFixer) -> None:
+        """Do not let PDBFixer add OXT to residues whose C is bonded to another residue."""
+
+        for residue in drop_oxt_of_linked_residues(fixer):
+            logger.add(
+                "OXT not added: C atom is linked to another residue",
+                **_openmm_residue_fields(residue),
+            )
+
+    def __fix_added_oxt_geometry(self, fixer: PDBFixer, residue_indices: set[int]) -> None:
+        """Re-place OXT atoms added by PDBFixer with carboxylate geometry and log them."""
+
+        for residue in fix_added_oxt_geometry(fixer, residue_indices):
+            logger.add(
+                "OXT added by PDBFixer re-placed with carboxylate geometry",
+                **_openmm_residue_fields(residue),
+            )
 
     def __find_unmarked_c_termini(self, fixer: PDBFixer) -> list[Any]:
         """
@@ -1858,8 +1885,11 @@ class ProteinService:
                 # add heavy atoms
                 fixer.missingResidues = {}
                 fixer.findMissingAtoms()
+                self.__drop_oxt_of_linked_residues(fixer)
                 _log_pdbfixer_additions(fixer)
+                added_oxt = residues_with_missing_oxt(fixer)
                 fixer.addMissingAtoms()
+                self.__fix_added_oxt_geometry(fixer, added_oxt)
                 _log_duplicate_atoms(fixer)
                 fixed_protein_path = f"{res_dir}/pdbfixer.pdb"
                 openmm_PDB.writeFile(fixer.topology, fixer.positions, open(
@@ -1910,15 +1940,22 @@ class ProteinService:
                 )
 
                 fixer = PDBFixer(filename=cif_for_pdbfixer)
+                # OpenMM may take label_asym_id as the chain ID; keep author chain IDs in the output
+                restore_author_chain_ids(fixer.topology, cif_for_pdbfixer)
                 set_of_resnames = set([x.name for x in fixer.topology.residues()])
 
                 # add heavy atoms
                 fixer.missingResidues = {}
                 fixer.findMissingAtoms()
-                for residue in self.__find_unmarked_c_termini(fixer):
-                    fixer.missingTerminals[residue] = ["OXT"]
+                # Previous OXT workaround, kept for an easy revert; not needed now that
+                # write_first_model_cif keeps ligands and waters in their own chains:
+                # for residue in self.__find_unmarked_c_termini(fixer):
+                #     fixer.missingTerminals[residue] = ["OXT"]
+                self.__drop_oxt_of_linked_residues(fixer)
                 _log_pdbfixer_additions(fixer)
+                added_oxt = residues_with_missing_oxt(fixer)
                 fixer.addMissingAtoms()
+                self.__fix_added_oxt_geometry(fixer, added_oxt)
 
                 PDBxFile.writeFile(fixer.topology, fixer.positions, open(
                     fixed_protein_path, 'w'), keepIds=True)
