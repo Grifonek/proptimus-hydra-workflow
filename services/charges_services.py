@@ -22,7 +22,7 @@ class ChargesService:
     def __init__(
         self,
         max_variants: int = 128,
-        ligand_table_path: str = "./ligand_protonation_table.json",
+        ligand_table_path: str = "./ligand_protonation_table_v1.json",
     ) -> None:
         self.max_variants = max_variants  # 128 is dimorphite default
         self.ligand_table_path = Path(ligand_table_path)
