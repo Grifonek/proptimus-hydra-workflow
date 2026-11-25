@@ -36,6 +36,19 @@ HISTIDINE_VARIANT_ATOM_CHARGES: dict[tuple[str, str], int] = {
     ("HIP", "NE2"): 0,
 }
 
+# Names of the hydrogens that decide the formal charge of a residue
+# (searched around a center atom of the same residue in the prepared PDB).
+CHARGE_HYDROGEN_NAMES: dict[str, frozenset[str]] = {
+    "LYS": frozenset({"HZ1", "HZ2", "HZ3"}),
+    "ARG": frozenset({"HE", "HH11", "HH12", "HH21", "HH22"}),
+    "HIS": frozenset({"HD1", "HE2"}),
+    "ASP": frozenset({"HD2"}),
+    "ASH": frozenset({"HD2"}),
+    "GLU": frozenset({"HE2"}),
+    "GLH": frozenset({"HE2"}),
+}
+CHARGE_HYDROGEN_SEARCH_RADIUS = 4.0
+
 from biotite.structure.io import pdbx as biotite_mmCIF
 from biotite.structure.io import load_structure, save_structure
 
@@ -675,6 +688,16 @@ class ProteinService:
 
         formal_charge_lookup: dict[tuple[str, int, str, str], int] = {}
 
+        def count_named_hydrogens(residue: Any, center_atom: Any, resname: str) -> int:
+            """Count hydrogens of the residue near center_atom whose names decide its charge."""
+            
+            names = CHARGE_HYDROGEN_NAMES[resname]
+            return sum(
+                1
+                for near_atom in kdtree.search(center_atom.coord, CHARGE_HYDROGEN_SEARCH_RADIUS, level="A")
+                if near_atom.get_parent() == residue and self.__normalize_name(near_atom.get_id()) in names
+            )
+
         for atom in atoms:
             residue = atom.get_parent()
             chain = residue.get_parent()
@@ -704,19 +727,11 @@ class ProteinService:
                     formal_charge_lookup[atom_key] = -1
 
             elif atom_name == "NZ" and resname == "LYS":
-                near_atoms = [
-                    near_atom for near_atom in kdtree.search(atom.coord, 1.75, level="A")
-                    if near_atom.get_parent() == residue
-                ]
-                if len(near_atoms) == 5:
+                if count_named_hydrogens(residue, atom, resname) == 3:
                     formal_charge_lookup[atom_key] = 1
 
             elif atom_name == "NH2" and resname == "ARG":
-                bonded_h = [
-                    near_atom for near_atom in kdtree.search(atom.get_parent()["CZ"].coord, 2.25, level="A")
-                    if near_atom.get_parent() == residue and near_atom.element == "H"
-                ]
-                if len(bonded_h) == 5:
+                if count_named_hydrogens(residue, residue["CZ"], resname) == 5:
                     formal_charge_lookup[atom_key] = 1
 
             # explicit histidine tautomers (HID/HIE/HIP)
@@ -727,27 +742,15 @@ class ProteinService:
 
             # plain HIS
             elif atom_name == "ND1" and resname == "HIS":
-                bonded_h = [
-                    near_atom for near_atom in kdtree.search(atom.get_parent()["CE1"].coord, 2.25, level="A")
-                    if near_atom.get_parent() == residue and near_atom.element == "H"
-                ]
-                if len(bonded_h) == 3:
+                if count_named_hydrogens(residue, residue["CE1"], resname) == 2:
                     formal_charge_lookup[atom_key] = 1
 
             elif atom_name == "OD2" and resname in {"ASP", "ASH"}:
-                bonded_h = [
-                    near_atom for near_atom in kdtree.search(atom.coord, 2.25, level="A")
-                    if near_atom.get_parent() == residue and near_atom.element == "H"
-                ]
-                if len(bonded_h) == 0:
+                if count_named_hydrogens(residue, atom, resname) == 0:
                     formal_charge_lookup[atom_key] = -1
 
             elif atom_name == "OE2" and resname in {"GLU", "GLH"}:
-                bonded_h = [
-                    near_atom for near_atom in kdtree.search(atom.coord, 2.25, level="A")
-                    if near_atom.get_parent() == residue and near_atom.element == "H"
-                ]
-                if len(bonded_h) == 0:
+                if count_named_hydrogens(residue, atom, resname) == 0:
                     formal_charge_lookup[atom_key] = -1
 
         return formal_charge_lookup

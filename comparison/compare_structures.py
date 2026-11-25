@@ -106,12 +106,15 @@ def count_bound_hydrogens(atom: Any, kdtree: Any, radius: float = 1.3) -> int:
     radius = max(radius, ELEMENT_H_RADIUS.get(element, 0.0))
 
     neighbors = kdtree.search(atom.coord, radius, level="A")
+    res_heavy_atoms = [a for a in res if is_heavy(a)]
 
     hydrogens = [
         a for a in neighbors
         if is_hydrogen(a)
         # same residue only, so hydrogens of nearby residues are not counted
         and a.get_parent() == res
+        # nearest heavy atom only, so one hydrogen is never counted for two heavy atoms
+        and min(res_heavy_atoms, key=lambda heavy: heavy - a) is atom
     ]
     return len(hydrogens)
 
