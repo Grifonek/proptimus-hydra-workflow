@@ -54,6 +54,13 @@ WATER_RESIDUE_NAMES = frozenset({
     "SPC",
 })
 
+# non-aromatic bond orders comparable between Biotite and RDKit
+BIOTITE_BOND_ORDERS = {BondType.SINGLE: 1, BondType.DOUBLE: 2, BondType.TRIPLE: 3}
+RDKIT_BOND_ORDERS = {Chem.BondType.SINGLE: 1, Chem.BondType.DOUBLE: 2, Chem.BondType.TRIPLE: 3}
+
+# cap on symmetry-equivalent matches compared in the structure-to-CCD mapping
+MAX_SYMMETRIC_MATCHES = 1000
+
 
 def build_short_chain_id_map(chain_ids: Any) -> dict[str, str] | None:
     """
@@ -226,9 +233,14 @@ class HydrideService:
         self,
         residue: Any,
         ccd_mol: Any,
+        bond_orders: dict[tuple[int, int], int] | None = None,
     ) -> dict[int, int] | None:
         """
         Build atom mapping between one residue instance from the structure and the CCD reference molecule.
+
+        bond_orders maps (local_i, local_j), i < j, to the structure's non-aromatic bond order. The MCS
+        ignores bond orders, so symmetric atoms (e.g. carboxylate oxygens) can be swapped; among the
+        equivalent matches the one agreeing best with bond_orders is chosen.
 
         Returns:
             dict[int, int] : {structure_atom_local_index: ccd_atom_index}
@@ -321,6 +333,27 @@ class HydrideService:
 
             if not structure_match or not ccd_match:
                 return None
+
+            if bond_orders:
+                def mismatches(match: tuple[int, ...]) -> int:
+                    count = 0
+                    for query_bond in mcs.queryMol.GetBonds():
+                        begin, end = query_bond.GetBeginAtomIdx(), query_bond.GetEndAtomIdx()
+                        ccd_bond = ccd_mol.GetBondBetweenAtoms(ccd_match[begin], ccd_match[end])
+                        ccd_order = RDKIT_BOND_ORDERS.get(ccd_bond.GetBondType()) if ccd_bond else None
+                        structure_order = bond_orders.get(tuple(sorted((match[begin], match[end]))))
+                        if ccd_order and structure_order and ccd_order != structure_order:
+                            count += 1
+                    return count
+
+                # first match wins ties, so residues without a swap keep their mapping
+                structure_match = min(
+                    rdkit_mol.GetSubstructMatches(
+                        mcs.queryMol, uniquify=False, maxMatches=MAX_SYMMETRIC_MATCHES
+                    ),
+                    key=mismatches,
+                    default=structure_match,
+                )
 
             return {
                 struct_idx: ccd_idx
@@ -519,6 +552,7 @@ class HydrideService:
         charges: np.ndarray,
         hydride_mask: np.ndarray,
         charged_by_dimorphite: np.ndarray,
+        bond_orders: dict[tuple[int, int], int] | None = None,
     ) -> tuple[bool, str | None]:
         """
         Assign charges to a single residue instance using atom-level MCS mapping
@@ -560,7 +594,7 @@ class HydrideService:
                 atom.GetFormalCharge() for atom in ccd_mol.GetAtoms()
             )
 
-        atom_map = self._map_structure_residue_to_ccd(residue, ccd_mol)
+        atom_map = self._map_structure_residue_to_ccd(residue, ccd_mol, bond_orders)
 
         if atom_map is None:
             return False, "MCS mapping between structure residue and CCD failed"
@@ -1553,6 +1587,22 @@ class HydrideService:
                 )
                 continue
 
+            # non-aromatic bond orders within the residue, keyed by local atom indices
+            bond_orders: dict[tuple[int, int], int] = {}
+            if protein_without_hydrogens.bonds is not None:
+                local_by_global = {
+                    global_idx: local_idx
+                    for local_idx, global_idx in enumerate(residue_atom_indices)
+                }
+                for global_idx, local_idx in local_by_global.items():
+                    for other_global_idx, bond_type in zip(
+                        *protein_without_hydrogens.bonds.get_bonds(global_idx)
+                    ):
+                        other_local_idx = local_by_global.get(int(other_global_idx))
+                        order = BIOTITE_BOND_ORDERS.get(int(bond_type))
+                        if other_local_idx is not None and order:
+                            bond_orders[tuple(sorted((local_idx, other_local_idx)))] = order
+
             # fills charges, hydride_mask and charged_by_dimorphite in place
             ok, msg = self._assign_charges_to_residue_instance(
                 residue=residue,
@@ -1561,10 +1611,26 @@ class HydrideService:
                 charges=charges,
                 hydride_mask=hydride_mask,
                 charged_by_dimorphite=charged_by_dimorphite,
+                bond_orders=bond_orders,
+            )
+
+            # an anionic O/S with a double bond means charges and bond orders disagree
+            inconsistent_atoms = sorted({
+                res_atoms[local_idx].get_id()
+                for pair, order in bond_orders.items()
+                if order == 2
+                for local_idx in pair
+                if res_atoms[local_idx].element in ("O", "S")
+                and charges[residue_atom_indices[local_idx]] < 0
+            })
+            consistency_msg = (
+                "Negatively charged atoms with a double bond: " + ", ".join(inconsistent_atoms)
+                if inconsistent_atoms
+                else None
             )
 
             # the ligand-level message (charges_services) and this instance's own problem
-            for warning_msg in filter(None, (ligand_obj.get("message"), msg)):
+            for warning_msg in filter(None, (ligand_obj.get("message"), msg, consistency_msg)):
                 warnings.append(warning_msg)
                 logger.add(
                     warning_msg,
