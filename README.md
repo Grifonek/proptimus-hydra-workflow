@@ -58,6 +58,11 @@ holds the input's rows whose two partner atoms exist in the result, copied verba
 `preserved_blocks.cif`. Without input `_struct_conn` rows, it lists the workflow's inter-residue bonds
 instead. PDB results keep their CONECT records.
 
+Disulfides: the disulfide bonds the input declares (`_struct_conn` rows of type `disulf`, PDB `SSBOND`
+records) are saved at the start in `run/input_metadata/disulfides.json` (kept and inherited like the
+residue map). The final Hydride step gives their sulfurs no hydrogen, whatever the S-S distance up to
+3.5 Å; without a declaration, two cysteine sulfurs at most 2.7 Å apart count as a disulfide.
+
 B-factors: every heavy atom of the input keeps its input B-factor, matched by its original identity and
 saved at the start in `run/input_metadata/atom_b_factors.json` (kept and inherited like the residue map).
 Hydrogens, atoms added by PDBFixer and atoms without an input value get `?` in a CIF result and `0.00` in

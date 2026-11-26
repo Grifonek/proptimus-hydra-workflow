@@ -36,7 +36,18 @@ from services.hydride_warnings import (
     add_hydrogen_with_warnings,
     log_hydride_warnings,
     map_hydride_warnings,
+    original_identity,
 )
+from services.input_metadata import (
+    disulfides_path,
+    load_disulfides,
+    load_residue_lookup,
+    normalize_ins_code,
+    residue_map_path,
+)
+
+# an input-declared disulfide longer than this is treated as a free thiol pair
+MAX_DECLARED_DISULFIDE_DISTANCE = 3.5
 
 
 WATER_RESIDUE_NAMES = frozenset({
@@ -371,8 +382,52 @@ class HydrideService:
     def __normalize_atom_name(self, atom_name: str) -> str:
         return str(atom_name).strip().upper()
 
-    def _prepare_disulfide_bonds(self, structure: Any) -> np.ndarray:
-        """Restore disulfide topology and return sulfur atoms to exclude from Hydride"""
+    def _declared_disulfide_pairs(
+        self,
+        structure: Any,
+        sulfur_indices: list[int],
+        short_to_original: dict[str, str],
+    ) -> list[tuple[int, int]]:
+        """Sulfur index pairs of the disulfide bonds the input declares
+        (input_metadata/disulfides.json, matched by original residue identity)"""
+
+        declared = load_disulfides(disulfides_path(self.output_path))
+        if not declared:
+            return []
+        residue_lookup = load_residue_lookup(residue_map_path(self.output_path))
+        sulfur_by_residue = {
+            original_identity(
+                str(structure.chain_id[index]),
+                int(structure.res_id[index]),
+                normalize_ins_code(structure.ins_code[index]),
+                short_to_original,
+                residue_lookup,
+            ): index
+            for index in sulfur_indices
+        }
+
+        pairs = []
+        for residue_1, residue_2 in declared:
+            atom_1 = sulfur_by_residue.get(residue_1)
+            atom_2 = sulfur_by_residue.get(residue_2)
+            if atom_1 is None or atom_2 is None or atom_1 == atom_2:
+                continue
+            distance = float(np.linalg.norm(structure.coord[atom_1] - structure.coord[atom_2]))
+            if distance > MAX_DECLARED_DISULFIDE_DISTANCE:
+                logger.add_warning(
+                    f"Input disulfide bond {residue_1} - {residue_2} ignored: "
+                    f"S-S distance {distance:.2f} A is longer than {MAX_DECLARED_DISULFIDE_DISTANCE} A",
+                )
+                continue
+            pairs.append(tuple(sorted((atom_1, atom_2))))
+        return pairs
+
+    def _prepare_disulfide_bonds(
+        self, structure: Any, short_to_original: dict[str, str] | None = None
+    ) -> np.ndarray:
+        """Restore disulfide topology and return sulfur atoms to exclude from Hydride.
+        Pairs declared by the input come first, then S-S bonds already in the
+        structure, then a distance fallback."""
 
         cysteine_sulfur_indices = [
             index
@@ -414,9 +469,13 @@ class HydrideService:
                 if distance <= 2.7:
                     distance_pairs.append((distance, atom_1, atom_2))
 
+        declared_pairs = self._declared_disulfide_pairs(
+            structure, cysteine_sulfur_indices, short_to_original or {}
+        )
+
         selected_pairs = []
         used_sulfur_indices = set()
-        for atom_1, atom_2 in explicit_pairs:
+        for atom_1, atom_2 in declared_pairs + explicit_pairs:
             if atom_1 not in used_sulfur_indices and atom_2 not in used_sulfur_indices:
                 selected_pairs.append((atom_1, atom_2))
                 used_sulfur_indices.update((atom_1, atom_2))
@@ -1250,9 +1309,27 @@ class HydrideService:
 
         protein.set_annotation("charge", formal_charges_arr)
 
+        # chain IDs of a CIF input remapped to 1 character for the PDB intermediate;
+        # used for the disulfide lookup, the hydride warnings and restored before the final CIF save
+        short_to_original: dict[str, str] = {}
+        if suffix == "cif" and chain_id_map_path:
+            try:
+                if Path(chain_id_map_path).exists():
+                    with open(chain_id_map_path, "r", encoding="utf-8") as fh:
+                        chain_map_payload = json.load(fh)
+
+                    short_to_original = chain_map_payload.get(
+                        "short_to_original", {}) or {}
+            except Exception as exc:
+                logger.add_exception(
+                    exc,
+                    message="Failed to restore original chain IDs before final CIF save"
+                )
+                raise
+
         # every atom gets Hs except disulfide-bonded sulfurs
         mask = np.ones(n_atoms, dtype=bool)
-        disulfide_mask = self._prepare_disulfide_bonds(protein)
+        disulfide_mask = self._prepare_disulfide_bonds(protein, short_to_original)
         mask[disulfide_mask] = False
 
         protein.set_annotation("hydride_mask", mask)
@@ -1312,24 +1389,6 @@ class HydrideService:
             self._apply_interresidual_bond_corrections(*final_interresidual_correction_args)
             protein.set_annotation("charge", correction_charges)
             formal_charges_arr[non_h_mask] = correction_charges
-
-        # chain IDs of a CIF input remapped to 1 character for the PDB intermediate;
-        # used for the hydride warnings and restored before the final CIF save
-        short_to_original: dict[str, str] = {}
-        if suffix == "cif" and chain_id_map_path:
-            try:
-                if Path(chain_id_map_path).exists():
-                    with open(chain_id_map_path, "r", encoding="utf-8") as fh:
-                        chain_map_payload = json.load(fh)
-
-                    short_to_original = chain_map_payload.get(
-                        "short_to_original", {}) or {}
-            except Exception as exc:
-                logger.add_exception(
-                    exc,
-                    message="Failed to restore original chain IDs before final CIF save"
-                )
-                raise
 
         # adding hydrogens to whole protein; hydride warnings also go to the log file
         protein_h, warning_messages = add_hydrogen_with_warnings(

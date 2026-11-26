@@ -23,9 +23,11 @@ from services.input_metadata import (
     capture_atom_b_factors,
     capture_input_residues,
     cryst1_path,
+    disulfides_path,
     preserved_blocks_path,
     residue_map_path,
     save_cryst1,
+    save_disulfides,
     save_preserved_blocks,
 )
 
@@ -190,6 +192,8 @@ class MainRunner:
             save_cryst1(structure_path, self.output_dir)
         # per-atom input B-factors, restored by the OutputFinalizer
         capture_atom_b_factors(structure_path, suffix, self.output_dir)
+        # declared disulfide bonds, kept free of hydrogens by the final Hydride step
+        save_disulfides(structure_path, suffix, self.output_dir)
         return capture_input_residues(structure_path=structure_path, suffix=suffix)
 
     @timed_step("normalize_residue_ids")
@@ -556,6 +560,7 @@ class MainRunner:
                         preserved_blocks_path(self.output_dir),
                         atom_b_factors_path(self.output_dir),
                         cryst1_path(self.output_dir),
+                        disulfides_path(self.output_dir),
                         benchmark_path,
                         log_path,
                     )

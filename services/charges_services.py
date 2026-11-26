@@ -249,6 +249,7 @@ class ChargesService:
                     smiles_ccd,
                     ph_min=pH,
                     ph_max=pH,
+                    precision=0.0,
                     max_variants=self.max_variants,
                 )
 

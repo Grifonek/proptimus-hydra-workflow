@@ -45,6 +45,11 @@ atoms still exist and reconciles the residue schemes with ``atom_site``.
 For PDB input, ``<run>/input_metadata/cryst1.pdb`` holds the input's
 ``CRYST1`` record verbatim (one line), only when the input has one. The
 OutputFinalizer copies it into the PDB result.
+
+``<run>/input_metadata/disulfides.json`` holds the disulfide bonds the input
+declares (CIF ``_struct_conn`` rows of type ``disulf``, PDB ``SSBOND``
+records) as pairs of original residue identities, only when there are any.
+The final Hydride step keeps these sulfurs free of hydrogens.
 """
 
 from __future__ import annotations
@@ -68,6 +73,7 @@ INPUT_METADATA_DIRNAME = "input_metadata"
 RESIDUE_MAP_FILENAME = "residue_map.json"
 PRESERVED_BLOCKS_FILENAME = "preserved_blocks.cif"
 CRYST1_FILENAME = "cryst1.pdb"
+DISULFIDES_FILENAME = "disulfides.json"
 ATOM_B_FACTORS_FILENAME = "atom_b_factors.json"
 ATOM_B_FACTORS_VERSION = 1
 HYDROGEN_ELEMENTS = ("H", "D")
@@ -109,6 +115,10 @@ def atom_b_factors_path(output_dir: str | Path) -> Path:
 
 def cryst1_path(output_dir: str | Path) -> Path:
     return Path(output_dir) / INPUT_METADATA_DIRNAME / CRYST1_FILENAME
+
+
+def disulfides_path(output_dir: str | Path) -> Path:
+    return Path(output_dir) / INPUT_METADATA_DIRNAME / DISULFIDES_FILENAME
 
 
 def is_valid_block_name(name: str) -> bool:
@@ -186,6 +196,70 @@ def load_cryst1(path: str | Path) -> str | None:
         return None
     line = path.read_text(encoding="utf-8").split("\n", 1)[0].rstrip("\r")
     return line if line.startswith("CRYST1") else None
+
+
+ResidueIdentity = tuple[str, int, str]
+
+
+def _residue_identity_or_none(chain: str, seq_id: str, ins_code: str) -> ResidueIdentity | None:
+    try:
+        return chain.strip(), int(seq_id), normalize_ins_code(ins_code)
+    except ValueError:
+        return None
+
+
+def save_disulfides(structure_path: str | Path, suffix: str, output_dir: str | Path) -> Path | None:
+    """Save the disulfide bonds the input declares to disulfides.json as pairs
+    of original (author chain, auth_seq_id, insertion code). CIF: _struct_conn
+    rows of type disulf with author fields; PDB: SSBOND records. Returns its
+    path, or None when the input declares none (no file is written)."""
+
+    pairs: list[tuple[ResidueIdentity | None, ResidueIdentity | None]] = []
+    if suffix == "cif":
+        block = pdbx.CIFFile.read(str(structure_path)).block
+        if "struct_conn" in block:
+            struct_conn = block["struct_conn"]
+            partners_1, use_auth = struct_conn_partners(struct_conn, 1)
+            partners_2, _ = struct_conn_partners(struct_conn, 2)
+            if use_auth:
+                conn_types = _column(struct_conn, "conn_type_id")
+                pairs = [
+                    (_residue_identity_or_none(*p1[:3]), _residue_identity_or_none(*p2[:3]))
+                    for conn_type, p1, p2 in zip(conn_types, partners_1, partners_2)
+                    if str(conn_type).strip().lower() == "disulf"
+                ]
+    else:
+        with open(structure_path, encoding="utf-8", errors="replace") as handle:
+            # SSBOND columns: chain 16, residue 18-21, insertion code 22; partner at 30, 32-35, 36
+            pairs = [
+                (
+                    _residue_identity_or_none(line[15], line[17:21], line[21]),
+                    _residue_identity_or_none(line[29], line[31:35], line[35]),
+                )
+                for line in (raw.ljust(36) for raw in handle)
+                if line.startswith("SSBOND")
+            ]
+
+    pairs = [pair for pair in pairs if None not in pair]
+    if not pairs:
+        return None
+    path = disulfides_path(output_dir)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(json.dumps({"pairs": pairs}, indent=1), encoding="utf-8")
+    logger.add("Input disulfide bonds saved", disulfide_count=len(pairs), disulfides_path=str(path))
+    return path
+
+
+def load_disulfides(path: str | Path) -> list[tuple[ResidueIdentity, ResidueIdentity]]:
+    """Residue identity pairs of disulfides.json, [] when the file does not exist."""
+
+    path = Path(path)
+    if not path.is_file():
+        return []
+    return [
+        tuple((str(chain), int(seq_id), normalize_ins_code(ins_code)) for chain, seq_id, ins_code in pair)
+        for pair in json.loads(path.read_text(encoding="utf-8"))["pairs"]
+    ]
 
 
 _NULL_ALT_IDS = ("", ".", "?")

@@ -80,7 +80,7 @@ def _candidates_by_name(
     return by_name
 
 
-def _original_identity(
+def original_identity(
     chain_id: str,
     res_id: int,
     ins_code: str,
@@ -171,7 +171,7 @@ def map_hydride_warnings(
                 }
             )
             continue
-        chain_id, residue_number, insertion_code = _original_identity(
+        chain_id, residue_number, insertion_code = original_identity(
             str(atoms.chain_id[index]),
             int(atoms.res_id[index]),
             normalize_ins_code(atoms.ins_code[index]),
