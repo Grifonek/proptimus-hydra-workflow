@@ -59,6 +59,7 @@ from openmm.app import PDBFile as openmm_PDB, PDBxFile
 from services.logger_services import logger, original_residue_fields
 from services.hydride_services import build_short_chain_id_map
 from services.pdb_alignment import align_biopython_pdb_records
+from services.residue_names import standard_residue_name
 from services.pdbfixer_helpers import (
     drop_oxt_of_linked_residues,
     fix_added_oxt_geometry,
@@ -1264,11 +1265,14 @@ class ProteinService:
         for (chain, resid), residue_info in residues_partial.items():
             if (str(chain), int(resid)) in ligand_residue_keys:
                 continue
+            log_residue_name = str(residue_info.get("residue_name", ""))
+            # comment out to log the MoleculeKit protonation variant names (HIP, CYM, ...)
+            log_residue_name = standard_residue_name(log_residue_name)
             logger.add(
                 "Protein residue formal charges assigned",
                 level="INFO",
                 log_type="residue",
-                residue_name=str(residue_info.get("residue_name", "")),
+                residue_name=log_residue_name,
                 chain_id=str(chain),
                 residue_id=int(resid),
                 assignment_tool="systemPrepare+kdtree",
@@ -1276,7 +1280,7 @@ class ProteinService:
                 kdtree_formal_charge=int(kdtree_residue_sum.get((chain, resid), 0)),
             )
             _log_charge_conflict(
-                str(residue_info.get("residue_name", "")),
+                log_residue_name,
                 str(chain),
                 int(resid),
                 float(residue_info.get("partial_charge_sum", 0.0)),
@@ -1670,11 +1674,14 @@ class ProteinService:
                 "kdtree_formal_charge": residue_kdtree_formal_charge,
             }
 
+            log_residue_name = target_name
+            # comment out to log the MoleculeKit protonation variant names (HIP, CYM, ...)
+            log_residue_name = standard_residue_name(log_residue_name)
             logger.add(
                 "Protein residue formal charges assigned",
                 level="INFO",
                 log_type="residue",
-                residue_name=target_name,
+                residue_name=log_residue_name,
                 chain_id=target_chain,
                 residue_id=target_resid,
                 assignment_tool="systemPrepare+kdtree",
@@ -1682,7 +1689,7 @@ class ProteinService:
                 kdtree_formal_charge=int(residue_kdtree_formal_charge),
             )
             _log_charge_conflict(
-                target_name, target_chain, target_resid, float(res_charge), int(residue_kdtree_formal_charge)
+                log_residue_name, target_chain, target_resid, float(res_charge), int(residue_kdtree_formal_charge)
             )
 
             formal_charges_arr_residue_debug.append(res_charge)
