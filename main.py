@@ -10,6 +10,7 @@ from datetime import datetime
 from pprint import pprint
 from typing import Any, Callable
 
+from mmcif_gate import MMCIF_VALIDATION_FILENAME, check_result
 from services.logger_services import logger
 from services.protein_services import ProteinService
 from services.ligands_services import GettingLigands
@@ -312,6 +313,18 @@ class MainRunner:
             cryst1_path=cryst1_path(self.output_dir),
         )
 
+    @timed_step("validate_result_cif")
+    def validate_result_cif(self, input_path: str, suffix: str, result_path: str) -> None:
+        """Fail the run when a CIF result has mmCIF issues its CIF input does not (PDB inputs are skipped)."""
+
+        if suffix != "cif" or Path(result_path).suffix != ".cif":
+            return
+        check_result(
+            Path(input_path),
+            Path(result_path),
+            self.output_dir / "analysis" / MMCIF_VALIDATION_FILENAME,
+        )
+
     def _delete_auxiliary_files(
         self,
         required_paths: tuple[str | Path, ...],
@@ -485,13 +498,16 @@ class MainRunner:
                     if optimized_result_path:
                         final_result_path = str(optimized_result_path)
 
-            # --------- last step: fix format-level issues of the result file ---------
+            # --------- fix format-level issues of the result file ---------
             final_result_path = self.finalize_output(
                 final_result_path,
                 atom_charges=result_protein["final_atom_charges"],
                 bonds=result_protein["final_bonds"],
                 atom_charge_sources=result_protein.get("final_atom_charge_sources"),
             )
+
+            # --------- mmCIF validation gate ---------
+            self.validate_result_cif(input_protein, suffix, final_result_path)
 
             logger.add(
                 "Pipeline completed successfully",
@@ -565,6 +581,7 @@ class MainRunner:
                         disulfides_path(self.output_dir),
                         benchmark_path,
                         log_path,
+                        analysis_dir / MMCIF_VALIDATION_FILENAME,
                     )
                 )
 

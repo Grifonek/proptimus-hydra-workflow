@@ -101,22 +101,28 @@ The mismatches go to `comparison/two_structures_comparison.json` (`--output` cha
 
 ### Validating mmCIF results
 
-`validate_mmcif.py` checks a HYDRA mmCIF result against the PDBx/mmCIF dictionary and fails only on
-errors that HYDRA **introduced**, i.e. error kinds the result has and its input does not:
+Every job with a CIF input ends with an mmCIF validation gate (`mmcif_gate.check_result`, called once
+in `MainRunner.run` right after `finalize_output`). It validates the input and `MAIN_RESULT.cif` with
+`gemmi validate -d` and with pdbe-mmcif-validator against `dictionaries/mmcif_pdbx_v50.dic`
+(PDBx/mmCIF 5.419, kept in git). The job **fails** when the result has an error kind that the input does
+not have. pdbe warnings and its metadata completeness score are only reported. The full report is
+`analysis/mmcif_validation.json`. PDB inputs and manual recompute jobs (`SELECTED_MAIN_RESULT.cif`)
+are not checked. To switch the gate off, comment out the `self.validate_result_cif(...)` line in
+`main.py`.
+
+`mmcif_gate.py` also works by hand (gemmi only) and fails only on errors that HYDRA **introduced**,
+i.e. error kinds the result has and its input does not:
 
 ```bash
-python validate_mmcif.py --input 1ca2.cif --output MAIN_RESULT.cif
-python validate_mmcif.py --output MAIN_RESULT.cif   # no input: pass = no errors
-python validate_mmcif.py --self-test
+python mmcif_gate.py --input 1ca2.cif --output MAIN_RESULT.cif
+python mmcif_gate.py --output MAIN_RESULT.cif   # no input: pass = no errors
+python mmcif_gate.py --self-test
 ```
 
 It runs two modes, dictionary checks only (`gemmi validate -d`) and with parent/child checks
 (`gemmi validate -p -d`), and prints the input, output, introduced and resolved error kinds per mode
 (`--verbose` adds the raw messages). Exit code: 0 pass, 1 introduced errors, 2 usage or I/O error.
-
-The dictionary defaults to `.cache/mmcif_pdbx_v50.dic` (git-ignored). On the first run it is downloaded
-from <https://mmcif.wwpdb.org/dictionaries/ascii/mmcif_pdbx_v50.dic.gz> and reused afterwards;
-`--dict PATH` uses another copy.
+`--dict PATH` uses another dictionary than `dictionaries/mmcif_pdbx_v50.dic`.
 
 With `--optimize-hydrogens` the result is `hydrogen_optimization/final/MAIN_RESULT_optimized.cif` in the
 run directory, not `main_results/MAIN_RESULT.cif`. The optimisation needs `xtb` on `PATH`; without it

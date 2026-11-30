@@ -509,6 +509,16 @@ def _write_metadata_cif(
                 )
                 if comp_id not in comp_ids
             )
+        # so are the mon_ids of the sequence, also residues without atoms in the model
+        for category in ("entity_poly_seq", "pdbx_poly_seq_scheme"):
+            if category in block:
+                comp_ids.extend(
+                    comp_id for comp_id in dict.fromkeys(
+                        str(comp_id).strip()
+                        for comp_id in block[category]["mon_id"].as_array(str)
+                    )
+                    if comp_id not in comp_ids
+                )
         block["chem_comp"] = _chem_comp(fitted_categories["chem_comp"], comp_ids)
     elif "chem_comp_atom" in block or "chem_comp_bond" in block:
         # accepted edge case, the children are written without parent

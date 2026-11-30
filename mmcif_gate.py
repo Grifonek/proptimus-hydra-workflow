@@ -1,6 +1,12 @@
 """Validation gate: does a HYDRA mmCIF result introduce PDBx/mmCIF dictionary errors?
 
-Dev script, used by hand. It is not run by the worker, the API or CI.
+Used in two ways:
+
+* by the workflow: ``check_result`` is called once at the end of ``MainRunner.run`` for CIF inputs.
+  It runs ``gemmi validate -d DICT`` and pdbe-mmcif-validator (errors only) on the input and the
+  result, writes ``analysis/mmcif_validation.json`` and raises ``MmcifValidationError`` (the job
+  fails) when the result has issue kinds the input does not;
+* by hand, as the command-line script below (gemmi only).
 
 The output file is validated against the PDBx/mmCIF dictionary with gemmi in two modes:
 
@@ -19,30 +25,30 @@ Exit codes: 0 pass, 1 fail, 2 usage or I/O error.
 
 Usage (with the API venv, which has gemmi pinned)::
 
-    api/hydra-api-venv/bin/python workflow/validate_mmcif.py --input 1ca2.cif --output MAIN_RESULT.cif
-    api/hydra-api-venv/bin/python workflow/validate_mmcif.py --output MAIN_RESULT.cif
-    api/hydra-api-venv/bin/python workflow/validate_mmcif.py --self-test
+    api/hydra-api-venv/bin/python workflow/mmcif_gate.py --input 1ca2.cif --output MAIN_RESULT.cif
+    api/hydra-api-venv/bin/python workflow/mmcif_gate.py --output MAIN_RESULT.cif
+    api/hydra-api-venv/bin/python workflow/mmcif_gate.py --self-test
 
-The dictionary defaults to ``workflow/.cache/mmcif_pdbx_v50.dic``; it is downloaded from wwPDB and
-gunzipped there when missing, and reused afterwards.
+The dictionary is ``workflow/dictionaries/mmcif_pdbx_v50.dic`` (version 5.419, kept in git).
 """
 
 from __future__ import annotations
 
 import argparse
 import functools
-import gzip
+import json
 import re
-import shutil
 import sys
 import tempfile
-import urllib.request
 from pathlib import Path
 
 import gemmi
+# pdbe-mmcif-validator installs top-level modules (validate_mmcif, metadata_completeness, ...)
+from metadata_completeness import compute_metadata_completeness
+from validate_mmcif import ValidatorFactory
 
-DICT_URL = "https://mmcif.wwpdb.org/dictionaries/ascii/mmcif_pdbx_v50.dic.gz"
-DEFAULT_DICT = Path(__file__).resolve().parent / ".cache" / "mmcif_pdbx_v50.dic"
+DEFAULT_DICT = Path(__file__).resolve().parent / "dictionaries" / "mmcif_pdbx_v50.dic"
+MMCIF_VALIDATION_FILENAME = "mmcif_validation.json"
 
 # gemmi.cif.Ddl flags per mode. The other flags keep the gemmi defaults, which match the
 # `gemmi validate` CLI defaults (context checks are off there unless -c is given).
@@ -54,6 +60,10 @@ MODES = {
 
 class GateError(Exception):
     """Usage or I/O problem (exit code 2)."""
+
+
+class MmcifValidationError(Exception):
+    """The result introduces mmCIF issues, or the validation could not run (the job fails)."""
 
 
 # --------------------------------------------------------------------------- normalisation
@@ -176,31 +186,27 @@ def self_test() -> None:
         assert normalise(f"{path}:3 [T] expected number, got: ;\n-5\n;") == (
             "_cell.length_b: expected number, got: <v>"
         )
+    pdbe_cases = {
+        ("_chem_comp_bond.value_order", "Value 'SING' is not in enumeration examples: ['arom', 'sing']"):
+            "_chem_comp_bond.value_order: Value <v> is not in enumeration examples: <list>",
+        ("_atom_site.label_asym_id", "Foreign key value 'B' in '_atom_site.label_asym_id' does not exist "
+         "in parent item '_struct_asym.id' (parent category 'struct_asym')"):
+            "_atom_site.label_asym_id: Foreign key value <v> in '_atom_site.label_asym_id' does not exist "
+            "in parent item '_struct_asym.id' (parent category 'struct_asym')",
+        ("_atom_site.id", "Duplicate item '_atom_site.id' (first occurrence at line 12)"):
+            "_atom_site.id: Duplicate item '_atom_site.id' (first occurrence at line N)",
+        ("_atom_site.label_seq_id", "Composite key (A, 5) does not exist in parent category 'entity_poly_seq' "
+         "(expected combination of _entity_poly_seq.entity_id, _entity_poly_seq.num)"):
+            "_atom_site.label_seq_id: Composite key (<v>) does not exist in parent category 'entity_poly_seq' "
+            "(expected combination of <v>)",
+    }
+    for (item, message), expected in pdbe_cases.items():
+        got = normalise_pdbe(item, message)
+        assert got == expected, f"normalise_pdbe({item!r}, {message!r})\n  got:      {got!r}\n  expected: {expected!r}"
     print("self-test: ok")
 
 
 # --------------------------------------------------------------------------- validation
-
-
-def ensure_dictionary(path: Path) -> Path:
-    if path.is_file():
-        return path
-    print(f"Dictionary not found at {path}; downloading {DICT_URL}", file=sys.stderr)
-    tmp_path: Path | None = None
-    try:
-        path.parent.mkdir(parents=True, exist_ok=True)
-        with tempfile.NamedTemporaryFile(dir=path.parent, delete=False, suffix=".part") as tmp:
-            tmp_path = Path(tmp.name)
-            with urllib.request.urlopen(DICT_URL, timeout=120) as response:
-                with gzip.GzipFile(fileobj=response) as unzipped:
-                    shutil.copyfileobj(unzipped, tmp)
-        tmp_path.chmod(0o644)
-        tmp_path.replace(path)
-    except (OSError, EOFError) as exc:
-        if tmp_path is not None:
-            tmp_path.unlink(missing_ok=True)
-        raise GateError(f"cannot download the dictionary: {exc}") from exc
-    return path
 
 
 def read_cif(path: Path) -> gemmi.cif.Document:
@@ -215,10 +221,11 @@ def read_cif(path: Path) -> gemmi.cif.Document:
 class Validator:
     """One gemmi Ddl per mode, the dictionary read once per mode."""
 
-    def __init__(self, dict_path: Path, verbose: bool = False):
+    def __init__(self, dict_path: Path, verbose: bool = False, modes: tuple[str, ...] = tuple(MODES)):
         self._messages: list[str] = []
         self._ddls = {}
-        for mode, flags in MODES.items():
+        for mode in modes:
+            flags = MODES[mode]
             ddl = gemmi.cif.Ddl(logger=self._messages.append, **flags)
             # read_ddl consumes the document, so each mode reads its own copy.
             ddl.read_ddl(read_cif(dict_path))
@@ -255,7 +262,7 @@ def run_gate(input_path: Path | None, output_path: Path, dict_path: Path, verbos
     for path in (input_path, output_path):
         if path is not None and not path.is_file():
             raise GateError(f"file not found: {path}")
-    validator = Validator(ensure_dictionary(dict_path), verbose)
+    validator = Validator(dict_path, verbose)
     output_reports = validator.validate(output_path)
     input_reports = validator.validate(input_path) if input_path else None
 
@@ -292,6 +299,86 @@ def run_gate(input_path: Path | None, output_path: Path, dict_path: Path, verbos
     return passed
 
 
+# --------------------------------------------------------------------------- workflow gate
+#
+# A pdbe-mmcif-validator issue has no code; its kind is "item: message" with the offending
+# values, list contents and line numbers replaced (names of items and categories are kept).
+
+_PDBE_VALUE_RES = (
+    (re.compile(r"((?:value|expression|ID) )'[^']*'", re.I), r"\1<v>"),
+    (re.compile(r"\(value=[^,]*,"), "(value=<v>,"),
+    (re.compile(r"Composite key \(.*?\) does"), "Composite key (<v>) does"),
+    (re.compile(r"expected combination of .*\)$"), "expected combination of <v>)"),
+    (re.compile(r"(examples|Valid IDs|one of): .*$"), r"\1: <list>"),
+    (re.compile(r"line \d+"), "line N"),
+)
+
+
+_PDBE_ENUM_RE = re.compile(r"Value '(.*)' is not in enumeration examples: ")
+
+
+def _ucode_case_only(issue, dictionary) -> bool:
+    """pdbe-mmcif-validator 0.2.1 compares enumerations case-sensitively, but ucode items are not."""
+    item_def = dictionary.items.get(issue.item, {})
+    match = _PDBE_ENUM_RE.match(issue.message)
+    return (
+        match is not None
+        and item_def.get("type") == "ucode"
+        and match.group(1).lower() in {value.lower() for value in item_def.get("enumerations", [])}
+    )
+
+
+def normalise_pdbe(item: str, message: str) -> str:
+    """Return the error kind of one pdbe-mmcif-validator issue."""
+    for pattern, replacement in _PDBE_VALUE_RES:
+        message = pattern.sub(replacement, message)
+    return f"{item}: {message}"
+
+
+def _issues(validator: Validator, dict_path: Path, path: Path) -> tuple[set[str], set[str], float]:
+    """Error kinds (gemmi + pdbe), pdbe warning kinds and the pdbe metadata completeness of one file."""
+    errors = {f"gemmi: {kind}" for kind in kinds(validator.validate(path)["dictionary"])}
+    pdbe_issues, dictionary, mmcif = ValidatorFactory.validate(dict_path, path)
+    warnings = set()
+    for issue in pdbe_issues:
+        if _ucode_case_only(issue, dictionary):
+            continue
+        kind = f"pdbe: {normalise_pdbe(issue.item, issue.message)}"
+        (errors if issue.severity == "error" else warnings).add(kind)
+    completeness = compute_metadata_completeness(dictionary, mmcif, validation_errors=pdbe_issues)
+    return errors, warnings, completeness.percentage
+
+
+def check_result(input_path: Path, output_path: Path, report_path: Path, dict_path: Path = DEFAULT_DICT) -> None:
+    """Fail when the result has error kinds its input does not; the report is written either way."""
+    try:
+        validator = Validator(dict_path, modes=("dictionary",))
+        in_errors, in_warnings, in_completeness = _issues(validator, dict_path, input_path)
+        out_errors, out_warnings, out_completeness = _issues(validator, dict_path, output_path)
+    except Exception as exc:
+        raise MmcifValidationError(f"mmCIF validation could not run: {exc}") from exc
+
+    introduced = sorted(out_errors - in_errors)
+    report_path.parent.mkdir(parents=True, exist_ok=True)
+    report_path.write_text(json.dumps({
+        "passed": not introduced,
+        "dictionary": dict_path.name,
+        "introduced_errors": introduced,
+        "resolved_errors": sorted(in_errors - out_errors),
+        "input_errors": sorted(in_errors),
+        "output_errors": sorted(out_errors),
+        "input_warnings": sorted(in_warnings),
+        "output_warnings": sorted(out_warnings),
+        "metadata_completeness": {"input": in_completeness, "output": out_completeness},
+    }, indent=2), encoding="utf-8")
+
+    if introduced:
+        shown = "; ".join(introduced[:3]) + ("; ..." if len(introduced) > 3 else "")
+        raise MmcifValidationError(
+            f"Result failed mmCIF validation: {len(introduced)} new issue type(s): {shown}"
+        )
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(
         description="Check that a HYDRA mmCIF result introduces no PDBx/mmCIF dictionary errors "
@@ -303,7 +390,7 @@ def main(argv: list[str] | None = None) -> int:
         "--dict",
         type=Path,
         default=DEFAULT_DICT,
-        help=f"PDBx/mmCIF dictionary (default: {DEFAULT_DICT}; downloaded when missing).",
+        help=f"PDBx/mmCIF dictionary (default: {DEFAULT_DICT}).",
     )
     parser.add_argument("--verbose", action="store_true", help="Also print the raw gemmi messages.")
     parser.add_argument("--self-test", action="store_true", help="Run the normalisation self-checks.")
