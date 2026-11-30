@@ -32,6 +32,12 @@ from services.charge_sources import (
     hydrogen_mask,
     write_charge_sources,
 )
+from services.histidine_tautomers import (
+    HISTIDINE_TAUTOMERS_FILENAME,
+    prepare_histidines,
+    restore_histidines,
+    write_histidine_tautomers,
+)
 from services.hydride_warnings import (
     add_hydrogen_with_warnings,
     log_hydride_warnings,
@@ -1253,9 +1259,12 @@ class HydrideService:
         prepared_structure_path: str | None = None,
         has_water: bool = False,
         charge_sources: list[int] | np.ndarray | None = None,
+        histidine_h_atoms: list[int] | None = None,
     ) -> dict[str, object]:
         """
         Add hydrogens to the whole structure with Hydride and save the final result.
+        histidine_h_atoms: source atom indices of the ring N carrying the H of a neutral
+        His (services/histidine_tautomers.py); NE2 when a His has none.
         """
 
         logger.add("Adding hydrogens to full structure")
@@ -1390,6 +1399,19 @@ class HydrideService:
             protein.set_annotation("charge", correction_charges)
             formal_charges_arr[non_h_mask] = correction_charges
 
+        # His tautomers: charges and the ring double bond Hydride needs, restored after it
+        source_indices = np.flatnonzero(non_h_mask)
+        histidine_h_mask = np.zeros(n_atoms, dtype=bool)
+        histidine_h_mask[[i for i in (histidine_h_atoms or []) if 0 <= i < n_atoms]] = True
+        swapped_histidines, histidine_h = prepare_histidines(
+            protein, set(np.flatnonzero(histidine_h_mask[non_h_mask]).tolist())
+        )
+        formal_charges_arr[non_h_mask] = protein.charge
+        write_histidine_tautomers(
+            res_dir / HISTIDINE_TAUTOMERS_FILENAME,
+            [int(source_indices[index]) for index in histidine_h],
+        )
+
         # adding hydrogens to whole protein; hydride warnings also go to the log file
         protein_h, warning_messages = add_hydrogen_with_warnings(
             protein, mask, "hydride_whole_structure.log"
@@ -1403,6 +1425,7 @@ class HydrideService:
             short_to_original=short_to_original,
         )
         log_hydride_warnings(hydride_warnings, stage="final")
+        restore_histidines(protein_h, swapped_histidines)
 
         if has_water:
             self.apply_system_prepare_water_coordinates(

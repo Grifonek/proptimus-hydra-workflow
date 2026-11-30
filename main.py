@@ -15,6 +15,7 @@ from services.protein_services import ProteinService
 from services.ligands_services import GettingLigands
 from services.charges_services import ChargesService
 from services.charge_sources import CHARGE_SOURCES_FILENAME
+from services.histidine_tautomers import HISTIDINE_TAUTOMERS_FILENAME
 from services.hydride_services import HydrideService
 from services.hydrogen_optimisation_services import HydrogenOptimisationService
 from services.output_finalizer import OutputFinalizer
@@ -555,6 +556,7 @@ class MainRunner:
                         result_protein["formal_charges_path"],
                         self.output_dir / "formal_charges" / "formal_charges.json",
                         self.output_dir / "formal_charges" / CHARGE_SOURCES_FILENAME,
+                        self.output_dir / "formal_charges" / HISTIDINE_TAUTOMERS_FILENAME,
                         Path(final_result_path).parent / CHARGE_SOURCES_FILENAME,
                         residue_map_path(self.output_dir),
                         preserved_blocks_path(self.output_dir),

@@ -23,7 +23,9 @@ from Bio.PDB.Chain import Chain
 
 
 # formal charges used by Hydride's histidine reference structures
-# residue names follow the MoleculeKit convention.
+# residue names follow the MoleculeKit convention. HID is encoded as ND1 +1 / NE2 -1;
+# add_hs_with_hydride turns it into ND1 0 / NE2 0 with the H on ND1
+# (services/histidine_tautomers.py).
 HISTIDINE_VARIANT_ATOM_CHARGES: dict[tuple[str, str], int] = {
     # ND1-H, NE2 unprotonated
     ("HID", "ND1"): 1,
