@@ -67,7 +67,6 @@ class GettingLigands:
         if len(result) == 0:
             logger.add(
                 "No ligands found in input structure",
-                level="WARNING",
                 suffix=suffix,
                 path=structure_path
             )
