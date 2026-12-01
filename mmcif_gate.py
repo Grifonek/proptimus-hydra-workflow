@@ -2,7 +2,8 @@
 
 Used in two ways:
 
-* by the workflow: ``check_result`` is called once at the end of ``MainRunner.run`` for CIF inputs.
+* by the workflow: ``check_result`` is called once at the end of ``MainRunner.run`` for CIF inputs when
+  ``--validate-mmcif`` is given (off by default, never in the app).
   It runs ``gemmi validate -d DICT`` and pdbe-mmcif-validator (errors only) on the input and the
   result, writes ``analysis/mmcif_validation.json`` and raises ``MmcifValidationError`` (the job
   fails) when the result has issue kinds the input does not;

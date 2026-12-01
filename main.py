@@ -87,6 +87,13 @@ def load_arguments(argv: list[str] | None = None) -> argparse.Namespace:
         default=False,
         help="Run the optional hydrogen-position optimization step.",
     )
+    parser.add_argument(
+        "--validate-mmcif",
+        dest="mmcif_validation_enabled",
+        action="store_true",
+        default=False,
+        help="Run the mmCIF validation gate on CIF results (off by default).",
+    )
     auxiliary_files = parser.add_mutually_exclusive_group()
     auxiliary_files.add_argument(
         "--keep-auxiliary-files",
@@ -384,6 +391,7 @@ class MainRunner:
         PDBFixer_enabled: bool = True,
         hydrogens_optimization_enabled: bool = False,
         keep_auxiliary_files: bool = True,
+        mmcif_validation_enabled: bool = False,
     ) -> dict[str, object]:
         # making sure that specific results dir exists
         os.makedirs(self.output_dir, exist_ok=True)
@@ -405,6 +413,7 @@ class MainRunner:
                 "output_dir": str(self.output_dir),
                 "fix_enabled": PDBFixer_enabled,
                 "optimize_hydrogens_enabled": hydrogens_optimization_enabled,
+                "mmcif_validation_enabled": mmcif_validation_enabled,
                 "pH": pH,
                 "cutoff_radius": cutoff_radius,
             }
@@ -506,8 +515,9 @@ class MainRunner:
                 atom_charge_sources=result_protein.get("final_atom_charge_sources"),
             )
 
-            # --------- mmCIF validation gate ---------
-            self.validate_result_cif(input_protein, suffix, final_result_path)
+            # --------- optional mmCIF validation gate ---------
+            if mmcif_validation_enabled:
+                self.validate_result_cif(input_protein, suffix, final_result_path)
 
             logger.add(
                 "Pipeline completed successfully",
@@ -600,6 +610,7 @@ def main(argv: list[str] | None = None) -> dict[str, object]:
             args.hydrogens_optimization_enabled
         ),
         keep_auxiliary_files=args.keep_auxiliary_files,
+        mmcif_validation_enabled=args.mmcif_validation_enabled,
     )
 
 

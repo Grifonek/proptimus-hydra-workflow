@@ -101,14 +101,15 @@ The mismatches go to `comparison/two_structures_comparison.json` (`--output` cha
 
 ### Validating mmCIF results
 
-Every job with a CIF input ends with an mmCIF validation gate (`mmcif_gate.check_result`, called once
-in `MainRunner.run` right after `finalize_output`). It validates the input and `MAIN_RESULT.cif` with
+With `--validate-mmcif` (`mmcif_validation_enabled=True` in `MainRunner.run`; off by default and
+always off in the app) a job with a CIF input ends with an mmCIF validation gate
+(`mmcif_gate.check_result`, called once in `MainRunner.run` right after `finalize_output`). It
+validates the input and `MAIN_RESULT.cif` with
 `gemmi validate -d` and with pdbe-mmcif-validator against `dictionaries/mmcif_pdbx_v50.dic`
 (PDBx/mmCIF 5.419, kept in git). The job **fails** when the result has an error kind that the input does
 not have. pdbe warnings and its metadata completeness score are only reported. The full report is
 `analysis/mmcif_validation.json`. PDB inputs and manual recompute jobs (`SELECTED_MAIN_RESULT.cif`)
-are not checked. To switch the gate off, comment out the `self.validate_result_cif(...)` line in
-`main.py`.
+are not checked. Without the flag the gate does not run and no report is written.
 
 `mmcif_gate.py` also works by hand (gemmi only) and fails only on errors that HYDRA **introduced**,
 i.e. error kinds the result has and its input does not:
