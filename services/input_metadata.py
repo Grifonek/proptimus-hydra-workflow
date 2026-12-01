@@ -50,6 +50,10 @@ OutputFinalizer copies it into the PDB result.
 declares (CIF ``_struct_conn`` rows of type ``disulf``, PDB ``SSBOND``
 records) as pairs of original residue identities, only when there are any.
 The final Hydride step keeps these sulfurs free of hydrogens.
+
+``<run>/input_metadata/atom_anisotrop.json`` holds the input's anisotropic
+displacement data (CIF ``_atom_site_anisotrop``, PDB ``ANISOU``) per heavy
+atom, only when the input has any. The OutputFinalizer copies it to the result.
 """
 
 from __future__ import annotations
@@ -62,8 +66,10 @@ from typing import Any
 
 import numpy as np
 import biotite.structure as struc
+import biotite.structure.io.pdb as pdb
 import biotite.structure.io.pdbx as pdbx
 from biotite.structure.io import load_structure
+from biotite.structure.io.pdb.hybrid36 import decode_hybrid36
 
 from services.logger_services import logger
 
@@ -76,21 +82,19 @@ CRYST1_FILENAME = "cryst1.pdb"
 DISULFIDES_FILENAME = "disulfides.json"
 ATOM_B_FACTORS_FILENAME = "atom_b_factors.json"
 ATOM_B_FACTORS_VERSION = 1
+ATOM_ANISOTROP_FILENAME = "atom_anisotrop.json"
+ATOM_ANISOTROP_VERSION = 1
+PDB_ANISOU_VALUES = slice(28, 70)
 HYDROGEN_ELEMENTS = ("H", "D")
-# input categories copied to the CIF result
 METADATA_CATEGORIES = ("entry", "struct", "cell", "symmetry", "chem_comp", "atom_type")
 ENTITY_CATEGORIES = ("entity", "struct_asym", "entity_poly", "entity_poly_seq")
 BOND_CATEGORIES = ("struct_conn", "struct_conn_type")
-# residue scheme categories, reconciled with the result's atom_site
 SCHEME_CATEGORIES = ("pdbx_poly_seq_scheme", "pdbx_nonpoly_scheme")
 PRESERVED_CATEGORIES = (
     METADATA_CATEGORIES + ENTITY_CATEGORIES + BOND_CATEGORIES + SCHEME_CATEGORIES
 )
-# data block name of the CIF result when the input's is unknown or invalid,
-# and the block name of preserved_blocks.cif files that do not carry the input's
 DEFAULT_BLOCK_NAME = "structure"
 _UNNAMED_PRESERVED_BLOCK = "preserved"
-# CIF block code: non-blank printable ASCII characters
 _BLOCK_NAME_PATTERN = re.compile(r"[!-~]{1,75}")
 
 _CIF_LABEL_FIELDS = (
@@ -111,6 +115,10 @@ def preserved_blocks_path(output_dir: str | Path) -> Path:
 
 def atom_b_factors_path(output_dir: str | Path) -> Path:
     return Path(output_dir) / INPUT_METADATA_DIRNAME / ATOM_B_FACTORS_FILENAME
+
+
+def atom_anisotrop_path(output_dir: str | Path) -> Path:
+    return Path(output_dir) / INPUT_METADATA_DIRNAME / ATOM_ANISOTROP_FILENAME
 
 
 def cryst1_path(output_dir: str | Path) -> Path:
@@ -774,3 +782,122 @@ def load_atom_b_factors(
         key = (str(chain), int(res_id), normalize_ins_code(ins_code), str(res_name), str(atom_name))
         lookup.setdefault(key, None if b_factor is None else float(b_factor))
     return lookup
+
+
+def anisotrop_site_column(name: str) -> str | None:
+    """The _atom_site column an _atom_site_anisotrop identity column copies
+    (pdbx_label_atom_id -> label_atom_id, ...); None for a data column
+    (U[i][j], B[i][j], their esds)."""
+
+    if name in ("id", "type_symbol", "pdbx_PDB_ins_code"):
+        return name
+    for prefix in ("pdbx_label_", "pdbx_auth_"):
+        if name.startswith(prefix):
+            return name[len("pdbx_"):]
+    return None
+
+
+def capture_atom_anisotrop(
+    structure_path: str | Path, suffix: str, output_dir: str | Path
+) -> Path | None:
+    """Anisotropic displacement data of every heavy atom of the input that has
+    it (model 1, first altloc, author fields, as HYDRA reads it), keyed by its
+    original identity, written to atom_anisotrop.json. Nothing is written when
+    the input has no anisotropic data.
+
+    atom_anisotrop.json schema (version 1)::
+
+        {"version": 1, "input_format": "cif",
+         "columns": ["id", "type_symbol", ..., "U[1][1]", ...],  # CIF input only
+         "atoms": [["A", 1, "", "MET", "N", <values>], ...]}
+
+    <values> are the input's raw texts: for CIF the data columns of
+    _atom_site_anisotrop (see anisotrop_site_column) in column order, for PDB
+    columns 29-70 of the ANISOU record.
+    """
+
+    path = Path(structure_path)
+    columns = None
+    if suffix == "cif":
+        cif = pdbx.CIFFile.read(str(path))
+        if "atom_site_anisotrop" not in cif.block:
+            return None
+        anisotrop = cif.block["atom_site_anisotrop"]
+        columns = list(anisotrop.keys())
+        data_columns = [
+            anisotrop[name].as_array(str)
+            for name in columns
+            if anisotrop_site_column(name) is None
+        ]
+        by_id = {
+            atom_id: [str(column[row]) for column in data_columns]
+            for row, atom_id in enumerate(anisotrop["id"].as_array(str))
+        }
+        atoms = pdbx.get_structure(cif, model=1, use_author_fields=True, extra_fields=["atom_id"])
+    else:
+        pdb_file = pdb.PDBFile.read(str(path))
+        by_id = {}
+        for line in pdb_file.lines:
+            if line.startswith("ENDMDL"):
+                break
+            if line.startswith("ANISOU") and line[6:11].strip():
+                by_id.setdefault(
+                    str(decode_hybrid36(line[6:11].strip())),
+                    line.ljust(80)[PDB_ANISOU_VALUES],
+                )
+        if not by_id:
+            return None
+        atoms = _first_model(pdb_file.get_structure(model=1, extra_fields=["atom_id"]))
+
+    entries: list[list[Any]] = []
+    seen: set[tuple[str, int, str, str, str]] = set()
+    for i, atom_id in enumerate(atoms.atom_id):
+        values = by_id.get(str(atom_id))
+        if values is None or str(atoms.element[i]).strip().upper() in HYDROGEN_ELEMENTS:
+            continue
+        key = (
+            str(atoms.chain_id[i]).strip(),
+            int(atoms.res_id[i]),
+            normalize_ins_code(atoms.ins_code[i]),
+            str(atoms.res_name[i]).strip(),
+            str(atoms.atom_name[i]).strip(),
+        )
+        if key not in seen:
+            seen.add(key)
+            entries.append([*key, values])
+
+    out_path = atom_anisotrop_path(output_dir)
+    out_path.parent.mkdir(parents=True, exist_ok=True)
+    out_path.write_text(
+        json.dumps({
+            "version": ATOM_ANISOTROP_VERSION,
+            "input_format": suffix,
+            "columns": columns,
+            "atoms": entries,
+        }),
+        encoding="utf-8",
+    )
+    logger.add(
+        "Input anisotropic data captured",
+        heavy_atom_count=len(entries),
+        input_row_count=len(by_id),
+        atom_anisotrop_path=str(out_path),
+    )
+    return out_path
+
+
+def load_atom_anisotrop(
+    path: str | Path,
+) -> tuple[str, list[str] | None, dict[tuple[str, int, str, str, str], Any]] | None:
+    """(input format, CIF columns, original atom key -> values) from
+    atom_anisotrop.json; None when the file does not exist."""
+
+    path = Path(path)
+    if not path.is_file():
+        return None
+    payload = json.loads(path.read_text(encoding="utf-8"))
+    lookup: dict[tuple[str, int, str, str, str], Any] = {}
+    for chain, res_id, ins_code, res_name, atom_name, values in payload["atoms"]:
+        key = (str(chain), int(res_id), normalize_ins_code(ins_code), str(res_name), str(atom_name))
+        lookup.setdefault(key, values)
+    return payload["input_format"], payload["columns"], lookup

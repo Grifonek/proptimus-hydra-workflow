@@ -16,6 +16,7 @@ from services.input_metadata import (
     ENTITY_CATEGORIES,
     METADATA_CATEGORIES,
     SCHEME_CATEGORIES,
+    anisotrop_site_column,
     normalize_ins_code,
     take_category_rows,
 )
@@ -44,7 +45,7 @@ _FITTED_CATEGORIES = ("chem_comp", "atom_type")
 _CIF_CATEGORY_ORDER = (
     "entry", "struct", "cell", "symmetry",
     *ENTITY_CATEGORIES,
-    "chem_comp", "atom_type", "atom_site",
+    "chem_comp", "atom_type", "atom_site", "atom_site_anisotrop",
 )
 
 
@@ -56,9 +57,11 @@ def finalize_cif(
     bonds: list[BondEntry] | None = None,
     b_factor_lookup: BFactorLookup | None = None,
     source_lookup: dict[AtomKey, int] | None = None,
+    anisotrop: tuple[list[str], dict[AtomKey, list[str]]] | None = None,
 ) -> list[int] | None:
     """Returns the charge source code per atom_site row of the first block
-    with atoms when source_lookup is given, else None."""
+    with atoms when source_lookup is given, else None. anisotrop: the
+    input's _atom_site_anisotrop columns and data values per original atom key."""
 
     block_name, preserved_categories = preserved_categories or (DEFAULT_BLOCK_NAME, {})
     preserved_categories = dict(preserved_categories)
@@ -112,6 +115,9 @@ def finalize_cif(
         _set_cif_column(
             atom_site, "id", np.arange(1, atom_site.row_count + 1)
         )
+        if anisotrop is not None:
+            # after the restore and the id renumbering
+            _write_anisotrop_cif(block, *anisotrop)
         result_file[block_name] = _ordered_block(block)
     result_file.write(str(path))
     return charge_sources
@@ -281,6 +287,49 @@ def _set_b_factors_cif(atom_site: Any, lookup: BFactorLookup) -> None:
             pdbx.MaskValue.MISSING if value is None else pdbx.MaskValue.PRESENT
             for value in values
         ]),
+    )
+
+
+def _write_anisotrop_cif(
+    block: Any, columns: list[str], lookup: dict[AtomKey, list[str]]
+) -> None:
+    """_atom_site_anisotrop with one row per atom_site row whose original
+    identity has input data: the data columns verbatim, the identity columns
+    from the result's atom_site row. Replaces any category of that name."""
+
+    atom_site = block["atom_site"]
+    keys, _ = _atom_site_keys(atom_site)
+    rows = np.array([i for i, key in enumerate(keys) if key in lookup], dtype=int)
+    values = [lookup[keys[i]] for i in rows]
+    category = pdbx.CIFCategory()
+    data_index = 0
+    for name in columns:
+        site_name = anisotrop_site_column(name)
+        if site_name is None:
+            data = np.array([row[data_index] for row in values], dtype=str)
+            data_index += 1
+            mask = np.array([
+                pdbx.MaskValue.MISSING if value == "?"
+                else pdbx.MaskValue.INAPPLICABLE if value == "."
+                else pdbx.MaskValue.PRESENT
+                for value in data
+            ], dtype=np.uint8)
+        elif site_name in atom_site:
+            column = atom_site[site_name]
+            data = column.as_array(str)[rows]
+            mask = column.mask.array[rows] if column.mask is not None else None
+        else:
+            data = np.full(len(rows), "?")
+            mask = np.full(len(rows), pdbx.MaskValue.MISSING, dtype=np.uint8)
+        category[name] = pdbx.CIFColumn(pdbx.CIFData(data), mask)
+    if "atom_site_anisotrop" in block:
+        del block["atom_site_anisotrop"]
+    if len(rows):
+        block["atom_site_anisotrop"] = category
+    logger.add(
+        "Input anisotropic data written",
+        row_count=len(rows),
+        unmatched_input_atom_count=len(lookup) - len({keys[i] for i in rows}),
     )
 
 

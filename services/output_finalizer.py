@@ -7,6 +7,7 @@ from pathlib import Path
 from typing import Any
 
 from services.input_metadata import (
+    load_atom_anisotrop,
     load_atom_b_factors,
     load_cryst1,
     load_preserved_categories,
@@ -32,8 +33,8 @@ class OutputFinalizer:
 
     Step order: formal charges -> occupancy -> residue numbering/labels
     restore -> B-factors -> bonds (with _chem_comp_atom) -> residue schemes
-    -> metadata categories -> atom ids (last).
-    B-factors are matched by the original atom identity. The charges and
+    -> metadata categories -> atom ids -> anisotropic data (needs the final ids).
+    B-factors and anisotropic data are matched by the original atom identity. The charges and
     bonds are matched by atom keys in the internal residue numbering, so the
     keys are read before the original numbers are restored.
     """
@@ -48,6 +49,7 @@ class OutputFinalizer:
         atom_b_factors_path: str | Path | None = None,
         cryst1_path: str | Path | None = None,
         atom_charge_sources: Iterable[tuple[AtomKey, int]] | None = None,
+        atom_anisotrop_path: str | Path | None = None,
     ) -> str:
         """
         Post-process the final result file in place and return its path.
@@ -90,6 +92,12 @@ class OutputFinalizer:
         by PDBFixer and atoms with a missing input value get '?' (CIF) or
         0.00 (PDB). Otherwise the step is skipped with a warning.
 
+        atom_anisotrop_path: input_metadata/atom_anisotrop.json of the run.
+        When it exists, heavy atoms matched by the original atom identity get
+        the input's anisotropic data copied verbatim: a CIF result gets
+        _atom_site_anisotrop (identity columns from its atom_site), a PDB
+        result an ANISOU record after each matched ATOM/HETATM record.
+
         atom_charge_sources: formal charge source code per atom key, as
         returned by the hydride step ("final_atom_charge_sources"). When
         given, the codes in the result file's atom order are written to
@@ -107,6 +115,9 @@ class OutputFinalizer:
             )
             residue_lookup = self._residue_lookup(residue_map_path)
             b_factor_lookup = self._b_factor_lookup(atom_b_factors_path)
+            anisotrop = load_atom_anisotrop(atom_anisotrop_path) if atom_anisotrop_path else None
+            if anisotrop is not None and f".{anisotrop[0]}" != suffix:
+                anisotrop = None
             source_lookup = (
                 self._source_lookup(atom_charge_sources)
                 if atom_charge_sources is not None
@@ -121,6 +132,7 @@ class OutputFinalizer:
                     list(bonds) if bonds is not None else None,
                     b_factor_lookup,
                     source_lookup,
+                    anisotrop[1:] if anisotrop is not None else None,
                 )
             elif suffix == ".pdb":
                 charge_sources = finalize_pdb(
@@ -130,6 +142,7 @@ class OutputFinalizer:
                     b_factor_lookup,
                     load_cryst1(cryst1_path) if cryst1_path else None,
                     source_lookup,
+                    anisotrop[2] if anisotrop is not None else None,
                 )
             else:
                 raise ValueError(f"Unsupported result file format: {path.name}")

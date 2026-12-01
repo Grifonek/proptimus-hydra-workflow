@@ -21,7 +21,9 @@ from services.hydride_services import HydrideService
 from services.hydrogen_optimisation_services import HydrogenOptimisationService
 from services.output_finalizer import OutputFinalizer
 from services.input_metadata import (
+    atom_anisotrop_path,
     atom_b_factors_path,
+    capture_atom_anisotrop,
     capture_atom_b_factors,
     capture_input_residues,
     cryst1_path,
@@ -201,6 +203,8 @@ class MainRunner:
             save_cryst1(structure_path, self.output_dir)
         # per-atom input B-factors, restored by the OutputFinalizer
         capture_atom_b_factors(structure_path, suffix, self.output_dir)
+        # per-atom input anisotropic data, copied by the OutputFinalizer
+        capture_atom_anisotrop(structure_path, suffix, self.output_dir)
         # declared disulfide bonds, kept free of hydrogens by the final Hydride step
         save_disulfides(structure_path, suffix, self.output_dir)
         return capture_input_residues(structure_path=structure_path, suffix=suffix)
@@ -318,6 +322,7 @@ class MainRunner:
             preserved_blocks_path=preserved_blocks_path(self.output_dir),
             atom_b_factors_path=atom_b_factors_path(self.output_dir),
             cryst1_path=cryst1_path(self.output_dir),
+            atom_anisotrop_path=atom_anisotrop_path(self.output_dir),
         )
 
     @timed_step("validate_result_cif")
@@ -587,6 +592,7 @@ class MainRunner:
                         residue_map_path(self.output_dir),
                         preserved_blocks_path(self.output_dir),
                         atom_b_factors_path(self.output_dir),
+                        atom_anisotrop_path(self.output_dir),
                         cryst1_path(self.output_dir),
                         disulfides_path(self.output_dir),
                         benchmark_path,

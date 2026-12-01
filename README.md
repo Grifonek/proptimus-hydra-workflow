@@ -68,6 +68,14 @@ saved at the start in `run/input_metadata/atom_b_factors.json` (kept and inherit
 Hydrogens, atoms added by PDBFixer and atoms without an input value get `?` in a CIF result and `0.00` in
 a PDB result. Recomputes of jobs created before this file existed leave the B-factor column as written.
 
+Anisotropic displacement data: when the input has it (`_atom_site_anisotrop`, PDB `ANISOU`), every heavy
+atom of the input that has a row keeps it, matched by its original identity (model 1, first altloc, as
+for the B-factors) and saved at the start in `run/input_metadata/atom_anisotrop.json` (kept and inherited
+like the residue map; not written for inputs without such data). A CIF result gets `_atom_site_anisotrop`
+with the input's columns: the tensor values (and their esds) verbatim, the id and atom identity columns
+from the result's `atom_site`. A PDB result gets an `ANISOU` record after each matched `ATOM`/`HETATM`
+record, with the input's six values verbatim. Hydrogens and atoms added by PDBFixer get none.
+
 Metadata: a CIF result gets the input's `_entry`, `_struct`, `_cell` and `_symmetry` verbatim, and its
 data block is named like the input's (`data_1CA2`; `structure` when the input's name is empty or
 invalid). `_chem_comp` keeps the input rows of the comp_ids still in the result, drops the others and

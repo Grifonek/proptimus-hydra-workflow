@@ -1,5 +1,6 @@
 """PDB result finalization: formal charges, occupancy, residue identity
-restore, B-factors, atom serials and CONECT and the input CRYST1 record.
+restore, B-factors, atom serials and CONECT, the input ANISOU records and the
+input CRYST1 record.
 Only fixed columns of the records are rewritten.
 Called by services.output_finalizer.OutputFinalizer."""
 
@@ -9,6 +10,7 @@ from typing import Any
 import biotite.structure.io.pdb as pdb
 from biotite.structure.io.pdb.hybrid36 import decode_hybrid36, encode_hybrid36
 
+from services.input_metadata import PDB_ANISOU_VALUES
 from services.logger_services import logger
 from services.output_finalizer_shared import (
     AtomKey,
@@ -44,9 +46,11 @@ def finalize_pdb(
     b_factor_lookup: BFactorLookup | None = None,
     cryst1: str | None = None,
     source_lookup: dict[AtomKey, int] | None = None,
+    anisotrop_lookup: dict[AtomKey, str] | None = None,
 ) -> list[int] | None:
     """Returns the charge source code per atom of the first model when
-    source_lookup is given, else None."""
+    source_lookup is given, else None. anisotrop_lookup: the input's ANISOU
+    columns 29-70 per original atom key."""
 
     pdb_file = pdb.PDBFile.read(str(path))
     lines = pdb_file.lines
@@ -57,6 +61,7 @@ def finalize_pdb(
         or residue_lookup is not None
         or b_factor_lookup is not None
         or source_lookup is not None
+        or anisotrop_lookup is not None
     ) else []
     charge_sources = None
     if source_lookup is not None and models:
@@ -80,6 +85,9 @@ def finalize_pdb(
         # matched by the original identity the restore wrote
         _set_b_factors_pdb(lines, models, residue_lookup, b_factor_lookup)
     _renumber_serials_pdb(lines)
+    if anisotrop_lookup is not None:
+        # after the serial renumbering; inserts lines, so after every indexed step
+        _insert_anisou_pdb(lines, models, residue_lookup, anisotrop_lookup)
     if cryst1 is not None:
         _set_cryst1_pdb(lines, cryst1)
 
@@ -225,21 +233,7 @@ def _set_b_factors_pdb(
     identity the residue restore wrote. Only these columns are rewritten."""
 
     for line_indices, atoms in models:
-        keys: list[AtomKey | None] = []
-        for chain, res_id, ins, res_name, atom_name in zip(
-            atoms.chain_id, atoms.res_id, atoms.ins_code, atoms.res_name, atoms.atom_name
-        ):
-            key = residue_key(chain, res_id, ins)
-            original = (
-                residue_lookup.get(key)
-                if residue_lookup is not None and key is not None
-                else None
-            )
-            if original is not None:
-                chain = original["auth_asym_id"]
-                res_id = original["auth_seq_id"]
-                ins = original["pdbx_PDB_ins_code"]
-            keys.append(atom_key(chain, res_id, ins, res_name, atom_name))
+        keys = _original_keys_pdb(atoms, residue_lookup)
         values = match_b_factors(keys, atoms.element, lookup)
         too_wide = 0
         for i, value in zip(line_indices, values):
@@ -255,6 +249,60 @@ def _set_b_factors_pdb(
                 level="WARNING",
                 atom_count=too_wide,
             )
+
+
+def _original_keys_pdb(atoms: Any, residue_lookup: ResidueLookup | None) -> list[AtomKey | None]:
+    """Atom key per atom in the original identity the residue restore wrote."""
+
+    keys: list[AtomKey | None] = []
+    for chain, res_id, ins, res_name, atom_name in zip(
+        atoms.chain_id, atoms.res_id, atoms.ins_code, atoms.res_name, atoms.atom_name
+    ):
+        key = residue_key(chain, res_id, ins)
+        original = (
+            residue_lookup.get(key)
+            if residue_lookup is not None and key is not None
+            else None
+        )
+        if original is not None:
+            chain = original["auth_asym_id"]
+            res_id = original["auth_seq_id"]
+            ins = original["pdbx_PDB_ins_code"]
+        keys.append(atom_key(chain, res_id, ins, res_name, atom_name))
+    return keys
+
+
+def _insert_anisou_pdb(
+    lines: list[str],
+    models: list[tuple[list[int], Any]],
+    residue_lookup: ResidueLookup | None,
+    lookup: dict[AtomKey, str],
+) -> None:
+    """An ANISOU record right after each ATOM/HETATM record whose original
+    identity has input data: columns 29-70 verbatim from the input, the
+    serial and atom/residue fields (columns 7-27) and element and charge
+    (columns 77-80) from the atom record."""
+
+    insertions: list[tuple[int, str]] = []
+    matched: set[AtomKey] = set()
+    for line_indices, atoms in models:
+        for i, key in zip(line_indices, _original_keys_pdb(atoms, residue_lookup)):
+            if key not in lookup:
+                continue
+            matched.add(key)
+            atom_line = lines[i].ljust(80)
+            insertions.append((
+                i + 1,
+                "ANISOU" + atom_line[6:PDB_ANISOU_VALUES.start] + lookup[key]
+                + " " * 6 + atom_line[76:80],
+            ))
+    for position, line in reversed(insertions):
+        lines.insert(position, line)
+    logger.add(
+        "Input anisotropic data written",
+        record_count=len(insertions),
+        unmatched_input_atom_count=len(lookup) - len(matched),
+    )
 
 
 def _renumber_serials_pdb(lines: list[str]) -> None:
