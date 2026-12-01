@@ -83,14 +83,15 @@ class OutputFinalizer:
         ("final_bonds"). A CIF result gets _chem_comp_bond (union of the
         intra-residue bonds per comp_id) from it, a _chem_comp_atom (union of
         the atom_site atoms per comp_id), and, when the input has no
-        struct_conn, a struct_conn of the inter-residue bonds. PDB
-        results ignore it (CONECT records stay as written).
+        struct_conn, a struct_conn of the inter-residue bonds. Both formats
+        use it for the hydrogen B-factors; PDB CONECT records stay as written.
 
         atom_b_factors_path: input_metadata/atom_b_factors.json of the run.
         When it exists, heavy atoms get their input B-factor, matched by the
-        original atom identity (after the residue restore); hydrogens, atoms added
-        by PDBFixer and atoms with a missing input value get '?' (CIF) or
-        0.00 (PDB). Otherwise the step is skipped with a warning.
+        original atom identity (after the residue restore); hydrogens get the
+        B-factor of their bonded heavy atom (from bonds). Unknown values
+        (atoms added by PDBFixer, missing input values, hydrogens without a
+        parent value) are 0.0, never '?'. Otherwise the step is skipped with a warning.
 
         atom_anisotrop_path: input_metadata/atom_anisotrop.json of the run.
         When it exists, heavy atoms matched by the original atom identity get
@@ -143,6 +144,7 @@ class OutputFinalizer:
                     load_cryst1(cryst1_path) if cryst1_path else None,
                     source_lookup,
                     anisotrop[2] if anisotrop is not None else None,
+                    list(bonds) if bonds is not None else None,
                 )
             else:
                 raise ValueError(f"Unsupported result file format: {path.name}")

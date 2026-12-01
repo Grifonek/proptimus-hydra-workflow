@@ -15,8 +15,10 @@ from services.logger_services import logger
 from services.output_finalizer_shared import (
     AtomKey,
     BFactorLookup,
+    BondEntry,
     ResidueLookup,
     atom_key,
+    heavy_parents,
     match_b_factors,
     match_charge_sources,
     match_charges,
@@ -47,10 +49,12 @@ def finalize_pdb(
     cryst1: str | None = None,
     source_lookup: dict[AtomKey, int] | None = None,
     anisotrop_lookup: dict[AtomKey, str] | None = None,
+    bonds: list[BondEntry] | None = None,
 ) -> list[int] | None:
     """Returns the charge source code per atom of the first model when
     source_lookup is given, else None. anisotrop_lookup: the input's ANISOU
-    columns 29-70 per original atom key."""
+    columns 29-70 per original atom key. bonds: the final bond list, used for
+    the hydrogen B-factors."""
 
     pdb_file = pdb.PDBFile.read(str(path))
     lines = pdb_file.lines
@@ -83,7 +87,7 @@ def finalize_pdb(
         _restore_residue_identity_pdb(lines, models, residue_lookup)
     if b_factor_lookup is not None:
         # matched by the original identity the restore wrote
-        _set_b_factors_pdb(lines, models, residue_lookup, b_factor_lookup)
+        _set_b_factors_pdb(lines, models, residue_lookup, b_factor_lookup, bonds)
     _renumber_serials_pdb(lines)
     if anisotrop_lookup is not None:
         # after the serial renumbering; inserts lines, so after every indexed step
@@ -227,17 +231,29 @@ def _set_b_factors_pdb(
     models: list[tuple[list[int], Any]],
     residue_lookup: ResidueLookup | None,
     lookup: BFactorLookup,
+    bonds: list[BondEntry] | None,
 ) -> None:
-    """TempFactor (columns 61-66) from the input, 0.00 where unknown
-    (the PDB format has no 'unknown'). Atoms are matched by the original
-    identity the residue restore wrote. Only these columns are rewritten."""
+    """TempFactor (columns 61-66) from the input (see match_b_factors).
+    Atoms are matched by the original identity the residue restore wrote,
+    hydrogen parents by the internal keys the models were parsed with. Only
+    these columns are rewritten."""
 
     for line_indices, atoms in models:
         keys = _original_keys_pdb(atoms, residue_lookup)
-        values = match_b_factors(keys, atoms.element, lookup)
+        parents = heavy_parents(
+            [
+                atom_key(*fields)
+                for fields in zip(
+                    atoms.chain_id, atoms.res_id, atoms.ins_code, atoms.res_name, atoms.atom_name
+                )
+            ],
+            atoms.element,
+            bonds,
+        ) if bonds is not None else None
+        values = match_b_factors(keys, atoms.element, lookup, parents)
         too_wide = 0
         for i, value in zip(line_indices, values):
-            text = f"{0.0 if value is None else value:6.2f}"
+            text = f"{value:6.2f}"
             if len(text) > 6:
                 too_wide += 1
                 text = f"{0.0:6.2f}"

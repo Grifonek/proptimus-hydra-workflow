@@ -119,20 +119,51 @@ def original_residues(
 
 
 # --------- B-factors ---------
+def heavy_parents(
+    keys: list[AtomKey | None],
+    elements: Iterable[Any],
+    bonds: Iterable[BondEntry],
+) -> list[int | None]:
+    """Index of the first (file order) heavy atom bonded to each hydrogen;
+    None for heavy atoms and hydrogens without a bonded heavy atom.
+    keys and bonds use the same (internal) residue numbering."""
+
+    index: dict[AtomKey, int] = {}
+    for i, key in enumerate(keys):
+        if key is not None:
+            index.setdefault(key, i)
+    hydrogen = [str(element).strip().upper() in HYDROGEN_ELEMENTS for element in elements]
+    parents: list[int | None] = [None] * len(keys)
+    for key_1, key_2, _ in bonds:
+        i = index.get(atom_key(*key_1))
+        j = index.get(atom_key(*key_2))
+        if i is None or j is None or hydrogen[i] == hydrogen[j]:
+            continue
+        h, heavy = (i, j) if hydrogen[i] else (j, i)
+        current = parents[h]
+        if current is None or heavy < current:
+            parents[h] = heavy
+    return parents
+
+
 def match_b_factors(
     keys: list[AtomKey | None],
     elements: Iterable[Any],
     lookup: BFactorLookup,
-) -> list[float | None]:
-    """Input B-factor per atom, matched by the original atom key. None
-    (unknown) for hydrogens, unmatched heavy atoms (expected: atoms added
-    by PDBFixer) and heavy atoms whose input value is missing."""
+    parents: list[int | None] | None,
+) -> list[float]:
+    """B-factor per atom. Heavy atoms get their input value, matched by the
+    original atom key; hydrogens get the value of their parent heavy atom
+    (riding hydrogens, parents from heavy_parents; None: no bond list).
+    Unknown values (heavy atoms added by PDBFixer or missing in the input,
+    hydrogens without a parent value) are 0.0: mmCIF readers such as
+    Biopython and ProDy reject '?' in B_iso_or_equiv."""
 
+    hydrogen = [str(element).strip().upper() in HYDROGEN_ELEMENTS for element in elements]
     values: list[float | None] = []
-    matched = unmatched = hydrogens = null_inputs = 0
-    for key, element in zip(keys, elements):
-        if str(element).strip().upper() in HYDROGEN_ELEMENTS:
-            hydrogens += 1
+    matched = unmatched = null_inputs = 0
+    for key, is_hydrogen in zip(keys, hydrogen):
+        if is_hydrogen:
             values.append(None)
             continue
         if key is None or key not in lookup:
@@ -145,11 +176,30 @@ def match_b_factors(
         else:
             matched += 1
         values.append(value)
+
+    hydrogen_count = sum(hydrogen)
+    if parents is None:
+        parents = [None] * len(values)
+        if hydrogen_count:
+            logger.add(
+                "No final bond list: hydrogen B-factors written as 0.0",
+                level="WARNING",
+                hydrogen_count=hydrogen_count,
+            )
+    result: list[float] = []
+    hydrogens_without_value = 0
+    for value, is_hydrogen, parent in zip(values, hydrogen, parents):
+        if is_hydrogen:
+            value = values[parent] if parent is not None else None
+            if value is None:
+                hydrogens_without_value += 1
+        result.append(0.0 if value is None else value)
     logger.add(
         "Input B-factors restored",
         matched_heavy_atom_count=matched,
         unmatched_heavy_atom_count=unmatched,
-        hydrogen_count=hydrogens,
         null_input_b_factor_count=null_inputs,
+        hydrogen_count=hydrogen_count,
+        hydrogen_without_parent_b_factor_count=hydrogens_without_value,
     )
-    return values
+    return result

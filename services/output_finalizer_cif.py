@@ -28,6 +28,7 @@ from services.output_finalizer_shared import (
     BondEntry,
     ResidueLookup,
     atom_key,
+    heavy_parents,
     match_b_factors,
     match_charge_sources,
     match_charges,
@@ -90,6 +91,9 @@ def finalize_cif(
         atom_site = block["atom_site"]
         # atoms and bonds in the internal numbering, read before any edit
         atoms = bonded_atoms(block, bonds) if bonds is not None else None
+        parents = (
+            heavy_parents(*_atom_site_keys(atom_site), bonds) if bonds is not None else None
+        )
         if source_lookup is not None and charge_sources is None:
             charge_sources = _match_charge_sources_cif(atom_site, source_lookup)
         if charge_lookup is not None:
@@ -100,7 +104,7 @@ def finalize_cif(
             _restore_labels_cif(atom_site, originals)
         # after the restore, keys are the original atom identities
         if b_factor_lookup is not None:
-            _set_b_factors_cif(atom_site, b_factor_lookup)
+            _set_b_factors_cif(atom_site, b_factor_lookup, parents)
         if preserved_categories:
             _insert_preserved_categories(block, preserved_categories)
         if any(name in preserved_categories for name in ENTITY_CATEGORIES):
@@ -258,9 +262,11 @@ def _restore_labels_cif(atom_site: Any, originals: list[dict[str, Any] | None]) 
         )
 
 
-def _set_b_factors_cif(atom_site: Any, lookup: BFactorLookup) -> None:
-    """B_iso_or_equiv from the input, '?' where unknown. Run after
-    the residue restore, so the author fields hold the original identity."""
+def _set_b_factors_cif(
+    atom_site: Any, lookup: BFactorLookup, parents: list[int | None] | None
+) -> None:
+    """B_iso_or_equiv from the input (see match_b_factors), never '?'. Run
+    after the residue restore, so the author fields hold the original identity."""
 
     def column(*names: str) -> np.ndarray:
         for name in names:
@@ -278,16 +284,8 @@ def _set_b_factors_cif(atom_site: Any, lookup: BFactorLookup) -> None:
             column("auth_atom_id", "label_atom_id"),
         )
     ]
-    values = match_b_factors(keys, column("type_symbol"), lookup)
-    _set_cif_column(
-        atom_site,
-        "B_iso_or_equiv",
-        np.array(["?" if value is None else repr(value) for value in values]),
-        np.array([
-            pdbx.MaskValue.MISSING if value is None else pdbx.MaskValue.PRESENT
-            for value in values
-        ]),
-    )
+    values = match_b_factors(keys, column("type_symbol"), lookup, parents)
+    _set_cif_column(atom_site, "B_iso_or_equiv", np.array([repr(value) for value in values]))
 
 
 def _write_anisotrop_cif(
