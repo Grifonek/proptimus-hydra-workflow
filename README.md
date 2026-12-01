@@ -65,8 +65,9 @@ residue map). The final Hydride step gives their sulfurs no hydrogen, whatever t
 
 B-factors: every heavy atom of the input keeps its input B-factor, matched by its original identity and
 saved at the start in `run/input_metadata/atom_b_factors.json` (kept and inherited like the residue map).
-Hydrogens, atoms added by PDBFixer and atoms without an input value get `?` in a CIF result and `0.00` in
-a PDB result. Recomputes of jobs created before this file existed leave the B-factor column as written.
+Each hydrogen gets the B-factor of its bonded heavy atom (from the final bond list). Atoms added by PDBFixer,
+atoms without an input value and hydrogens whose parent has no value get `0.0` in both formats, never `?`
+(Biopython and ProDy reject `?` in `B_iso_or_equiv`). Recomputes of jobs created before this file existed leave the B-factor column as written.
 
 Anisotropic displacement data: when the input has it (`_atom_site_anisotrop`, PDB `ANISOU`), every heavy
 atom of the input that has a row keeps it, matched by its original identity (model 1, first altloc, as
