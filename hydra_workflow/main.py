@@ -16,6 +16,7 @@ from hydra_workflow.services.charges_services import ChargesService
 from hydra_workflow.services.charge_sources import CHARGE_SOURCES_FILENAME
 from hydra_workflow.services.histidine_tautomers import HISTIDINE_TAUTOMERS_FILENAME
 from hydra_workflow.services.hydride_services import HydrideService
+from hydra_workflow.services.metal_services import MetalService
 from hydra_workflow.services.hydrogen_optimisation_services import HydrogenOptimisationService
 from hydra_workflow.services.output_finalizer import OutputFinalizer
 from hydra_workflow.services.input_metadata import (
@@ -75,6 +76,9 @@ class MainRunner:
         self.ligands_services = GettingLigands()
         self.charges_services = ChargesService()
         self.protein_services = ProteinService(
+            output_dir=str(self.output_dir)
+        )
+        self.metal_services = MetalService(
             output_dir=str(self.output_dir)
         )
         self.hydrogen_optimisation_service = HydrogenOptimisationService(
@@ -179,6 +183,25 @@ class MainRunner:
             cutoff_radius=cutoff_radius,
             hydride_mask_path=hydride_mask_path,
             charges_path=charges_path,
+        )
+
+    @timed_step("assign_formal_charges_to_metal_sites")
+    def assign_formal_charges_to_metal_sites(
+        self,
+        structure_path: str,
+        formal_charges_arr: np.ndarray,
+        pH: float,
+        input_structure_path: str,
+        charge_sources: list[int] | np.ndarray | None,
+        chain_id_map_path: str | None,
+    ) -> dict[str, object]:
+        return self.metal_services.assign_formal_charges_to_metal_sites(
+            structure_path=structure_path,
+            formal_charges_arr=formal_charges_arr,
+            pH=pH,
+            input_structure_path=input_structure_path,
+            charge_sources=charge_sources,
+            chain_id_map_path=chain_id_map_path,
         )
 
     @timed_step("add_hs_with_hydride")
@@ -387,6 +410,17 @@ class MainRunner:
                 charges_path=prot_w_hydrogenated_ligs["charges_path"],
             )
 
+            # --------- formal charges of metal-binding groups (empirical rules), side-chain flips at metal sites ---------
+            metal_sites = self.assign_formal_charges_to_metal_sites(
+                structure_path=prot_w_hydrogenated_ligs["full_protein"],
+                formal_charges_arr=source_formal_charges,
+                pH=pH,
+                input_structure_path=input_protein,
+                charge_sources=prot_w_hydrogenated_ligs.get("charge_sources"),
+                chain_id_map_path=prot_w_hydrogenated_ligs.get("chain_id_map_path"),
+            )
+            source_formal_charges = metal_sites["formal_charges"]
+
             # --------- adding hydrogens to whole structure with Hs on ligands ---------
             result_protein = self.add_hs_with_hydride(
                 structure_path=prot_w_hydrogenated_ligs["full_protein"],
@@ -401,7 +435,7 @@ class MainRunner:
                     "dimorphite_charge_mask"),
                 interresidual_target_residue_keys=prot_w_hydrogenated_ligs.get(
                     "interresidual_target_residue_keys"),
-                charge_sources=prot_w_hydrogenated_ligs.get("charge_sources"),
+                charge_sources=metal_sites["charge_sources"],
             )
 
             # if Hydride fails

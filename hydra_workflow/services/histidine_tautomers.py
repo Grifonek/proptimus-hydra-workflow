@@ -11,8 +11,9 @@ which keeps single bonds while the other N gets the double bond and no H):
 - formal_charges/histidine_tautomers.json: JSON list, hydride source atom order
   like formal_charges.npy; inherited and updated by manual recomputes.
 
-Not done yet: an N bound to a metal is not detected, so such a His keeps the H
-it was given (docs/HYDRA_ISSUES.md M2). This waits for the metal clean-up script.
+A His bound to a metal gets its tautomer from the metal-site step before
+(services/metal_services.py, rules P2 and P3): the coordinating N carries no H,
+encoded in the charges as above (HID = ND1 +1 / NE2 -1, HIE = ND1 0 / NE2 0).
 """
 
 import json

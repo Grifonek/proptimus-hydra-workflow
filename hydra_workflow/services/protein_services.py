@@ -51,6 +51,11 @@ CHARGE_HYDROGEN_NAMES: dict[str, frozenset[str]] = {
 }
 CHARGE_HYDROGEN_SEARCH_RADIUS = 4.0
 
+# Random seed of the dynamics PDBFixer runs when atoms it added are too close
+# together; fixed, so that the added atoms (and the whole result) are
+# reproducible. Not 0: OpenMM chooses a random seed for 0.
+PDBFIXER_SEED = 1
+
 from biotite.structure.io import pdbx as biotite_mmCIF
 from biotite.structure.io import load_structure, save_structure
 
@@ -1897,7 +1902,7 @@ class ProteinService:
                 self.__drop_oxt_of_linked_residues(fixer)
                 _log_pdbfixer_additions(fixer)
                 added_oxt = residues_with_missing_oxt(fixer)
-                fixer.addMissingAtoms()
+                fixer.addMissingAtoms(seed=PDBFIXER_SEED)
                 self.__fix_added_oxt_geometry(fixer, added_oxt)
                 _log_duplicate_atoms(fixer)
                 fixed_protein_path = f"{res_dir}/pdbfixer.pdb"
@@ -1963,7 +1968,7 @@ class ProteinService:
                 self.__drop_oxt_of_linked_residues(fixer)
                 _log_pdbfixer_additions(fixer)
                 added_oxt = residues_with_missing_oxt(fixer)
-                fixer.addMissingAtoms()
+                fixer.addMissingAtoms(seed=PDBFIXER_SEED)
                 self.__fix_added_oxt_geometry(fixer, added_oxt)
 
                 PDBxFile.writeFile(fixer.topology, fixer.positions, open(

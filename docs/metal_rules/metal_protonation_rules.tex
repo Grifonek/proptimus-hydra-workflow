@@ -1,0 +1,397 @@
+% Empirical rules for formal charges and hydrogens at metal-binding sites (HYDRA workflow).
+% Tables in generated/ are produced by build_docs.py from hydra_workflow.services.metal_protonation
+% and from the validation results of validation.py.
+\documentclass[10pt,a4paper]{article}
+\usepackage[margin=2.0cm]{geometry}
+\usepackage{fontspec}
+\usepackage{microtype}
+\usepackage{booktabs,longtable,array,multirow,tabularx}
+\usepackage[table]{xcolor}
+\usepackage{enumitem}
+\usepackage{caption}
+\usepackage{tikz}
+\usetikzlibrary{positioning,arrows.meta,shapes.misc}
+\usepackage{fancyvrb}
+\usepackage{float}
+\usepackage{needspace}
+\usepackage{xurl}
+\usepackage[colorlinks=true,linkcolor=blue!50!black,urlcolor=blue!50!black,citecolor=blue!50!black]{hyperref}
+
+\input{generated/params.tex}
+\newcommand{\bib}[1]{[\csname bib@#1\endcsname]}
+\newcommand{\sbib}[1]{[\csname sbib@#1\endcsname]}
+\newcommand{\pkg}{\texttt{hydra-workflow}}
+\newcommand{\R}[1]{\textsf{\textbf{#1}}}
+\definecolor{boxbg}{RGB}{238,243,250}
+\setlength{\LTpre}{4pt}\setlength{\LTpost}{4pt}
+\renewcommand{\arraystretch}{1.12}
+\captionsetup{font=small,labelfont=bf}
+\setlist{itemsep=1pt,topsep=3pt}
+
+\begin{document}
+
+\begin{center}
+{\LARGE\bfseries Formal charges and hydrogens\\[2pt] at metal-binding sites}\\[8pt]
+{\large Empirical rules of the HYDRA workflow (\pkg{} \pkgversion{})}\\[4pt]
+{\small Documentation \textperiodcentered{} generated \builddate{} from the source code
+(\nrules{} rules, \nrefs{} references)}
+\end{center}
+
+\vspace{2pt}
+\noindent\colorbox{boxbg}{\parbox{\dimexpr\linewidth-2\fboxsep}{\small
+\textbf{Principle.} A donor atom binds a metal ion through a lone pair. Whether the
+donor still carries hydrogen depends on (i) whether coordination uses the only lone pair
+that could otherwise hold a proton (thiolate S, pyridine-type N of His, amidate N)
+or leaves another one free (water, hydroxyl O), and (ii) how strongly the metal
+acidifies its ligand. The acidity of an O--H or N--H acid bound to a metal is estimated
+from the first hydrolysis constant of the metal aqua ion: the metal lowers the
+p$K_\mathrm{a}$ of the bound group by as much as it lowers that of water. The earlier steps
+of the workflow assign the formal charges of the protein (MoleculeKit, PROPKA) and of the
+ligands (curated table, CCD, Dimorphite-DL) without regard to metals; the rules change the
+charges of metal-binding groups only. Each decision is an integer \emph{formal charge}:
+the bond orders stay those of the CCD, so a tautomer is encoded in the charges.
+Hydride~\bib{kunzmann2022} then derives the hydrogens from charges and bond orders, and the
+hydrogens of metal-bound donors are turned away from the metal. Structures are handled
+with biotite~\bib{kunzmann2023}.}}
+
+\section{Notation and conventions}
+\begin{itemize}
+\item $M$: metal atom; $D$: donor atom (N, O, S, Se) of another component; $X$: heavy atom
+  covalently bound to $D$; $d_\mathrm{ref}(M,D)$: reference metal--donor distance.
+\item \emph{Free ion}: a metal forming a single-atom component of the
+  Chemical Component Dictionary (CCD; e.g.\ \texttt{ZN}, \texttt{FE2}); \emph{cofactor metal}:
+  metal inside a multi-atom component (heme, Fe--S cluster, \dots).
+\item Metal classes (rule \R{D1}): \emph{s-block} (Li--Cs, Be--Ba),
+  \emph{lanthanide} (La--Lu, Sc, Y), \emph{actinide} (Th--Cm), \emph{d/p-block} (all other metals).
+  The oxidation state of a free ion is its formal charge from the ligand step of the
+  workflow (curated table or CCD component code).
+\item Estimated p$K_\mathrm{a}$ of a metal-bound acid X--H: p$K_\mathrm{a}$(X--H) $-$
+  (p$K_\mathrm{w}$ $-$ p$K_\mathrm{a1}$(M)), with p$K_\mathrm{w}=14.0$ and p$K_\mathrm{a1}$
+  of the aqua ion (Table~\ref{tab:pka}); metals without a tabulated value use a class default
+  (Table~\ref{tab:acidity}).
+\item Tautomers as charges: with the bond orders of the structure, an N, O or S atom
+  that should carry $n$ hydrogens gets the charge $n + \sum$ bond orders $-$ valence. A His
+  bound through NE2 (HID) therefore has ND1 $+1$ / NE2 $-1$, the convention of the protein
+  charge step of the workflow, which turns it into the hydrogen on ND1 before Hydride runs.
+\item Source column: numbers refer to the bibliography (Section~\ref{sec:refs}); the letter
+  gives the origin of the rule: \textsf{L} stated or demonstrated in the cited literature,
+  \textsf{T} reproduces the behaviour of the cited tool/database,
+  \textsf{D} decision of this implementation (e.g.\ a threshold), justified by the cited work.
+  References of the form [S$n$] refer to the publications of the validation structures
+  (Section~\ref{sec:srefs}).
+\item Rule identifiers are written to the run log (\texttt{analysis/run\_log.json}, shown
+  by the web application) and to \texttt{formal\_charges/metal\_sites.json}, so every
+  changed charge can be traced to a rule and its sources.
+\end{itemize}
+
+\section{Place in the workflow}
+\begin{center}
+\begin{tikzpicture}[node distance=4mm and 5mm,
+  box/.style={draw, rounded corners=2pt, fill=boxbg, align=center, font=\small,
+              minimum height=10mm, text width=27mm},
+  new/.style={box, fill=blue!12, very thick},
+  arr/.style={-{Stealth[length=2mm]}, thick}]
+\node[box] (in) {Input PDB/mmCIF\\PDBFixer,\\renumbering};
+\node[box, right=of in] (lig) {Ligand charges\\curated table,\\CCD, Dimorphite-DL};
+\node[box, right=of lig] (prot) {Protein charges\\MoleculeKit\\(PROPKA)};
+\node[new, right=of prot] (rules) {Metal sites\\\R{D}, \R{P}, \R{W}, \R{L};\\flips \R{P11}};
+\node[box, below=7mm of rules] (hyd) {Hydride: all H\\fragments \R{H3}};
+\node[box, left=of hyd] (wat) {Water H\\from MoleculeKit};
+\node[new, left=of wat] (ori) {Orient H at\\metal sites \R{H1},\\check \R{H2}};
+\node[box, left=of ori] (out) {Result PDB/mmCIF,\\charges, log};
+\draw[arr] (in) -- (lig); \draw[arr] (lig) -- (prot); \draw[arr] (prot) -- (rules);
+\draw[arr] (rules) -- (hyd); \draw[arr] (hyd) -- (wat); \draw[arr] (wat) -- (ori);
+\draw[arr] (ori) -- (out);
+\end{tikzpicture}
+\end{center}
+The metal-site step (\texttt{services/metal\_services.py}) runs after the protein charges
+and before the final Hydride step, on the source structure of that step (heavy atoms;
+hydrogens of the ligand step are ignored). Only these atoms can change: the coordinating
+atom, the other oxygens of its carboxylate or oxo-acid group, the other N of its imidazole
+ring and the N--O oxygen of a hydroxamate. Metal charges are never changed. Changed atoms
+get the charge source ``Empirical rule'' in \texttt{charge\_sources.json}. The workflow
+removes the metal--ligand bonds before Hydride and moves the double bond of a His ring for
+an H on ND1; both are part of the hydrogen step, not of these rules. The hydrogen rules
+\R{H1}--\R{H3} belong to the final Hydride step, so they also apply when a result is
+recomputed with manually changed charges.
+
+\section{Quick reference}
+\label{sec:quick}
+Resulting protonation state of the coordinating group by metal class at pH~7
+(rule identifiers in parentheses). ``kept'' means the state of the input charges is retained
+and its hydrogen is oriented away from the metal (\R{H1}). Rules that use the estimated
+p$K_\mathrm{a}$ are pH dependent; the entries give the result at pH~7.
+
+{\small
+\begin{longtable}{@{}>{\raggedright\arraybackslash}p{3.7cm}
+  >{\raggedright\arraybackslash}p{3.95cm}>{\raggedright\arraybackslash}p{3.95cm}
+  >{\raggedright\arraybackslash}p{4.1cm}@{}}
+\caption{Quick reference: protonation state of a coordinating group by metal class (pH 7).}\label{tab:quick}\\
+\toprule
+Coordinating group & s-block (Na, K, Mg, Ca, \dots) & Lanthanides & d/p-block (Zn, Fe, Cu, Ni, Mn, \dots) \\
+\midrule
+\endfirsthead
+\toprule
+Coordinating group & s-block & Lanthanides & d/p-block \\
+\midrule
+\endhead
+\bottomrule
+\endfoot
+Cys SG, ligand thiol/selenol & thiol kept, warning (\R{P1}, \R{L4}) & thiolate S$^-$ (\R{P1}, \R{L4}) & thiolate S$^-$ (\R{P1}, \R{L4}); long Zn--S flagged \\
+His, one ring N bound & \multicolumn{3}{>{\raggedright\arraybackslash}p{12.6cm}}{bound N without H, other ring N protonated (HID/HIE; \R{P2})} \\
+His, both ring N bound & tighter contact treated as P2 & tighter contact as P2 & imidazolate, $-1$ (\R{P3}) \\
+Imidazole-type ligand N--H & \multicolumn{3}{>{\raggedright\arraybackslash}p{12.6cm}}{bound N without H, H on the other ring N (\R{L12})} \\
+Asp, Glu, C-terminus, ligand COOH, carbamate & \multicolumn{3}{>{\raggedright\arraybackslash}p{12.6cm}}{carboxylate, $-1$ (\R{P4}, \R{L1})} \\
+Phosphate, sulfate (O--H group) & \multicolumn{3}{>{\raggedright\arraybackslash}p{12.6cm}}{every coordinated O--H deprotonated (\R{L2})} \\
+Hydroxamic acid & \multicolumn{3}{>{\raggedright\arraybackslash}p{12.6cm}}{hydroxamate, N--O$^-$ (\R{L3})} \\
+Tyr OH, ligand phenol & kept (estimated p$K_\mathrm{a}$ $\ge$ 7.7; \R{P5}, \R{L6}) & phenolate, $-1$ (\R{P5}, \R{L6}) & phenolate, $-1$ (\R{P5}, \R{L6}) \\
+Ser/Thr OH, ligand alcohol & kept (\R{P6}, \R{L7}) & kept (\R{P6}, \R{L7}) & kept; alkoxide for Fe$^{3+}$, Al$^{3+}$, Ga$^{3+}$, Cr$^{3+}$, Hg$^{2+}$, Mn$^{3+}$, Co$^{3+}$ or if C--O--M $>160.5^\circ$ (\R{P6}, \R{L7}) \\
+Peptide N (not Pro, not N-term.) & unchanged, warning (\R{P12}) & unchanged, warning (\R{P12}) & amidate N$^-$ for Cu(II), Ni, Pd, Pt, Fe(III), Co(III) (\R{P7}); others unchanged, warning (\R{P12}) \\
+N-terminal NH$_3^+$, Lys NZ, ligand ammonium & neutral amine, warning (\R{P8}, \R{P9}, \R{L8}) & \multicolumn{2}{>{\raggedright\arraybackslash}p{8.2cm}}{neutral amine, $0$ (\R{P8}, \R{P9}, \R{L8})} \\
+Sulfonamide N--H & unchanged (\R{L5}) & sulfonamide anion (\R{L5}) & sulfonamide anion (\R{L5}) \\
+Ligand amide N--H & unchanged, warning (\R{L10}) & unchanged, warning (\R{L10}) & amidate for Cu(II), Ni, Pd, Pt, Fe(III), Co(III) (\R{L9}); others unchanged (\R{L10}) \\
+Carbonyl O, Asn/Gln O, Met SD, ether O, pyridine-type N & \multicolumn{3}{>{\raggedright\arraybackslash}p{12.6cm}}{no change (\R{P10}, \R{L11})} \\
+Asn/Gln amide N or His ring C facing a metal & \multicolumn{3}{>{\raggedright\arraybackslash}p{12.6cm}}{side chain flipped (atoms exchange positions), then treated as above; not in neutron structures (\R{P11})} \\
+Water on free ion(s) & \multicolumn{3}{>{\raggedright\arraybackslash}p{12.6cm}}{OH$^-$ if the lowest p$K_\mathrm{a1}$ is below the pH (\R{W1}, Table~\ref{tab:pka}); at pH~7 OH$^-$ only for Fe$^{3+}$, Al$^{3+}$, Ga$^{3+}$, Cr$^{3+}$, Hg$^{2+}$, Mn$^{3+}$, Co$^{3+}$} \\
+Water bridging $\ge 2$ free d/p-block ions & -- & -- & OH$^-$ if both M--O $\le d_\mathrm{ref}+\bridgetol$~Å (\R{W2}) \\
+Water on a cofactor metal (heme Fe, \dots) & \multicolumn{3}{>{\raggedright\arraybackslash}p{12.6cm}}{H$_2$O, flagged (\R{W3})} \\
+\end{longtable}}
+
+\needspace{18\baselineskip}
+\section{Rules}
+\needspace{10\baselineskip}
+\subsection{Detection of metal coordination (D)}
+\input{generated/rules_D.tex}
+
+\needspace{10\baselineskip}
+\subsection{Protein donor atoms (P)}
+\input{generated/rules_P.tex}
+
+\needspace{10\baselineskip}
+\subsection{Metal-bound water (W)}
+\input{generated/rules_W.tex}
+
+\needspace{10\baselineskip}
+\subsection{Ligands, cofactors and modified residues (L)}
+Applied to every non-canonical component, using only the covalent topology (bond
+orders of the CCD definition and the input charges), not atom names.
+\input{generated/rules_L.tex}
+
+\needspace{10\baselineskip}
+\subsection{Hydrogens at metal sites (H)}
+\input{generated/rules_H.tex}
+
+\section{Numerical data}
+\subsection{Reference metal--donor distances}
+\begin{table}[H]
+\centering\small
+\caption{Reference distances $d_\mathrm{ref}$ (\AA) used by rule \R{D2}; a donor
+is accepted up to $d_\mathrm{ref}+\tol$~\AA{} (Harding~\bib{harding2004}).
+Values from Table~4 of Harding (2006)~\bib{harding2006}; Ni from the CSD survey quoted
+in CheckMyMetal~\bib{zheng2017}. Asn/Gln O use the carboxylate value.
+$^a$Derived from footnote rules of~\bib{harding2006}: Ser/Thr = mean of water and
+carboxylate value, Tyr = carboxylate value $-0.10$~\AA.
+$^b$Not tabulated; sum of covalent radii~\bib{cordero2008} (Table~\ref{tab:radii}).
+Other metals: Tables~\ref{tab:proxy} and~\ref{tab:radii} (rule \R{D5}).}
+\label{tab:dist}
+\input{generated/distances.tex}
+\end{table}
+
+\begin{table}[H]
+\centering\small
+\caption{Reference distances (\AA) for O donors of hard ions not covered by
+Table~\ref{tab:dist} (rule \R{D5}): $d_\mathrm{ref}(M,\mathrm{O}) = d_\mathrm{ref}(P,\mathrm{O})
++ r(M) - r(P)$ with the effective ionic radii (coordination number 6) of
+Shannon~\bib{shannon1976} and the proxy ion $P$ of Table~\ref{tab:dist}. Ser/Thr O
+uses the mean of the water and carboxylate values (not shown).}
+\label{tab:proxy}
+\input{generated/proxies.tex}
+\end{table}
+
+\subsection{Covalent radii (fallback)}
+\begin{table}[H]
+\centering
+\caption{Single-bond covalent radii (\AA) of Cordero et al.~\bib{cordero2008}
+used as $d_\mathrm{ref}=r(M)+r(D)$ for all remaining pairs (rule \R{D5};
+high-spin radii for Mn, Fe, Co).}
+\label{tab:radii}
+\parbox{0.95\linewidth}{\input{generated/radii.tex}}
+\end{table}
+
+\subsection{First hydrolysis constants of metal aqua ions}
+\begin{table}[H]
+\centering\small
+\caption{p$K_\mathrm{a1}=-\log{}^{*}\!K_1$ of $[\mathrm{M(H_2O)}_n]^{z+}$ at 25\,\textdegree C and
+infinite dilution from the critical compilation of Brown \& Ekberg~\bib{brown2016}, taken
+from the NECTAR compilation~\bib{nectar2024}, which lists them next to Baes \&
+Mesmer~\bib{baes1976}. The two agree within 0.3 units except for Cr$^{3+}$, La$^{3+}$ and
+Yb$^{3+}$ (0.4) and Cu$^{2+}$ (Baes \& Mesmer give only a bound, p$K_\mathrm{a1}>8$); for
+Mn$^{3+}$ and Co$^{3+}$ only Brown \& Ekberg are listed. The last column gives the state
+assigned by rule \R{W1} to a terminal water at pH~7. The oxidation state is the formal
+charge of the ion assigned by the ligand step of the workflow (\R{D1}).}
+\label{tab:pka}
+\input{generated/pka.tex}
+\end{table}
+
+\subsection{Acidity of groups}
+\begin{table}[H]
+\centering\small
+\caption{p$K_\mathrm{a}$ values (25\,\textdegree C, rounded) used for metal-bound acids
+(rules \R{P5}, \R{P6}, \R{L5}--\R{L7}) and the aqua-ion p$K_\mathrm{a1}$ assumed for metals
+without a tabulated value.}
+\label{tab:acidity}
+\input{generated/acidity.tex}
+\end{table}
+
+\needspace{12\baselineskip}
+\section{Validation}
+\label{sec:val}
+Both data sets are part of the regression inputs of the workflow
+(\texttt{test\_structures/inputs}). Each structure was processed by the whole workflow
+twice, with the metal-site step and without it (the version before the step was added),
+with the parameters of the web application (pH 7.2, PDBFixer on, no hydrogen optimisation);
+the mmCIF runs are compared. Donors and metals are taken from
+\texttt{formal\_charges/metal\_sites.json} of the run with the rules and matched by their
+original identity.
+
+\subsection{Comparison with neutron structures}
+Neutron diffraction locates hydrogen (deuterium) atoms directly and therefore provides a
+test that is independent of the rules. Neutron structures of the PDB (state of December 2026)
+with a metal ion bound were selected before the comparison, one entry per protein family and
+type of metal site (the highest-resolution one); Mn superoxide dismutase is included in both
+redox states and xylose isomerase in two metal forms. Of the 27 entries selected, six were
+removed after the first comparison because they repeat the protein and the rules of another
+input of the regression test (carbonic anhydrase II at pH 6.0 and 7.8 and with acetazolamide,
+rubredoxin, H-Ras and the lectin LecB); all six agreed with the rules, so the removal does not
+favour them. The workflow received the deposited models without their H/D atoms; for every contact
+accepted by \R{D2}/\R{D3} whose residue carries modelled H/D atoms in the deposited model,
+the number of H/D positions on the donor (summed occupancy $\ge 0.65$) was compared with the
+number of hydrogens in the two results.
+
+Of \neudonors{} metal-bound donors (\neuunique{} after merging copies of a site), the
+workflow with the rules reproduces the observed number of H/D atoms for \neuagree{}
+(\neuagreepct\%; unique: \neuuagree, \neuuagreepct\%), without them for \neunaive{}
+(\neunaivepct\%; unique: \neuunaive, \neuunaivepct\%); \neuambiguous{} position(s) with an
+ambiguous occupancy were excluded (Table~\ref{tab:neutron}).
+All \neuentries{} remaining entries were processed. The \neudisagree{} disagreements
+(Table~\ref{tab:neutrondiff}) mark the limits of the rules: aqua-ion constants are not
+transferable to every protein site (water on Fe(III) with four tyrosinate ligands in FutA,
+\sbib{8RK1}); ferryl intermediates are not covered by \R{W3} (Fe(IV)--OH of ascorbate
+peroxidase, \sbib{5JPR}). Two disagreements concern a chain of Mn superoxide dismutase whose
+solvent ligands are modelled with one D atom each, whereas the other chain shows the D$_2$O
+ligand described for Mn(II) \sbib{7KKW}, and one a D/H atom modelled on the Cu-bound
+cysteine of amicyanin \sbib{3L45}. The Cu-bound hydroxide of copper nitrite reductase
+\sbib{6L46} agrees only because the workflow keeps a copper position with occupancy 0.10
+(alternate location B without an A), which makes the water bridging (\R{W2}); with the
+aqua-ion constant of Cu$^{2+}$ alone (\R{W1}) it would be a water. Two rule details were
+introduced after an earlier comparison with these data and are therefore not tested
+independently: the bridging criterion of \R{W2} (water of xylose isomerase with Ni--O
+distances of 1.88 and 2.72~Å, \sbib{3KCO}) and the omission of a bridging-alkoxide rule (the
+glucose O2 bridging two Ni ions in the same structure carries a D atom; its hydrogen cannot
+avoid both metals, M--O--H 81 and 84°, and is reported by \R{H2}). Without the rules, the
+workflow disagrees mostly at histidines (hydrogen on the metal-bound N, as the p$K_\mathrm{a}$ predictor
+does not see the metal) and cysteines (thiol instead of thiolate), further at water,
+ligand and tyrosine donors.
+
+{\small
+\input{generated/neutron.tex}
+\input{generated/neutron_diff.tex}}
+
+\subsection{Effect on X-ray structures}
+The \valentries{} X-ray structures cover the main classes of metal sites. This comparison
+measures the \emph{effect} of the rules, not their accuracy: the column ``Differ'' counts
+donors whose hydrogen count without the rules differs from the count with them, and
+``H$\to$M'' counts donors with a hydrogen pointing at the metal (M--D--H $<90^\circ$),
+which \R{H1} avoids where the hydrogen can rotate. Across \valdonors{} coordinating donors
+(\valdonorsunique{} unique sites) the hydrogen count without the rules differs for
+\valdiffer{} (\valdifferunique{} unique), and \valpointing{} donors (\valpointingunique{}
+unique) carry a hydrogen pointing at a metal (Tables~\ref{tab:val} and~\ref{tab:cat}).
+The differences are dominated by histidine tautomers, cysteine thiolates (the protein
+charge step never deprotonates Cys) and the backbone nitrogens of nickel superoxide dismutase
+(12 copies in 1T6U); without the rules, hydrogens point at the metal mostly from histidine
+N, water (the water hydrogens taken from MoleculeKit are not oriented with respect to the
+metal) and cysteine S. With the rules no hydrogen points at a metal. Thermolysin (8TLN) of
+the original selection is not included, because the protein charge step of the workflow
+fails on it, nor are three Cu,Zn superoxide dismutases (1CBJ, 1Q0E, 2C9V), which repeat the
+rules of 2SOD.
+
+{\small
+\input{generated/validation.tex}}
+
+\begin{table}[H]
+\centering\small
+\caption{Donors of Table~\ref{tab:val} by type: hydrogen count without the rules
+differing from the count with them (all donors and unique sites) and hydrogens pointing at
+the metal without the rules.}
+\label{tab:cat}
+\input{generated/categories.tex}
+\end{table}
+
+\section{Limitations}
+\begin{itemize}
+\item \textbf{Oxidation state} is the formal charge of the ion from the ligand step, i.e.\
+  the curated table or the CCD component code chosen by the depositors (\R{D1}); it is not
+  inferred from geometry or spectroscopy. It enters \R{W1}, \R{P5}--\R{P7}, \R{L5}--\R{L7}
+  and \R{L9}.
+\item \textbf{Acidity of metal-bound groups} (\R{W1}, \R{P5}, \R{P6}, \R{L5}--\R{L7}) is
+  estimated from aqua-ion constants. Protein ligands shift these values in either direction:
+  the zinc water of carbonic anhydrase~II has p$K_\mathrm{a}$ 6.8~\bib{krishnamurthy2008},
+  the type~2 copper of nitrite reductase carries hydroxide, the Fe(III) of FutA a water
+  (Section~\ref{sec:val}).
+\item \textbf{Zinc thiolates}: computations indicate that one Cys of Cys$_4$ or Cys$_3$His
+  zinc sites can stay protonated when no compensating positive groups are present
+  \bib{dudev2002}\bib{simonson2002}; \R{P1} assigns thiolates and flags Zn--S bonds that are
+  at least 0.3~Å longer than $d_\mathrm{ref}$, the structural marker of a thiol.
+\item \textbf{Alkoxides} (\R{P6}, \R{L7}) are assigned for strongly acidic ions and when the
+  geometry leaves no room for the hydroxyl hydrogen; catalytic alkoxides with less linear
+  geometry are flagged but kept protonated unless an equivalent copy of the site shows the
+  alkoxide geometry.
+\item \textbf{Scope}: only metal-coordinating groups are changed; everything else keeps the
+  charges of the earlier steps (His tautomers not bound to metals, amines and heteroaromatic
+  bases of ligands).
+\item \textbf{Crystal symmetry}: symmetry-related ligands are not generated, so the
+  coordination sphere of metals on special positions or at crystal contacts is incomplete.
+\item \textbf{Alternate locations and occupancy}: the workflow keeps the first alternate
+  location; a partially occupied metal is treated as present.
+\item \textbf{Geometric errors}: the distance tolerance was validated up to 2.5~Å resolution
+  \bib{harding2004}; errors of the model (misassigned metal, wrong element) propagate;
+  rules \R{P11}, \R{P12}, \R{L10}, \R{W3} and \R{H2} flag the most common symptoms in the log.
+\item \textbf{Other tools}: a comparison with Protonate3D (commercial) or Protoss (web
+  service) was not performed; the workflow without the rules serves as the reference.
+\end{itemize}
+
+\section{Implementation}
+\label{sec:usage}
+\begin{itemize}
+\item Rules: \path{hydra_workflow/services/metal_protonation/} (\texttt{rules.py} is the
+  registry from which the tables of this document are generated, \texttt{core.py} the rules
+  \R{D}, \R{P}, \R{W}, \R{L}, \texttt{hydrogens.py} the rules \R{H}).
+\item Workflow step: \path{hydra_workflow/services/metal_services.py}, called by
+  \texttt{MainRunner.run} (\path{hydra_workflow/main.py}) after the protein formal charges;
+  \R{H1}--\R{H3} are called by the final Hydride step (\path{add_hs_with_hydride}), also
+  in recomputes.
+\item Output: an INFO event per changed charge and a WARNING per flip and per decision to
+  review in \texttt{analysis/run\_log.json}; the full audit trail (metals, contacts with
+  distances, rejected contacts, rule applications, flips, warnings) in
+  \texttt{formal\_charges/metal\_sites.json}; charge source ``Empirical rule''.
+\item Flips (\R{P11}) change the source structure of the Hydride step
+  (\texttt{hydride/protein\_w\_hs\_on\_ligands.*}) and the saved input B-factors, anisotropic
+  data and \texttt{\_struct\_conn} rows in \texttt{input\_metadata/}, so that these values
+  stay with the positions.
+\item This document: \texttt{python docs/metal\_rules/validation.py --with A --without B}
+  (two output trees of \texttt{test\_structures/run\_workflow.sh}), then
+  \texttt{python docs/metal\_rules/build\_docs.py} (needs the \texttt{tectonic} \LaTeX{} engine).
+\end{itemize}
+
+\section{References}
+\label{sec:refs}
+\small
+\input{generated/references.tex}
+
+\section{Structures used for validation}
+\label{sec:srefs}
+\small
+Primary publications of the \nstructrefs{} PDB entries of Section~\ref{sec:val}.
+\input{generated/structures.tex}
+
+\end{document}

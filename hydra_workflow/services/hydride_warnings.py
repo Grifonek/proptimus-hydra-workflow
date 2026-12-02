@@ -41,15 +41,16 @@ _TOO_MANY_BONDS = re.compile(
 
 
 def add_hydrogen_with_warnings(
-    atoms: Any, mask: np.ndarray, log_path: str | Path
+    atoms: Any, mask: np.ndarray, log_path: str | Path, fragment_library: Any = None
 ) -> tuple[Any, list[str]]:
     """hydride.add_hydrogen(atoms, mask=mask) -> (hydrogenated atoms, warning messages).
-    The warnings (and anything else Hydride writes to stderr) also go to log_path."""
+    The warnings (and anything else Hydride writes to stderr) also go to log_path.
+    fragment_library: None for Hydride's standard library."""
 
     with open(log_path, "w", encoding="utf-8") as log_file:
         with redirect_stderr(log_file), warnings.catch_warnings(record=True) as caught:
             warnings.simplefilter("always")
-            protein_h, _ = hydride.add_hydrogen(atoms, mask=mask)
+            protein_h, _ = hydride.add_hydrogen(atoms, mask=mask, fragment_library=fragment_library)
         for warning in caught:
             log_file.write(
                 warnings.formatwarning(

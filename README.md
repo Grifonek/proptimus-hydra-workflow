@@ -7,9 +7,10 @@ in its workers, pinned to one commit of this repository (`api/workflow.ref` ther
 
 Steps of a run, in order (`MainRunner.run` in `hydra_workflow/main.py`): optional PDBFixer repair,
 saving the input metadata, residue renumbering, ligand extraction and formal charges, Hydride on ligands,
-protein formal charges, Hydride on the whole structure, optional xtb hydrogen optimisation, output
-finalisation (PDB or mmCIF), optional mmCIF validation. The steps live in `hydra_workflow/services/`;
-diagrams of the main steps are in `diagrams/`.
+protein formal charges, formal charges at metal sites (empirical rules, see
+[Output: metal sites](#output-metal-sites)), Hydride on the whole structure, optional xtb hydrogen
+optimisation, output finalisation (PDB or mmCIF), optional mmCIF validation. The steps live in
+`hydra_workflow/services/`; diagrams of the main steps are in `diagrams/`.
 
 Layout:
 
@@ -21,9 +22,11 @@ hydra_workflow/              the package
   contract.py                the only module the web app imports
   mmcif_gate.py              mmCIF validation gate
   services/                  pipeline steps
+  services/metal_protonation/             empirical rules at metal sites (registry: rules.py)
   data/ligand_protonation_table_v1.json   curated ligand charge table (package data)
   dictionaries/mmcif_pdbx_v50.dic         PDBx/mmCIF dictionary (package data)
 scripts/build_ligand_table_pdf.py         renders the curated table as a PDF
+docs/metal_rules/            PDF of the metal-site rules, its sources and validation
 test_structures/             regression check (inputs/, run_workflow.sh, compare.sh)
 compare_two_structures.py, run_pdb_cif_comparison.py, comparison/   dev tools
 diagrams/                    step diagrams
@@ -130,7 +133,8 @@ validation.
 
 Main contents of the output dir: `main_results/MAIN_RESULT.pdb|cif` (the result, in the input's format)
 with `main_results/charge_sources.json`, `hydride/protein_w_hs_on_ligands.*` (source structure of the
-final Hydride step), `formal_charges/` (charges, charge sources, histidine tautomers),
+final Hydride step), `formal_charges/` (charges, charge sources, histidine tautomers, the metal-site
+audit `metal_sites.json` of a structure with metals),
 `input_metadata/` (preserved input data, see below), `analysis/run_log.json` and
 `analysis/benchmark.json`, and the Hydride logs `hydride_ligands.log` and `hydride_whole_structure.log`.
 With `--optimize-hydrogens` the result is `hydrogen_optimization/final/MAIN_RESULT_optimized.<ext>`
@@ -206,11 +210,43 @@ them only backward compatibly or together with the app.
 Each run records which tool or data set gave every atom its formal charge
 (`hydra_workflow/services/charge_sources.py`): `MoleculeKit` (protein step), `Curated table`
 (`hydra_workflow/data/ligand_protonation_table_v1.json`), `CCD` or `Dimorphite-DL` (ligands, per atom
-from the Dimorphite-DL mask) and `Manual` (atoms whose charge a recompute changed); hydrogens have none.
+from the Dimorphite-DL mask), `Manual` (atoms whose charge a recompute changed) and `Empirical rule`
+(atoms whose charge a metal-site rule changed); hydrogens have none.
 It is written twice as `{"labels": [...], "codes": [...]}`: `formal_charges/charge_sources.json` in the
 hydride source order (like `formal_charges.npy`; recomputes inherit and update it) and
-`charge_sources.json` next to the result file, in its atom order (served to the viewer). It does not
+`charge_sources.json` next to the result file, in its atom order (served to the viewer). Labels are only
+appended: a file of an older run (without `Empirical rule`) is still read by a recompute. It does not
 change the result.
+
+## Output: metal sites
+
+After the protein formal charges, the empirical rules of `hydra_workflow/services/metal_protonation/`
+(step `services/metal_services.py`) correct the formal charges of metal-binding groups, which the
+earlier steps assign without regard to metals (MoleculeKit/PROPKA, curated table, CCD, Dimorphite-DL).
+The rules, their sources and their validation are documented in
+`docs/metal_rules/metal_protonation_rules.pdf`; each rule has an identifier (e.g. `P2`).
+
+- Only atoms of metal-binding groups change: the coordinating atom, the other oxygens of its
+  carboxylate or oxo-acid group, the other N of its imidazole ring and the N-O oxygen of a hydroxamate
+  (e.g. thiolate of a metal-bound Cys, His tautomer with the H on the non-coordinating N, hydroxide on
+  Fe(III)). Metal charges and bond orders are never changed; a tautomer is encoded in the charges for
+  the CCD bond orders (HID = ND1 +1 / NE2 -1, the convention of the protein step). Changed atoms get
+  the charge source `Empirical rule`. The oxidation state of a metal ion is its formal charge from the
+  ligand step.
+- Side-chain flips: an Asn/Gln amide or His ring whose N or C atom faces a metal is flipped (rule
+  `P11`): the atoms of each pair exchange positions in the source structure of the final Hydride step,
+  and the input B-factors, anisotropic data and `_struct_conn` rows saved in `input_metadata/` follow
+  the positions, so the result keeps the heavy-atom positions of the input. Neutron structures are not
+  flipped. Nothing else is flipped.
+- Hydrogens (final Hydride step, also in recomputes): Hydride gets fragments for metal-induced states
+  its library lacks (rule `H3`); after the water hydrogens are taken from MoleculeKit, the hydrogens of
+  metal-bound water, hydroxide and rotatable X-H groups are turned away from the metal (`H1`).
+- Log: an INFO event per changed charge, a WARNING per flip and per decision to review (e.g. a
+  hydrogen that still points at a metal, `H2`), with the original residue identity. The full audit
+  trail (metals, contacts with distances, rejected contacts, rule applications, flips, warnings) is
+  `formal_charges/metal_sites.json` (schema in `services/metal_services.py`), written only for
+  structures with metals and not kept by `--delete-auxiliary-files`. Structures without metals are
+  not changed.
 
 ## Output: numbering and preserved input data
 
@@ -315,6 +351,16 @@ kept) and stores each output dir as `OUT/<ID>/<file>_<ext>/` with its manifest
 (`PYTHONPATH`), not from an installed copy. Every run starts in its own empty working directory, and a
 run that writes anything there is reported as `WROTE TO CWD`.
 
+Inputs with metal sites (each folder `<PDB ID>/`): 19 X-ray structures (mmCIF and PDB format; 1AAY
+mmCIF only, its PDB result cannot be written because Hydride names a DNA hydrogen `H5''1`) and 21
+neutron structures (mmCIF), the validation sets of the metal-site rules (`docs/metal_rules`); a
+structure that repeats the protein and the rules of another input is not included. The
+neutron inputs are the deposited mmCIF files without their H/D atoms (the workflow adds all hydrogens
+and cannot read deuterium); the deposited files are in `docs/metal_rules/data/neutron/`.
+
+A run is deterministic, so two runs of the same code give identical output: PDBFixer places the atoms
+it adds with a fixed random seed (`PDBFIXER_SEED` in `hydra_workflow/services/protein_services.py`).
+
 `compare.sh [A] [B]` (default `baseline after`) compares the two trees byte for byte and prints
 `IDENTICAL: <n> files` (exit 0), or the files that differ or exist in only one tree (exit 1). Not
 compared:
@@ -363,4 +409,20 @@ a change in the table, rebuild it there:
 
 ```bash
 python scripts/build_ligand_table_pdf.py ../proptimus-hydra/ui/public/docs/hydra-ligand-table.pdf
+```
+
+### Metal-site rules PDF
+
+`docs/metal_rules/metal_protonation_rules.pdf` documents every metal-site rule with its sources; its
+tables are generated from `hydra_workflow/services/metal_protonation/` (`rules.py`, `data.py`,
+`references.py`) and from the validation results, so rebuild it after a change in the rules. The
+validation compares two output trees of `run_workflow.sh` on the same inputs, with the metal-site step
+(`--with`) and without it (`--without`, e.g. the output of commit `0018ec7`), and writes
+`docs/metal_rules/generated/neutron.json` and `validation.json`. The build needs the `tectonic` LaTeX
+engine (not a Python package, e.g. from conda-forge); the workflow itself does not.
+
+```bash
+python docs/metal_rules/validation.py --with test_structures/after --without OTHER_TREE
+python docs/metal_rules/build_docs.py [--tectonic PATH]
+python docs/metal_rules/update_structure_references.py   # only after a change of the validation sets (network)
 ```
