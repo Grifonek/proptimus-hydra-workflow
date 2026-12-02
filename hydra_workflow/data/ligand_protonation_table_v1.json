@@ -1,0 +1,483 @@
+{
+  "MG": [
+    {
+      "pH_range": [0.0, 14.0],
+      "formal_charges_map": {
+        "MG": 2
+      }
+    }
+  ],
+  "SO4": [
+    {
+      "pH_range": [0.0, 2.0],
+      "formal_charges_map": {
+        "O3": -1
+      }
+    },
+    {
+      "pH_range": [2.0, 12.0],
+      "formal_charges_map": {
+        "O3": -1,
+        "O4": -1
+      }
+    }
+  ],
+  "ZN": [
+    {
+      "pH_range": [0.0, 14.0],
+      "formal_charges_map": {
+        "ZN": 2
+      }
+    }
+  ],
+  "GOL": [],
+  "CL": [
+    {
+      "pH_range": [0.0, 14.0],
+      "formal_charges_map": {
+        "CL": -1
+      }
+    }
+  ],
+  "IBP": [
+    {
+      "source": "10.1039/c6cp05680f",
+      "pH_range": [5.0, 14.0],
+      "formal_charges_map": {
+        "O1": -1
+      }
+    }
+  ],
+  "EDO": [],
+  "CA": [
+    {
+      "pH_range": [0.0, 14.0],
+      "formal_charges_map": {
+        "CA": 2
+      }
+    }
+  ],
+  "NAG": [],
+  "NA": [
+    {
+      "pH_range": [0.0, 14.0],
+      "formal_charges_map": {
+        "NA": 1
+      }
+    }
+  ],
+  "MSE": [
+    {
+      "source": "10.1021/jp055784n",
+      "pH_range": [0.0, 2.0],
+      "formal_charges_map": {
+        "N": 1,
+        "OXT": 0
+      }
+    },
+    {
+      "source": "10.1021/jp055784n",
+      "pH_range": [2.0, 9.0],
+      "formal_charges_map": {
+        "N": 1,
+        "OXT": -1
+      }
+    },
+    {
+      "source": "10.1021/jp055784n",
+      "pH_range": [9.0, 14.0],
+      "formal_charges_map": {
+        "N": 0,
+        "OXT": -1
+      }
+    }
+  ],
+  "ACT": [
+    {
+      "source": [],
+      "pH_range": [4.0, 14.0],
+      "formal_charges_map": {
+        "OXT": -1
+      }
+    }
+  ],
+  "PEG": [],
+  "DMS": [],
+  "BMA": [],
+  "MAN": [],
+  "K": [
+    {
+      "pH_range": [0.0, 14.0],
+      "formal_charges_map": {
+        "K": 1
+      }
+    }
+  ],
+  "MN": [
+    {
+      "source": [],
+      "pH_range": [0.0, 14.0],
+      "formal_charges_map": {
+        "MN": 2
+      }
+    }
+  ],
+  "ACE": [],
+  "FUC": [],
+  "NI": [
+    {
+      "pH_range": [0.0, 14.0],
+      "formal_charges_map": {
+        "NI": 2
+      }
+    }
+  ],
+  "TRS": [
+    {
+      "source": "https://www.chembk.com/en/chem/2-amino-2-(hydroxymethyl)propane-1,3-diol",
+      "pH_range": [0.0, 8.1],
+      "formal_charges_map": {
+        "N": 1
+      }
+    }
+  ],
+  "MES": [
+    {
+      "source": "https://www.fishersci.com/shop/products/mes-monohydrate-100-g/501368349",
+      "pH_range": [6.1, 14.0],
+      "formal_charges_map": {
+        "N4": -1
+      }
+    }
+  ],
+  "PGE": [],
+  "MPD": [],
+  "CLR": [],
+  "NH2": [
+    {
+      "source": "",
+      "pH_range": [0.0, 9.0],
+      "formal_charges_map": {
+        "N": 1
+      }
+    }
+  ],
+  "FMT": [
+    {
+      "source": "",
+      "pH_range": [3.75, 14.0],
+      "formal_charges_map": {
+        "O2": -1
+      }
+    }
+  ],
+  "GAL": [
+    {
+      "source": "https://phytobank.ca/metabolites/PHY0108354",
+      "pH_range": [11.3, 14.0],
+      "formal_charges_map": {
+        "O1": -1
+      }
+    }
+  ],
+  "EPE": [
+    {
+      "source": "https://pubchem.ncbi.nlm.nih.gov/compound/4-_2-Hydroxyethyl_-1-piperazineethanesulfonic-acid",
+      "pH_range": [0.0, 7.5],
+      "formal_charges_map": {
+        "N1": 1
+      }
+    }
+  ],
+  "BGC": [
+    {
+      "source": "https://pubchem.ncbi.nlm.nih.gov/compound/Beta-D-Glucose#section=LogP",
+      "pH_range": [12.9, 14.0],
+      "formal_charges_map": {
+        "O1": -1
+      }
+    }
+  ],
+  "CIT": [
+    {
+      "source": "https://en.wikipedia.org/wiki/Citric_acid",
+      "pH_range": [3.13, 4.76],
+      "formal_charges_map": {
+        "O2": -1
+      }
+    },
+    {
+      "source": "https://en.wikipedia.org/wiki/Citric_acid",
+      "pH_range": [4.76, 6.4],
+      "formal_charges_map": {
+        "O2": -1,
+        "O4": -1
+      }
+    },
+    {
+      "source": "https://en.wikipedia.org/wiki/Citric_acid",
+      "pH_range": [6.4, 14.0],
+      "formal_charges_map": {
+        "O2": -1,
+        "O4": -1,
+        "O6": -1
+      }
+    }
+  ],
+  "CD": [
+    {
+      "source": "",
+      "pH_range": [0.0, 14.0],
+      "formal_charges_map": {
+        "CD": 2
+      }
+    }
+  ],
+  "FE2": [
+    {
+      "source": "",
+      "pH_range": [0.0, 14.0],
+      "formal_charges_map": {
+        "FE": 2
+      }
+    }
+  ],
+  "IOD": [
+    {
+      "source": "",
+      "pH_range": [0.0, 14.0],
+      "formal_charges_map": {
+        "I": -1
+      }
+    }
+  ],
+  "PSU": [
+    {
+      "source": "https://en.wikipedia.org/wiki/Phosphate",
+      "pH_range": [0.0, 14.0],
+      "formal_charges_map": {
+        "OP2": -1
+      }
+    },
+    {
+      "source": "https://en.wikipedia.org/wiki/Phosphate",
+      "pH_range": [0.0, 14.0],
+      "formal_charges_map": {
+        "OP2": -1,
+        "OP3": -1
+      }
+    },
+    {
+      "source": "10.1021/acs.jpca.1c10905",
+      "pH_range": [9.1, 14.0],
+      "formal_charges_map": {
+        "OP2": -1,
+        "OP3": -1,
+        "N1": -1
+      }
+    }
+  ],
+  "PO4": [
+    {
+      "source": "https://en.wikipedia.org/wiki/Phosphate",
+      "pH_range": [2.1, 7.2],
+      "formal_charges_map": {
+        "O2": -1
+      }
+    },
+    {
+      "source": "https://en.wikipedia.org/wiki/Phosphate",
+      "pH_range": [7.2, 12.3],
+      "formal_charges_map": {
+        "O2": -1,
+        "O3": -1
+      }
+    },
+    {
+      "source": "https://en.wikipedia.org/wiki/Phosphate",
+      "pH_range": [12.3, 14.0],
+      "formal_charges_map": {
+        "O2": -1,
+        "O3": -1,
+        "O4": -1
+      }
+    }
+  ],
+  "1PE": [],
+  "CO": [
+    {
+      "source": "",
+      "pH_range": [0.0, 14.0],
+      "formal_charges_map": {
+        "CO": 2
+      }
+    }
+  ],
+  "IMD": [
+    {
+      "source": "",
+      "pH_range": [0.0, 6.95],
+      "formal_charges_map": {
+        "N3": 1
+      }
+    }
+  ],
+  "MLI": [
+    {
+      "source": "",
+      "pH_range": [5.7, 14.0],
+      "formal_charges_map": {
+        "O7": -1,
+        "O9": -1
+      }
+    }
+  ],
+  "ACY": [
+    {
+      "source": "",
+      "pH_range": [0.0, 4.5],
+      "formal_charges_map": {
+        "OXT": 0
+      }
+    }
+  ],
+  "BME": [
+    {
+      "source": "",
+      "pH_range": [9.5, 14.0],
+      "formal_charges_map": {
+        "S": -1
+      }
+    }
+  ],
+  "NO3": [
+    {
+      "source": "",
+      "pH_range": [0.0, 14.0],
+      "formal_charges_map": {
+        "N": 1,
+        "O2": -1,
+        "O3": -1
+      }
+    }
+  ],
+  "PCA": [
+    {
+      "source": "https://en.wikipedia.org/wiki/Pyroglutamic_acid",
+      "pH_range": [3.5, 12.8],
+      "formal_charges_map": {
+        "N": -1
+      }
+    },
+    {
+      "source": "https://en.wikipedia.org/wiki/Pyroglutamic_acid",
+      "pH_range": [12.8, 14.0],
+      "formal_charges_map": {
+        "N": -1,
+        "OXT": -1
+      }
+    }
+  ],
+  "CME": [],
+  "PLM": [
+    {
+      "source": "https://en.wikipedia.org/wiki/Palmitic_acid",
+      "pH_range": [4.75, 14.0],
+      "formal_charges_map": {
+        "OXT": -1
+      }
+    }
+  ],
+
+  "BR": [
+    {
+      "source": "",
+      "pH_range": [0.0, 14.0],
+      "formal_charges_map": {
+        "BR": -1
+      }
+    }
+  ],
+  "LMT": [],
+  "FME": [],
+  "OLC": [],
+  "CDL": [
+    {
+      "source": "",
+      "pH_range": [3.0, 6.5],
+      "formal_charges_map": {
+        "OA4": -1
+      }
+    },
+    {
+      "source": "",
+      "pH_range": [6.5, 14],
+      "formal_charges_map": {
+        "OA4": -1,
+        "OB4": -1
+      }
+    }
+  ],
+  "FLC": [
+    {
+      "source": "https://en.wikipedia.org/wiki/Citric_acid",
+      "pH_range": [3.13, 4.76],
+      "formal_charges_map": {
+        "O2": -1
+      }
+    },
+    {
+      "source": "https://en.wikipedia.org/wiki/Citric_acid",
+      "pH_range": [4.76, 6.4],
+      "formal_charges_map": {
+        "O2": -1,
+        "O4": -1
+      }
+    },
+    {
+      "source": "https://en.wikipedia.org/wiki/Citric_acid",
+      "pH_range": [6.4, 14.0],
+      "formal_charges_map": {
+        "O2": -1,
+        "O4": -1,
+        "O6": -1
+      }
+    }
+  ],
+  "HG": [
+    {
+      "source": "",
+      "pH_range": [0.0, 14.0],
+      "formal_charges_map": {
+        "HG": 2
+      }
+    }
+  ],
+  "TLA": [
+    {
+      "source": "",
+      "pH_range": [0.0, 3.4],
+      "formal_charges_map": {
+        "O11": -1
+      }
+    },
+    {
+      "source": "",
+      "pH_range": [3.4, 14],
+      "formal_charges_map": {
+        "O11": -1,
+        "O41": -1
+      }
+    }
+  ],
+
+  "SIA": [
+    {
+      "source": "",
+      "pH_range": [2.16, 14.0],
+      "formal_charges_map": {
+        "O1B": -1
+      }
+    }
+  ]
+}

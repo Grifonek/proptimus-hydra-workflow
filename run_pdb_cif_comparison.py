@@ -2,10 +2,13 @@ import json
 import shutil
 import traceback
 import argparse
+import os
+
+from datetime import datetime
 
 from pathlib import Path
 
-from main import MainRunner
+from hydra_workflow.main import MainRunner
 
 from comparison.compare_structures import compare_structures
 
@@ -84,7 +87,11 @@ def run_single_analysis(
     - result structure path
     - run output directory
     """
-    runner = MainRunner(base_output_dir=str(base_output_dir))
+    timestamp = datetime.now().strftime("%Y-%m-%d_%H-%M-%S_%f")
+    runner = MainRunner(
+        output_dir=base_output_dir / f"results_{timestamp}",
+        ccd_path=os.environ.get("HYDRA_CCD_PATH", "CCD/components-pub.sdf"),
+    )
 
     result_path = runner.run(
         input_protein=str(input_path),

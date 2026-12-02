@@ -1,0 +1,251 @@
+"""Command line of the workflow: hydra-workflow run|recompute
+
+Both commands write their results into --output-dir and, as their last step,
+a JSON manifest (--manifest, default <output-dir>/result.json):
+
+    completed: {"status": "completed", "result_path", "source_structure_path",
+                "formal_charges", "hydride_warnings", "benchmark", ...}
+    failed:    {"status": "failed", "error", "error_detail", "traceback", ...}
+
+Paths in the manifest are relative to the output dir. The exit code is 0 when
+the run completed and 1 when it failed (manifest written in both cases); any
+other exit code means the process died before it could write the manifest.
+"""
+
+from __future__ import annotations
+
+import argparse
+import json
+import os
+import sys
+import traceback
+from pathlib import Path
+from typing import Any
+
+MANIFEST_FILENAME = "result.json"
+CCD_PATH_ENV = "HYDRA_CCD_PATH"
+
+
+def _parser() -> argparse.ArgumentParser:
+    parser = argparse.ArgumentParser(
+        prog="hydra-workflow",
+        description="Add hydrogens and formal charges to a PDB or mmCIF structure.",
+    )
+    commands = parser.add_subparsers(dest="command", required=True)
+
+    run = commands.add_parser("run", help="Prepare a structure (the main pipeline).")
+    run.add_argument(
+        "--input-protein",
+        dest="input_protein",
+        required=True,
+        help="PDB or mmCIF file containing the structure to prepare.",
+    )
+    run.add_argument(
+        "--output-dir",
+        required=True,
+        help="Directory the results are written to (created if missing).",
+    )
+    run.add_argument(
+        "--ccd-path",
+        default=os.environ.get(CCD_PATH_ENV),
+        help=f"wwPDB CCD file components-pub.sdf (default: ${CCD_PATH_ENV}).",
+    )
+    run.add_argument(
+        "--cutoff-radius",
+        type=float,
+        default=12.0,
+        help="Neighbourhood radius used during protein charge assignment.",
+    )
+    run.add_argument(
+        "--ph",
+        dest="pH",
+        type=float,
+        default=7.2,
+        help="pH used for formal-charge and protonation estimation.",
+    )
+    run.add_argument(
+        "--no-fix",
+        dest="PDBFixer_enabled",
+        action="store_false",
+        default=True,
+        help="Disable the PDBFixer structure-repair step.",
+    )
+    run.add_argument(
+        "--optimize-hydrogens",
+        dest="hydrogens_optimization_enabled",
+        action="store_true",
+        default=False,
+        help="Run the optional hydrogen-position optimization step.",
+    )
+    run.add_argument(
+        "--validate-mmcif",
+        dest="mmcif_validation_enabled",
+        action="store_true",
+        default=False,
+        help="Run the mmCIF validation gate on CIF results (off by default).",
+    )
+    auxiliary_files = run.add_mutually_exclusive_group()
+    auxiliary_files.add_argument(
+        "--keep-auxiliary-files",
+        dest="keep_auxiliary_files",
+        action="store_true",
+        help="Keep all intermediate and auxiliary files (the default).",
+    )
+    auxiliary_files.add_argument(
+        "--delete-auxiliary-files",
+        dest="keep_auxiliary_files",
+        action="store_false",
+        help=(
+            "After a successful run, delete generated files that neither the web app "
+            "nor a later recompute needs."
+        ),
+    )
+    run.set_defaults(keep_auxiliary_files=True)
+
+    recompute = commands.add_parser(
+        "recompute",
+        help="Recompute the hydrogens of an earlier run with changed formal charges.",
+    )
+    recompute.add_argument(
+        "--output-dir",
+        required=True,
+        help=(
+            "Directory with the inputs inherited from the earlier run (hydride/, "
+            "formal_charges/, input_metadata/); the results are written into it."
+        ),
+    )
+    recompute.add_argument(
+        "--request",
+        required=True,
+        help="JSON file with the changed charges (see hydra_workflow.recompute.recompute).",
+    )
+    recompute.add_argument(
+        "--parent-dir",
+        default=None,
+        help="Output dir of the earlier run, searched for main_results/MAIN_RESULT.* "
+        "when the output dir has no formal_charges/after_system_prepare.pdb.",
+    )
+
+    for command in (run, recompute):
+        command.add_argument(
+            "--run-id",
+            default=None,
+            help="Id of the run in run_log.json and benchmark.json (default: output dir name).",
+        )
+        command.add_argument(
+            "--manifest",
+            default=None,
+            help=f"Path of the JSON manifest (default: <output-dir>/{MANIFEST_FILENAME}).",
+        )
+    return parser
+
+
+def _relative(output_dir: Path, path: str | Path) -> str:
+    return Path(path).resolve().relative_to(output_dir.resolve()).as_posix()
+
+
+def _as_list(values: Any) -> list[Any] | None:
+    if values is None:
+        return None
+    return values.tolist() if hasattr(values, "tolist") else list(values)
+
+
+def _run(args: argparse.Namespace, output_dir: Path) -> dict[str, Any]:
+    input_path = Path(args.input_protein).resolve()
+    if not input_path.is_file():
+        raise FileNotFoundError(f"Input structure file does not exist: {args.input_protein}")
+    if args.cutoff_radius <= 0:
+        raise ValueError("--cutoff-radius must be greater than zero")
+    if not 0 <= args.pH <= 14:
+        raise ValueError("--ph must be between 0 and 14")
+    if not args.ccd_path:
+        raise ValueError(f"No CCD file: pass --ccd-path or set {CCD_PATH_ENV}")
+    ccd_path = Path(args.ccd_path).resolve()
+    if not ccd_path.is_file():
+        raise FileNotFoundError(f"CCD file does not exist: {args.ccd_path}")
+
+    # imported here: --help and argument errors do not load the scientific stack
+    from hydra_workflow.main import MainRunner
+
+    runner = MainRunner(output_dir=output_dir, ccd_path=ccd_path, run_id=args.run_id)
+    result = runner.run(
+        input_protein=str(input_path),
+        cutoff_radius=args.cutoff_radius,
+        pH=args.pH,
+        PDBFixer_enabled=args.PDBFixer_enabled,
+        hydrogens_optimization_enabled=args.hydrogens_optimization_enabled,
+        keep_auxiliary_files=args.keep_auxiliary_files,
+        mmcif_validation_enabled=args.mmcif_validation_enabled,
+    )
+    if not isinstance(result, dict):
+        raise TypeError("Pipeline returned an unexpected result")
+
+    # the charges written to MAIN_RESULT (after the inter-residual corrections),
+    # in source-structure order like formal_charges.npy
+    formal_charges = result.get("formal_charges_arr")
+    if formal_charges is None:
+        formal_charges = result.get("source_formal_charges_arr")
+    benchmark_path = output_dir / "analysis" / "benchmark.json"
+    return {
+        "status": "completed",
+        "result_path": _relative(output_dir, result["result_path"]),
+        "source_structure_path": _relative(output_dir, result["source_structure_path"]),
+        "formal_charges_path": _relative(output_dir, result["formal_charges_path"]),
+        "formal_charges": _as_list(formal_charges),
+        "hydride_warnings": list(result.get("hydride_warnings", [])),
+        "benchmark": json.loads(benchmark_path.read_text(encoding="utf-8"))
+        if benchmark_path.is_file()
+        else None,
+    }
+
+
+def _recompute(args: argparse.Namespace, output_dir: Path) -> dict[str, Any]:
+    if not output_dir.is_dir():
+        raise FileNotFoundError(f"Output dir with the inherited inputs does not exist: {output_dir}")
+    request = json.loads(Path(args.request).read_text(encoding="utf-8"))
+    if not isinstance(request, dict):
+        raise ValueError("The recompute request must be a JSON object")
+
+    from hydra_workflow.recompute import recompute
+
+    return recompute(
+        output_dir,
+        request,
+        parent_dir=Path(args.parent_dir).resolve() if args.parent_dir else None,
+        run_id=args.run_id,
+    )
+
+
+def _write_manifest(path: Path, manifest: dict[str, Any]) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    temporary = path.with_name(path.name + ".tmp")
+    temporary.write_text(json.dumps(manifest, indent=2), encoding="utf-8")
+    os.replace(temporary, path)
+
+
+def main(argv: list[str] | None = None) -> int:
+    args = _parser().parse_args(argv)
+    output_dir = Path(args.output_dir).resolve()
+    manifest_path = Path(args.manifest).resolve() if args.manifest else output_dir / MANIFEST_FILENAME
+
+    try:
+        if args.command == "run":
+            output_dir.mkdir(parents=True, exist_ok=True)
+            manifest = _run(args, output_dir)
+        else:
+            manifest = _recompute(args, output_dir)
+    except Exception as exc:
+        traceback.print_exc()
+        manifest = {
+            "status": "failed",
+            "error": str(exc),
+            "error_detail": f"{type(exc).__name__}: {exc}",
+            "traceback": traceback.format_exc(),
+        }
+
+    _write_manifest(manifest_path, manifest)
+    return 0 if manifest["status"] == "completed" else 1
+
+
+if __name__ == "__main__":
+    sys.exit(main())

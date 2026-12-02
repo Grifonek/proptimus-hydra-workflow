@@ -1,0 +1,228 @@
+"""Public entry point of the result finalization: OutputFinalizer.finalize
+loads the run's lookups and dispatches by file format to
+services.output_finalizer_pdb or services.output_finalizer_cif."""
+
+from collections.abc import Iterable
+from pathlib import Path
+from typing import Any
+
+from hydra_workflow.services.input_metadata import (
+    load_atom_anisotrop,
+    load_atom_b_factors,
+    load_cryst1,
+    load_preserved_categories,
+    load_residue_lookup,
+)
+from hydra_workflow.services.charge_sources import CHARGE_SOURCES_FILENAME, write_charge_sources
+from hydra_workflow.services.logger_services import logger
+from hydra_workflow.services.output_finalizer_cif import finalize_cif
+from hydra_workflow.services.output_finalizer_pdb import finalize_pdb
+from hydra_workflow.services.output_finalizer_shared import (
+    AtomKey,
+    BFactorLookup,
+    BondEntry,
+    ResidueLookup,
+    atom_key,
+)
+
+
+class OutputFinalizer:
+    """Last step on the final result file. Fixes format-level issues
+    (atom ids, occupancy, formal charges, restored input metadata, bonds)
+    without changing coordinates or which atoms exist.
+
+    Step order: formal charges -> occupancy -> residue numbering/labels
+    restore -> B-factors -> bonds (with _chem_comp_atom) -> residue schemes
+    -> metadata categories -> atom ids -> anisotropic data (needs the final ids).
+    B-factors and anisotropic data are matched by the original atom identity. The charges and
+    bonds are matched by atom keys in the internal residue numbering, so the
+    keys are read before the original numbers are restored.
+    """
+
+    def finalize(
+        self,
+        result_path: str | Path,
+        atom_charges: Iterable[tuple[AtomKey, float]] | None = None,
+        residue_map_path: str | Path | None = None,
+        preserved_blocks_path: str | Path | None = None,
+        bonds: Iterable[BondEntry] | None = None,
+        atom_b_factors_path: str | Path | None = None,
+        cryst1_path: str | Path | None = None,
+        atom_charge_sources: Iterable[tuple[AtomKey, int]] | None = None,
+        atom_anisotrop_path: str | Path | None = None,
+    ) -> str:
+        """
+        Post-process the final result file in place and return its path.
+
+        atom_charges: final formal charge per atom key, as returned by the
+        hydride step ("final_atom_charges"). When given, the charges are
+        written to the file; hydrogens and unmatched atoms get 0.
+
+        residue_map_path: input_metadata/residue_map.json of the run. When it
+        exists, the original residue numbering, insertion codes and author
+        chain IDs are restored; otherwise the step is skipped. For CIF
+        input, the label_asym_id, label_entity_id and label_seq_id columns
+        are restored from it as well.
+
+        preserved_blocks_path: input_metadata/preserved_blocks.cif of the run
+        (CIF input only). When it exists, its entity categories are copied
+        into a CIF result, and its struct_conn rows whose partner atoms
+        exist replace the result's struct_conn, with struct_conn_type.
+        Its _entry, _struct, _cell and _symmetry are copied verbatim, its
+        _chem_comp and _atom_type are fitted to the comp_ids and elements of
+        the result, and the result's data block gets the input's name.
+        Its _pdbx_poly_seq_scheme and _pdbx_nonpoly_scheme are reconciled
+        with the result's atom_site. PDB results ignore it.
+
+        cryst1_path: input_metadata/cryst1.pdb of the run (PDB input only).
+        When it exists, its CRYST1 line is written verbatim into a PDB result
+        before the first MODEL/ATOM/HETATM record, replacing any CRYST1 there.
+        CIF results ignore it.
+
+        bonds: final bond list as returned by the hydride step
+        ("final_bonds"). A CIF result gets _chem_comp_bond (union of the
+        intra-residue bonds per comp_id) from it, a _chem_comp_atom (union of
+        the atom_site atoms per comp_id), and, when the input has no
+        struct_conn, a struct_conn of the inter-residue bonds. Both formats
+        use it for the hydrogen B-factors; PDB CONECT records stay as written.
+
+        atom_b_factors_path: input_metadata/atom_b_factors.json of the run.
+        When it exists, heavy atoms get their input B-factor, matched by the
+        original atom identity (after the residue restore); hydrogens get the
+        B-factor of their bonded heavy atom (from bonds). Unknown values
+        (atoms added by PDBFixer, missing input values, hydrogens without a
+        parent value) are 0.0, never '?'. Otherwise the step is skipped with a warning.
+
+        atom_anisotrop_path: input_metadata/atom_anisotrop.json of the run.
+        When it exists, heavy atoms matched by the original atom identity get
+        the input's anisotropic data copied verbatim: a CIF result gets
+        _atom_site_anisotrop (identity columns from its atom_site), a PDB
+        result an ANISOU record after each matched ATOM/HETATM record.
+
+        atom_charge_sources: formal charge source code per atom key, as
+        returned by the hydride step ("final_atom_charge_sources"). When
+        given, the codes in the result file's atom order are written to
+        charge_sources.json next to the result (see services.charge_sources).
+
+        Raises on any failure, so the job fails instead of returning an
+        invalid file.
+        """
+
+        path = Path(result_path)
+        suffix = path.suffix.lower()
+        try:
+            charge_lookup = (
+                self._charge_lookup(atom_charges) if atom_charges is not None else None
+            )
+            residue_lookup = self._residue_lookup(residue_map_path)
+            b_factor_lookup = self._b_factor_lookup(atom_b_factors_path)
+            anisotrop = load_atom_anisotrop(atom_anisotrop_path) if atom_anisotrop_path else None
+            if anisotrop is not None and f".{anisotrop[0]}" != suffix:
+                anisotrop = None
+            source_lookup = (
+                self._source_lookup(atom_charge_sources)
+                if atom_charge_sources is not None
+                else None
+            )
+            if suffix == ".cif":
+                charge_sources = finalize_cif(
+                    path,
+                    charge_lookup,
+                    residue_lookup,
+                    self._preserved_categories(preserved_blocks_path),
+                    list(bonds) if bonds is not None else None,
+                    b_factor_lookup,
+                    source_lookup,
+                    anisotrop[1:] if anisotrop is not None else None,
+                )
+            elif suffix == ".pdb":
+                charge_sources = finalize_pdb(
+                    path,
+                    charge_lookup,
+                    residue_lookup,
+                    b_factor_lookup,
+                    load_cryst1(cryst1_path) if cryst1_path else None,
+                    source_lookup,
+                    anisotrop[2] if anisotrop is not None else None,
+                    list(bonds) if bonds is not None else None,
+                )
+            else:
+                raise ValueError(f"Unsupported result file format: {path.name}")
+            if charge_sources is not None:
+                write_charge_sources(path.parent / CHARGE_SOURCES_FILENAME, charge_sources)
+        except Exception as exc:
+            logger.add_exception(exc, message="Failed to finalize the result file")
+            raise
+
+        logger.add("Result file finalized", result_path=str(path))
+        return str(path)
+
+    # --------- lookups loaded from the run's input metadata ---------
+    def _charge_lookup(
+        self, atom_charges: Iterable[tuple[AtomKey, float]]
+    ) -> dict[AtomKey, int]:
+        """Atom key -> integer charge. Raises on a non-integral charge, that is
+        an upstream bug."""
+
+        lookup: dict[AtomKey, int] = {}
+        conflicting = 0
+        for raw_key, raw_charge in atom_charges:
+            charge = float(raw_charge)
+            if not charge.is_integer():
+                raise ValueError(f"Formal charge {charge} of atom {raw_key} is not an integer")
+            key = atom_key(*raw_key)
+            if key is None:
+                continue
+            if key in lookup and lookup[key] != int(charge):
+                conflicting += 1
+                continue
+            lookup.setdefault(key, int(charge))
+        if conflicting:
+            logger.add(
+                "Duplicate atom keys with different formal charges, the first one is used",
+                level="WARNING",
+                conflicting_atom_count=conflicting,
+            )
+        return lookup
+
+    @staticmethod
+    def _source_lookup(atom_charge_sources: Iterable[tuple[AtomKey, int]]) -> dict[AtomKey, int]:
+        """Atom key -> charge source code; the first one wins, as for the charges."""
+
+        lookup: dict[AtomKey, int] = {}
+        for raw_key, code in atom_charge_sources:
+            key = atom_key(*raw_key)
+            if key is not None:
+                lookup.setdefault(key, int(code))
+        return lookup
+
+    @staticmethod
+    def _residue_lookup(residue_map_path: str | Path | None) -> ResidueLookup | None:
+        lookup = load_residue_lookup(residue_map_path) if residue_map_path else None
+        if lookup is None:
+            logger.add(
+                "No residue map, the internal residue numbering is kept",
+                residue_map_path=str(residue_map_path) if residue_map_path else None,
+            )
+        return lookup
+
+    @staticmethod
+    def _b_factor_lookup(path: str | Path | None) -> BFactorLookup | None:
+        lookup = load_atom_b_factors(path) if path else None
+        if lookup is None:
+            logger.add(
+                "No input B-factors, the B-factor column is left as written",
+                level="WARNING",
+                atom_b_factors_path=str(path) if path else None,
+            )
+        return lookup
+
+    @staticmethod
+    def _preserved_categories(path: str | Path | None) -> tuple[str, dict[str, Any]] | None:
+        preserved = load_preserved_categories(path) if path else None
+        if preserved is None:
+            logger.add(
+                "No preserved input categories, the result keeps none",
+                preserved_blocks_path=str(path) if path else None,
+            )
+        return preserved

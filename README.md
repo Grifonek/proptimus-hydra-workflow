@@ -1,55 +1,229 @@
-# Workflow (scientific pipeline)
+# HYDRA workflow
 
-The pipeline that adds hydrogens to a structure: `MainRunner` in `main.py`, with the steps in
-`services/`. The worker in `api/` imports and runs it; it uses the API's Python environment
-(`api/requirements.txt`, see [api/README.md](../api/README.md#development-setup)).
+The scientific pipeline of HYDRA: it adds hydrogens and formal charges to a PDB or mmCIF structure.
+It is a Python package (`hydra_workflow`) with a command line (`hydra-workflow`). The web app
+[proptimus-hydra](https://gitlab.ics.muni.cz/ceitec-cf-biodata/proptimus-hydra) runs it as a subprocess
+in its workers, pinned to one commit of this repository (`api/workflow.ref` there).
 
-Steps of a run, in order (`MainRunner.run`): optional PDBFixer repair, saving the input metadata,
-residue renumbering, ligand extraction and formal charges, Hydride on ligands, protein formal charges,
-Hydride on the whole structure, optional xtb hydrogen optimisation, output finalisation (PDB or mmCIF).
+Steps of a run, in order (`MainRunner.run` in `hydra_workflow/main.py`): optional PDBFixer repair,
+saving the input metadata, residue renumbering, ligand extraction and formal charges, Hydride on ligands,
+protein formal charges, Hydride on the whole structure, optional xtb hydrogen optimisation, output
+finalisation (PDB or mmCIF), optional mmCIF validation. The steps live in `hydra_workflow/services/`;
+diagrams of the main steps are in `diagrams/`.
 
-Run it standalone from this folder (API venv active; options: `python main.py --help`):
+Layout:
 
-```bash
-python main.py --input-protein protein_structures/<file>.cif --ph 7.2
+```text
+hydra_workflow/              the package
+  cli.py                     command line (hydra-workflow run|recompute), writes the manifest
+  main.py                    MainRunner: the main pipeline
+  recompute.py               recompute of an earlier run with changed formal charges
+  contract.py                the only module the web app imports
+  mmcif_gate.py              mmCIF validation gate
+  services/                  pipeline steps
+  data/ligand_protonation_table_v1.json   curated ligand charge table (package data)
+  dictionaries/mmcif_pdbx_v50.dic         PDBx/mmCIF dictionary (package data)
+scripts/build_ligand_table_pdf.py         renders the curated table as a PDF
+test_structures/             regression check (inputs/, run_workflow.sh, compare.sh)
+compare_two_structures.py, run_pdb_cif_comparison.py, comparison/   dev tools
+diagrams/                    step diagrams
+pyproject.toml               package metadata, exact dependency pins
 ```
 
-## CCD file
+## Installation
 
-The pipeline reads the wwPDB Chemical Component Dictionary from `CCD/components-pub.sdf` (about 160 MB,
-not in git). Use the pinned snapshot from the project's GitLab Generic Package Registry (package `ccd`,
-version `2025.11.14`; CI downloads it the same way, see `.gitlab-ci.yml`), with a GitLab token that has
-the `read_api` scope. From the repository root:
+Requirements:
+
+- Python 3.12.x (`requires-python = ">=3.12,<3.13"`). Do not use a newer Python; the scientific
+  dependencies have no builds for it. [uv](https://docs.astral.sh/uv/) can install 3.12 next to it.
+- Git and a C compiler (`hydride` is installed from Git and compiles a C extension).
+- Open Babel (`obabel` on `PATH`), e.g. the `openbabel` system package. Used by the hydrogen
+  optimisation.
+- xtb 6.7.1 (`xtb` on `PATH`), used by the hydrogen optimisation: download the release archive from
+  <https://github.com/grimme-lab/xtb/releases/tag/v6.7.1>, unpack it and set `PATH="<xtb>/bin:$PATH"`
+  and `XTBPATH=<xtb>/share/xtb`. Without `obabel` or `xtb` the optimisation step is skipped.
+- the CCD file, see [CCD file](#ccd-file).
+
+Standalone, in a virtual environment of this repository (from the repository root):
 
 ```bash
-mkdir -p workflow/CCD
-curl --fail --header "PRIVATE-TOKEN: $GITLAB_TOKEN" -o workflow/CCD/components-pub.sdf \
+uv venv --python 3.12 .venv        # or: python3.12 -m venv .venv
+source .venv/bin/activate
+uv pip install -e .                # or: pip install -e .
+```
+
+Into the web app's environment instead (clone this repository next to `proptimus-hydra`, then from
+`proptimus-hydra/api/` with `hydra-api-venv` active):
+
+```bash
+uv pip install -e ../../proptimus-hydra-workflow
+```
+
+All dependencies are pinned to exact versions in `pyproject.toml`, because the scientific result depends
+on them.
+
+### MoleculeKit patch
+
+The pipeline needs a patch of MoleculeKit 1.10.5 (without it, histidine tautomers differ from the
+expected results). Apply it once per virtual environment, after the install. The commands are for
+`.venv` of this repository; for the app's venv use
+`P=hydra-api-venv/lib/python3.12/site-packages/moleculekit/tools/preparation.py` from
+`proptimus-hydra/api/` (Windows: `<venv>\Lib\site-packages\...`, make the same edits by hand):
+
+```bash
+P=.venv/lib/python3.12/site-packages/moleculekit/tools/preparation.py
+sed -i 's/^    debump=True,$/    debump=False,/; s/^    opt=True,$/    opt=False,/' "$P"
+sed -i 's/^        ("charge", "formalcharge"),$/&\n        ("ffcharge", "charge")/' "$P"
+grep -c '^    debump=False,$\|^    opt=False,$\|^        ("ffcharge", "charge")$' "$P"   # prints 3
+```
+
+### CCD file
+
+The pipeline reads the wwPDB Chemical Component Dictionary `components-pub.sdf` (about 160 MB, not in
+git). Its path comes from `--ccd-path` or the environment variable `HYDRA_CCD_PATH`; nothing is read
+relative to the working directory. The usual place for development is `CCD/components-pub.sdf` in this
+repository's root (gitignored; `test_structures/run_workflow.sh` uses it by default).
+
+Use the pinned snapshot from the app project's GitLab Generic Package Registry (package `ccd`, version
+`2025.11.14`; the app's CI downloads it the same way, see `.gitlab-ci.yml` in `proptimus-hydra`), with a
+GitLab token that has the `read_api` scope. From this repository's root:
+
+```bash
+mkdir -p CCD
+curl --fail --header "PRIVATE-TOKEN: $GITLAB_TOKEN" -o CCD/components-pub.sdf \
   "https://gitlab.ics.muni.cz/api/v4/projects/ceitec-cf-biodata%2Fproptimus-hydra/packages/generic/ccd/2025.11.14/components-pub.sdf"
-sha256sum workflow/CCD/components-pub.sdf   # must equal CCD_SHA256 in api/Dockerfile
+sha256sum CCD/components-pub.sdf   # must equal CCD_SHA256 in proptimus-hydra/api/Dockerfile
+export HYDRA_CCD_PATH="$PWD/CCD/components-pub.sdf"
 ```
 
-The API image build fails if the file is missing or its checksum differs.
+The app's image build fails if the file is missing or its checksum differs.
+
+## Command line
+
+`hydra-workflow` (console script) and `python -m hydra_workflow` are the same command. Both subcommands
+write their results directly into `--output-dir` (no timestamped subfolder) and, as their last step, a
+JSON manifest. They do not depend on the working directory.
+
+### `hydra-workflow run`
+
+```bash
+hydra-workflow run --input-protein 1h2o.cif --output-dir out/1h2o --ccd-path CCD/components-pub.sdf
+```
+
+| Option | Default | Meaning |
+| --- | --- | --- |
+| `--input-protein F` | required | PDB or mmCIF input structure |
+| `--output-dir D` | required | output directory, created if missing |
+| `--ccd-path P` | `$HYDRA_CCD_PATH` | CCD file `components-pub.sdf`; the run fails without one |
+| `--cutoff-radius R` | `12.0` | neighbourhood radius of the protein charge assignment (> 0) |
+| `--ph X` | `7.2` | pH of the formal charge and protonation estimation (0 to 14) |
+| `--no-fix` | PDBFixer on | skip the PDBFixer structure repair |
+| `--optimize-hydrogens` | off | run the xtb hydrogen optimisation |
+| `--validate-mmcif` | off | run the mmCIF validation gate on CIF results, see [Validating mmCIF results](#validating-mmcif-results) |
+| `--keep-auxiliary-files` | default | keep all intermediate files |
+| `--delete-auxiliary-files` | | after a successful run, delete the generated files that neither the web app nor a later recompute needs |
+| `--run-id ID` | output dir name | id of the run in `analysis/run_log.json` and `analysis/benchmark.json` |
+| `--manifest M` | `<output-dir>/result.json` | path of the manifest |
+
+The web app runs it with radius 12.0, pH 7.2, PDBFixer on, no hydrogen optimisation and no mmCIF
+validation.
+
+Main contents of the output dir: `main_results/MAIN_RESULT.pdb|cif` (the result, in the input's format)
+with `main_results/charge_sources.json`, `hydride/protein_w_hs_on_ligands.*` (source structure of the
+final Hydride step), `formal_charges/` (charges, charge sources, histidine tautomers),
+`input_metadata/` (preserved input data, see below), `analysis/run_log.json` and
+`analysis/benchmark.json`, and the Hydride logs `hydride_ligands.log` and `hydride_whole_structure.log`.
+With `--optimize-hydrogens` the result is `hydrogen_optimization/final/MAIN_RESULT_optimized.<ext>`
+instead.
+
+`--delete-auxiliary-files` keeps the result and its `charge_sources.json`, the source structure, the
+`formal_charges/` files `formal_charges.npy`, `formal_charges.json`, `after_system_prepare.pdb`,
+`charge_sources.json` and `histidine_tautomers.json`, the recompute inputs in `hydride/`
+(`chain_id_map.json`, `dimorphite_charge_mask.npy`, `interresidual_targets.json`), the files of
+`input_metadata/` and `analysis/` (the list is in `MainRunner.run`).
+
+### `hydra-workflow recompute`
+
+Recomputes the hydrogens of an earlier run with changed formal charges (the web app's manual charge
+edit). The output dir must already hold the inputs inherited from the earlier run (`hydride/`,
+`formal_charges/`, `input_metadata/`); the result is written into it as well. The whole source structure
+is re-hydrogenated with the main pipeline's final Hydride step; the request only changes the charge
+vector and the chosen histidine tautomers. No mmCIF validation runs.
+
+```bash
+hydra-workflow recompute --output-dir out/1h2o-edit --request request.json --parent-dir out/1h2o
+```
+
+| Option | Default | Meaning |
+| --- | --- | --- |
+| `--output-dir D` | required | directory with the inherited inputs; results go into it |
+| `--request R` | required | `request.json`, see below |
+| `--parent-dir P` | none | output dir of the earlier run, searched for `main_results/MAIN_RESULT.*` (water coordinate reference) when the output dir has no `formal_charges/after_system_prepare.pdb` |
+| `--run-id ID` | output dir name | as for `run` |
+| `--manifest M` | `<output-dir>/result.json` | as for `run` |
+
+`request.json` is a JSON object (documented in the docstring of `hydra_workflow.recompute.recompute`):
+
+| Field | Required | Meaning |
+| --- | --- | --- |
+| `formal_charges` | yes | new charge of every atom of the source structure (list) |
+| `selected_atom_indices` | yes | atoms whose charge the user may have changed (list of indices; no hydrogens) |
+| `parent_formal_charges` | no | charges of the earlier run, to mark changed atoms with the charge source `Manual` |
+| `histidine_tautomers` | no | ring N atom indices chosen to carry the H |
+| `pH` | no | default `7.2` |
+| `output_format` | no | `"pdb"` or `"cif"`; default: format of the source structure |
+| `log_metadata` | no | metadata of `run_log.json` |
+| `log_events` | no | events copied to the start of `run_log.json` |
+
+### Manifest and exit codes
+
+The manifest (default `<output-dir>/result.json`) is written atomically as the last step. Paths in it
+are relative to the output dir.
+
+```text
+completed: {"status": "completed", "result_path", "source_structure_path",
+            "formal_charges_path" (run only), "formal_charges", "hydride_warnings", "benchmark"}
+failed:    {"status": "failed", "error", "error_detail", "traceback", "benchmark" (recompute only)}
+```
+
+`formal_charges` are the charges written to the result, in source structure order (like
+`formal_charges/formal_charges.npy`); `benchmark` is the content of `analysis/benchmark.json`.
+
+Exit code: `0` completed, `1` failed (manifest written in both cases). Any other exit code means the
+process died before it could write the manifest. Argument errors exit with `2` (argparse) and write no
+manifest.
+
+## Python API for the web app
+
+`hydra_workflow.contract` is the only module the web app imports (histidine tautomer helpers used by
+the API on every request): `HISTIDINE_TAUTOMERS_FILENAME`, `histidine_h_atom`, `histidine_rings`,
+`parse_histidine_tautomers`, `substituted_ring_nitrogen`. Everything else in the package is internal.
+The command line, the manifest, `request.json` and `contract` are the interface to the web app; change
+them only backward compatibly or together with the app.
 
 ## Output: formal charge sources
 
-Each run records which tool or data set gave every atom its formal charge (`services/charge_sources.py`):
-`MoleculeKit` (protein step), `Curated table`, `CCD` or `Dimorphite-DL` (ligands, per atom from the
-Dimorphite-DL mask) and `Manual` (atoms whose charge a recompute changed); hydrogens have none. It is written
-twice as `{"labels": [...], "codes": [...]}`: `formal_charges/charge_sources.json` in the hydride source
-order (like `formal_charges.npy`; recomputes inherit and update it) and `charge_sources.json` next to the
-result file, in its atom order (served to the viewer). It does not change the result.
+Each run records which tool or data set gave every atom its formal charge
+(`hydra_workflow/services/charge_sources.py`): `MoleculeKit` (protein step), `Curated table`
+(`hydra_workflow/data/ligand_protonation_table_v1.json`), `CCD` or `Dimorphite-DL` (ligands, per atom
+from the Dimorphite-DL mask) and `Manual` (atoms whose charge a recompute changed); hydrogens have none.
+It is written twice as `{"labels": [...], "codes": [...]}`: `formal_charges/charge_sources.json` in the
+hydride source order (like `formal_charges.npy`; recomputes inherit and update it) and
+`charge_sources.json` next to the result file, in its atom order (served to the viewer). It does not
+change the result.
 
 ## Output: numbering and preserved input data
 
 Residues are numbered internally 1..n per chain (in file order, no insertion codes), so residue keys
 never collide. Before anything changes the input, the original identity of every residue is saved in
-`run/input_metadata/residue_map.json` (schema in `services/input_metadata.py`), and the last step
-restores the original author chain, `auth_seq_id` and insertion code in the result file. The map is
-always kept (also with `keep_auxiliary_files=false`) and recompute jobs inherit it.
+`input_metadata/residue_map.json` of the output dir (schema in
+`hydra_workflow/services/input_metadata.py`), and the last step restores the original author chain,
+`auth_seq_id` and insertion code in the result file. The map is always kept (also with
+`--delete-auxiliary-files`) and recomputes inherit it.
 
 For CIF input, the result also gets the input's `label_asym_id`, `label_entity_id` and `label_seq_id`
 back (`.` for waters, ions and ligands) and the input's `_entity`, `_struct_asym`, `_entity_poly` and
-`_entity_poly_seq` categories, saved at the start in `run/input_metadata/preserved_blocks.cif` (kept and
+`_entity_poly_seq` categories, saved at the start in `input_metadata/preserved_blocks.cif` (kept and
 inherited like the residue map). PDB results are unchanged.
 
 Bonds in a CIF result: `_chem_comp_bond` lists every intra-residue bond of the final structure (HYDRA's
@@ -59,19 +233,19 @@ holds the input's rows whose two partner atoms exist in the result, copied verba
 instead. PDB results keep their CONECT records.
 
 Disulfides: the disulfide bonds the input declares (`_struct_conn` rows of type `disulf`, PDB `SSBOND`
-records) are saved at the start in `run/input_metadata/disulfides.json` (kept and inherited like the
+records) are saved at the start in `input_metadata/disulfides.json` (kept and inherited like the
 residue map). The final Hydride step gives their sulfurs no hydrogen, whatever the S-S distance up to
 3.5 Å; without a declaration, two cysteine sulfurs at most 2.7 Å apart count as a disulfide.
 
 B-factors: every heavy atom of the input keeps its input B-factor, matched by its original identity and
-saved at the start in `run/input_metadata/atom_b_factors.json` (kept and inherited like the residue map).
+saved at the start in `input_metadata/atom_b_factors.json` (kept and inherited like the residue map).
 Each hydrogen gets the B-factor of its bonded heavy atom (from the final bond list). Atoms added by PDBFixer,
 atoms without an input value and hydrogens whose parent has no value get `0.0` in both formats, never `?`
 (Biopython and ProDy reject `?` in `B_iso_or_equiv`). Recomputes of jobs created before this file existed leave the B-factor column as written.
 
 Anisotropic displacement data: when the input has it (`_atom_site_anisotrop`, PDB `ANISOU`), every heavy
 atom of the input that has a row keeps it, matched by its original identity (model 1, first altloc, as
-for the B-factors) and saved at the start in `run/input_metadata/atom_anisotrop.json` (kept and inherited
+for the B-factors) and saved at the start in `input_metadata/atom_anisotrop.json` (kept and inherited
 like the residue map; not written for inputs without such data). A CIF result gets `_atom_site_anisotrop`
 with the input's columns: the tensor values (and their esds) verbatim, the id and atom identity columns
 from the result's `atom_site`. A PDB result gets an `ANISOU` record after each matched `ATOM`/`HETATM`
@@ -83,7 +257,7 @@ invalid). `_chem_comp` keeps the input rows of the comp_ids still in the result,
 adds rows for new comp_ids from biotite's bundled CCD; `_atom_type` gets a row for each new element (in
 practice `H`). A category the input lacks is not written. These are saved in `preserved_blocks.cif` as
 well. A PDB result gets the input's `CRYST1` record verbatim, saved at the start in
-`run/input_metadata/cryst1.pdb` (kept and inherited like the residue map); no other header record is
+`input_metadata/cryst1.pdb` (kept and inherited like the residue map); no other header record is
 added.
 
 Residue schemes: a CIF result gets the input's `_pdbx_poly_seq_scheme` and `_pdbx_nonpoly_scheme` (saved
@@ -92,48 +266,101 @@ input did not model but the result has gets its author fields filled; one the in
 result lacks gets `?`. A `_pdbx_nonpoly_scheme` row without its residue in the result is dropped. No rows
 are added; an input without these categories gives a result without them.
 
-## Dev tools
-
-These are not run by the worker or CI. Use the API venv (`api/hydra-api-venv/bin/python`).
-
-### Comparing results
-
-After a change in this folder, compare the results for the precomputed structures in
-`api/precomputed_results/` (`1h2o`, `2pws`) with a fresh run (from this folder):
-
-```bash
-python compare_two_structures.py <new>/main_results/MAIN_RESULT.pdb \
-  ../api/precomputed_results/1h2o/main_results/MAIN_RESULT.pdb
-```
-
-The mismatches go to `comparison/two_structures_comparison.json` (`--output` changes it).
-
-### Validating mmCIF results
+## Validating mmCIF results
 
 With `--validate-mmcif` (`mmcif_validation_enabled=True` in `MainRunner.run`; off by default and
-always off in the app) a job with a CIF input ends with an mmCIF validation gate
-(`mmcif_gate.check_result`, called once in `MainRunner.run` right after `finalize_output`). It
-validates the input and `MAIN_RESULT.cif` with
-`gemmi validate -d` and with pdbe-mmcif-validator against `dictionaries/mmcif_pdbx_v50.dic`
-(PDBx/mmCIF 5.419, kept in git). The job **fails** when the result has an error kind that the input does
-not have. pdbe warnings and its metadata completeness score are only reported. The full report is
-`analysis/mmcif_validation.json`. PDB inputs and manual recompute jobs (`SELECTED_MAIN_RESULT.cif`)
-are not checked. Without the flag the gate does not run and no report is written.
+always off in the app) a run with a CIF input ends with an mmCIF validation gate
+(`hydra_workflow/mmcif_gate.py`, `check_result`, called once in `MainRunner.run` right after
+`finalize_output`). It validates the input and `MAIN_RESULT.cif` with `gemmi validate -d` and with
+pdbe-mmcif-validator against `hydra_workflow/dictionaries/mmcif_pdbx_v50.dic` (PDBx/mmCIF 5.419, kept
+in git). The run **fails** when the result has an error kind that the input does not have. pdbe warnings
+and its metadata completeness score are only reported. The full report is
+`analysis/mmcif_validation.json`. PDB inputs and recomputes are not checked. Without the flag the gate
+does not run and no report is written.
 
-`mmcif_gate.py` also works by hand (gemmi only) and fails only on errors that HYDRA **introduced**,
-i.e. error kinds the result has and its input does not:
+The gate also works by hand (gemmi only) and fails only on errors that HYDRA **introduced**, i.e. error
+kinds the result has and its input does not:
 
 ```bash
-python mmcif_gate.py --input 1ca2.cif --output MAIN_RESULT.cif
-python mmcif_gate.py --output MAIN_RESULT.cif   # no input: pass = no errors
-python mmcif_gate.py --self-test
+python -m hydra_workflow.mmcif_gate --input 1ca2.cif --output MAIN_RESULT.cif
+python -m hydra_workflow.mmcif_gate --output MAIN_RESULT.cif   # no input: pass = no errors
+python -m hydra_workflow.mmcif_gate --self-test
 ```
 
 It runs two modes, dictionary checks only (`gemmi validate -d`) and with parent/child checks
 (`gemmi validate -p -d`), and prints the input, output, introduced and resolved error kinds per mode
 (`--verbose` adds the raw messages). Exit code: 0 pass, 1 introduced errors, 2 usage or I/O error.
-`--dict PATH` uses another dictionary than `dictionaries/mmcif_pdbx_v50.dic`.
+`--dict PATH` uses another dictionary than `hydra_workflow/dictionaries/mmcif_pdbx_v50.dic`.
 
-With `--optimize-hydrogens` the result is `hydrogen_optimization/final/MAIN_RESULT_optimized.cif` in the
-run directory, not `main_results/MAIN_RESULT.cif`. The optimisation needs `xtb` on `PATH`; without it
-the step is skipped.
+## Regression check
+
+Results must stay byte-identical unless a change in results is intended. After every change, run the
+workflow on the structures in `test_structures/inputs/` and compare the output with
+`test_structures/baseline/`, the output of the last accepted version (`baseline/` and `after/` are
+gitignored; the first `baseline/` was made with the code from before the split out of `proptimus-hydra`).
+From the repository root, with the environment active:
+
+```bash
+PY=python test_structures/run_workflow.sh      # writes test_structures/after/
+test_structures/compare.sh                     # compares baseline/ with after/
+```
+
+`run_workflow.sh [OUT]` runs `python -m hydra_workflow run` on every `.pdb` and `.cif` in `inputs/` with
+the web app's parameters (radius 12.0, pH 7.2, PDBFixer on, no hydrogen optimisation, auxiliary files
+kept) and stores each output dir as `OUT/<ID>/<file>_<ext>/` with its manifest
+(`<file>_<ext>.result.json`) and console output (`<file>_<ext>.stdout.log`); `OUT/summary.txt` lists
+`ok`/`FAILED` per run. It refuses an existing `OUT`, so remove `after/` first. Environment: `PY`
+(Python with the workflow's dependencies, default `python3`), `HYDRA_CCD_PATH` (default
+`CCD/components-pub.sdf`), `JOBS` (parallel runs, default 4). The package is taken from this checkout
+(`PYTHONPATH`), not from an installed copy. Every run starts in its own empty working directory, and a
+run that writes anything there is reported as `WROTE TO CWD`.
+
+`compare.sh [A] [B]` (default `baseline after`) compares the two trees byte for byte and prints
+`IDENTICAL: <n> files` (exit 0), or the files that differ or exist in only one tree (exit 1). Not
+compared:
+
+- `*.stdout.log`, `summary.txt`, `analysis/benchmark.json` (run times), `analysis/run_log.json`
+  (timestamps) and `*.result.json` (manifests, which carry the benchmark): they differ between two runs
+  of the same code;
+- `hydride_ligands.log` and `hydride_whole_structure.log`: the baseline lacks them (before the split,
+  Hydride wrote them to the working directory);
+- the `"source_structure"` line of `formal_charges/protein_atom_audit.json` (absolute path of the run's
+  output dir); the rest of the file is compared.
+
+When a change in results is intended, review the differences, then make the new output the baseline
+(replace `baseline/` with `after/`).
+
+## Dev tools
+
+These are not used by the web app. Run them from the repository root with the environment active.
+
+### Comparing two results
+
+`compare_two_structures.py` compares two result structures atom by atom (heavy atoms by coordinates
+within `--compare-radius`, default 0.1 Å; hydrogens around them within `--hydrogen-radius`, default
+1.3 Å). The mismatches go to `comparison/two_structures_comparison.json` (`--output` changes it). For
+example, against the precomputed examples of the web app (`proptimus-hydra/api/precomputed_results/`,
+`1h2o` and `2pws`):
+
+```bash
+python compare_two_structures.py out/1h2o/main_results/MAIN_RESULT.cif \
+  ../proptimus-hydra/api/precomputed_results/1h2o/main_results/MAIN_RESULT.cif
+```
+
+`run_pdb_cif_comparison.py` runs the pipeline on the PDB and CIF input of each folder under
+`--root` (default `protein_structures/`, gitignored; each folder holds one `.pdb`, one `.cif` and one
+`*pdbcharges*.cif`) and compares the results with each other and with the `pdbcharges` reference; `--protein`
+limits it to one folder. It reads the CCD from `HYDRA_CCD_PATH` (default `CCD/components-pub.sdf`). The
+comparison code is in `comparison/`.
+
+### Ligand table PDF
+
+`scripts/build_ligand_table_pdf.py [OUTPUT_PDF]` renders the curated ligand table
+(`hydra_workflow/data/ligand_protonation_table_v1.json`) as a readable PDF (default
+`hydra-ligand-table.pdf` in the current directory; ligand names, atom names and bonds from the CCD
+bundled with biotite, offline). The web app serves it as `ui/public/docs/hydra-ligand-table.pdf`; after
+a change in the table, rebuild it there:
+
+```bash
+python scripts/build_ligand_table_pdf.py ../proptimus-hydra/ui/public/docs/hydra-ligand-table.pdf
+```
