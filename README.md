@@ -223,10 +223,34 @@ the API on every request): `HISTIDINE_TAUTOMERS_FILENAME`, `histidine_h_atom`, `
 The command line, the manifest, `request.json` and `contract` are the interface to the web app; change
 them only backward compatibly or together with the app.
 
+## Output: protein formal charges
+
+The protein step (`ProteinService` in `hydra_workflow/services/protein_services.py`) runs MoleculeKit
+`systemPrepare` (PROPKA + pdb2pqr) at the run's pH, on the whole structure (PDB inputs and CIF inputs
+below 100000 atoms) or on the 12 Å neighbourhood of each standard amino acid (larger CIF inputs).
+Ligand atoms keep their charges from the ligand step.
+
+- Protonation states: read from MoleculeKit's output, per residue, from the hydrogens MoleculeKit put
+  on that residue (by atom name, no distances): Lys NZ +1 (HZ1-3), Arg NH2 +1, Asp OD2 -1 / Glu OE2 -1
+  unless protonated (ASH/GLH), Cys SG -1 without HG (CYM; never a disulfide: CYX or declared by the
+  input), Tyr OH -1 without HH (TYM, which MoleculeKit still names TYR), His as HID/HIE/HIP
+  (HID = ND1 +1 / NE2 -1, HIE = 0 / 0, HIP = ND1 +1 / NE2 0; the final Hydride step puts the H on ND1
+  for HID), N-terminus N +1 (H1-H3; Pro H2, H3), C-terminus OXT -1 unless MoleculeKit protonated it.
+  The switch `PROTEIN_STATE_SOURCE` in that module selects this source (`"moleculekit"`, default) or
+  the previous heuristic that infers the states from where hydrogens ended up (`"h_geometry"`).
+- Nucleic-acid phosphates (`DA DC DG DT DU A C G U DI I`, both paths, either source; MoleculeKit gives
+  nucleotides no charges): a phosphodiester (P linked to the O3' of the previous residue) gets OP2 -1;
+  a 5'-terminal phosphate (with OP3) gets OP2 -1, and OP3 -1 at pH >= 6.5 (pKa2). Hydride then puts no
+  H on OP1/OP2 (and OP3).
+- Log: an INFO event per residue (`log_type: "residue"`, `assignment_tool`, `partial_charge_sum`,
+  `kdtree_formal_charge` = the residue's formal charge) and a WARNING when that charge differs from the
+  rounded MoleculeKit partial-charge sum.
+
 ## Output: formal charge sources
 
 Each run records which tool or data set gave every atom its formal charge
-(`hydra_workflow/services/charge_sources.py`): `MoleculeKit` (protein step), `Curated table`
+(`hydra_workflow/services/charge_sources.py`): `MoleculeKit` (protein step, including the nucleic-acid
+phosphate rule), `Curated table`
 (`hydra_workflow/data/ligand_protonation_table_v1.json`), `CCD` or `Dimorphite-DL` (ligands, per atom
 from the Dimorphite-DL mask), `Manual` (atoms whose charge a recompute changed) and `Empirical rule`
 (atoms whose charge a metal-site rule changed); hydrogens have none.
@@ -250,7 +274,8 @@ The rules, their sources and their validation are documented in
   Fe(III)). Metal charges and bond orders are never changed; a tautomer is encoded in the charges for
   the CCD bond orders (HID = ND1 +1 / NE2 -1, the convention of the protein step). Changed atoms get
   the charge source `Empirical rule`. The oxidation state of a metal ion is its formal charge from the
-  ligand step.
+  ligand step. A Cys bound only to s-block metals is set to a neutral thiol (rule `P1`), also when the
+  protein step made it a thiolate.
 - Side-chain flips: an Asn/Gln amide or His ring whose N or C atom faces a metal is flipped (rule
   `P11`): the atoms of each pair exchange positions in the source structure of the final Hydride step,
   and the input B-factors, anisotropic data and `_struct_conn` rows saved in `input_metadata/` follow

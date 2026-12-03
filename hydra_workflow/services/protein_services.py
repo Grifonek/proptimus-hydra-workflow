@@ -51,6 +51,30 @@ CHARGE_HYDROGEN_NAMES: dict[str, frozenset[str]] = {
 }
 CHARGE_HYDROGEN_SEARCH_RADIUS = 4.0
 
+# Source of the protein protonation states in both paths of the protein charge step:
+# "moleculekit" reads the state MoleculeKit decided from the hydrogens it put on each
+# residue (by atom name); "h_geometry" is the previous heuristic that infers the state
+# from where the hydrogens ended up. Switch here to compare the two.
+PROTEIN_STATE_SOURCE = "moleculekit"
+
+# value of assignment_tool in the residue log events, per state source
+ASSIGNMENT_TOOL_BY_STATE_SOURCE: dict[str, str] = {
+    "moleculekit": "systemPrepare",
+    "h_geometry": "systemPrepare+kdtree",
+}
+
+# Name of the hydrogen on a protonated C-terminal carboxyl group (pdb2pqr: HO,
+# MoleculeKit custom residues: HXT)
+C_TERMINAL_ACID_HYDROGEN_NAMES = frozenset({"HO", "HXT"})
+
+# Nucleotides whose phosphates are charged by the phosphate rule (atom names of the
+# source structure; MoleculeKit renames them and gives them no charges)
+NUCLEOTIDE_RESIDUE_NAMES = frozenset({"DA", "DC", "DG", "DT", "DU", "A", "C", "G", "U", "DI", "I"})
+# pKa2 of a 5'-terminal phosphate monoester: dianion at pH >= this value
+PHOSPHATE_MONOESTER_PKA2 = 6.5
+# largest P - O3'(previous residue) distance of a phosphodiester link (Å)
+MAX_PHOSPHODIESTER_LINK_DISTANCE = 2.0
+
 # Random seed of the dynamics PDBFixer runs when atoms it added are too close
 # together; fixed, so that the added atoms (and the whole result) are
 # reproducible. Not 0: OpenMM chooses a random seed for 0.
@@ -81,7 +105,12 @@ from hydra_workflow.services.pdbfixer_helpers import (
 from hydra_workflow.services.input_metadata import (
     RESIDUE_MAP_VERSION,
     build_residue_map,
+    disulfides_path,
     internal_residue_ids,
+    load_disulfides,
+    load_residue_lookup,
+    normalize_ins_code,
+    residue_map_path,
     write_residue_map,
 )
 
@@ -136,6 +165,127 @@ def _log_charge_conflict(
         chain_id=chain_id,
         residue_id=residue_id,
     )
+
+
+def moleculekit_state_atom_charges(
+    resname: str, atom_names: set[str], declared_disulfide: bool = False
+) -> dict[str, int]:
+    """
+    Formal charges of one residue prepared by MoleculeKit, read from its residue
+    name and the names of the hydrogens MoleculeKit put on it (no distances).
+    Returns {atom_name: formal charge}; atoms not listed are 0.
+    declared_disulfide: the input declares a disulfide bond of this residue.
+    """
+
+    charges: dict[str, int] = {}
+
+    # termini
+    if {"N", "CA"} <= atom_names:
+        if resname == "PRO":
+            n_terminal = {"H2", "H3"} <= atom_names and not {"H", "H1"} & atom_names
+        else:
+            n_terminal = {"H1", "H2", "H3"} <= atom_names
+        if n_terminal:
+            charges["N"] = 1
+    if "OXT" in atom_names and not C_TERMINAL_ACID_HYDROGEN_NAMES & atom_names:
+        charges["OXT"] = -1
+
+    # side chains
+    if resname in {"LYS", "LYN"}:
+        if "NZ" in atom_names and {"HZ1", "HZ2", "HZ3"} <= atom_names:
+            charges["NZ"] = 1
+    elif resname in {"ARG", "AR0"}:
+        if "NH2" in atom_names and {"HE", "HH11", "HH12", "HH21", "HH22"} <= atom_names:
+            charges["NH2"] = 1
+    elif resname in {"ASP", "ASH"}:
+        if "OD2" in atom_names and not {"HD1", "HD2"} & atom_names:
+            charges["OD2"] = -1
+    elif resname in {"GLU", "GLH"}:
+        if "OE2" in atom_names and not {"HE1", "HE2"} & atom_names:
+            charges["OE2"] = -1
+    elif resname in {"CYS", "CYM"}:
+        # CYX (disulfide) and input-declared disulfides stay neutral
+        if "SG" in atom_names and "HG" not in atom_names and not declared_disulfide:
+            charges["SG"] = -1
+    elif resname in {"TYR", "TYM"}:
+        # MoleculeKit keeps the name TYR for a deprotonated Tyr
+        if "OH" in atom_names and "HH" not in atom_names:
+            charges["OH"] = -1
+    elif resname in {"HIS", "HID", "HIE", "HIP"}:
+        has_hd1 = "HD1" in atom_names
+        has_he2 = "HE2" in atom_names
+        variant = "HIP" if has_hd1 and has_he2 else "HID" if has_hd1 else "HIE" if has_he2 else None
+        if variant is not None:
+            for atom_name in ("ND1", "NE2"):
+                charges[atom_name] = HISTIDINE_VARIANT_ATOM_CHARGES[(variant, atom_name)]
+
+    return charges
+
+
+def nucleic_acid_phosphate_charges(
+    chain_ids: Any,
+    residue_ids: Any,
+    residue_names: Any,
+    atom_names: Any,
+    coords: np.ndarray,
+    ligand_mask: np.ndarray,
+    pH: float,
+) -> dict[int, tuple[int, str]]:
+    """
+    Formal charges of nucleic-acid phosphates of the source structure (original atom
+    names), independent of MoleculeKit. Returns {atom index: (formal charge, rule)}.
+
+    Phosphodiester (P, OP1, OP2, no OP3, P linked to the O3' of the previous residue of
+    the chain): OP2 -1. 5'-terminal phosphate (OP3 present): OP2 -1 and OP3 -1 at
+    pH >= PHOSPHATE_MONOESTER_PKA2. The CCD has P=OP1, so OP2/OP3 carry the charge.
+    Ligand-masked atoms are skipped.
+    """
+
+    residues: list[tuple[tuple[str, int], str, dict[str, int]]] = []
+    for index, (chain_id, residue_id, residue_name, atom_name) in enumerate(
+        zip(chain_ids, residue_ids, residue_names, atom_names)
+    ):
+        key = (str(chain_id).strip(), int(residue_id))
+        if not residues or residues[-1][0] != key:
+            residues.append((key, str(residue_name).strip().upper(), {}))
+        residues[-1][2].setdefault(str(atom_name).strip().upper(), index)
+
+    charges: dict[int, tuple[int, str]] = {}
+    previous_by_chain: dict[str, dict[str, int]] = {}
+    for (chain_id, residue_id), residue_name, atoms in residues:
+        previous = previous_by_chain.get(chain_id)
+        previous_by_chain[chain_id] = atoms
+        if residue_name not in NUCLEOTIDE_RESIDUE_NAMES or not {"P", "OP1", "OP2"} <= atoms.keys():
+            continue
+
+        if "OP3" in atoms:
+            charged = [("OP2", -1)]
+            if pH >= PHOSPHATE_MONOESTER_PKA2:
+                charged.append(("OP3", -1))
+            rule = "phosphate_5prime"
+        else:
+            # the previous residue may be any residue, e.g. a modified nucleotide
+            o3_index = previous.get("O3'") if previous else None
+            linked = o3_index is not None and float(
+                np.linalg.norm(coords[atoms["P"]] - coords[o3_index])
+            ) <= MAX_PHOSPHODIESTER_LINK_DISTANCE
+            if not linked:
+                logger.add_warning(
+                    "Phosphate without OP3 is not linked to the O3' of the previous residue; left neutral",
+                    residue_name=residue_name,
+                    chain_id=chain_id,
+                    residue_id=residue_id,
+                )
+                continue
+            charged = [("OP2", -1)]
+            rule = "phosphodiester"
+
+        for atom_name, charge in charged:
+            index = atoms[atom_name]
+            if not ligand_mask[index]:
+                charges[index] = (charge, rule)
+
+    return charges
 
 
 class ProteinService:
@@ -750,6 +900,99 @@ class ProteinService:
 
         return formal_charge_lookup
 
+    def __build_formal_charge_lookup_from_moleculekit_states(
+        self,
+        pdb_path: str,
+        chain_id_map: dict[str, str] | None = None,
+        disulfide_residues: frozenset[tuple[str, int]] = frozenset(),
+    ) -> dict[tuple[str, int, str, str], int]:
+        """
+        Build atom-level formal charge lookup from a prepared PDB file with the
+        protonation states MoleculeKit decided: per residue, from the residue name and
+        the hydrogens of that same residue, by atom name (moleculekit_state_atom_charges).
+        Same keys as __build_formal_charge_lookup_from_pdb.
+        disulfide_residues: (chain_id, resid) of residues with an input-declared disulfide.
+        """
+
+        chain_id_map = chain_id_map or {}
+        structure = PDBParser(QUIET=True).get_structure("protein", str(pdb_path))
+
+        formal_charge_lookup: dict[tuple[str, int, str, str], int] = {}
+        for residue in structure.get_residues():
+            chain = residue.get_parent()
+            chain_id = chain_id_map.get(str(chain.id), str(chain.id))
+            resid = int(residue.id[1])
+            resname = self.__normalize_name(residue.resname)
+            atom_names = [self.__normalize_name(atom.name) for atom in residue.get_atoms()]
+
+            charges = moleculekit_state_atom_charges(
+                resname, set(atom_names), (chain_id, resid) in disulfide_residues
+            )
+            for atom_name in atom_names:
+                formal_charge_lookup[(chain_id, resid, resname, atom_name)] = charges.get(atom_name, 0)
+
+        return formal_charge_lookup
+
+    def __build_formal_charge_lookup(
+        self,
+        pdb_path: str,
+        chain_id_map: dict[str, str] | None = None,
+        disulfide_residues: frozenset[tuple[str, int]] = frozenset(),
+    ) -> dict[tuple[str, int, str, str], int]:
+        """Atom-level formal charge lookup from the state source PROTEIN_STATE_SOURCE."""
+
+        if PROTEIN_STATE_SOURCE == "h_geometry":
+            return self.__build_formal_charge_lookup_from_pdb(pdb_path, chain_id_map=chain_id_map)
+        if PROTEIN_STATE_SOURCE == "moleculekit":
+            return self.__build_formal_charge_lookup_from_moleculekit_states(
+                pdb_path, chain_id_map=chain_id_map, disulfide_residues=disulfide_residues
+            )
+        raise ValueError(f"Unknown PROTEIN_STATE_SOURCE {PROTEIN_STATE_SOURCE!r}")
+
+    def __declared_disulfide_residue_keys(
+        self, chain_id_map_path: str | None = None
+    ) -> frozenset[tuple[str, int]]:
+        """
+        (chain_id, resid) of the protein step's structure for residues with a disulfide
+        bond declared by the input (input_metadata/disulfides.json). chain_id_map_path:
+        chain_id_map.json of a CIF input written as a PDB intermediate.
+        """
+
+        declared = load_disulfides(disulfides_path(self.output_dir))
+        if not declared:
+            return frozenset()
+
+        residue_lookup = load_residue_lookup(residue_map_path(self.output_dir))
+        internal_by_original: dict[tuple[str, int, str], tuple[str, int]] = {}
+        for (chain_id, res_id, ins_code), original in (residue_lookup or {}).items():
+            if not original:
+                continue
+            original_key = (
+                str(original.get("auth_asym_id", chain_id)),
+                int(original.get("auth_seq_id", res_id)),
+                normalize_ins_code(original.get("pdbx_PDB_ins_code", "")),
+            )
+            internal_by_original.setdefault(original_key, (chain_id, int(res_id)))
+
+        original_to_short: dict[str, str] = {}
+        if chain_id_map_path and Path(chain_id_map_path).is_file():
+            with open(chain_id_map_path, "r", encoding="utf-8") as fh:
+                original_to_short = json.load(fh).get("original_to_short", {}) or {}
+
+        keys = set()
+        for pair in declared:
+            for identity in pair:
+                if residue_lookup is None:
+                    # no residue map: the residues keep their input numbering
+                    internal = (identity[0], identity[1])
+                else:
+                    internal = internal_by_original.get(identity)
+                    if internal is None:
+                        continue
+                chain_id, res_id = internal
+                keys.add((original_to_short.get(chain_id, chain_id), int(res_id)))
+        return frozenset(keys)
+
     def __sum_residue_formal_charges(
         self,
         atom_lookup: dict[tuple[str, int, str, str], int],
@@ -957,6 +1200,47 @@ class ProteinService:
         }
 
     # debug audit output
+    def __classify_moleculekit_state_rule(
+        self,
+        residue_name: str,
+        atom_name: str,
+        formal_charge: float,
+    ) -> dict[str, str | None]:
+        """Describe which MoleculeKit-state rule gave an atom its formal charge."""
+
+        resname = self.__normalize_name(residue_name)
+        atom = self.__normalize_name(atom_name)
+
+        if resname in {"HIS", "HID", "HIE", "HIP"} and atom in {"ND1", "NE2"}:
+            return {
+                "charge_source": "protein_rule",
+                "charge_rule": "histidine_variant_explicit",
+                "histidine_mode": "explicit_variant",
+            }
+
+        rule = "default_zero"
+        if formal_charge != 0:
+            if atom == "N":
+                rule = "n_terminal_ammonium"
+            elif atom == "OXT":
+                rule = "c_terminal_carboxylate"
+            else:
+                rule = {
+                    "NZ": "lysine_ammonium",
+                    "NH2": "arginine_guanidinium",
+                    "OD2": "aspartate_carboxylate",
+                    "OE2": "glutamate_carboxylate",
+                    "SG": "cysteine_thiolate",
+                    "OH": "tyrosinate",
+                }.get(atom, "default_zero")
+
+        return {
+            "charge_source": "protein_rule",
+            "charge_rule": rule,
+            "histidine_mode": None,
+        }
+
+    # debug audit output
     def __build_atom_audit_row(
         self,
         atom_index: int,
@@ -970,6 +1254,7 @@ class ProteinService:
         prepared_atom_name: str | None,
         assigned_formal_charge: float,
         hydride_masked: bool = False,
+        phosphate_rule: str | None = None,
     ) -> dict[str, object]:
         if prepared_resname is None:
             prepared_resname = original_resname
@@ -980,11 +1265,24 @@ class ProteinService:
         if prepared_resid is None:
             prepared_resid = original_resid
 
-        rule = self.__classify_atom_charge_rule(
-            residue_name=prepared_resname,
-            atom_name=prepared_atom_name,
-            hydride_masked=hydride_masked,
-        )
+        if phosphate_rule is not None and not hydride_masked:
+            rule = {
+                "charge_source": "protein_rule",
+                "charge_rule": phosphate_rule,
+                "histidine_mode": None,
+            }
+        elif PROTEIN_STATE_SOURCE == "moleculekit" and not hydride_masked:
+            rule = self.__classify_moleculekit_state_rule(
+                residue_name=prepared_resname,
+                atom_name=prepared_atom_name,
+                formal_charge=assigned_formal_charge,
+            )
+        else:
+            rule = self.__classify_atom_charge_rule(
+                residue_name=prepared_resname,
+                atom_name=prepared_atom_name,
+                hydride_masked=hydride_masked,
+            )
 
         return {
             "atom_index": int(atom_index),
@@ -1187,11 +1485,13 @@ class ProteinService:
         hydride_mask_path: str,
         charges_path: str,
         residue_smiles: dict[str, str] | None = None,
-        pH: float = 7.2
+        pH: float = 7.2,
+        chain_id_map_path: str | None = None,
     ) -> np.ndarray:
         """
         Assign formal charges to a PDB structure in one systemPrepare run.
         Hydride-masked (ligand) atoms take their charges from charges_path.
+        Nucleic-acid phosphates are charged by nucleic_acid_phosphate_charges.
         """
 
         self.prepared_structure_path = None
@@ -1245,7 +1545,10 @@ class ProteinService:
             protein_cp_prepped
         )
 
-        formal_charge_lookup = self.__build_formal_charge_lookup_from_pdb(tmp_pdb)
+        formal_charge_lookup = self.__build_formal_charge_lookup(
+            tmp_pdb,
+            disulfide_residues=self.__declared_disulfide_residue_keys(chain_id_map_path),
+        )
 
         kdtree_residue_sum, kdtree_atoms_by_res = self.__sum_residue_formal_charges(formal_charge_lookup)
 
@@ -1283,7 +1586,7 @@ class ProteinService:
                 residue_name=log_residue_name,
                 chain_id=str(chain),
                 residue_id=int(resid),
-                assignment_tool="systemPrepare+kdtree",
+                assignment_tool=ASSIGNMENT_TOOL_BY_STATE_SOURCE[PROTEIN_STATE_SOURCE],
                 partial_charge_sum=float(residue_info.get("partial_charge_sum", 0.0)),
                 kdtree_formal_charge=int(kdtree_residue_sum.get((chain, resid), 0)),
             )
@@ -1322,6 +1625,19 @@ class ProteinService:
                 lookup_key = self.__atom_charge_key_from_moleculekit(protein, i)
 
             formal_charges_arr[i] = float(formal_charge_lookup.get(lookup_key, 0))
+
+        # nucleic-acid phosphates, from the source structure (MoleculeKit renames them)
+        phosphate_charges = nucleic_acid_phosphate_charges(
+            protein.chain,
+            protein.resid,
+            protein.resname,
+            protein.name,
+            protein.coords[:, :, 0],
+            hydride_mask,
+            pH,
+        )
+        for index, (formal_charge, _) in phosphate_charges.items():
+            formal_charges_arr[index] = float(formal_charge)
 
         protein.charge = formal_charges_arr
 
@@ -1364,6 +1680,7 @@ class ProteinService:
                     prepared_atom_name=prepared_info["atom_name"] if prepared_info else None,
                     assigned_formal_charge=float(formal_charges_arr[i]),
                     hydride_masked=bool(hydride_mask[i]),
+                    phosphate_rule=phosphate_charges.get(i, (0, None))[1],
                 )
             )
 
@@ -1502,6 +1819,9 @@ class ProteinService:
             if is_aa(res, standard=True)
         )
 
+        # residues with an input-declared disulfide (chain ids of the CIF are not remapped)
+        disulfide_residues = self.__declared_disulfide_residue_keys()
+
         # per-residue charge summary
         final = {}
         formal_charges_arr_residue_debug = list()
@@ -1610,9 +1930,10 @@ class ProteinService:
 
             # residue charge with the kdtree method:
             # atom-level formal charges for the prepared neighborhood
-            local_lookup = self.__build_formal_charge_lookup_from_pdb(
+            local_lookup = self.__build_formal_charge_lookup(
                 tmp_pdb,
                 chain_id_map=short_to_original_chain_ids,
+                disulfide_residues=disulfide_residues,
             )
 
             # keep only atoms of the currently processed residue
@@ -1692,7 +2013,7 @@ class ProteinService:
                 residue_name=log_residue_name,
                 chain_id=target_chain,
                 residue_id=target_resid,
-                assignment_tool="systemPrepare+kdtree",
+                assignment_tool=ASSIGNMENT_TOOL_BY_STATE_SOURCE[PROTEIN_STATE_SOURCE],
                 partial_charge_sum=float(res_charge),
                 kdtree_formal_charge=int(residue_kdtree_formal_charge),
             )
@@ -1756,6 +2077,19 @@ class ProteinService:
                     formal_charges_arr[i] = float(
                         global_formal_charge_lookup.get(key, 0))
 
+        # nucleic-acid phosphates; nucleotides are not in the per-residue loop
+        phosphate_charges = nucleic_acid_phosphate_charges(
+            [atom.get_parent().get_parent().id for atom in all_atoms],
+            [atom.get_parent().id[1] for atom in all_atoms],
+            [atom.get_parent().resname for atom in all_atoms],
+            [atom.name for atom in all_atoms],
+            np.array([atom.coord for atom in all_atoms], dtype=float).reshape(-1, 3),
+            hydride_mask,
+            pH,
+        )
+        for index, (formal_charge, _) in phosphate_charges.items():
+            formal_charges_arr[index] = float(formal_charge)
+
         self.__write_atom_debug_json_from_biopython_atoms(
             res_dir=res_dir_charges,
             atoms=all_atoms,
@@ -1790,6 +2124,7 @@ class ProteinService:
                         prepared_atom_name=None,
                         assigned_formal_charge=float(formal_charges_arr[i]),
                         hydride_masked=bool(hydride_mask[i]),
+                        phosphate_rule=phosphate_charges.get(i, (0, None))[1],
                     )
                 )
                 continue
@@ -1831,9 +2166,11 @@ class ProteinService:
         hydride_mask_path: str | None = None,
         charges_path: str | None = None,
         cutoff_radius: float = 12.0,
-        pH: float = 7.2
+        pH: float = 7.2,
+        chain_id_map_path: str | None = None,
     ) -> np.ndarray:
-        """Assign formal charges to a PDB/CIF protein using MoleculeKit systemPrepare."""
+        """Assign formal charges to a PDB/CIF protein using MoleculeKit systemPrepare.
+        chain_id_map_path: chain_id_map.json of a CIF input written as a PDB intermediate."""
 
         logger.add("Assigning formal charges to full protein")
 
@@ -1847,6 +2184,7 @@ class ProteinService:
                     hydride_mask_path=hydride_mask_path,
                     charges_path=charges_path,
                     pH=pH,
+                    chain_id_map_path=chain_id_map_path,
                 )
 
             return self.__assign_charges_to_cif(
