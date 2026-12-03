@@ -91,6 +91,7 @@ from hydra_workflow.services.logger_services import logger, original_residue_fie
 from hydra_workflow.services.hydride_services import build_short_chain_id_map
 from hydra_workflow.services.pdb_alignment import align_biopython_pdb_records
 from hydra_workflow.services.input_normalization import INPUT_SUFFIXES
+from hydra_workflow.services.histidine_optimisation import apply_optimised_histidine_states
 from hydra_workflow.services.residue_names import (
     rename_heavy_water_for_system_prepare,
     standard_residue_name,
@@ -2179,20 +2180,29 @@ class ProteinService:
 
         try:
             if suffix == "pdb":
-                return self.__assign_charges_to_pdb(
+                formal_charges = self.__assign_charges_to_pdb(
                     path=structure_path,
                     hydride_mask_path=hydride_mask_path,
                     charges_path=charges_path,
                     pH=pH,
                     chain_id_map_path=chain_id_map_path,
                 )
+            else:
+                formal_charges = self.__assign_charges_to_cif(
+                    path=structure_path,
+                    hydride_mask_path=hydride_mask_path,
+                    charges_path=charges_path,
+                    cutoff_radius=cutoff_radius,
+                    pH=pH,
+                )
 
-            return self.__assign_charges_to_cif(
-                path=structure_path,
-                hydride_mask_path=hydride_mask_path,
-                charges_path=charges_path,
-                cutoff_radius=cutoff_radius,
-                pH=pH,
+            # His states (HID/HIE/HIP) from pdb2pqr's H-bond network optimisation on a copy (issue #2)
+            return apply_optimised_histidine_states(
+                structure_path,
+                np.load(hydride_mask_path).astype(bool),
+                formal_charges,
+                HISTIDINE_VARIANT_ATOM_CHARGES,
+                pH,
             )
         except Exception as exc:
             logger.add_exception(
