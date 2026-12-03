@@ -25,6 +25,7 @@ from hydra_workflow.services.logger_services import logger
 from hydra_workflow.services.hydride_services import HydrideService
 from hydra_workflow.services.output_finalizer import OutputFinalizer
 from hydra_workflow.services.charge_sources import CHARGE_SOURCES_FILENAME, MANUAL, load_charge_sources
+from hydra_workflow.services.histidine_optimisation import OPTIMISED_STRUCTURE_FILENAME
 from hydra_workflow.services.histidine_tautomers import (
     HISTIDINE_TAUTOMERS_FILENAME,
     histidine_h_atom,
@@ -113,8 +114,11 @@ def recompute(
         log_metadata            optional, metadata of run_log.json
         log_events              optional, events copied to the start of run_log.json
 
-    parent_dir is the earlier run's output dir; it is only searched for the
-    water-coordinate reference when the output dir has no after_system_prepare.pdb.
+    The H of waters and of the OH/SH groups come from the inherited
+    formal_charges/after_system_prepare_optimised.pdb (issue #12). Without it (older
+    jobs), only the waters are updated, from after_system_prepare.pdb or, failing that,
+    from the result in parent_dir (the earlier run's output dir). Either way the other
+    hydrogens are relaxed afterwards.
     """
 
     output_dir = output_dir.resolve()
@@ -154,6 +158,7 @@ def recompute(
         if source_structure_path is None:
             raise FileNotFoundError("Source structure file is missing on the server")
         prepared_structure_path = output_dir / "formal_charges" / "after_system_prepare.pdb"
+        optimised_structure_path = output_dir / "formal_charges" / OPTIMISED_STRUCTURE_FILENAME
 
         analysis_dir.mkdir(parents=True, exist_ok=True)
 
@@ -282,6 +287,11 @@ def recompute(
                 has_water=True,
                 charge_sources=charge_sources,
                 histidine_h_atoms=sorted(histidine_h_atoms),
+                optimised_structure_path=(
+                    str(optimised_structure_path)
+                    if optimised_structure_path.is_file()
+                    else None
+                ),
             )
 
         # charges after the covalent-link correction, still aligned with the source structure

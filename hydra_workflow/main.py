@@ -15,6 +15,7 @@ from hydra_workflow.services.ligands_services import GettingLigands
 from hydra_workflow.services.charges_services import ChargesService
 from hydra_workflow.services.charge_sources import CHARGE_SOURCES_FILENAME
 from hydra_workflow.services.histidine_tautomers import HISTIDINE_TAUTOMERS_FILENAME
+from hydra_workflow.services.histidine_optimisation import OPTIMISED_STRUCTURE_FILENAME
 from hydra_workflow.services.hydride_services import HydrideService
 from hydra_workflow.services.metal_services import MetalService
 from hydra_workflow.services.hydrogen_optimisation_services import HydrogenOptimisationService
@@ -235,6 +236,7 @@ class MainRunner:
         prepared_structure_path: str | None = None,
         has_water: bool = False,
         charge_sources: list[int] | np.ndarray | None = None,
+        optimised_structure_path: str | None = None,
     ) -> dict[str, object]:
         return self.hydride_services.add_hs_with_hydride(
             structure_path=structure_path,
@@ -247,6 +249,7 @@ class MainRunner:
             dimorphite_charge_mask=dimorphite_charge_mask,
             interresidual_target_residue_keys=interresidual_target_residue_keys,
             charge_sources=charge_sources,
+            optimised_structure_path=optimised_structure_path,
         )
 
     @timed_step("optimise_hydrogens")
@@ -466,6 +469,7 @@ class MainRunner:
                 interresidual_target_residue_keys=prot_w_hydrogenated_ligs.get(
                     "interresidual_target_residue_keys"),
                 charge_sources=metal_sites["charge_sources"],
+                optimised_structure_path=self.protein_services.optimised_structure_path,
             )
 
             # if Hydride fails
@@ -558,6 +562,7 @@ class MainRunner:
                         result_protein["formal_charges_path"],
                         self.output_dir / "formal_charges" / "formal_charges.json",
                         self.output_dir / "formal_charges" / "after_system_prepare.pdb",
+                        self.output_dir / "formal_charges" / OPTIMISED_STRUCTURE_FILENAME,
                         self.output_dir / "formal_charges" / CHARGE_SOURCES_FILENAME,
                         self.output_dir / "formal_charges" / HISTIDINE_TAUTOMERS_FILENAME,
                         Path(final_result_path).parent / CHARGE_SOURCES_FILENAME,

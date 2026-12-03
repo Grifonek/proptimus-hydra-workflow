@@ -498,18 +498,19 @@ def place_metal_site_hydrogens(
     atoms: Any,
     output_dir: str | Path,
     short_to_original: dict[str, str] | None = None,
-) -> None:
+) -> list[int]:
     """Turn the hydrogens of metal-bound donors away from the metal (rule H1)
     and warn about hydrogens that still point at it (rule H2). Changes
-    atoms.coord in place; atoms has hydrogens and the formal charge annotation."""
+    atoms.coord in place; atoms has hydrogens and the formal charge annotation.
+    Returns the metal-bound donors (atom indices), whose H the later relax keeps."""
 
     elements = np.char.upper(atoms.element.astype(str))
     if not np.isin(elements, list(METAL_CLASS)).any():
-        return
+        return []
     charges = np.asarray(atoms.charge, dtype=float)
     pairs = find_metal_contacts(atoms, charges)
     if len(pairs) == 0:
-        return
+        return []
     try:
         partial = metal_aware_partial_charges(atoms, charges)
     except Exception as exc:
@@ -547,3 +548,4 @@ def place_metal_site_hydrogens(
         unconstrained_donor_count=len(unconstrained),
         hydrogens_pointing_at_metal=len(violations),
     )
+    return sorted({int(donor) for _, donor in pairs})
