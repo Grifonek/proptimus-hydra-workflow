@@ -1,0 +1,402 @@
+{
+ "1AAY": {
+  "authors": "Elrod-Erickson M, Rould MA, Nekludova L, Pabo CO",
+  "year": 1996,
+  "title": "Zif268 protein–DNA complex refined at 1.6å: a model system for understanding zinc finger–DNA interactions",
+  "source": "Structure",
+  "volume": "4",
+  "pages": "1171-1180",
+  "doi": "10.1016/s0969-2126(96)00125-6",
+  "rcsb_title": "Zif268 protein-DNA complex refined at 1.6 A: a model system for understanding zinc finger-DNA interactions."
+ },
+ "1IRO": {
+  "authors": "Dauter Z, Wilson KS, Sieker LC, Moulis JM, Meyer J",
+  "year": 1996,
+  "title": "Zinc- and iron-rubredoxins from Clostridium pasteurianum at atomic resolution: a high-precision model of a ZnS4 coordination unit in a protein.",
+  "source": "Proceedings of the National Academy of Sciences",
+  "volume": "93",
+  "pages": "8836-8840",
+  "doi": "10.1073/pnas.93.17.8836",
+  "rcsb_title": "Zinc- and iron-rubredoxins from Clostridium pasteurianum at atomic resolution: a high-precision model of a ZnS4 coordination unit in a protein."
+ },
+ "3KS3": {
+  "authors": "Avvaru BS, Kim CU, Sippel KH, Gruner SM, Agbandje-McKenna M, Silverman DN, McKenna R",
+  "year": 2010,
+  "title": "A Short, Strong Hydrogen Bond in the Active Site of Human Carbonic Anhydrase II",
+  "source": "Biochemistry",
+  "volume": "49",
+  "pages": "249-251",
+  "doi": "10.1021/bi902007b",
+  "rcsb_title": "A short, strong hydrogen bond in the active site of human carbonic anhydrase II."
+ },
+ "3HS4": {
+  "authors": "Sippel KH, Robbins AH, Domsic J, Genis C, Agbandje-McKenna M, McKenna R",
+  "year": 2009,
+  "title": "High-resolution structure of human carbonic anhydrase II complexed with acetazolamide reveals insights into inhibitor drug design",
+  "source": "Acta Crystallographica Section F Structural Biology and Crystallization Communications",
+  "volume": "65",
+  "pages": "992-995",
+  "doi": "10.1107/s1744309109036665",
+  "rcsb_title": "High-resolution structure of human carbonic anhydrase II complexed with acetazolamide reveals insights into inhibitor drug design."
+ },
+ "1EXR": {
+  "authors": "Wilson MA, Brunger AT",
+  "year": 2000,
+  "title": "The 1.0 Å crystal structure of Ca2+-bound calmodulin: an analysis of disorder and implications for functionally relevant plasticity",
+  "source": "Journal of Molecular Biology",
+  "volume": "301",
+  "pages": "1237-1256",
+  "doi": "10.1006/jmbi.2000.4029",
+  "rcsb_title": "The 1.0 A crystal structure of Ca(2+)-bound calmodulin: an analysis of disorder and implications for functionally relevant plasticity"
+ },
+ "5P21": {
+  "authors": "Pai EF, Krengel U, Petsko GA, Goody RS, Kabsch W, Wittinghofer A",
+  "year": 1990,
+  "title": "Refined crystal structure of the triphosphate conformation of H‐ras p21 at 1.35 A resolution: implications for the mechanism of GTP hydrolysis.",
+  "source": "The EMBO Journal",
+  "volume": "9",
+  "pages": "2351-2359",
+  "doi": "10.1002/j.1460-2075.1990.tb07409.x",
+  "rcsb_title": "Refined crystal structure of the triphosphate conformation of H-ras p21 at 1.35 A resolution: implications for the mechanism of GTP hydrolysis."
+ },
+ "2SOD": {
+  "authors": "Tainer JA, Getzoff ED, Beem KM, Richardson JS, Richardson DC",
+  "year": 1982,
+  "title": "Determination and analysis of the 2 Å structure of copper, zinc superoxide dismutase",
+  "source": "Journal of Molecular Biology",
+  "volume": "160",
+  "pages": "181-217",
+  "doi": "10.1016/0022-2836(82)90174-7",
+  "rcsb_title": "Determination and analysis of the 2 A-structure of copper, zinc superoxide dismutase."
+ },
+ "1A8E": {
+  "authors": "MacGillivray RTA, Moore SA, Chen J, Anderson BF, Baker H, Luo Y, Bewley M, Smith CA, Murphy MEP, Wang Y, Mason AB, Woodworth RC, Brayer GD, Baker EN",
+  "year": 1998,
+  "title": "Two High-Resolution Crystal Structures of the Recombinant N-Lobe of Human Transferrin Reveal a Structural Change Implicated in Iron Release,",
+  "source": "Biochemistry",
+  "volume": "37",
+  "pages": "7919-7928",
+  "doi": "10.1021/bi980355j",
+  "rcsb_title": "Two high-resolution crystal structures of the recombinant N-lobe of human transferrin reveal a structural change implicated in iron release."
+ },
+ "1A6M": {
+  "authors": "Vojtěchovský J, Chu K, Berendzen J, Sweet RM, Schlichting I",
+  "year": 1999,
+  "title": "Crystal Structures of Myoglobin-Ligand Complexes at Near-Atomic Resolution",
+  "source": "Biophysical Journal",
+  "volume": "77",
+  "pages": "2153-2174",
+  "doi": "10.1016/s0006-3495(99)77056-6",
+  "rcsb_title": "Crystal structures of myoglobin-ligand complexes at near-atomic resolution."
+ },
+ "1T6U": {
+  "authors": "Barondeau DP, Kassmann CJ, Bruns CK, Tainer JA, Getzoff ED",
+  "year": 2004,
+  "title": "Nickel Superoxide Dismutase Structure and Mechanism",
+  "source": "Biochemistry",
+  "volume": "43",
+  "pages": "8038-8047",
+  "doi": "10.1021/bi0496081",
+  "rcsb_title": "Nickel superoxide dismutase structure and mechanism."
+ },
+ "1RLA": {
+  "authors": "Kanyo ZF, Scolnick LR, Ash DE, Christianson DW",
+  "year": 1996,
+  "title": "Structure of a unique binuclear manganese cluster in arginase",
+  "source": "Nature",
+  "volume": "383",
+  "pages": "554-557",
+  "doi": "10.1038/383554a0",
+  "rcsb_title": "Structure of a unique binuclear manganese cluster in arginase."
+ },
+ "1ALK": {
+  "authors": "Kim EE, Wyckoff HW",
+  "year": 1991,
+  "title": "Reaction mechanism of alkaline phosphatase based on crystal structures",
+  "source": "Journal of Molecular Biology",
+  "volume": "218",
+  "pages": "449-464",
+  "doi": "10.1016/0022-2836(91)90724-k",
+  "rcsb_title": "Reaction mechanism of alkaline phosphatase based on crystal structures. Two-metal ion catalysis."
+ },
+ "2KAU": {
+  "authors": "Jabri E, Carr M, Hausinger R, Karplus P",
+  "year": 1995,
+  "title": "The crystal structure of urease from Klebsiella aerogenes",
+  "source": "Science",
+  "volume": "268",
+  "pages": "998-1004",
+  "doi": "10.1126/science.7754395",
+  "rcsb_title": "The crystal structure of urease from Klebsiella aerogenes."
+ },
+ "1PLC": {
+  "authors": "Guss JM, Bartunik HD, Freeman HC",
+  "year": 1992,
+  "title": "Accuracy and precision in protein structure analysis: restrained least-squares refinement of the structure of poplar plastocyanin at 1.33 Å resolution",
+  "source": "Acta Crystallographica Section B Structural Science",
+  "volume": "48",
+  "pages": "790-811",
+  "doi": "10.1107/s0108768192004270",
+  "rcsb_title": "Accuracy and precision in protein structure analysis: restrained least-squares refinement of the structure of poplar plastocyanin at 1.33 A resolution."
+ },
+ "4AZU": {
+  "authors": "Nar H, Messerschmidt A, Huber R, van de Kamp M, Canters GW",
+  "year": 1991,
+  "title": "Crystal structure analysis of oxidized Pseudomonas aeruginosa azurin at pH 5·5 and pH 9·0",
+  "source": "Journal of Molecular Biology",
+  "volume": "221",
+  "pages": "765-772",
+  "doi": "10.1016/0022-2836(91)80173-r",
+  "rcsb_title": "Crystal structure analysis of oxidized Pseudomonas aeruginosa azurin at pH 5.5 and pH 9.0. A pH-induced conformational transition involves a peptide bond flip."
+ },
+ "1GOF": {
+  "authors": "Ito N, Phillips SEV, Stevens C, Ogel ZB, McPherson MJ, Keen JN, Yadav KDS, Knowles PF",
+  "year": 1991,
+  "title": "Novel thioether bond revealed by a 1.7 Å crystal structure of galactose oxidase",
+  "source": "Nature",
+  "volume": "350",
+  "pages": "87-90",
+  "doi": "10.1038/350087a0",
+  "rcsb_title": "Novel thioether bond revealed by a 1.7 A crystal structure of galactose oxidase."
+ },
+ "1T69": {
+  "authors": "Somoza JR, Skene RJ, Katz BA, Mol C, Ho JD, Jennings AJ, Luong C, Arvai A, Buggy JJ, Chi E, Tang J, Sang BC, Verner E, Wynands R, Leahy EM, Dougan DR, Snell G, Navre M, Knuth MW, Swanson RV, McRee DE, Tari LW",
+  "year": 2004,
+  "title": "Structural Snapshots of Human HDAC8 Provide Insights into the Class I Histone Deacetylases",
+  "source": "Structure",
+  "volume": "12",
+  "pages": "1325-1334",
+  "doi": "10.1016/j.str.2004.04.012",
+  "rcsb_title": "Structural Snapshots of Human HDAC8 Provide Insights into the Class I Histone Deacetylases"
+ },
+ "1ATP": {
+  "authors": "Zheng J, Trafny EA, Knighton DR, Xuong N, Taylor SS, Ten Eyck LF, Sowadski JM",
+  "year": 1993,
+  "title": "2.2 Å refined crystal structure of the catalytic subunit of cAMP-dependent protein kinase complexed with MnATP and a peptide inhibitor",
+  "source": "Acta Crystallographica Section D Biological Crystallography",
+  "volume": "49",
+  "pages": "362-365",
+  "doi": "10.1107/s0907444993000423",
+  "rcsb_title": "2.2 A refined crystal structure of the catalytic subunit of cAMP-dependent protein kinase complexed with MnATP and a peptide inhibitor."
+ },
+ "1K4C": {
+  "authors": "Zhou Y, Morais-Cabral JH, Kaufman A, MacKinnon R",
+  "year": 2001,
+  "title": "Chemistry of ion coordination and hydration revealed by a K+ channel–Fab complex at 2.0 Å resolution",
+  "source": "Nature",
+  "volume": "414",
+  "pages": "43-48",
+  "doi": "10.1038/35102009",
+  "rcsb_title": "Chemistry of ion coordination and hydration revealed by a K+ channel-Fab complex at 2.0 A resolution."
+ },
+ "3FHP": {
+  "authors": "Iwai W, Yamada T, Kurihara K, Ohnishi Y, Kobayashi Y, Tanaka I, Takahashi H, Kuroki R, Tamada T, Niimura N",
+  "year": 2009,
+  "title": "A neutron crystallographic analysis of T 6 porcine insulin at 2.1 Å resolution",
+  "source": "Acta Crystallographica Section D Biological Crystallography",
+  "volume": "65",
+  "pages": "1042-1050",
+  "doi": "10.1107/s090744490902770x",
+  "rcsb_title": "A neutron crystallographic analysis of T6 porcine insulin at 2.1 A resolution"
+ },
+ "2YZ4": {
+  "authors": "Ahmed HU, Blakeley MP, Cianci M, Cruickshank DWJ, Hubbard JA, Helliwell JR",
+  "year": 2007,
+  "title": "The determination of protonation states in proteins",
+  "source": "Acta Crystallographica Section D Biological Crystallography",
+  "volume": "63",
+  "pages": "906-922",
+  "doi": "10.1107/s0907444907029976",
+  "rcsb_title": "The determination of protonation states in proteins."
+ },
+ "3CWH": {
+  "authors": "Kovalevsky AY, Katz AK, Carrell HL, Hanson L, Mustyakimov M, Fisher SZ, Coates L, Schoenborn BP, Bunick GJ, Glusker JP, Langan P",
+  "year": 2008,
+  "title": "Hydrogen Location in Stages of an Enzyme-Catalyzed Reaction: Time-of-Flight Neutron Structure of d -Xylose Isomerase with Bound d -Xylulose",
+  "source": "Biochemistry",
+  "volume": "47",
+  "pages": "7595-7597",
+  "doi": "10.1021/bi8005434",
+  "rcsb_title": "Hydrogen location in stages of an enzyme-catalyzed reaction: time-of-flight neutron structure of D-xylose isomerase with bound D-xylulose"
+ },
+ "3KCO": {
+  "authors": "Kovalevsky AY, Hanson L, Fisher SZ, Mustyakimov M, Mason SA, Forsyth VT, Blakeley MP, Keen DA, Wagner T, Carrell HL, Katz AK, Glusker JP, Langan P",
+  "year": 2010,
+  "title": "Metal Ion Roles and the Movement of Hydrogen during Reaction Catalyzed by D-Xylose Isomerase: A Joint X-Ray and Neutron Diffraction Study",
+  "source": "Structure",
+  "volume": "18",
+  "pages": "688-699",
+  "doi": "10.1016/j.str.2010.03.011",
+  "rcsb_title": "Metal ion roles and the movement of hydrogen during reaction catalyzed by D-xylose isomerase: a joint x-ray and neutron diffraction study."
+ },
+ "3L45": {
+  "authors": "Sukumar N, Mathews FS, Langan P, Davidson VL",
+  "year": 2010,
+  "title": "A joint x-ray and neutron study on amicyanin reveals the role of protein dynamics in electron transfer",
+  "source": "Proceedings of the National Academy of Sciences",
+  "volume": "107",
+  "pages": "6817-6822",
+  "doi": "10.1073/pnas.0912672107",
+  "rcsb_title": "A joint x-ray and neutron study on amicyanin reveals the role of protein dynamics in electron transfer."
+ },
+ "6L46": {
+  "authors": "Fukuda Y, Hirano Y, Kusaka K, Inoue T, Tamada T",
+  "year": 2020,
+  "title": "High-resolution neutron crystallography visualizes an OH-bound resting state of a copper-containing nitrite reductase",
+  "source": "Proceedings of the National Academy of Sciences",
+  "volume": "117",
+  "pages": "4071-4077",
+  "doi": "10.1073/pnas.1918125117",
+  "rcsb_title": "High-resolution neutron crystallography visualizes an OH-bound resting state of a copper-containing nitrite reductase."
+ },
+ "5TKI": {
+  "authors": "O'Dell WB, Agarwal PK, Meilleur F",
+  "year": 2017,
+  "title": "Oxygen Activation at the Active Site of a Fungal Lytic Polysaccharide Monooxygenase",
+  "source": "Angewandte Chemie International Edition",
+  "volume": "56",
+  "pages": "767-770",
+  "doi": "10.1002/anie.201610502",
+  "rcsb_title": "Oxygen Activation at the Active Site of a Fungal Lytic Polysaccharide Monooxygenase."
+ },
+ "6L9C": {
+  "authors": "Murakawa T, Kurihara K, Shoji M, Shibazaki C, Sunami T, Tamada T, Yano N, Yamada T, Kusaka K, Suzuki M, Shigeta Y, Kuroki R, Hayashi H, Yano T, Tanizawa K, Adachi M, Okajima T",
+  "year": 2020,
+  "title": "Neutron crystallography of copper amine oxidase reveals keto/enolate interconversion of the quinone cofactor and unusual proton sharing",
+  "source": "Proceedings of the National Academy of Sciences",
+  "volume": "117",
+  "pages": "10818-10824",
+  "doi": "10.1073/pnas.1922538117",
+  "rcsb_title": "Neutron crystallography of copper amine oxidase reveals keto/enolate interconversion of the quinone cofactor and unusual proton sharing."
+ },
+ "7KKS": {
+  "authors": "Azadmanesh J, Lutz WE, Coates L, Weiss KL, Borgstahl GEO",
+  "year": 2021,
+  "title": "Direct detection of coupled proton and electron transfers in human manganese superoxide dismutase",
+  "source": "Nature Communications",
+  "volume": "12",
+  "pages": "2079",
+  "doi": "10.1038/s41467-021-22290-1",
+  "rcsb_title": "Direct detection of coupled proton and electron transfers in human manganese superoxide dismutase."
+ },
+ "7KKW": {
+  "authors": "Azadmanesh J, Lutz WE, Coates L, Weiss KL, Borgstahl GEO",
+  "year": 2021,
+  "title": "Direct detection of coupled proton and electron transfers in human manganese superoxide dismutase",
+  "source": "Nature Communications",
+  "volume": "12",
+  "pages": "2079",
+  "doi": "10.1038/s41467-021-22290-1",
+  "rcsb_title": "Direct detection of coupled proton and electron transfers in human manganese superoxide dismutase."
+ },
+ "6KK8": {
+  "authors": "Yamada T, Yano N, Hosoya T, Kusaka K",
+  "year": 2019,
+  "title": "Single-crystal time-of-flight neutron Laue methods: application to manganese catalase from Thermus thermophilus HB27",
+  "source": "Journal of Applied Crystallography",
+  "volume": "52",
+  "pages": "972-983",
+  "doi": "10.1107/s1600576719010239",
+  "rcsb_title": "Single-crystal time-of-flight neutron Laue methods: application to manganese catalase from Thermus thermophilus HB27"
+ },
+ "8RK1": {
+  "authors": "Bolton R, Machelett MM, Stubbs J, Axford D, Caramello N, Catapano L, Malý M, Rodrigues MJ, Cordery C, Tizzard GJ, MacMillan F, Engilberge S, von Stetten D, Tosha T, Sugimoto H, Worrall JAR, Webb JS, Zubkov M, Coles S, Mathieu E, Steiner RA, Murshudov G, Schrader TE, Orville AM, Royant A, Evans G, Hough MA, Owen RL, Tews I",
+  "year": 2024,
+  "title": "A redox switch allows binding of Fe(II) and Fe(III) ions in the cyanobacterial iron-binding protein FutA from Prochlorococcus",
+  "source": "Proceedings of the National Academy of Sciences",
+  "volume": "121",
+  "pages": "e2308478121",
+  "doi": "10.1073/pnas.2308478121",
+  "rcsb_title": "A redox switch allows binding of Fe(II) and Fe(III) ions in the cyanobacterial iron-binding protein FutA from Prochlorococcus."
+ },
+ "5JPR": {
+  "authors": "Kwon H, Basran J, Casadei CM, Fielding AJ, Schrader TE, Ostermann A, Devos JM, Aller P, Blakeley MP, Moody PCE, Raven EL",
+  "year": 2016,
+  "title": "Direct visualization of a Fe(IV)–OH intermediate in a heme enzyme",
+  "source": "Nature Communications",
+  "volume": "7",
+  "pages": "13445",
+  "doi": "10.1038/ncomms13445",
+  "rcsb_title": "Direct visualization of a Fe(IV)-OH intermediate in a heme enzyme."
+ },
+ "5CG5": {
+  "authors": "Yokoyama T, Mizuguchi M, Ostermann A, Kusaka K, Niimura N, Schrader TE, Tanaka I",
+  "year": 2015,
+  "title": "Protonation State and Hydration of Bisphosphonate Bound to Farnesyl Pyrophosphate Synthase",
+  "source": "Journal of Medicinal Chemistry",
+  "volume": "58",
+  "pages": "7549-7556",
+  "doi": "10.1021/acs.jmedchem.5b01147",
+  "rcsb_title": "Protonation State and Hydration of Bisphosphonate Bound to Farnesyl Pyrophosphate Synthase"
+ },
+ "21FE": {
+  "authors": "Hirano Y, Kusaka K, Ose T, Kurihara K, Aburai K, Saito J, Tamada T",
+  "year": 2026,
+  "title": "Unperturbed hydration structure involves ADP recognition in the N‐terminal domain of human heat shock protein 90α",
+  "source": "Protein Science",
+  "volume": "35",
+  "pages": "e70619",
+  "doi": "10.1002/pro.70619",
+  "rcsb_title": "Unperturbed hydration structure involves ADP recognition in the N-terminal domain of human heat shock protein 90 alpha."
+ },
+ "6D54": {
+  "authors": "Vandavasi VG, Blakeley MP, Keen DA, Hu LR, Huang Z, Kovalevsky A",
+  "year": 2018,
+  "title": "Temperature-Induced Replacement of Phosphate Proton with Metal Ion Captured in Neutron Structures of A-DNA",
+  "source": "Structure",
+  "volume": "26",
+  "pages": "1645-1650.e3",
+  "doi": "10.1016/j.str.2018.08.001",
+  "rcsb_title": "Temperature-Induced Replacement of Phosphate Proton with Metal Ion Captured in Neutron Structures of A-DNA."
+ },
+ "3BYC": {
+  "authors": "Blum MM, Mustyakimov M, Rüterjans H, Kehe K, Schoenborn BP, Langan P, Chen JCH",
+  "year": 2009,
+  "title": "Rapid determination of hydrogen positions and protonation states of diisopropyl fluorophosphatase by joint neutron and X-ray diffraction refinement",
+  "source": "Proceedings of the National Academy of Sciences",
+  "volume": "106",
+  "pages": "713-718",
+  "doi": "10.1073/pnas.0807842106",
+  "rcsb_title": "Rapid determination of hydrogen positions and protonation states of diisopropyl fluorophosphatase by joint neutron and X-ray diffraction refinement."
+ },
+ "3Q3L": {
+  "authors": "Hughes RC, Coates L, Blakeley MP, Tomanicek SJ, Langan P, Kovalevsky AY, García-Ruiz JM, Ng JD",
+  "year": 2012,
+  "title": "Inorganic pyrophosphatase crystals from Thermococcus thioreducens for X-ray and neutron diffraction",
+  "source": "Acta Crystallographica Section F Structural Biology and Crystallization Communications",
+  "volume": "68",
+  "pages": "1482-1487",
+  "doi": "10.1107/s1744309112032447",
+  "rcsb_title": "Inorganic pyrophosphatase crystals from Thermococcus thioreducens for X-ray and neutron diffraction."
+ },
+ "5MNZ": {
+  "authors": "Schiebel J, Gaspari R, Wulsdorf T, Ngo K, Sohn C, Schrader TE, Cavalli A, Ostermann A, Heine A, Klebe G",
+  "year": 2018,
+  "title": "Intriguing role of water in protein-ligand binding studied by neutron crystallography on trypsin complexes",
+  "source": "Nature Communications",
+  "volume": "9",
+  "pages": "3559",
+  "doi": "10.1038/s41467-018-05769-2",
+  "rcsb_title": "Intriguing role of water in protein-ligand binding studied by neutron crystallography on trypsin complexes."
+ },
+ "1LZN": {
+  "authors": "Bon C, Lehmann MS, Wilkinson C",
+  "year": 1999,
+  "title": "Quasi-Laue neutron-diffraction study of the water arrangement in crystals of triclinic hen egg-white lysozyme",
+  "source": "Acta Crystallographica Section D Biological Crystallography",
+  "volume": "55",
+  "pages": "978-987",
+  "doi": "10.1107/s0907444998018514",
+  "rcsb_title": "Quasi-Laue neutron-diffraction study of the water arrangement in crystals of triclinic hen egg-white lysozyme."
+ },
+ "8W6X": {
+  "authors": "Hiromoto T, Nishikawa K, Inoue S, Ogata H, Hori Y, Kusaka K, Hirano Y, Kurihara K, Shigeta Y, Tamada T, Higuchi Y",
+  "year": 2023,
+  "title": "New insights into the oxidation process from neutron and X-ray crystal structures of an O 2 -sensitive [NiFe]-hydrogenase",
+  "source": "Chemical Science",
+  "volume": "14",
+  "pages": "9306-9315",
+  "doi": "10.1039/d3sc02156d",
+  "rcsb_title": "New insights into the oxidation process from neutron and X-ray crystal structures of an O 2 -sensitive [NiFe]-hydrogenase."
+ }
+}

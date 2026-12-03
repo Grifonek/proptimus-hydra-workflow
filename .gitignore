@@ -22,6 +22,8 @@ pdb_charges_reff/
 *.json
 !ligand_protonation_table.json
 !hydra_workflow/data/*.json
+!docs/metal_rules/data/*.json
+!docs/metal_rules/generated/*.json
 *.log
 
 protein_structures/

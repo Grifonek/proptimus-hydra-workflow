@@ -2,7 +2,10 @@
 atom's charge. Shown in the result viewer, it does not change any result.
 
 Stored as JSON {"labels": [...], "codes": [...]}: one code per atom, an index
-into labels, or NO_SOURCE (-1) for hydrogens and unmatched atoms.
+into labels, or NO_SOURCE (-1) for hydrogens and unmatched atoms. Labels are
+only appended, so the labels of an older file are a prefix of the current ones.
+"Empirical rule" marks atoms whose charge a metal-site rule changed
+(services/metal_services.py).
 - formal_charges/charge_sources.json: hydride source atom order, like
   formal_charges.npy; inherited and updated by manual recomputes.
 - charge_sources.json next to the result file: result file atom order, read
@@ -25,8 +28,11 @@ CURATED_TABLE = 1
 CCD = 2
 DIMORPHITE = 3
 MANUAL = 4
+EMPIRICAL_RULE = 5
 NO_SOURCE = -1
-CHARGE_SOURCE_LABELS = ("MoleculeKit", "Curated table", "CCD", "Dimorphite-DL", "Manual")
+CHARGE_SOURCE_LABELS = (
+    "MoleculeKit", "Curated table", "CCD", "Dimorphite-DL", "Manual", "Empirical rule"
+)
 
 
 def hydrogen_mask(elements: Iterable[object]) -> np.ndarray:
@@ -68,14 +74,22 @@ def write_charge_sources(path: str | Path, codes: Iterable[int]) -> None:
 
 
 def load_charge_sources(path: str | Path) -> np.ndarray | None:
-    """Codes of a charge_sources.json; None when the file is missing or invalid."""
+    """Codes of a charge_sources.json; None when the file is missing or invalid.
+    A file written before a label was added (a prefix of the labels) is valid."""
 
     try:
         with open(path, "r", encoding="utf-8") as file:
             payload = json.load(file)
     except (OSError, ValueError):
         return None
-    if not isinstance(payload, dict) or payload.get("labels") != list(CHARGE_SOURCE_LABELS):
+    if not isinstance(payload, dict):
+        return None
+    labels = payload.get("labels")
+    if (
+        not isinstance(labels, list)
+        or not labels
+        or labels != list(CHARGE_SOURCE_LABELS[:len(labels)])
+    ):
         return None
     codes = payload.get("codes")
     if not isinstance(codes, list) or not all(isinstance(code, int) for code in codes):

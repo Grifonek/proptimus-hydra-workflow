@@ -27,6 +27,7 @@ from hydra_workflow.services.logger_services import logger
 from hydra_workflow.services.pdb_alignment import align_biopython_pdb_records
 from hydra_workflow.services.charge_sources import (
     CHARGE_SOURCES_FILENAME,
+    EMPIRICAL_RULE,
     NO_SOURCE,
     build_charge_sources,
     hydrogen_mask,
@@ -51,6 +52,8 @@ from hydra_workflow.services.input_metadata import (
     normalize_ins_code,
     residue_map_path,
 )
+from hydra_workflow.services.metal_protonation import extended_fragment_library
+from hydra_workflow.services.metal_services import place_metal_site_hydrogens
 
 # an input-declared disulfide longer than this is treated as a free thiol pair
 MAX_DECLARED_DISULFIDE_DISTANCE = 3.5
@@ -1412,9 +1415,20 @@ class HydrideService:
             [int(source_indices[index]) for index in histidine_h],
         )
 
+        # Hydride fragments for protonation states set by the metal-site rules
+        # (rule H3; None: Hydride's standard library)
+        fragment_library = None
+        if charge_sources is not None:
+            fragment_library = extended_fragment_library(
+                protein, protein.get_annotation("charge_source") == EMPIRICAL_RULE
+            )
+
         # adding hydrogens to whole protein; hydride warnings also go to the log file
         protein_h, warning_messages = add_hydrogen_with_warnings(
-            protein, mask, Path(self.output_path) / "hydride_whole_structure.log"
+            protein,
+            mask,
+            Path(self.output_path) / "hydride_whole_structure.log",
+            fragment_library=fragment_library,
         )
         hydride_warnings = map_hydride_warnings(
             warning_messages,
@@ -1439,6 +1453,10 @@ class HydrideService:
                 "Skipped MoleculeKit water coordinate update; no water detected",
                 level="INFO",
             )
+
+        # hydrogens of metal-bound donors turned away from the metal (rules H1, H2);
+        # after the water update, which would overwrite them
+        place_metal_site_hydrogens(protein_h, self.output_path, short_to_original)
 
         formal_charges_path = res_dir / "formal_charges.npy"
         np.save(str(formal_charges_path), formal_charges_arr)

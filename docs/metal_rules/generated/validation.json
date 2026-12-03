@@ -1,0 +1,601 @@
+[
+ {
+  "pdb": "1AAY",
+  "title": "Zif268 zinc fingers-DNA (Zn Cys2His2)",
+  "resolution": 1.6,
+  "metals": 3,
+  "contacts": 12,
+  "donors": 12,
+  "donors_unique": 12,
+  "charge_changes": 7,
+  "rules": [
+   "P1",
+   "P2"
+  ],
+  "naive_differ": 7,
+  "naive_differ_unique": 7,
+  "naive_pointing": 6,
+  "naive_pointing_unique": 6,
+  "rules_pointing": 0,
+  "flips": 0,
+  "warnings": 0,
+  "differ_by_category": {
+   "Cys S": 6,
+   "His N": 1
+  },
+  "differ_by_category_unique": {
+   "Cys S": 6,
+   "His N": 1
+  },
+  "pointing_by_category": {
+   "Cys S": 5,
+   "His N": 1
+  }
+ },
+ {
+  "pdb": "1IRO",
+  "title": "Rubredoxin (Fe Cys4)",
+  "resolution": 1.1,
+  "metals": 1,
+  "contacts": 4,
+  "donors": 4,
+  "donors_unique": 4,
+  "charge_changes": 4,
+  "rules": [
+   "P1"
+  ],
+  "naive_differ": 4,
+  "naive_differ_unique": 4,
+  "naive_pointing": 4,
+  "naive_pointing_unique": 4,
+  "rules_pointing": 0,
+  "flips": 0,
+  "warnings": 0,
+  "differ_by_category": {
+   "Cys S": 4
+  },
+  "differ_by_category_unique": {
+   "Cys S": 4
+  },
+  "pointing_by_category": {
+   "Cys S": 4
+  }
+ },
+ {
+  "pdb": "3KS3",
+  "title": "Carbonic anhydrase II (Zn His3-water)",
+  "resolution": 0.9,
+  "metals": 1,
+  "contacts": 5,
+  "donors": 5,
+  "donors_unique": 4,
+  "charge_changes": 2,
+  "rules": [
+   "P2",
+   "W1"
+  ],
+  "naive_differ": 1,
+  "naive_differ_unique": 1,
+  "naive_pointing": 3,
+  "naive_pointing_unique": 2,
+  "rules_pointing": 0,
+  "flips": 0,
+  "warnings": 0,
+  "differ_by_category": {
+   "His N": 1
+  },
+  "differ_by_category_unique": {
+   "His N": 1
+  },
+  "pointing_by_category": {
+   "water": 2,
+   "His N": 1
+  }
+ },
+ {
+  "pdb": "3HS4",
+  "title": "Carbonic anhydrase II-acetazolamide",
+  "resolution": 1.1,
+  "metals": 1,
+  "contacts": 4,
+  "donors": 4,
+  "donors_unique": 4,
+  "charge_changes": 3,
+  "rules": [
+   "L5",
+   "P2"
+  ],
+  "naive_differ": 2,
+  "naive_differ_unique": 2,
+  "naive_pointing": 2,
+  "naive_pointing_unique": 2,
+  "rules_pointing": 0,
+  "flips": 0,
+  "warnings": 0,
+  "differ_by_category": {
+   "His N": 1,
+   "ligand": 1
+  },
+  "differ_by_category_unique": {
+   "His N": 1,
+   "ligand": 1
+  },
+  "pointing_by_category": {
+   "ligand": 1,
+   "His N": 1
+  }
+ },
+ {
+  "pdb": "1EXR",
+  "title": "Calmodulin (Ca EF-hands)",
+  "resolution": 1.0,
+  "metals": 5,
+  "contacts": 35,
+  "donors": 35,
+  "donors_unique": 31,
+  "charge_changes": 0,
+  "rules": [
+   "P4",
+   "P10",
+   "W1"
+  ],
+  "naive_differ": 0,
+  "naive_differ_unique": 0,
+  "naive_pointing": 8,
+  "naive_pointing_unique": 5,
+  "rules_pointing": 0,
+  "flips": 0,
+  "warnings": 0,
+  "differ_by_category": {},
+  "differ_by_category_unique": {},
+  "pointing_by_category": {
+   "water": 8
+  }
+ },
+ {
+  "pdb": "5P21",
+  "title": "H-Ras-GppNHp (Mg)",
+  "resolution": 1.35,
+  "metals": 1,
+  "contacts": 6,
+  "donors": 6,
+  "donors_unique": 5,
+  "charge_changes": 2,
+  "rules": [
+   "L2",
+   "P6",
+   "W1"
+  ],
+  "naive_differ": 1,
+  "naive_differ_unique": 1,
+  "naive_pointing": 1,
+  "naive_pointing_unique": 1,
+  "rules_pointing": 0,
+  "flips": 0,
+  "warnings": 0,
+  "differ_by_category": {
+   "ligand": 1
+  },
+  "differ_by_category_unique": {
+   "ligand": 1
+  },
+  "pointing_by_category": {
+   "water": 1
+  }
+ },
+ {
+  "pdb": "2SOD",
+  "title": "Cu,Zn superoxide dismutase (bridged)",
+  "resolution": 2.0,
+  "metals": 8,
+  "contacts": 33,
+  "donors": 33,
+  "donors_unique": 9,
+  "charge_changes": 28,
+  "rules": [
+   "P2",
+   "P3",
+   "P4",
+   "W1"
+  ],
+  "naive_differ": 16,
+  "naive_differ_unique": 4,
+  "naive_pointing": 16,
+  "naive_pointing_unique": 4,
+  "rules_pointing": 0,
+  "flips": 0,
+  "warnings": 0,
+  "differ_by_category": {
+   "His N": 16
+  },
+  "differ_by_category_unique": {
+   "His N": 4
+  },
+  "pointing_by_category": {
+   "His N": 16
+  }
+ },
+ {
+  "pdb": "1A8E",
+  "title": "Serum transferrin N-lobe (Fe Tyr2)",
+  "resolution": 1.6,
+  "metals": 1,
+  "contacts": 6,
+  "donors": 6,
+  "donors_unique": 6,
+  "charge_changes": 2,
+  "rules": [
+   "L1",
+   "P2",
+   "P4",
+   "P5"
+  ],
+  "naive_differ": 2,
+  "naive_differ_unique": 2,
+  "naive_pointing": 1,
+  "naive_pointing_unique": 1,
+  "rules_pointing": 0,
+  "flips": 0,
+  "warnings": 0,
+  "differ_by_category": {
+   "Tyr O": 2
+  },
+  "differ_by_category_unique": {
+   "Tyr O": 2
+  },
+  "pointing_by_category": {
+   "Tyr O": 1
+  }
+ },
+ {
+  "pdb": "1A6M",
+  "title": "Oxymyoglobin (heme Fe)",
+  "resolution": 1.0,
+  "metals": 1,
+  "contacts": 2,
+  "donors": 2,
+  "donors_unique": 2,
+  "charge_changes": 0,
+  "rules": [
+   "L11",
+   "P2"
+  ],
+  "naive_differ": 0,
+  "naive_differ_unique": 0,
+  "naive_pointing": 0,
+  "naive_pointing_unique": 0,
+  "rules_pointing": 0,
+  "flips": 0,
+  "warnings": 0,
+  "differ_by_category": {},
+  "differ_by_category_unique": {},
+  "pointing_by_category": {}
+ },
+ {
+  "pdb": "1T6U",
+  "title": "Ni superoxide dismutase (Ni amidate)",
+  "resolution": 1.3,
+  "metals": 12,
+  "contacts": 48,
+  "donors": 48,
+  "donors_unique": 4,
+  "charge_changes": 48,
+  "rules": [
+   "P1",
+   "P7",
+   "P8"
+  ],
+  "naive_differ": 48,
+  "naive_differ_unique": 4,
+  "naive_pointing": 36,
+  "naive_pointing_unique": 3,
+  "rules_pointing": 0,
+  "flips": 0,
+  "warnings": 0,
+  "differ_by_category": {
+   "backbone N": 24,
+   "Cys S": 24
+  },
+  "differ_by_category_unique": {
+   "backbone N": 2,
+   "Cys S": 2
+  },
+  "pointing_by_category": {
+   "backbone N": 24,
+   "Cys S": 12
+  }
+ },
+ {
+  "pdb": "1RLA",
+  "title": "Arginase (binuclear Mn, bridging hydroxide)",
+  "resolution": 2.1,
+  "metals": 6,
+  "contacts": 33,
+  "donors": 27,
+  "donors_unique": 9,
+  "charge_changes": 9,
+  "rules": [
+   "P2",
+   "P4",
+   "W2"
+  ],
+  "naive_differ": 9,
+  "naive_differ_unique": 3,
+  "naive_pointing": 9,
+  "naive_pointing_unique": 3,
+  "rules_pointing": 0,
+  "flips": 0,
+  "warnings": 0,
+  "differ_by_category": {
+   "His N": 6,
+   "water": 3
+  },
+  "differ_by_category_unique": {
+   "His N": 2,
+   "water": 1
+  },
+  "pointing_by_category": {
+   "His N": 6,
+   "water": 3
+  }
+ },
+ {
+  "pdb": "1ALK",
+  "title": "Alkaline phosphatase (2 Zn, Mg)",
+  "resolution": 2.0,
+  "metals": 6,
+  "contacts": 32,
+  "donors": 31,
+  "donors_unique": 16,
+  "charge_changes": 4,
+  "rules": [
+   "L2",
+   "P2",
+   "P4",
+   "P6",
+   "W1"
+  ],
+  "naive_differ": 3,
+  "naive_differ_unique": 2,
+  "naive_pointing": 9,
+  "naive_pointing_unique": 3,
+  "rules_pointing": 0,
+  "flips": 0,
+  "warnings": 3,
+  "differ_by_category": {
+   "Ser/Thr O": 2,
+   "ligand": 1
+  },
+  "differ_by_category_unique": {
+   "Ser/Thr O": 1,
+   "ligand": 1
+  },
+  "pointing_by_category": {
+   "water": 5,
+   "Ser/Thr O": 4
+  }
+ },
+ {
+  "pdb": "2KAU",
+  "title": "Urease (2 Ni, carbamylated Lys)",
+  "resolution": 2.0,
+  "metals": 2,
+  "contacts": 7,
+  "donors": 7,
+  "donors_unique": 7,
+  "charge_changes": 2,
+  "rules": [
+   "L1",
+   "P2",
+   "P4"
+  ],
+  "naive_differ": 1,
+  "naive_differ_unique": 1,
+  "naive_pointing": 1,
+  "naive_pointing_unique": 1,
+  "rules_pointing": 0,
+  "flips": 0,
+  "warnings": 0,
+  "differ_by_category": {
+   "His N": 1
+  },
+  "differ_by_category_unique": {
+   "His N": 1
+  },
+  "pointing_by_category": {
+   "His N": 1
+  }
+ },
+ {
+  "pdb": "1PLC",
+  "title": "Plastocyanin (type 1 Cu)",
+  "resolution": 1.33,
+  "metals": 1,
+  "contacts": 4,
+  "donors": 4,
+  "donors_unique": 4,
+  "charge_changes": 5,
+  "rules": [
+   "P1",
+   "P2",
+   "P10"
+  ],
+  "naive_differ": 3,
+  "naive_differ_unique": 3,
+  "naive_pointing": 3,
+  "naive_pointing_unique": 3,
+  "rules_pointing": 0,
+  "flips": 0,
+  "warnings": 0,
+  "differ_by_category": {
+   "His N": 2,
+   "Cys S": 1
+  },
+  "differ_by_category_unique": {
+   "His N": 2,
+   "Cys S": 1
+  },
+  "pointing_by_category": {
+   "Cys S": 1,
+   "His N": 2
+  }
+ },
+ {
+  "pdb": "4AZU",
+  "title": "Azurin (type 1 Cu)",
+  "resolution": 1.9,
+  "metals": 4,
+  "contacts": 12,
+  "donors": 12,
+  "donors_unique": 3,
+  "charge_changes": 20,
+  "rules": [
+   "P1",
+   "P2"
+  ],
+  "naive_differ": 12,
+  "naive_differ_unique": 3,
+  "naive_pointing": 12,
+  "naive_pointing_unique": 3,
+  "rules_pointing": 0,
+  "flips": 0,
+  "warnings": 0,
+  "differ_by_category": {
+   "His N": 8,
+   "Cys S": 4
+  },
+  "differ_by_category_unique": {
+   "His N": 2,
+   "Cys S": 1
+  },
+  "pointing_by_category": {
+   "His N": 8,
+   "Cys S": 4
+  }
+ },
+ {
+  "pdb": "1GOF",
+  "title": "Galactose oxidase (Cu Tyr; Na)",
+  "resolution": 1.7,
+  "metals": 2,
+  "contacts": 11,
+  "donors": 11,
+  "donors_unique": 11,
+  "charge_changes": 1,
+  "rules": [
+   "L1",
+   "P2",
+   "P4",
+   "P5",
+   "P6",
+   "P10"
+  ],
+  "naive_differ": 1,
+  "naive_differ_unique": 1,
+  "naive_pointing": 1,
+  "naive_pointing_unique": 1,
+  "rules_pointing": 0,
+  "flips": 0,
+  "warnings": 0,
+  "differ_by_category": {
+   "Tyr O": 1
+  },
+  "differ_by_category_unique": {
+   "Tyr O": 1
+  },
+  "pointing_by_category": {
+   "Tyr O": 1
+  }
+ },
+ {
+  "pdb": "1T69",
+  "title": "HDAC8-SAHA (Zn hydroxamate)",
+  "resolution": 2.91,
+  "metals": 1,
+  "contacts": 5,
+  "donors": 5,
+  "donors_unique": 5,
+  "charge_changes": 4,
+  "rules": [
+   "L3",
+   "P2",
+   "P4"
+  ],
+  "naive_differ": 3,
+  "naive_differ_unique": 3,
+  "naive_pointing": 2,
+  "naive_pointing_unique": 2,
+  "rules_pointing": 0,
+  "flips": 0,
+  "warnings": 0,
+  "differ_by_category": {
+   "His N": 1,
+   "carboxylate O": 1,
+   "ligand": 1
+  },
+  "differ_by_category_unique": {
+   "His N": 1,
+   "carboxylate O": 1,
+   "ligand": 1
+  },
+  "pointing_by_category": {
+   "carboxylate O": 1,
+   "His N": 1
+  }
+ },
+ {
+  "pdb": "1ATP",
+  "title": "Protein kinase A-MnATP",
+  "resolution": 2.2,
+  "metals": 2,
+  "contacts": 11,
+  "donors": 10,
+  "donors_unique": 9,
+  "charge_changes": 0,
+  "rules": [
+   "L2",
+   "P4",
+   "P10",
+   "W1"
+  ],
+  "naive_differ": 0,
+  "naive_differ_unique": 0,
+  "naive_pointing": 3,
+  "naive_pointing_unique": 2,
+  "rules_pointing": 0,
+  "flips": 0,
+  "warnings": 0,
+  "differ_by_category": {},
+  "differ_by_category_unique": {},
+  "pointing_by_category": {
+   "water": 3
+  }
+ },
+ {
+  "pdb": "1K4C",
+  "title": "KcsA (K+ on the fourfold axis)",
+  "resolution": 2.0,
+  "metals": 7,
+  "contacts": 11,
+  "donors": 8,
+  "donors_unique": 6,
+  "charge_changes": 0,
+  "rules": [
+   "P6",
+   "P10",
+   "W1"
+  ],
+  "naive_differ": 0,
+  "naive_differ_unique": 0,
+  "naive_pointing": 1,
+  "naive_pointing_unique": 1,
+  "rules_pointing": 0,
+  "flips": 0,
+  "warnings": 1,
+  "differ_by_category": {},
+  "differ_by_category_unique": {},
+  "pointing_by_category": {
+   "water": 1
+  }
+ }
+]
