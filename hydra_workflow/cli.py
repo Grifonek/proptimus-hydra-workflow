@@ -130,7 +130,8 @@ def _parser() -> argparse.ArgumentParser:
         "--parent-dir",
         default=None,
         help="Output dir of the earlier run, searched for main_results/MAIN_RESULT.* "
-        "when the output dir has no formal_charges/after_system_prepare.pdb.",
+        "when the output dir has neither formal_charges/after_system_prepare_optimised.pdb "
+        "nor formal_charges/after_system_prepare.pdb.",
     )
 
     for command in (run, recompute):

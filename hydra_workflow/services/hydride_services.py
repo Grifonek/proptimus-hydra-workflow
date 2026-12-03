@@ -56,7 +56,8 @@ from hydra_workflow.services.input_metadata import (
     residue_map_path,
 )
 from hydra_workflow.services.metal_protonation import extended_fragment_library
-from hydra_workflow.services.metal_services import place_metal_site_hydrogens
+from hydra_workflow.services.metal_services import _Identity, place_metal_site_hydrogens
+from hydra_workflow.services.polar_hydrogens import relax_polar_network, transfer_optimised_hydrogens
 from hydra_workflow.services.residue_names import rename_heavy_water_for_system_prepare
 
 # an input-declared disulfide longer than this is treated as a free thiol pair
@@ -1126,8 +1127,8 @@ class HydrideService:
         structure_path: str,
         pH: float,
         prepared_structure_path: str | None = None,
-    ) -> None:
-        """Replace only water coordinates with MoleculeKit coordinates"""
+    ) -> list[int]:
+        """Replace only water coordinates with MoleculeKit coordinates; return the updated water H"""
 
         water_names = WATER_RESIDUE_NAMES
         insertion_codes = getattr(
@@ -1150,8 +1151,9 @@ class HydrideService:
             )
             water_groups.setdefault(key, []).append(index)
 
+        updated_hydrogens: list[int] = []
         if not water_groups:
-            return
+            return updated_hydrogens
 
         # Hydride names the hydrogens of DOD (heavy water) H/H1; name them H1/H2 like HOH
         # (a metal-bound hydroxide DOD keeps one hydrogen: H1, like HOH)
@@ -1275,6 +1277,7 @@ class HydrideService:
                         continue
 
                     structure.coord[coordinate_indices] = coordinates
+                    updated_hydrogens.extend(final_hydrogens)
                     updated_count += 1
 
                 logger.add(
@@ -1289,6 +1292,7 @@ class HydrideService:
                 exc,
                 message="MoleculeKit water coordinate update failed; keeping Hydride coordinates",
             )
+        return updated_hydrogens
 
     def add_hs_with_hydride(
         self,
@@ -1303,9 +1307,13 @@ class HydrideService:
         has_water: bool = False,
         charge_sources: list[int] | np.ndarray | None = None,
         histidine_h_atoms: list[int] | None = None,
+        optimised_structure_path: str | None = None,
     ) -> dict[str, object]:
         """
         Add hydrogens to the whole structure with Hydride and save the final result.
+        optimised_structure_path: MoleculeKit opt=True result (after_system_prepare_optimised.pdb),
+        source of the water and OH/SH hydrogens (services/polar_hydrogens.py); without it the
+        waters come from prepared_structure_path (or a new systemPrepare run) as before.
         histidine_h_atoms: source atom indices of the ring N carrying the H of a neutral
         His (services/histidine_tautomers.py); NE2 when a His has none.
         """
@@ -1481,22 +1489,47 @@ class HydrideService:
         log_hydride_warnings(hydride_warnings, stage="final")
         restore_histidines(protein_h, swapped_histidines)
 
+        use_optimised = bool(
+            optimised_structure_path and Path(optimised_structure_path).is_file()
+        )
+        transferred_hydrogens: list[int] = []
         if has_water:
-            self.apply_system_prepare_water_coordinates(
+            transferred_hydrogens += self.apply_system_prepare_water_coordinates(
                 structure=protein_h,
                 structure_path=structure_path,
                 pH=pH,
-                prepared_structure_path=prepared_structure_path,
+                prepared_structure_path=(
+                    optimised_structure_path if use_optimised else prepared_structure_path
+                ),
             )
         else:
             logger.add(
                 "Skipped MoleculeKit water coordinate update; no water detected",
                 level="INFO",
             )
+        # OH/SH hydrogens of the groups pdb2pqr optimises (issue #12)
+        if use_optimised:
+            try:
+                transferred_hydrogens += transfer_optimised_hydrogens(
+                    protein_h, optimised_structure_path
+                ).tolist()
+            except Exception as exc:
+                logger.add_exception(
+                    exc,
+                    message="Polar hydrogen transfer from MoleculeKit failed; keeping Hydride coordinates",
+                )
 
         # hydrogens of metal-bound donors turned away from the metal (rules H1, H2);
         # after the water update, which would overwrite them
-        place_metal_site_hydrogens(protein_h, self.output_path, short_to_original)
+        metal_donors = place_metal_site_hydrogens(protein_h, self.output_path, short_to_original)
+
+        # every other rotatable terminal group relaxed around that network; contacts left are warned about
+        relax_polar_network(
+            protein_h,
+            np.asarray(transferred_hydrogens, dtype=int),
+            metal_donors,
+            _Identity(protein_h, short_to_original, self.output_path),
+        )
 
         formal_charges_path = res_dir / "formal_charges.npy"
         np.save(str(formal_charges_path), formal_charges_arr)

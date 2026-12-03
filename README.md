@@ -8,8 +8,8 @@ in its workers, pinned to one commit of this repository (`api/workflow.ref` ther
 Steps of a run, in order (`MainRunner.run` in `hydra_workflow/main.py`): optional PDBFixer repair,
 saving the input metadata, residue renumbering, ligand extraction and formal charges, Hydride on ligands,
 protein formal charges, formal charges at metal sites (empirical rules, see
-[Output: metal sites](#output-metal-sites)), Hydride on the whole structure, optional xtb hydrogen
-optimisation, output finalisation (PDB or mmCIF), optional mmCIF validation. The steps live in
+[Output: metal sites](#output-metal-sites)), Hydride on the whole structure (with the polar-hydrogen
+network, see [Polar hydrogens](#polar-hydrogens)), optional xtb hydrogen optimisation, output finalisation (PDB or mmCIF), optional mmCIF validation. The steps live in
 `hydra_workflow/services/`; diagrams of the main steps are in `diagrams/`.
 
 Layout:
@@ -26,6 +26,7 @@ hydra_workflow/              the package
   data/ligand_protonation_table_v1.json   curated ligand charge table (package data)
   dictionaries/mmcif_pdbx_v50.dic         PDBx/mmCIF dictionary (package data)
 scripts/build_ligand_table_pdf.py         renders the curated table as a PDF
+scripts/hh_contacts.py                    H...H contact rate against the neutron models
 docs/metal_rules/            PDF of the metal-site rules, its sources and validation
 test_structures/             regression check (inputs/, run_workflow.sh, compare.sh)
 compare_two_structures.py, run_pdb_cif_comparison.py, comparison/   dev tools
@@ -71,8 +72,9 @@ The pipeline needs a patch of MoleculeKit 1.10.5: it turns off pdb2pqr's H-bond 
 and debumping (`opt=False`, `debump=False`) as defaults of `systemPrepare`, which the charge runs use,
 and maps the force-field charges. The states of histidines (HID, HIE, HIP) come from one extra
 whole-structure `systemPrepare` run on a copy with the optimisation on (`opt=True` is bound to the
-private `_pdb2pqr` for that call only, `hydra_workflow/services/histidine_optimisation.py`); only those
-states are taken from it, no coordinates or side-chain flips. The patch itself is unchanged. Apply the patch once per virtual environment, after the install. The commands are for
+private `_pdb2pqr` for that call only, `hydra_workflow/services/histidine_optimisation.py`). From
+that run HYDRA takes the His states and the hydrogen positions of the groups pdb2pqr optimises (see
+[Polar hydrogens](#polar-hydrogens)), no heavy-atom coordinates and no side-chain flips. The patch itself is unchanged. Apply the patch once per virtual environment, after the install. The commands are for
 `.venv` of this repository; for the app's venv use
 `P=hydra-api-venv/lib/python3.12/site-packages/moleculekit/tools/preparation.py` from
 `proptimus-hydra/api/` (Windows: `<venv>\Lib\site-packages\...`, make the same edits by hand):
@@ -146,8 +148,9 @@ as they are.
 
 Main contents of the output dir: `main_results/MAIN_RESULT.pdb|cif` (the result, in the input's format)
 with `main_results/charge_sources.json`, `hydride/protein_w_hs_on_ligands.*` (source structure of the
-final Hydride step), `formal_charges/` (charges, charge sources, histidine tautomers, the metal-site
-audit `metal_sites.json` of a structure with metals),
+final Hydride step), `formal_charges/` (charges, charge sources, histidine tautomers, the MoleculeKit
+results `after_system_prepare.pdb` and `after_system_prepare_optimised.pdb` (`opt=True`, source of the
+polar hydrogens), the metal-site audit `metal_sites.json` of a structure with metals),
 `input_metadata/` (preserved input data, see below, and the normalised input copy, if any),
 `analysis/run_log.json` and
 `analysis/benchmark.json`, and the Hydride logs `hydride_ligands.log` and `hydride_whole_structure.log`.
@@ -156,7 +159,7 @@ instead.
 
 `--delete-auxiliary-files` keeps the result and its `charge_sources.json`, the source structure, the
 `formal_charges/` files `formal_charges.npy`, `formal_charges.json`, `after_system_prepare.pdb`,
-`charge_sources.json` and `histidine_tautomers.json`, the recompute inputs in `hydride/`
+`after_system_prepare_optimised.pdb`, `charge_sources.json` and `histidine_tautomers.json`, the recompute inputs in `hydride/`
 (`chain_id_map.json`, `dimorphite_charge_mask.npy`, `interresidual_targets.json`), the files of
 `input_metadata/` (including the normalised input copy) and `analysis/` (the list is in
 `MainRunner.run`).
@@ -167,7 +170,12 @@ Recomputes the hydrogens of an earlier run with changed formal charges (the web 
 edit). The output dir must already hold the inputs inherited from the earlier run (`hydride/`,
 `formal_charges/`, `input_metadata/`); the result is written into it as well. The whole source structure
 is re-hydrogenated with the main pipeline's final Hydride step; the request only changes the charge
-vector and the chosen histidine tautomers. No mmCIF validation runs.
+vector and the chosen histidine tautomers. No mmCIF validation runs. The polar hydrogens are placed as
+in a run (see [Polar hydrogens](#polar-hydrogens)) from the inherited
+`formal_charges/after_system_prepare_optimised.pdb`. Older jobs without that file get the water
+hydrogens from `formal_charges/after_system_prepare.pdb` (else from the result in `--parent-dir`) and
+the same relax of the other hydrogens. The web app copies only the files it lists as recompute inputs:
+`run/formal_charges/after_system_prepare_optimised.pdb` must be listed there (optional entry).
 
 ```bash
 hydra-workflow recompute --output-dir out/1h2o-edit --request request.json --parent-dir out/1h2o
@@ -177,7 +185,7 @@ hydra-workflow recompute --output-dir out/1h2o-edit --request request.json --par
 | --- | --- | --- |
 | `--output-dir D` | required | directory with the inherited inputs; results go into it |
 | `--request R` | required | `request.json`, see below |
-| `--parent-dir P` | none | output dir of the earlier run, searched for `main_results/MAIN_RESULT.*` (water coordinate reference) when the output dir has no `formal_charges/after_system_prepare.pdb` |
+| `--parent-dir P` | none | output dir of the earlier run, searched for `main_results/MAIN_RESULT.*` (water coordinate reference) when the output dir has neither `formal_charges/after_system_prepare_optimised.pdb` nor `formal_charges/after_system_prepare.pdb` |
 | `--run-id ID` | output dir name | as for `run` |
 | `--manifest M` | `<output-dir>/result.json` | as for `run` |
 
@@ -286,14 +294,38 @@ The rules, their sources and their validation are documented in
   the positions, so the result keeps the heavy-atom positions of the input. Neutron structures are not
   flipped. Nothing else is flipped.
 - Hydrogens (final Hydride step, also in recomputes): Hydride gets fragments for metal-induced states
-  its library lacks (rule `H3`); after the water hydrogens are taken from MoleculeKit, the hydrogens of
-  metal-bound water, hydroxide and rotatable X-H groups are turned away from the metal (`H1`).
+  its library lacks (rule `H3`); after the water and OH/SH hydrogens are taken from MoleculeKit, the
+  hydrogens of metal-bound water, hydroxide and rotatable X-H groups are turned away from the metal
+  (`H1`). The hydrogen relax that follows keeps them (see [Polar hydrogens](#polar-hydrogens)).
 - Log: an INFO event per changed charge, a WARNING per flip and per decision to review (e.g. a
   hydrogen that still points at a metal, `H2`), with the original residue identity. The full audit
   trail (metals, contacts with distances, rejected contacts, rule applications, flips, warnings) is
   `formal_charges/metal_sites.json` (schema in `services/metal_services.py`), written only for
   structures with metals and not kept by `--delete-auxiliary-files`. Structures without metals are
   not changed.
+
+## Polar hydrogens
+
+The final Hydride step (`services/polar_hydrogens.py`, run and recompute) places hydrogens in three
+stages; heavy atoms never move:
+
+1. Transfer from MoleculeKit: Hydride places every hydrogen, then the hydrogens of the groups pdb2pqr
+   optimises are taken from the `systemPrepare` run with `opt=True`
+   (`formal_charges/after_system_prepare_optimised.pdb`): water/DOD (H and O, matched by residue),
+   Ser/Thr/Tyr/Cys OH/SH, ASH/GLH and C-terminal COOH. A hydrogen is transferred only when both
+   structures have the same number of hydrogens on the same parent heavy atom (residue key and atom
+   name); otherwise Hydride's placement stays (e.g. a metal-site thiolate or a changed Asp). His, Asn
+   and Gln flips of that run are not applied, and Lys/Arg/N-terminal hydrogens are not taken from it.
+2. Metal sites: rule `H1` (see [Output: metal sites](#output-metal-sites)).
+3. Relax: `hydride.relax_hydrogen` rotates every other rotatable terminal group (Lys and N-terminal
+   NH3, ligand OH/NH3/SH, methyl groups) with the transferred hydrogens and the metal-bound donors
+   frozen. PEOE partial charges with metals at their formal charge; no periodic box. The relax runs in
+   chunks of 10 iterations and stops at the first chunk that does not lower the energy (at most 1000
+   iterations): Hydride's own stop, no hydrogen moves, never comes on some structures. Transferred
+   hydrogens still closer than 1.5 Å to a hydrogen of another parent atom are then freed for a second
+   relax (metal-bound donors stay frozen). Contacts still under 1.5 Å are reported in one WARNING of
+   `analysis/run_log.json` with the original residue identities; nothing is removed. If the partial
+   charges or the relax fail, the error is logged and the unrelaxed hydrogens are kept.
 
 ## Output: numbering and preserved input data
 
@@ -433,6 +465,17 @@ gated (below the naive baseline because of HIP).
 ## Dev tools
 
 These are not used by the web app. Run them from the repository root with the environment active.
+
+### H...H contacts against the neutron models
+
+`python scripts/hh_contacts.py test_structures/after [OTHER_TREE ...]` counts H...H contacts under
+1.5 Å per 1000 H in the CIF runs of the 21 neutron inputs and in the deposited models
+(`docs/metal_rules/data/neutron/`), per structure and pooled, with the same definition on both sides:
+first model, first altloc, D counted as H, no symmetry copies; the parent of an H is the nearest heavy
+atom within 1.3 Å; H/D at the same site (same parent, within 0.5 Å) count once; pairs with the same
+parent are excluded. It also prints the pooled rate of all other runs of the tree (not gated) and
+`GATE PASSED` (exit 0) when the pooled run rate is at most 3x the deposited rate. It is not part of
+the regression check.
 
 ### Comparing two results
 

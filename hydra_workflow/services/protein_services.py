@@ -91,7 +91,10 @@ from hydra_workflow.services.logger_services import logger, original_residue_fie
 from hydra_workflow.services.hydride_services import build_short_chain_id_map
 from hydra_workflow.services.pdb_alignment import align_biopython_pdb_records
 from hydra_workflow.services.input_normalization import INPUT_SUFFIXES
-from hydra_workflow.services.histidine_optimisation import apply_optimised_histidine_states
+from hydra_workflow.services.histidine_optimisation import (
+    OPTIMISED_STRUCTURE_FILENAME,
+    apply_optimised_histidine_states,
+)
 from hydra_workflow.services.residue_names import (
     rename_heavy_water_for_system_prepare,
     standard_residue_name,
@@ -297,6 +300,8 @@ class ProteinService:
     def __init__(self, output_dir: str = "./results") -> None:
         self.output_dir = Path(output_dir)
         self.prepared_structure_path: str | None = None
+        # systemPrepare result with opt=True (issue #12), set by assign_formal_charges_to_protein
+        self.optimised_structure_path: str | None = None
 
     def __ensure_dir(self, path: str | Path) -> None:
         Path(path).mkdir(parents=True, exist_ok=True)
@@ -2196,14 +2201,21 @@ class ProteinService:
                     pH=pH,
                 )
 
-            # His states (HID/HIE/HIP) from pdb2pqr's H-bond network optimisation on a copy (issue #2)
-            return apply_optimised_histidine_states(
+            # His states (HID/HIE/HIP) from pdb2pqr's H-bond network optimisation on a copy (issue #2);
+            # its H positions are saved for the final Hydride step (issue #12)
+            optimised_path = f"{res_dir}/{OPTIMISED_STRUCTURE_FILENAME}"
+            self.optimised_structure_path = None
+            charges = apply_optimised_histidine_states(
                 structure_path,
                 np.load(hydride_mask_path).astype(bool),
                 formal_charges,
                 HISTIDINE_VARIANT_ATOM_CHARGES,
                 pH,
+                output_path=optimised_path,
             )
+            if Path(optimised_path).is_file():
+                self.optimised_structure_path = optimised_path
+            return charges
         except Exception as exc:
             logger.add_exception(
                 exc,
