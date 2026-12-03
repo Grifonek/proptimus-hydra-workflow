@@ -67,7 +67,10 @@ from hydra_workflow.services.logger_services import logger, original_residue_fie
 from hydra_workflow.services.hydride_services import build_short_chain_id_map
 from hydra_workflow.services.pdb_alignment import align_biopython_pdb_records
 from hydra_workflow.services.input_normalization import INPUT_SUFFIXES
-from hydra_workflow.services.residue_names import standard_residue_name
+from hydra_workflow.services.residue_names import (
+    rename_heavy_water_for_system_prepare,
+    standard_residue_name,
+)
 from hydra_workflow.services.pdbfixer_helpers import (
     drop_oxt_of_linked_residues,
     fix_added_oxt_geometry,
@@ -1216,6 +1219,8 @@ class ProteinService:
         # copy with ligand (hydride-masked) charges zeroed
         protein_cp = Molecule(str(path))
         protein_cp.charge[hydride_mask] = 0.0
+        # systemPrepare knows no DOD; the copy names it HOH so it is protonated and oriented as water
+        rename_heavy_water_for_system_prepare(protein_cp)
 
         # systemPrepare gives partial charges and protonation-state residue names
         protein_cp_prepped, _ = systemPrepare(

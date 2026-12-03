@@ -57,6 +57,7 @@ from hydra_workflow.services.input_metadata import (
 )
 from hydra_workflow.services.metal_protonation import extended_fragment_library
 from hydra_workflow.services.metal_services import place_metal_site_hydrogens
+from hydra_workflow.services.residue_names import rename_heavy_water_for_system_prepare
 
 # an input-declared disulfide longer than this is treated as a free thiol pair
 MAX_DECLARED_DISULFIDE_DISTANCE = 3.5
@@ -67,6 +68,7 @@ WATER_RESIDUE_NAMES = frozenset({
     "HH0",
     "OHH",
     "HOH",
+    "DOD",
     "OH2",
     "SOL",
     "WAT",
@@ -1151,6 +1153,22 @@ class HydrideService:
         if not water_groups:
             return
 
+        # Hydride names the hydrogens of DOD (heavy water) H/H1; name them H1/H2 like HOH
+        # (a metal-bound hydroxide DOD keeps one hydrogen: H1, like HOH)
+        for final_indices in water_groups.values():
+            if str(structure.res_name[final_indices[0]]).strip().upper() != "DOD":
+                continue
+            heavy_water_hydrogens = sorted(
+                (
+                    index
+                    for index in final_indices
+                    if str(structure.element[index]).strip().upper() == "H"
+                ),
+                key=lambda index: (str(structure.atom_name[index]), index),
+            )
+            if 1 <= len(heavy_water_hydrogens) <= 2:
+                structure.atom_name[heavy_water_hydrogens] = ["H1", "H2"][:len(heavy_water_hydrogens)]
+
         try:
             with tempfile.TemporaryDirectory(
                 prefix="system_prepare_water_",
@@ -1169,6 +1187,7 @@ class HydrideService:
                     strucio.save_structure(str(temporary_path), structure)
 
                     prepared_structure = Molecule(str(temporary_path))
+                    rename_heavy_water_for_system_prepare(prepared_structure)
                     prepared_structure, _ = systemPrepare(
                         prepared_structure,
                         return_details=True,
