@@ -67,8 +67,12 @@ on them. Development tools (`pyflakes`) are in the `dev` extra: `uv pip install 
 
 ### MoleculeKit patch
 
-The pipeline needs a patch of MoleculeKit 1.10.5 (without it, histidine tautomers differ from the
-expected results). Apply it once per virtual environment, after the install. The commands are for
+The pipeline needs a patch of MoleculeKit 1.10.5: it turns off pdb2pqr's H-bond network optimisation
+and debumping (`opt=False`, `debump=False`) as defaults of `systemPrepare`, which the charge runs use,
+and maps the force-field charges. The states of histidines (HID, HIE, HIP) come from one extra
+whole-structure `systemPrepare` run on a copy with the optimisation on (`opt=True` is bound to the
+private `_pdb2pqr` for that call only, `hydra_workflow/services/histidine_optimisation.py`); only those
+states are taken from it, no coordinates or side-chain flips. The patch itself is unchanged. Apply the patch once per virtual environment, after the install. The commands are for
 `.venv` of this repository; for the app's venv use
 `P=hydra-api-venv/lib/python3.12/site-packages/moleculekit/tools/preparation.py` from
 `proptimus-hydra/api/` (Windows: `<venv>\Lib\site-packages\...`, make the same edits by hand):
@@ -418,6 +422,13 @@ compared:
 
 When a change in results is intended, review the differences, then make the new output the baseline
 (replace `baseline/` with `after/`).
+
+A change that affects histidine states must also pass the His neutron benchmark:
+`python docs/metal_rules/his_benchmark.py test_structures/after` compares the His states of the CIF
+runs of the 21 neutron inputs with the deposited models and prints `GATE PASSED` (exit 0) when His
+agreement over all His is at least that of the naive "every His is HIE" and both HIE and HIP appear
+away from metals. It also prints the agreement for His more than 3.0 Å from a metal, which is not
+gated (below the naive baseline because of HIP).
 
 ## Dev tools
 
