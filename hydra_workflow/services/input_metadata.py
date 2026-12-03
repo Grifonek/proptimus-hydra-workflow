@@ -431,6 +431,14 @@ def _first_model(atoms: Any) -> Any:
     return atoms[0] if isinstance(atoms, struc.AtomArrayStack) else atoms
 
 
+def count_input_models(structure_path: str | Path, suffix: str) -> int:
+    """Number of models in the input (PDB MODEL records, CIF pdbx_PDB_model_num)."""
+
+    if suffix == "cif":
+        return pdbx.get_model_count(pdbx.CIFFile.read(str(structure_path)))
+    return pdb.PDBFile.read(str(structure_path)).get_model_count()
+
+
 def capture_input_residues(structure_path: str | Path, suffix: str) -> list[dict[str, Any]]:
     """Original identity of every residue of the input (model 1, first altloc,
     as HYDRA reads it), in file order. Each entry has the ``original`` fields of

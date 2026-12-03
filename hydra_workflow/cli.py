@@ -7,15 +7,21 @@ a JSON manifest (--manifest, default <output-dir>/result.json):
                 "formal_charges", "hydride_warnings", "benchmark", ...}
     failed:    {"status": "failed", "error", "error_detail", "traceback", ...}
 
-Paths in the manifest are relative to the output dir. The exit code is 0 when
-the run completed and 1 when it failed (manifest written in both cases); any
-other exit code means the process died before it could write the manifest.
+Paths in the manifest are relative to the output dir. Exit codes:
+
+    0  completed (manifest written)
+    1  failed (manifest written)
+    2  argument error (no manifest)
+    3  the manifest could not be written (traceback on stderr)
+
+Any other exit code means the process died before it could write the manifest.
 """
 
 from __future__ import annotations
 
 import argparse
 import json
+import math
 import os
 import sys
 import traceback
@@ -23,6 +29,7 @@ from pathlib import Path
 from typing import Any
 
 MANIFEST_FILENAME = "result.json"
+EXIT_MANIFEST_WRITE_FAILED = 3
 CCD_PATH_ENV = "HYDRA_CCD_PATH"
 
 
@@ -154,6 +161,8 @@ def _run(args: argparse.Namespace, output_dir: Path) -> dict[str, Any]:
     input_path = Path(args.input_protein).resolve()
     if not input_path.is_file():
         raise FileNotFoundError(f"Input structure file does not exist: {args.input_protein}")
+    if not math.isfinite(args.cutoff_radius):
+        raise ValueError("--cutoff-radius must be a finite number")
     if args.cutoff_radius <= 0:
         raise ValueError("--cutoff-radius must be greater than zero")
     if not 0 <= args.pH <= 14:
@@ -243,7 +252,15 @@ def main(argv: list[str] | None = None) -> int:
             "traceback": traceback.format_exc(),
         }
 
-    _write_manifest(manifest_path, manifest)
+    try:
+        _write_manifest(manifest_path, manifest)
+    except Exception:
+        traceback.print_exc()
+        try:
+            manifest_path.with_name(manifest_path.name + ".tmp").unlink(missing_ok=True)
+        except OSError:
+            pass
+        return EXIT_MANIFEST_WRITE_FAILED
     return 0 if manifest["status"] == "completed" else 1
 
 

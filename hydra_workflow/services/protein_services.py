@@ -66,6 +66,7 @@ from openmm.app import PDBFile as openmm_PDB, PDBxFile
 from hydra_workflow.services.logger_services import logger, original_residue_fields
 from hydra_workflow.services.hydride_services import build_short_chain_id_map
 from hydra_workflow.services.pdb_alignment import align_biopython_pdb_records
+from hydra_workflow.services.input_normalization import INPUT_SUFFIXES
 from hydra_workflow.services.residue_names import standard_residue_name
 from hydra_workflow.services.pdbfixer_helpers import (
     drop_oxt_of_linked_residues,
@@ -215,17 +216,12 @@ class ProteinService:
         return lookup
 
     def pdb_or_mmcif(self, structure_path: str) -> str:
-        """Return "pdb" or "cif" based on the file suffix."""
+        """Return "pdb" or "cif" based on the file suffix (.pdb, .cif or .mmcif, any case)."""
 
         logger.add("Detecting input structure format")
 
-        suffix = None
-
-        if Path(structure_path).suffix == ".pdb":
-            suffix = "pdb"
-
-        if Path(structure_path).suffix == ".cif":
-            suffix = "cif"
+        normalized_suffix = INPUT_SUFFIXES.get(Path(structure_path).suffix.lower())
+        suffix = normalized_suffix[1:] if normalized_suffix else None
         
         if suffix is None:
             logger.add(
@@ -234,7 +230,7 @@ class ProteinService:
                 path=structure_path,
                 suffix=str(Path(structure_path).suffix)
             )
-            raise RuntimeError("Input file should be .pdb or .mmcif file!")
+            raise RuntimeError("Input file should be a .pdb, .cif or .mmcif file!")
         
         logger.add("Input structure format detected", suffix=suffix)
 

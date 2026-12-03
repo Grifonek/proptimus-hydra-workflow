@@ -19,12 +19,14 @@ from hydra_workflow.services.hydride_services import HydrideService
 from hydra_workflow.services.metal_services import MetalService
 from hydra_workflow.services.hydrogen_optimisation_services import HydrogenOptimisationService
 from hydra_workflow.services.output_finalizer import OutputFinalizer
+from hydra_workflow.services.input_normalization import normalize_input
 from hydra_workflow.services.input_metadata import (
     atom_anisotrop_path,
     atom_b_factors_path,
     capture_atom_anisotrop,
     capture_atom_b_factors,
     capture_input_residues,
+    count_input_models,
     cryst1_path,
     disulfides_path,
     preserved_blocks_path,
@@ -96,6 +98,11 @@ class MainRunner:
             structure_path=structure_path,
         )
 
+    @timed_step("normalize_input")
+    def normalize_input(self, structure_path: str) -> str:
+        normalized_path = normalize_input(structure_path, self.output_dir)
+        return structure_path if normalized_path is None else str(normalized_path)
+
     @timed_step("fix_structure")
     def fix_structure(self, structure_path: str, suffix: str) -> str:
         return self.protein_services.fix_structure(
@@ -118,6 +125,15 @@ class MainRunner:
         capture_atom_anisotrop(structure_path, suffix, self.output_dir)
         # declared disulfide bonds, kept free of hydrogens by the final Hydride step
         save_disulfides(structure_path, suffix, self.output_dir)
+        # only model 1 is used; warn about the dropped ones
+        model_count = count_input_models(structure_path, suffix)
+        if model_count > 1:
+            logger.add(
+                "Input has more than one model, only model 1 is used",
+                level="WARNING",
+                model_count=model_count,
+                dropped_model_count=model_count - 1,
+            )
         return capture_input_residues(structure_path=structure_path, suffix=suffix)
 
     @timed_step("normalize_residue_ids")
@@ -354,9 +370,20 @@ class MainRunner:
             }
         )
 
+        # normalised copy of the input (input_metadata/<stem>.cif|.pdb), if one is needed
+        normalized_input_path = None
+
         try:
             # --------- getting input protein file suffix (PDB or CIF) ---------
             suffix = self.detect_input_format(structure_path=input_protein)
+
+            # --------- plain single-block .cif/.pdb copy of an unusual input ---------
+            # (.mmcif, upper-case suffix, several CIF data blocks); used from here on,
+            # the run log metadata keep the original input_protein_path
+            pipeline_input = self.normalize_input(structure_path=input_protein)
+            if pipeline_input != input_protein:
+                normalized_input_path = pipeline_input
+                input_protein = pipeline_input
 
             # path of protein used by downstream steps
             main_protein_path = input_protein
@@ -535,6 +562,7 @@ class MainRunner:
                         self.output_dir / "hydride" / "chain_id_map.json",
                         self.output_dir / "hydride" / "dimorphite_charge_mask.npy",
                         self.output_dir / "hydride" / "interresidual_targets.json",
+                        normalized_input_path,
                         residue_map_path(self.output_dir),
                         preserved_blocks_path(self.output_dir),
                         atom_b_factors_path(self.output_dir),

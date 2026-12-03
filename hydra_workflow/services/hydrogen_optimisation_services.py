@@ -76,6 +76,38 @@ class HydrogenOptimisationService:
             if stdout_handle is not None:
                 stdout_handle.close()
 
+    def _run_atom_command(
+        self,
+        command: list[str],
+        central_atom: Any,
+        bonded_hydrogens: list[Any],
+        substructure_data_dir: str,
+        stdout_path: str | Path | None = None,
+    ) -> bool:
+        """Run obabel/xtb for one atom. On failure the atom's bonded hydrogens are
+        marked as not optimised, its substructure folder is cleaned up as usual
+        and False is returned, so the run goes on with the next atom. A command
+        that cannot be started (FileNotFoundError) still ends the whole step."""
+
+        try:
+            self._run_command(command, cwd=substructure_data_dir, stdout_path=stdout_path)
+        except FileNotFoundError:
+            raise
+        except (subprocess.CalledProcessError, OSError) as exc:
+            self.logger.add(
+                "External command failed in hydrogen optimisation",
+                level="WARNING",
+                command=command[0],
+                atom_serial_number=central_atom.serial_number,
+                error=f"{type(exc).__name__}: {exc}",
+            )
+            for hydrogen in bonded_hydrogens:
+                hydrogen.optimised = False
+            if self.delete_auxiliary_files:
+                shutil.rmtree(substructure_data_dir, ignore_errors=True)
+            return False
+        return True
+
     @staticmethod
     def _xtb_environment() -> dict[str, str]:
         env = os.environ.copy()
@@ -349,10 +381,13 @@ class HydrogenOptimisationService:
 
         # add hydrogens to broken C-C bonds by openbabel
         # -O writes the PDB directly, so obabel's "1 molecule converted" message (stderr) cannot end up in it
-        self._run_command(
+        if not self._run_atom_command(
             ["obabel", "-iPDB", "-oPDB", "substructure.pdb", "-O", "readded_hydrogens_substructure.pdb", "-h"],
-            cwd=substructure_data_dir,
-        )
+            central_atom,
+            bonded_hydrogens,
+            substructure_data_dir,
+        ):
+            return
         with open(f"{substructure_data_dir}/readded_hydrogens_substructure.pdb") as readded_hydrogens_substructure_file:
             atom_lines = [line for line in readded_hydrogens_substructure_file.readlines() if line[:4] in ["ATOM", "HETA"]]
             original_atoms_lines = atom_lines[:len(substructure_atoms)]
@@ -388,7 +423,7 @@ class HydrogenOptimisationService:
             substructure_settings = open(f"{substructure_data_dir}/xtb_settings.inp", "r").read().replace("rf","lbfgs")
             with open(f"{substructure_data_dir}/xtb_settings.inp", "w") as xtb_settings_file:
                 xtb_settings_file.write(substructure_settings)
-            self._run_command(
+            if not self._run_atom_command(
                 [
                     "xtb",
                     "repaired_substructure.pdb",
@@ -400,9 +435,12 @@ class HydrogenOptimisationService:
                     "water",
                     "--verbose",
                 ],
-                cwd=substructure_data_dir,
+                central_atom,
+                bonded_hydrogens,
+                substructure_data_dir,
                 stdout_path=xtb_output_path,
-            )
+            ):
+                return
 
         if path.isfile(f"{substructure_data_dir}/xtbopt.pdb"):
             optimised_substructure = PDBParser(QUIET=True).get_structure(id="structure",
