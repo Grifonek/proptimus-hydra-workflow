@@ -9,13 +9,13 @@ class GettingLigands:
     Service that loads an PDB or mmCIF and extracts ligand names for later usage
     """
 
-    WATER_NAMES = {'HOH'}
+    WATER_NAMES = {'HOH', 'DOD'}
     RESIDUES_PROCESSED_BY_PDB2PQR = {'ALA', 'AR0', 'ARG', 'ASH', 'ASN', 'ASP', 'CYM', 'CYS', 'CYX', 'DA', 'DA3',
                                      'DA5', 'DC', 'DC3', 'DC5', 'DG', 'DG3', 'DG5', 'DT', 'DT3', 'GLH', 'GLN',
                                      'GLU', 'GLY', 'HID', 'HIE', 'HIP', 'HIS', 'HOH', 'HSD', 'HSE', 'HSP', 'ILE',
                                      'LEU', 'LYN', 'LYS', 'MET', 'PHE', 'PRO', 'RA', 'RA3', 'RA5', 'RC', 'RC3',
                                      'RC5', 'RG', 'RG3', 'RG5', 'RU', 'RU3', 'RU5', 'SER', 'THR', 'TRP', 'TYM',
-                                     'TYR', 'VAL', 'WAT', "A", "C", "G", "U"}
+                                     'TYR', 'VAL', 'WAT', 'DOD', "A", "C", "G", "U"}
 
     def __extract_ligands_from_structure(self, structure: Any) -> list[str]:
         """
