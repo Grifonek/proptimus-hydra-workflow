@@ -191,6 +191,7 @@ class MainRunner:
         cutoff_radius: float,
         hydride_mask_path: str,
         charges_path: str,
+        chain_id_map_path: str | None = None,
     ) -> np.ndarray:
         return self.protein_services.assign_formal_charges_to_protein(
             structure_path=structure_path,
@@ -199,6 +200,7 @@ class MainRunner:
             cutoff_radius=cutoff_radius,
             hydride_mask_path=hydride_mask_path,
             charges_path=charges_path,
+            chain_id_map_path=chain_id_map_path,
         )
 
     @timed_step("assign_formal_charges_to_metal_sites")
@@ -435,6 +437,7 @@ class MainRunner:
                 cutoff_radius=cutoff_radius,
                 hydride_mask_path=prot_w_hydrogenated_ligs["hydride_mask_path"],
                 charges_path=prot_w_hydrogenated_ligs["charges_path"],
+                chain_id_map_path=prot_w_hydrogenated_ligs.get("chain_id_map_path"),
             )
 
             # --------- formal charges of metal-binding groups (empirical rules), side-chain flips at metal sites ---------

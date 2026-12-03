@@ -759,8 +759,9 @@ def _apply_protein_rule(state, donor, res_name, atom_name, metals,
     topo = state.topo
     if res_name == "CYS" and atom_name == "SG":
         if _only_s_block(metals):
-            state.note("P1", donor, metals,
-                       "Cys bound only to s-block metal(s): left as thiol", warn=True)
+            # the protein step may have made it a thiolate (MoleculeKit CYM)
+            state.set_or_note("P1", donor, 0, metals,
+                              "Cys bound only to s-block metal(s): left as thiol", warn=True)
         else:
             state.set_or_note("P1", donor, -1, metals, "thiolate")
             _zn_thiol_marker(state, donor)
