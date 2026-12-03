@@ -1,6 +1,5 @@
 from pathlib import Path
 from math import dist
-import copy
 import string
 import json
 from typing import Any
@@ -20,11 +19,15 @@ from moleculekit.tools.preparation import systemPrepare
 from rdkit import Chem
 from rdkit.Chem import rdFMCS
 from Bio.PDB import NeighborSearch, PDBParser, PDBIO, Polypeptide, Select
+from Bio.PDB.Chain import Chain
+from Bio.PDB.Model import Model
+from Bio.PDB.Residue import Residue
 from Bio.PDB.MMCIFParser import MMCIFParser
 from Bio.PDB.PDBExceptions import PDBIOException
+import io
 import tempfile
 from hydra_workflow.services.logger_services import logger
-from hydra_workflow.services.pdb_alignment import align_biopython_pdb_records
+from hydra_workflow.services.pdb_alignment import align_biopython_pdb_records, align_biopython_pdb_text
 from hydra_workflow.services.charge_sources import (
     CHARGE_SOURCES_FILENAME,
     EMPIRICAL_RULE,
@@ -272,31 +275,101 @@ class HydrideService:
         if not res_atoms:
             return None
 
-        # copy the parent model (residue -> chain -> model)
-        model_cp = copy.deepcopy(residue.get_parent().get_parent())
+        # PDB text of the residue alone, built in memory: a copy of the residue in a
+        # one-chain model, so the whole model is neither copied nor walked
+        pdb_block = self._residue_pdb_block(residue)
+        if pdb_block is None:
+            return None
 
-        # locate the copied residue
+        rdkit_mol = Chem.MolFromPDBBlock(
+            pdb_block,
+            removeHs=False,
+            sanitize=False
+        )
+        if rdkit_mol is None:
+            return None
+
+        rdkit_mol = Chem.RemoveAllHs(rdkit_mol, sanitize=False)
+
+        if ccd_mol is None:
+            return None
+
+        params = rdFMCS.MCSParameters()
+        params.AtomTyper = rdFMCS.AtomCompare.CompareElements
+        params.BondTyper = rdFMCS.BondCompare.CompareAny
+        params.AtomCompareParameters.MatchFormalCharge = False
+        params.Timeout = 60
+
+        mcs = rdFMCS.FindMCS([rdkit_mol, ccd_mol], params)
+
+        if mcs.canceled or mcs.numAtoms == 0:
+            return None
+
+        structure_match = rdkit_mol.GetSubstructMatch(mcs.queryMol)
+        ccd_match = ccd_mol.GetSubstructMatch(mcs.queryMol)
+
+        if not structure_match or not ccd_match:
+            return None
+
+        if bond_orders:
+            def mismatches(match: tuple[int, ...]) -> int:
+                count = 0
+                for query_bond in mcs.queryMol.GetBonds():
+                    begin, end = query_bond.GetBeginAtomIdx(), query_bond.GetEndAtomIdx()
+                    ccd_bond = ccd_mol.GetBondBetweenAtoms(ccd_match[begin], ccd_match[end])
+                    ccd_order = RDKIT_BOND_ORDERS.get(ccd_bond.GetBondType()) if ccd_bond else None
+                    structure_order = bond_orders.get(tuple(sorted((match[begin], match[end]))))
+                    if ccd_order and structure_order and ccd_order != structure_order:
+                        count += 1
+                return count
+
+            # first match wins ties, so residues without a swap keep their mapping
+            structure_match = min(
+                rdkit_mol.GetSubstructMatches(
+                    mcs.queryMol, uniquify=False, maxMatches=MAX_SYMMETRIC_MATCHES
+                ),
+                key=mismatches,
+                default=structure_match,
+            )
+
+        return {
+            struct_idx: ccd_idx
+            for struct_idx, ccd_idx in zip(structure_match, ccd_match)
+        }
+
+    def _residue_pdb_block(self, residue: Any) -> str | None:
+        """PDB text of one residue as PDBIO writes it for its model (atom serial
+        numbers kept, chain IDs remapped to one character, element column
+        realigned), built from a copy of the residue alone.
+
+        Returns None when the residue is not found in its model or the chain IDs
+        cannot be remapped.
+        """
+
+        model = residue.get_parent().get_parent()
+
+        # locate the residue in its model (residue -> chain -> model)
         target_chain_id = residue.get_parent().id
         target_res_id = residue.id
         target_resname = residue.resname
-        residue_cp = None
-        for chain_cp in model_cp:
-            if chain_cp.id != target_chain_id:
+        model_residue = None
+        for chain in model:
+            if chain.id != target_chain_id:
                 continue
 
-            for res_cp in chain_cp:
-                if res_cp.id == target_res_id and res_cp.resname == target_resname:
-                    residue_cp = res_cp
+            for res in chain:
+                if res.id == target_res_id and res.resname == target_resname:
+                    model_residue = res
                     break
-            
-            if residue_cp is not None:
+
+            if model_residue is not None:
                 break
 
-        if residue_cp is None:
+        if model_residue is None:
             return None
 
-        # PDB format allows only one-char chain IDs, so remap them before PDBIO writes the model
-        model_chain_ids = np.asarray([str(chain_cp.id) for chain_cp in model_cp], dtype=object)
+        # PDB format allows only one-char chain IDs, so remap them before PDBIO writes the residue
+        model_chain_ids = np.asarray([str(chain.id) for chain in model], dtype=object)
         chain_id_map = build_short_chain_id_map(model_chain_ids)
         if chain_id_map is None:
             logger.add(
@@ -306,87 +379,35 @@ class HydrideService:
             )
             return None
 
-        for chain_cp in model_cp:
-            chain_cp.id = chain_id_map[str(chain_cp.id)]
+        chain_cp = Chain(chain_id_map[str(target_chain_id)])
+        residue_cp = model_residue.copy()
+        chain_cp.add(residue_cp)
+        # PDBIO writes the TER record with the name and number of the chain's last
+        # residue, written or not: an empty stand-in keeps it
+        last_residue = model_residue.get_parent().get_unpacked_list()[-1]
+        if last_residue.id != model_residue.id:
+            chain_cp.add(Residue(last_residue.id, last_residue.resname, last_residue.segid))
+        model_cp = Model(model.id, model.serial_num)
+        model_cp.add(chain_cp)
 
+        pdbio = PDBIO()
+        pdbio.set_structure(model_cp)
+        # the atoms of the residue as get_atoms() gives them (one altloc each), taken from
+        # the structure PDBIO writes, so their full_ids are those save() checks
         selector = AtomSelector(
-            set(atom.full_id for atom in residue_cp.get_atoms())
+            set(atom.full_id for atom in pdbio.structure.get_atoms())
         )
-
-        io = PDBIO()
-        io.set_structure(model_cp)
-
-        with tempfile.NamedTemporaryFile(suffix=".pdb", delete=False) as tmp:
-            tmp_path = tmp.name
-
-        try:
-            io.save(tmp_path, select=selector, preserve_atom_numbering=True)
-            # PDBIO shifts the element column; realign so two-letter elements (e.g. FE) parse
-            align_biopython_pdb_records(tmp_path)
-
-            rdkit_mol = Chem.MolFromPDBFile(
-                tmp_path,
-                removeHs=False,
-                sanitize=False
+        handle = io.StringIO()
+        pdbio.save(handle, select=selector, preserve_atom_numbering=True)
+        # PDBIO shifts the element column; realign so two-letter elements (e.g. FE) parse
+        pdb_block, corrected_count = align_biopython_pdb_text(handle.getvalue())
+        if corrected_count:
+            logger.add(
+                "Corrected PDB column alignment after Biopython save",
+                pdb_path=None,
+                corrected_atom_records=corrected_count,
             )
-            if rdkit_mol is None:
-                return None
-
-            rdkit_mol = Chem.RemoveAllHs(rdkit_mol, sanitize=False)
-
-            if ccd_mol is None:
-                return None
-
-            params = rdFMCS.MCSParameters()
-            params.AtomTyper = rdFMCS.AtomCompare.CompareElements
-            params.BondTyper = rdFMCS.BondCompare.CompareAny
-            params.AtomCompareParameters.MatchFormalCharge = False
-            params.Timeout = 60
-
-            mcs = rdFMCS.FindMCS([rdkit_mol, ccd_mol], params)
-
-            if mcs.canceled or mcs.numAtoms == 0:
-                return None
-
-            structure_match = rdkit_mol.GetSubstructMatch(mcs.queryMol)
-            ccd_match = ccd_mol.GetSubstructMatch(mcs.queryMol)
-
-            if not structure_match or not ccd_match:
-                return None
-
-            if bond_orders:
-                def mismatches(match: tuple[int, ...]) -> int:
-                    count = 0
-                    for query_bond in mcs.queryMol.GetBonds():
-                        begin, end = query_bond.GetBeginAtomIdx(), query_bond.GetEndAtomIdx()
-                        ccd_bond = ccd_mol.GetBondBetweenAtoms(ccd_match[begin], ccd_match[end])
-                        ccd_order = RDKIT_BOND_ORDERS.get(ccd_bond.GetBondType()) if ccd_bond else None
-                        structure_order = bond_orders.get(tuple(sorted((match[begin], match[end]))))
-                        if ccd_order and structure_order and ccd_order != structure_order:
-                            count += 1
-                    return count
-
-                # first match wins ties, so residues without a swap keep their mapping
-                structure_match = min(
-                    rdkit_mol.GetSubstructMatches(
-                        mcs.queryMol, uniquify=False, maxMatches=MAX_SYMMETRIC_MATCHES
-                    ),
-                    key=mismatches,
-                    default=structure_match,
-                )
-
-            return {
-                struct_idx: ccd_idx
-                for struct_idx, ccd_idx in zip(structure_match, ccd_match)
-            }
-        finally:
-            try:
-                os.remove(tmp_path)
-            except OSError as exc:
-                logger.add_exception(
-                    exc,
-                    message="Temporary file cleanup failed in residue-to-CCD mapping"
-                )
+        return pdb_block
 
     def __normalize_atom_name(self, atom_name: str) -> str:
         return str(atom_name).strip().upper()

@@ -63,7 +63,7 @@ uv pip install -e ../../proptimus-hydra-workflow
 ```
 
 All dependencies are pinned to exact versions in `pyproject.toml`, because the scientific result depends
-on them.
+on them. Development tools (`pyflakes`) are in the `dev` extra: `uv pip install -e ".[dev]"`.
 
 ### MoleculeKit patch
 
@@ -115,10 +115,10 @@ hydra-workflow run --input-protein 1h2o.cif --output-dir out/1h2o --ccd-path CCD
 
 | Option | Default | Meaning |
 | --- | --- | --- |
-| `--input-protein F` | required | PDB or mmCIF input structure |
+| `--input-protein F` | required | PDB or mmCIF input structure (`.pdb`, `.cif` or `.mmcif`, any case) |
 | `--output-dir D` | required | output directory, created if missing |
 | `--ccd-path P` | `$HYDRA_CCD_PATH` | CCD file `components-pub.sdf`; the run fails without one |
-| `--cutoff-radius R` | `12.0` | neighbourhood radius of the protein charge assignment (> 0) |
+| `--cutoff-radius R` | `12.0` | neighbourhood radius of the protein charge assignment (finite, > 0) |
 | `--ph X` | `7.2` | pH of the formal charge and protonation estimation (0 to 14) |
 | `--no-fix` | PDBFixer on | skip the PDBFixer structure repair |
 | `--optimize-hydrogens` | off | run the xtb hydrogen optimisation |
@@ -131,11 +131,21 @@ hydra-workflow run --input-protein 1h2o.cif --output-dir out/1h2o --ccd-path CCD
 The web app runs it with radius 12.0, pH 7.2, PDBFixer on, no hydrogen optimisation and no mmCIF
 validation.
 
+Only model 1 of a multi-model input is used; `analysis/run_log.json` then has a WARNING with the number
+of models and of dropped models. An input whose suffix is not exactly `.cif` or `.pdb` (`.mmcif`,
+`X.CIF`, `X.PDB`), or an mmCIF with several data blocks (e.g. Phenix output with restraint blocks), is
+first copied to `input_metadata/<input stem>.cif|.pdb` (`input_<stem>...` if the name is taken by another
+`input_metadata/` file), and the run uses that copy. A suffix-only difference copies the bytes; of a
+multi-block mmCIF only the data block with `atom_site` is copied, verbatim and under its name. No block
+or more than one block with `atom_site` fails the run. Plain single-block `.cif`/`.pdb` inputs are used
+as they are.
+
 Main contents of the output dir: `main_results/MAIN_RESULT.pdb|cif` (the result, in the input's format)
 with `main_results/charge_sources.json`, `hydride/protein_w_hs_on_ligands.*` (source structure of the
 final Hydride step), `formal_charges/` (charges, charge sources, histidine tautomers, the metal-site
 audit `metal_sites.json` of a structure with metals),
-`input_metadata/` (preserved input data, see below), `analysis/run_log.json` and
+`input_metadata/` (preserved input data, see below, and the normalised input copy, if any),
+`analysis/run_log.json` and
 `analysis/benchmark.json`, and the Hydride logs `hydride_ligands.log` and `hydride_whole_structure.log`.
 With `--optimize-hydrogens` the result is `hydrogen_optimization/final/MAIN_RESULT_optimized.<ext>`
 instead.
@@ -144,7 +154,8 @@ instead.
 `formal_charges/` files `formal_charges.npy`, `formal_charges.json`, `after_system_prepare.pdb`,
 `charge_sources.json` and `histidine_tautomers.json`, the recompute inputs in `hydride/`
 (`chain_id_map.json`, `dimorphite_charge_mask.npy`, `interresidual_targets.json`), the files of
-`input_metadata/` and `analysis/` (the list is in `MainRunner.run`).
+`input_metadata/` (including the normalised input copy) and `analysis/` (the list is in
+`MainRunner.run`).
 
 ### `hydra-workflow recompute`
 
@@ -193,9 +204,16 @@ failed:    {"status": "failed", "error", "error_detail", "traceback", "benchmark
 `formal_charges` are the charges written to the result, in source structure order (like
 `formal_charges/formal_charges.npy`); `benchmark` is the content of `analysis/benchmark.json`.
 
-Exit code: `0` completed, `1` failed (manifest written in both cases). Any other exit code means the
-process died before it could write the manifest. Argument errors exit with `2` (argparse) and write no
-manifest.
+Exit codes:
+
+| Code | Meaning |
+| --- | --- |
+| `0` | completed (manifest written) |
+| `1` | failed (manifest written) |
+| `2` | argument error (argparse), no manifest |
+| `3` | the manifest could not be written; the traceback is on stderr |
+
+Any other exit code means the process died before it could write the manifest.
 
 ## Python API for the web app
 

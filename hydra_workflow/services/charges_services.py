@@ -174,6 +174,40 @@ class ChargesService:
 
         return matches[0]
 
+    def __ccd_records(self, ccd_file: Any, ligands_list: set[str]) -> Any:
+        """Records of the CCD file whose first line (normalised name) is in
+        ligands_list, in file order, scanned line by line.
+
+        Each record is exactly what ``ccd_file.read().split("$$$$\\n")`` gives
+        (text between separators, without the separator), without holding the
+        whole file in memory.
+        """
+
+        parts: list[str] | None = None
+        record_start = True
+        for line in ccd_file:
+            # "$$$$\n" can only end a line; it ends the record, the text before it belongs to it
+            record_end = line.endswith("$$$$\n")
+            text = line[:-5] if record_end else line
+            if record_start:
+                record_start = False
+                wanted = self.__normalize_name(text.partition("\n")[0]) in ligands_list
+                parts = [] if wanted else None
+            if parts is not None:
+                parts.append(text)
+            if record_end:
+                if parts is not None:
+                    yield "".join(parts)
+                parts = None
+                record_start = True
+
+        # the text after the last separator is a record too (empty when the file ends with one)
+        if record_start:
+            if self.__normalize_name("") in ligands_list:
+                yield ""
+        elif parts is not None:
+            yield "".join(parts)
+
     def __assign_remaining_ligands_from_ccd_and_dimo(
         self,
         ccd_path: str,
@@ -187,7 +221,7 @@ class ChargesService:
         results: dict[str, dict[str, Any]] = {}
 
         with open(ccd_path, "r", encoding="utf-8") as ccd_file:
-            for CCD_mol_sdf in ccd_file.read().split("$$$$\n"):
+            for CCD_mol_sdf in self.__ccd_records(ccd_file, ligands_list):
                 mol_name = self.__normalize_name(CCD_mol_sdf.partition("\n")[0])
 
                 if mol_name not in ligands_list:

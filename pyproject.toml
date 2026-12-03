@@ -57,8 +57,11 @@ dependencies = [
     "tzdata==2025.2",
     "urllib3==2.5.0",
     "win32_setctime==1.2.0; sys_platform == 'win32'",
-    "pyflakes==4.1.0",
 ]
+
+[project.optional-dependencies]
+# development tools, not needed at run time: uv pip install -e ".[dev]"
+dev = ["pyflakes==4.1.0"]
 
 [project.scripts]
 hydra-workflow = "hydra_workflow.cli:main"
