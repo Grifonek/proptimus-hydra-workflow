@@ -32,6 +32,7 @@ __all__ = [
     "DEFAULT_MIN_H_ANGLE",
     "ZN_THIOL_MARKER",
     "BRIDGE_TOLERANCE",
+    "MIN_METAL_OCCUPANCY",
     "metal_class",
 ]
 
@@ -283,5 +284,11 @@ DEFAULT_MIN_H_ANGLE = 100.0
 #: (rule P1; Simonson & Calimet 2002: protonation lengthens Zn-S by 0.3-0.4 A).
 ZN_THIOL_MARKER = 0.3
 #: A water bridges two metals (rule W2) only if both M-O distances are within
-#: d_ref + this value (Angstrom); a longer second contact is semi-bridging.
+#: d_ref + this value (Angstrom). A water whose second M-O contact exceeds its
+#: reference distance by more than this is at most semi-bridging: the second
+#: metal polarises it too weakly to make it a mu-hydroxide, so it stays a
+#: water (W1). Alternative positions of one ion (e.g. 3KCO Ni391/Ni392, 0.5 +
+#: 0.5 occupancy, 1.89 A apart) are reduced to one ion before (services/altlocs.py).
 BRIDGE_TOLERANCE = 0.5
+#: Metal ions with an input occupancy below this are not metal centres (rule D6).
+MIN_METAL_OCCUPANCY = 0.20

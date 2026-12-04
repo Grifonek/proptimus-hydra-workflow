@@ -454,60 +454,12 @@
   "metals": [
    "NI"
   ],
-  "contacts": 17,
+  "contacts": 11,
   "donors": [
    {
     "donor": "A/ASP 245/OD2",
     "category": "carboxylate O",
     "key": "('ASP', 245, 'OD2', (('NI', (('ASP', 245, 'OD2'), ('ASP', 287, 'OD2'), ('GLU', 181, 'OE2'), ('GLU', 217, 'OE1'))),))",
-    "metals": [
-     "NI"
-    ],
-    "rules": [
-     "P4"
-    ],
-    "observed": 0,
-    "occupancies": [],
-    "ambiguous": false,
-    "predicted": 0,
-    "naive": 0
-   },
-   {
-    "donor": "A/ASP 255/OD1",
-    "category": "carboxylate O",
-    "key": "('ASP', 255, 'OD1', (('NI', (('ASP', 255, 'OD1'), ('ASP', 255, 'OD2'), ('ASP', 257, 'OD1'), ('GLU', 217, 'OE2'), ('HIS', 220, 'NE2'))),))",
-    "metals": [
-     "NI"
-    ],
-    "rules": [
-     "P4"
-    ],
-    "observed": 0,
-    "occupancies": [],
-    "ambiguous": false,
-    "predicted": 0,
-    "naive": 0
-   },
-   {
-    "donor": "A/ASP 255/OD2",
-    "category": "carboxylate O",
-    "key": "('ASP', 255, 'OD2', (('NI', (('ASP', 255, 'OD1'), ('ASP', 255, 'OD2'), ('ASP', 257, 'OD1'), ('GLU', 217, 'OE2'), ('HIS', 220, 'NE2'))),))",
-    "metals": [
-     "NI"
-    ],
-    "rules": [
-     "P4"
-    ],
-    "observed": 0,
-    "occupancies": [],
-    "ambiguous": false,
-    "predicted": 0,
-    "naive": 0
-   },
-   {
-    "donor": "A/ASP 257/OD1",
-    "category": "carboxylate O",
-    "key": "('ASP', 257, 'OD1', (('NI', (('ASP', 255, 'OD1'), ('ASP', 255, 'OD2'), ('ASP', 257, 'OD1'), ('GLU', 217, 'OE2'), ('HIS', 220, 'NE2'))),))",
     "metals": [
      "NI"
     ],
@@ -539,7 +491,7 @@
    {
     "donor": "A/DOD 1001/O",
     "category": "water",
-    "key": "('DOD', 'O', (('NI', (('ASP', 255, 'OD1'), ('ASP', 255, 'OD2'), ('ASP', 257, 'OD1'), ('GLU', 217, 'OE2'), ('HIS', 220, 'NE2'))), ('NI', (('GLU', 217, 'OE2'), ('HIS', 220, 'NE2')))))",
+    "key": "('DOD', 'O', (('NI', (('GLU', 217, 'OE2'), ('HIS', 220, 'NE2'))),))",
     "metals": [
      "NI"
     ],
@@ -642,7 +594,7 @@
    {
     "donor": "A/GLU 217/OE2",
     "category": "carboxylate O",
-    "key": "('GLU', 217, 'OE2', (('NI', (('ASP', 255, 'OD1'), ('ASP', 255, 'OD2'), ('ASP', 257, 'OD1'), ('GLU', 217, 'OE2'), ('HIS', 220, 'NE2'))), ('NI', (('GLU', 217, 'OE2'), ('HIS', 220, 'NE2')))))",
+    "key": "('GLU', 217, 'OE2', (('NI', (('GLU', 217, 'OE2'), ('HIS', 220, 'NE2'))),))",
     "metals": [
      "NI"
     ],
@@ -658,7 +610,7 @@
    {
     "donor": "A/HIS 220/NE2",
     "category": "His N",
-    "key": "('HIS', 220, 'NE2', (('NI', (('ASP', 255, 'OD1'), ('ASP', 255, 'OD2'), ('ASP', 257, 'OD1'), ('GLU', 217, 'OE2'), ('HIS', 220, 'NE2'))), ('NI', (('GLU', 217, 'OE2'), ('HIS', 220, 'NE2')))))",
+    "key": "('HIS', 220, 'NE2', (('NI', (('GLU', 217, 'OE2'), ('HIS', 220, 'NE2'))),))",
     "metals": [
      "NI"
     ],
@@ -755,27 +707,10 @@
   "title": "Copper nitrite reductase (type 1, 2 Cu)",
   "resolution": 1.5,
   "metals": [
-   "CU",
-   "NA"
+   "CU"
   ],
-  "contacts": 14,
+  "contacts": 11,
   "donors": [
-   {
-    "donor": "A/ASP 98/OD2",
-    "category": "carboxylate O",
-    "key": "('ASP', 98, 'OD2', (('NA', (('ASP', 98, 'OD2'),)),))",
-    "metals": [
-     "NA"
-    ],
-    "rules": [
-     "P4"
-    ],
-    "observed": 0,
-    "occupancies": [],
-    "ambiguous": false,
-    "predicted": 0,
-    "naive": 0
-   },
    {
     "donor": "A/CYS 135/SG",
     "category": "Cys S",
@@ -795,36 +730,16 @@
    {
     "donor": "A/DOD 520/O",
     "category": "water",
-    "key": "('DOD', 'O', (('CU', ()), ('CU', (('HIS', 100, 'NE2'), ('HIS', 134, 'NE2'))), ('NA', (('ASP', 98, 'OD2'),))))",
+    "key": "('DOD', 'O', (('CU', (('HIS', 100, 'NE2'), ('HIS', 134, 'NE2'))),))",
     "metals": [
-     "CU",
-     "NA"
-    ],
-    "rules": [
-     "W2"
-    ],
-    "observed": 1,
-    "occupancies": [
-     1.0
-    ],
-    "ambiguous": false,
-    "predicted": 1,
-    "naive": 2
-   },
-   {
-    "donor": "A/DOD 526/O",
-    "category": "water",
-    "key": "('DOD', 'O', (('NA', (('ASP', 98, 'OD2'),)),))",
-    "metals": [
-     "NA"
+     "CU"
     ],
     "rules": [
      "W1"
     ],
-    "observed": 2,
+    "observed": 1,
     "occupancies": [
-     0.72,
-     0.72
+     1.0
     ],
     "ambiguous": false,
     "predicted": 2,
@@ -3061,7 +2976,7 @@
   "metals": [
    "CA"
   ],
-  "contacts": 31,
+  "contacts": 32,
   "donors": [
    {
     "donor": "A/ASP 103/OD1",
@@ -3787,12 +3702,12 @@
    "MG",
    "NI"
   ],
-  "contacts": 23,
+  "contacts": 25,
   "donors": [
    {
     "donor": "L/CYS 549/SG",
     "category": "Cys S",
-    "key": "('CYS', 549, 'SG', (('FE', (('CYS', 84, 'SG'), ('CYS', 549, 'SG'))), ('NI', (('CYS', 81, 'SG'), ('CYS', 84, 'SG'), ('CYS', 549, 'SG')))))",
+    "key": "('CYS', 549, 'SG', (('FE', (('CYS', 84, 'SG'), ('CYS', 549, 'SG'))), ('NI', (('CYS', 81, 'SG'), ('CYS', 84, 'SG'), ('CYS', 546, 'SG'), ('CYS', 549, 'SG')))))",
     "metals": [
      "FE",
      "NI"
@@ -3809,7 +3724,7 @@
    {
     "donor": "L/CYS 81/SG",
     "category": "Cys S",
-    "key": "('CYS', 81, 'SG', (('NI', (('CYS', 81, 'SG'), ('CYS', 84, 'SG'), ('CYS', 549, 'SG'))),))",
+    "key": "('CYS', 81, 'SG', (('NI', (('CYS', 81, 'SG'), ('CYS', 84, 'SG'), ('CYS', 546, 'SG'), ('CYS', 549, 'SG'))),))",
     "metals": [
      "NI"
     ],
@@ -3825,7 +3740,7 @@
    {
     "donor": "L/CYS 84/SG",
     "category": "Cys S",
-    "key": "('CYS', 84, 'SG', (('FE', (('CYS', 84, 'SG'), ('CYS', 549, 'SG'))), ('NI', (('CYS', 81, 'SG'), ('CYS', 84, 'SG'), ('CYS', 549, 'SG')))))",
+    "key": "('CYS', 84, 'SG', (('FE', (('CYS', 84, 'SG'), ('CYS', 549, 'SG'))), ('NI', (('CYS', 81, 'SG'), ('CYS', 84, 'SG'), ('CYS', 546, 'SG'), ('CYS', 549, 'SG')))))",
     "metals": [
      "FE",
      "NI"

@@ -21,6 +21,7 @@ from hydra_workflow.services.metal_services import MetalService
 from hydra_workflow.services.hydrogen_optimisation_services import HydrogenOptimisationService
 from hydra_workflow.services.output_finalizer import OutputFinalizer
 from hydra_workflow.services.input_normalization import normalize_input
+from hydra_workflow.services.altlocs import select_conformers
 from hydra_workflow.services.input_metadata import (
     atom_anisotrop_path,
     atom_b_factors_path,
@@ -104,6 +105,10 @@ class MainRunner:
         normalized_path = normalize_input(structure_path, self.output_dir)
         return structure_path if normalized_path is None else str(normalized_path)
 
+    @timed_step("select_conformers")
+    def select_conformers(self, structure_path: str, suffix: str) -> str:
+        return select_conformers(structure_path, suffix, self.output_dir)
+
     @timed_step("fix_structure")
     def fix_structure(self, structure_path: str, suffix: str) -> str:
         return self.protein_services.fix_structure(
@@ -112,15 +117,21 @@ class MainRunner:
         )
 
     @timed_step("capture_input_metadata")
-    def capture_input_metadata(self, structure_path: str, suffix: str) -> list[dict[str, object]]:
+    def capture_input_metadata(
+        self, structure_path: str, suffix: str, input_path: str
+    ) -> list[dict[str, object]]:
+        """structure_path: the single-conformer copy of the input
+        (services.altlocs); input_path: the input itself."""
+
         if suffix == "cif":
             # metadata, entity and struct_conn categories and the data block name,
-            # copied to the CIF result by the OutputFinalizer
-            save_preserved_blocks(structure_path, self.output_dir)
+            # copied to the CIF result by the OutputFinalizer; struct_conn of the
+            # chosen conformer, everything else verbatim from the input
+            save_preserved_blocks(input_path, self.output_dir, struct_conn_path=structure_path)
         else:
             # CRYST1 record, copied to the PDB result by the OutputFinalizer
             save_cryst1(structure_path, self.output_dir)
-        # per-atom input B-factors, restored by the OutputFinalizer
+        # per-atom input B-factors and occupancies, restored by the OutputFinalizer
         capture_atom_b_factors(structure_path, suffix, self.output_dir)
         # per-atom input anisotropic data, copied by the OutputFinalizer
         capture_atom_anisotrop(structure_path, suffix, self.output_dir)
@@ -390,13 +401,19 @@ class MainRunner:
                 normalized_input_path = pipeline_input
                 input_protein = pipeline_input
 
-            # path of protein used by downstream steps
-            main_protein_path = input_protein
+            # --------- one conformer: altlocs, microheterogeneity, unlabelled alternatives ---------
+            # (altlocs/<stem>.<ext>, or the input itself when it has none); every later
+            # step reads it, the metal step's neutron detection and the mmCIF gate read the input
+            main_protein_path = self.select_conformers(
+                structure_path=input_protein,
+                suffix=suffix,
+            )
 
             # --------- original residue identities, before anything changes them ---------
             original_residues = self.capture_input_metadata(
-                structure_path=input_protein,
+                structure_path=main_protein_path,
                 suffix=suffix,
+                input_path=input_protein,
             )
 
             # --------- optional PDBFixer ---------

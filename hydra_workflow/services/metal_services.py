@@ -10,8 +10,11 @@ documented in docs/metal_rules/metal_protonation_rules.pdf.
   atoms with the charge source "Empirical rule" and applies probable
   side-chain flips at metal sites (rule P11): the atoms of a pair exchange
   their positions in the source structure of the Hydride step, and the input
-  B-factors, anisotropic data and _struct_conn rows saved in input_metadata/
-  follow the positions.
+  B-factors (with the occupancies), anisotropic data and _struct_conn rows
+  saved in input_metadata/ follow the positions.
+- Metal ions with an input occupancy below MIN_METAL_OCCUPANCY (from
+  input_metadata/atom_b_factors.json, version 2) are not metal centres (rule
+  D6), in both functions; with a version 1 file every ion is used.
 - place_metal_site_hydrogens: called by HydrideService.add_hs_with_hydride (run
   and recompute) after the hydrogens have been added; turns the hydrogens of
   metal-bound donors away from the metal (rule H1) and reports the ones that
@@ -37,6 +40,7 @@ from hydra_workflow.services.hydride_warnings import original_identity
 from hydra_workflow.services.input_metadata import (
     atom_anisotrop_path,
     atom_b_factors_path,
+    load_atom_occupancies,
     load_residue_lookup,
     normalize_ins_code,
     preserved_blocks_path,
@@ -121,6 +125,24 @@ class _Identity:
         chain, number, ins_code = self.residue(i)
         return (chain, number, ins_code, str(self.atoms.res_name[i]), str(self.atoms.atom_name[i]))
 
+    def metal_occupancy(self, output_dir: str | Path) -> np.ndarray | None:
+        """Input occupancy of the metal atoms (1.0 for every other atom and
+        for metals not found), from input_metadata/atom_b_factors.json. The
+        structure after PDBFixer has occupancy 1.00 everywhere, so the input
+        value is matched by the original identity. None without a version 2
+        file (every metal is used)."""
+
+        lookup = load_atom_occupancies(atom_b_factors_path(output_dir))
+        if lookup is None:
+            return None
+        occupancy = np.ones(self.atoms.array_length(), dtype=float)
+        elements = np.char.upper(self.atoms.element.astype(str))
+        for i in np.flatnonzero(np.isin(elements, list(METAL_CLASS))):
+            value = lookup.get(self.key(int(i)))
+            if value is not None:
+                occupancy[i] = value
+        return occupancy
+
     def label(self, i: int) -> str:
         """chain/RES number[ins]/ATOM, e.g. A/HIS 94/NE2"""
         return f"{self.residue_label(i)}/{self.atoms.atom_name[i]}"
@@ -192,6 +214,7 @@ class MetalService:
                 pH,
                 apply_flips=not neutron,
                 label=identity.label,
+                occupancy=identity.metal_occupancy(self.output_dir),
             )
 
             old = np.rint(charges[heavy_indices]).astype(int)
@@ -412,13 +435,14 @@ def _swap_positions_in_structure(path: str | Path, atom_count: int, swaps: list[
 
 
 def _swap_keyed_entries(path: Path, key_pairs: list[tuple[tuple, tuple]]) -> bool:
-    """Exchange the values of atom keys in atom_b_factors.json / atom_anisotrop.json"""
+    """Exchange the values of atom keys in atom_b_factors.json (B-factor and,
+    from version 2, occupancy) / atom_anisotrop.json"""
 
     if not path.is_file():
         return False
     payload = json.loads(path.read_text(encoding="utf-8"))
     values: dict[tuple, Any] = {}
-    for chain, res_id, ins_code, res_name, atom_name, value in payload.get("atoms", []):
+    for chain, res_id, ins_code, res_name, atom_name, *value in payload.get("atoms", []):
         key = (str(chain), int(res_id), normalize_ins_code(ins_code), str(res_name), str(atom_name))
         values.setdefault(key, value)
     changed = False
@@ -430,7 +454,7 @@ def _swap_keyed_entries(path: Path, key_pairs: list[tuple[tuple, tuple]]) -> boo
             values[key_b] = value_a
         changed = changed or value_a is not None or value_b is not None
     if changed:
-        payload["atoms"] = [[*key, value] for key, value in values.items()]
+        payload["atoms"] = [[*key, *value] for key, value in values.items()]
         path.write_text(json.dumps(payload), encoding="utf-8")
     return changed
 
@@ -508,7 +532,9 @@ def place_metal_site_hydrogens(
     if not np.isin(elements, list(METAL_CLASS)).any():
         return []
     charges = np.asarray(atoms.charge, dtype=float)
-    pairs = find_metal_contacts(atoms, charges)
+    identity = _Identity(atoms, short_to_original or {}, output_dir)
+    # ions below MIN_METAL_OCCUPANCY are not metal centres (rule D6)
+    pairs = find_metal_contacts(atoms, charges, identity.metal_occupancy(output_dir))
     if len(pairs) == 0:
         return []
     try:
@@ -522,7 +548,6 @@ def place_metal_site_hydrogens(
     oriented, unconstrained = orient_metal_site_hydrogens(atoms, pairs, partial)
     violations = check_metal_site_hydrogens(atoms, pairs)
 
-    identity = _Identity(atoms, short_to_original or {}, output_dir)
     metals_of: dict[int, list[int]] = {}
     for metal, donor in pairs:
         metals_of.setdefault(int(donor), []).append(int(metal))

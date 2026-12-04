@@ -81,7 +81,7 @@ PRESERVED_BLOCKS_FILENAME = "preserved_blocks.cif"
 CRYST1_FILENAME = "cryst1.pdb"
 DISULFIDES_FILENAME = "disulfides.json"
 ATOM_B_FACTORS_FILENAME = "atom_b_factors.json"
-ATOM_B_FACTORS_VERSION = 1
+ATOM_B_FACTORS_VERSION = 2
 ATOM_ANISOTROP_FILENAME = "atom_anisotrop.json"
 ATOM_ANISOTROP_VERSION = 1
 PDB_ANISOU_VALUES = slice(28, 70)
@@ -133,11 +133,19 @@ def is_valid_block_name(name: str) -> bool:
     return bool(_BLOCK_NAME_PATTERN.fullmatch(name))
 
 
-def save_preserved_blocks(structure_path: str | Path, output_dir: str | Path) -> Path | None:
+def save_preserved_blocks(
+    structure_path: str | Path,
+    output_dir: str | Path,
+    struct_conn_path: str | Path | None = None,
+) -> Path | None:
     """Copy the PRESERVED_CATEGORIES present in the data block of a
     CIF input to preserved_blocks.cif, under the input's block name. Returns
     its path, or None when the input has none of them and no valid block name
-    (no file is written)."""
+    (no file is written).
+
+    struct_conn_path: the single-conformer copy of the input
+    (services.altlocs), whose _struct_conn keeps only the rows of the chosen
+    conformer; the other categories are copied verbatim from structure_path."""
 
     source_file = pdbx.CIFFile.read(str(structure_path))
     source = source_file.block
@@ -146,12 +154,12 @@ def save_preserved_blocks(structure_path: str | Path, output_dir: str | Path) ->
     for name in PRESERVED_CATEGORIES:
         if name in source:
             block[name] = source[name]
-    if "struct_conn" in block and "atom_site" in source:
-        struct_conn = _struct_conn_for_kept_altlocs(block["struct_conn"], source["atom_site"])
-        if struct_conn is None:
+    if struct_conn_path is not None and Path(struct_conn_path) != Path(structure_path):
+        selected = pdbx.CIFFile.read(str(struct_conn_path)).block
+        if "struct_conn" in selected:
+            block["struct_conn"] = selected["struct_conn"]
+        elif "struct_conn" in block:
             del block["struct_conn"]
-        else:
-            block["struct_conn"] = struct_conn
     valid_name = is_valid_block_name(source_name)
     if not valid_name:
         logger.add(
@@ -270,9 +278,6 @@ def load_disulfides(path: str | Path) -> list[tuple[ResidueIdentity, ResidueIden
     ]
 
 
-_NULL_ALT_IDS = ("", ".", "?")
-
-
 def _column(category: Any, *names: str, default: str = ".") -> np.ndarray:
     """First present column of ``names`` as strings, else ``default`` per row."""
 
@@ -342,61 +347,6 @@ def take_category_rows(category: Any, keep: np.ndarray) -> Any:
     return taken
 
 
-def _struct_conn_for_kept_altlocs(struct_conn: Any, atom_site: Any) -> Any | None:
-    """HYDRA keeps the first altloc of each residue (model 1), as biotite
-    reads it. Drop struct_conn rows whose partner has another alt ID and write
-    '.' as the alt ID of the kept ones. None when no row is left."""
-
-    if "pdbx_PDB_model_num" in atom_site:
-        models = atom_site["pdbx_PDB_model_num"].as_array(str)
-        in_first_model = models == models[0]
-    else:
-        in_first_model = np.ones(atom_site.row_count, dtype=bool)
-    atom_alt_ids = _column(atom_site, "label_alt_id")
-
-    keep = np.ones(struct_conn.row_count, dtype=bool)
-    for partner in (1, 2):
-        alt_name = f"pdbx_ptnr{partner}_label_alt_id"
-        if alt_name not in struct_conn:
-            continue
-        partners, use_auth = struct_conn_partners(struct_conn, partner)
-        # first alt ID per residue (chain, seq_id, ins_code), in file order
-        kept_alt: dict[tuple[str, str, str], str] = {}
-        for identity, alt, in_model_1 in zip(
-            atom_site_identities(atom_site, use_auth), atom_alt_ids, in_first_model
-        ):
-            alt = str(alt).strip()
-            if in_model_1 and alt not in _NULL_ALT_IDS:
-                kept_alt.setdefault(identity[:3], alt)
-        alt_ids = struct_conn[alt_name].as_array(str)
-        for row, (identity, alt) in enumerate(zip(partners, alt_ids)):
-            alt = str(alt).strip()
-            if alt not in _NULL_ALT_IDS and kept_alt.get(identity[:3]) != alt:
-                keep[row] = False
-
-    dropped = int((~keep).sum())
-    if dropped:
-        logger.add(
-            "struct_conn rows of a dropped alternate location removed",
-            level="WARNING",
-            dropped_row_count=dropped,
-            kept_row_count=int(keep.sum()),
-        )
-    if not keep.any():
-        return None
-    taken = take_category_rows(struct_conn, keep)
-    for partner in (1, 2):
-        alt_name = f"pdbx_ptnr{partner}_label_alt_id"
-        if alt_name not in taken:
-            continue
-        alt_ids = taken[alt_name].as_array(str)
-        # the result has a single conformer: kept alt IDs become '.'
-        taken[alt_name] = pdbx.CIFColumn(pdbx.CIFData(
-            np.where(np.isin(np.char.strip(alt_ids), _NULL_ALT_IDS[1:]), alt_ids, ".")
-        ))
-    return taken
-
-
 def load_preserved_categories(path: str | Path) -> tuple[str, dict[str, Any]] | None:
     """(input data block name, category name -> CIFCategory) from
     preserved_blocks.cif, None when the file does not exist. A file without
@@ -440,8 +390,8 @@ def count_input_models(structure_path: str | Path, suffix: str) -> int:
 
 
 def capture_input_residues(structure_path: str | Path, suffix: str) -> list[dict[str, Any]]:
-    """Original identity of every residue of the input (model 1, first altloc,
-    as HYDRA reads it), in file order. Each entry has the ``original`` fields of
+    """Original identity of every residue of the input (model 1 of the
+    single-conformer copy, services.altlocs), in file order. Each entry has the ``original`` fields of
     residue_map.json plus ``res_name`` (author residue name, used for joining)."""
 
     path = Path(structure_path)
@@ -680,59 +630,44 @@ def load_residue_lookup(
 def capture_atom_b_factors(
     structure_path: str | Path, suffix: str, output_dir: str | Path
 ) -> Path:
-    """B-factor of every heavy atom of the input (model 1, first altloc,
-    author fields, as HYDRA reads it), keyed by its original identity, written
-    to atom_b_factors.json. A missing input value ('?' / '.') is stored as null.
+    """B-factor and occupancy of every heavy atom of the input (model 1 of
+    the single-conformer copy, services.altlocs, author fields), keyed by its
+    original identity, written to atom_b_factors.json. A missing input value
+    ('?' / '.') is stored as null.
 
-    atom_b_factors.json schema (version 1)::
+    atom_b_factors.json schema (version 2)::
 
-        {"version": 1, "input_format": "cif",
-         "atoms": [["A", 1, "", "MET", "N", 23.45], ...]}   # chain, res_id, ins_code,
-                                                            # res_name, atom_name, B or null
+        {"version": 2, "input_format": "cif",
+         "atoms": [["A", 1, "", "MET", "N", 23.45, 1.0], ...]}  # chain, res_id, ins_code,
+                                                               # res_name, atom_name,
+                                                               # B or null, occupancy or null
+
+    Version 1 files (older runs) have no occupancy: [..., atom_name, B].
     """
 
     path = Path(structure_path)
     if suffix == "cif":
         cif = pdbx.CIFFile.read(str(path))
         atoms = pdbx.get_structure(
-            cif, model=1, use_author_fields=True, extra_fields=["b_factor", "atom_id"]
+            cif, model=1, use_author_fields=True,
+            extra_fields=["b_factor", "occupancy", "atom_id"],
         )
         atom_site = cif.block["atom_site"]
-        # biotite reads '?' and '.' as 0.0: take the raw column with its mask
-        b_factors: list[float | None] = [float(value) for value in atoms.b_factor]
-        if "B_iso_or_equiv" in atom_site and "id" in atom_site:
-            column = atom_site["B_iso_or_equiv"]
-            present = (
-                column.mask.array == pdbx.MaskValue.PRESENT
-                if column.mask is not None
-                else np.ones(atom_site.row_count, dtype=bool)
-            )
-            raw_values = column.as_array(float, masked_value=0.0)
-            by_id = {
-                int(atom_id): (float(value) if is_present else None)
-                for atom_id, value, is_present in zip(
-                    atom_site["id"].as_array(int), raw_values, present
-                )
-            }
-            b_factors = [by_id.get(int(atom_id)) for atom_id in atoms.atom_id]
-        elif "B_iso_or_equiv" not in atom_site:
-            b_factors = [None] * atoms.array_length()
-        else:
-            # no _atom_site.id to join the raw column on: biotite's values are
-            # used, so an input '?' / '.' cannot be told apart from 0.0
-            logger.add(
-                "Input atom_site has no id column, missing B-factors are read as 0.0",
-                level="WARNING",
-            )
+        # biotite reads '?' and '.' as 0.0: take the raw columns with their masks
+        b_factors = _raw_atom_site_values(atom_site, "B_iso_or_equiv", atoms, atoms.b_factor)
+        occupancies = _raw_atom_site_values(atom_site, "occupancy", atoms, atoms.occupancy)
     else:
-        atoms = _first_model(load_structure(str(path), model=1, extra_fields=["b_factor"]))
+        atoms = _first_model(
+            load_structure(str(path), model=1, extra_fields=["b_factor", "occupancy"])
+        )
         b_factors = [float(value) for value in atoms.b_factor]
+        occupancies = [float(value) for value in atoms.occupancy]
 
     entries: list[list[Any]] = []
     seen: set[tuple[str, int, str, str, str]] = set()
     duplicates = 0
     hydrogens = 0
-    for i, b_factor in enumerate(b_factors):
+    for i, (b_factor, occupancy) in enumerate(zip(b_factors, occupancies)):
         if str(atoms.element[i]).strip().upper() in HYDROGEN_ELEMENTS:
             hydrogens += 1
             continue
@@ -747,7 +682,7 @@ def capture_atom_b_factors(
             duplicates += 1
             continue
         seen.add(key)
-        entries.append([*key, b_factor])
+        entries.append([*key, b_factor, occupancy])
 
     out_path = atom_b_factors_path(output_dir)
     out_path.parent.mkdir(parents=True, exist_ok=True)
@@ -761,18 +696,62 @@ def capture_atom_b_factors(
     )
     if duplicates:
         logger.add(
-            "Duplicate input atom keys, the first B-factor is kept",
+            "Duplicate input atom keys, the first B-factor and occupancy are kept",
             level="WARNING",
             duplicate_atom_count=duplicates,
         )
     logger.add(
-        "Input B-factors captured",
+        "Input B-factors and occupancies captured",
         heavy_atom_count=len(entries),
-        missing_b_factor_count=sum(1 for entry in entries if entry[-1] is None),
+        missing_b_factor_count=sum(1 for entry in entries if entry[5] is None),
+        missing_occupancy_count=sum(1 for entry in entries if entry[6] is None),
+        partial_occupancy_count=sum(
+            1 for entry in entries if entry[6] is not None and entry[6] < 1.0
+        ),
         skipped_hydrogen_count=hydrogens,
         atom_b_factors_path=str(out_path),
     )
     return out_path
+
+
+def _raw_atom_site_values(
+    atom_site: Any, name: str, atoms: Any, parsed: np.ndarray
+) -> list[float | None]:
+    """Value of an atom_site float column per atom of ``atoms`` (read with
+    the atom_id extra field), None where the input has '?' / '.'."""
+
+    if name not in atom_site:
+        return [None] * atoms.array_length()
+    if "id" not in atom_site:
+        # no _atom_site.id to join the raw column on: biotite's values are
+        # used, so an input '?' / '.' cannot be told apart from 0.0
+        logger.add(
+            f"Input atom_site has no id column, missing {name} values are read as 0.0",
+            level="WARNING",
+        )
+        return [float(value) for value in parsed]
+    column = atom_site[name]
+    present = (
+        column.mask.array == pdbx.MaskValue.PRESENT
+        if column.mask is not None
+        else np.ones(atom_site.row_count, dtype=bool)
+    )
+    raw_values = column.as_array(float, masked_value=0.0)
+    by_id = {
+        int(atom_id): (float(value) if is_present else None)
+        for atom_id, value, is_present in zip(
+            atom_site["id"].as_array(int), raw_values, present
+        )
+    }
+    return [by_id.get(int(atom_id)) for atom_id in atoms.atom_id]
+
+
+def _atom_b_factor_entries(path: str | Path) -> tuple[int, list[list[Any]]] | None:
+    path = Path(path)
+    if not path.is_file():
+        return None
+    payload = json.loads(path.read_text(encoding="utf-8"))
+    return int(payload.get("version", 1)), payload.get("atoms", [])
 
 
 def load_atom_b_factors(
@@ -781,14 +760,29 @@ def load_atom_b_factors(
     """Original atom key -> input B-factor (None: missing in the input). None
     when the file does not exist."""
 
-    path = Path(path)
-    if not path.is_file():
+    loaded = _atom_b_factor_entries(path)
+    if loaded is None:
         return None
-    payload = json.loads(path.read_text(encoding="utf-8"))
     lookup: dict[tuple[str, int, str, str, str], float | None] = {}
-    for chain, res_id, ins_code, res_name, atom_name, b_factor in payload.get("atoms", []):
+    for chain, res_id, ins_code, res_name, atom_name, b_factor, *_ in loaded[1]:
         key = (str(chain), int(res_id), normalize_ins_code(ins_code), str(res_name), str(atom_name))
         lookup.setdefault(key, None if b_factor is None else float(b_factor))
+    return lookup
+
+
+def load_atom_occupancies(
+    path: str | Path,
+) -> dict[tuple[str, int, str, str, str], float | None] | None:
+    """Original atom key -> input occupancy (None: missing in the input).
+    None when the file does not exist or is version 1 (no occupancy)."""
+
+    loaded = _atom_b_factor_entries(path)
+    if loaded is None or loaded[0] < 2:
+        return None
+    lookup: dict[tuple[str, int, str, str, str], float | None] = {}
+    for chain, res_id, ins_code, res_name, atom_name, _, occupancy in loaded[1]:
+        key = (str(chain), int(res_id), normalize_ins_code(ins_code), str(res_name), str(atom_name))
+        lookup.setdefault(key, None if occupancy is None else float(occupancy))
     return lookup
 
 
@@ -809,7 +803,7 @@ def capture_atom_anisotrop(
     structure_path: str | Path, suffix: str, output_dir: str | Path
 ) -> Path | None:
     """Anisotropic displacement data of every heavy atom of the input that has
-    it (model 1, first altloc, author fields, as HYDRA reads it), keyed by its
+    it (model 1 of the single-conformer copy, services.altlocs, author fields), keyed by its
     original identity, written to atom_anisotrop.json. Nothing is written when
     the input has no anisotropic data.
 

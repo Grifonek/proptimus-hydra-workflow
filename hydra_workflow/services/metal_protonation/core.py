@@ -38,6 +38,7 @@ from .data import (
     FALLBACK_PKA1,
     GROUP_PKA,
     METAL_CLASS,
+    MIN_METAL_OCCUPANCY,
     PKW,
     PROXY_DISTANCES,
     REFERENCE_DISTANCES,
@@ -264,9 +265,21 @@ class _Frame:
     metal_mask: np.ndarray
     is_water: np.ndarray
     metals: list[Metal]
+    # metal atoms with an occupancy below MIN_METAL_OCCUPANCY (rule D6)
+    low_occupancy_metals: list[int]
 
 
-def _frame(atoms, charges):
+def _occupancy(atoms, occupancy):
+    """Per-atom occupancy array; None: all 1.0 (every metal is used)."""
+    if occupancy is None:
+        return np.ones(atoms.array_length(), dtype=float)
+    occupancy = np.asarray(occupancy, dtype=float)
+    if occupancy.shape != (atoms.array_length(),):
+        raise ValueError("occupancy must have one entry per atom")
+    return occupancy
+
+
+def _frame(atoms, charges, occupancy=None):
     residue_starts = struc.get_residue_starts(atoms, add_exclusive_stop=True)
     residue_index = np.repeat(np.arange(len(residue_starts) - 1),
                               np.diff(residue_starts))
@@ -277,8 +290,12 @@ def _frame(atoms, charges):
                                 minlength=len(residue_starts) - 1)
     metal_mask = np.isin(elements, list(METAL_CLASS))
     is_water = np.isin(atoms.res_name, list(WATER_NAMES)) & (elements == "O")
-    metals = []
+    occupancy = _occupancy(atoms, occupancy)
+    metals, low_occupancy = [], []
     for i in np.flatnonzero(metal_mask):
+        if occupancy[i] < MIN_METAL_OCCUPANCY:
+            low_occupancy.append(int(i))  # not a metal centre (rule D6)
+            continue
         free_ion = bool(residue_sizes[residue_index[i]] == 1)
         # the oxidation state of a free ion is its formal charge (rule D1)
         charge = int(charges[i])
@@ -286,7 +303,7 @@ def _frame(atoms, charges):
         metals.append(Metal(int(i), str(elements[i]), METAL_CLASS[str(elements[i])],
                             oxidation, free_ion))
     return _Frame(residue_starts, residue_index, residue_starts[residue_index],
-                  elements, metal_mask, is_water, metals)
+                  elements, metal_mask, is_water, metals, low_occupancy)
 
 
 def _donor_type(res_name, atom_name, element, topo, i, charges, is_water):
@@ -380,14 +397,15 @@ def _find_contacts(atoms, metals, topo, charges, residue_index, is_water,
     return contacts, rejected
 
 
-def find_metal_contacts(atoms: struc.AtomArray, charges) -> np.ndarray:
-    """Accepted metal-donor contacts (rules D1-D5) as ``(metal, donor)`` pairs.
+def find_metal_contacts(atoms: struc.AtomArray, charges, occupancy=None) -> np.ndarray:
+    """Accepted metal-donor contacts (rules D1-D6) as ``(metal, donor)`` pairs.
 
     ``atoms`` may contain hydrogens (they are not donors); ``charges`` are the
-    formal charges in ``atoms`` order.
+    formal charges in ``atoms`` order. ``occupancy``: input occupancy per atom
+    (default all 1.0); metals below MIN_METAL_OCCUPANCY are skipped (rule D6).
     """
     charges = np.rint(np.asarray(charges, dtype=float)).astype(int)
-    frame = _frame(atoms, charges)
+    frame = _frame(atoms, charges, occupancy)
     if not frame.metals or atoms.bonds is None:
         return np.zeros((0, 2), dtype=int)
     topo = _Topology(atoms, atoms.bonds, frame.metal_mask)
@@ -1091,6 +1109,7 @@ def assign_metal_site_charges(
     *,
     apply_flips: bool = True,
     label=None,
+    occupancy=None,
 ) -> MetalSiteResult:
     """Formal charges consistent with metal coordination.
 
@@ -1113,6 +1132,10 @@ def assign_metal_site_charges(
     label
         Function atom index -> label used in messages (default
         :func:`atom_label`, i.e. the identity of ``atoms``).
+    occupancy
+        Input occupancy per atom (default all 1.0). Metals with an occupancy
+        below MIN_METAL_OCCUPANCY are not metal centres (rule D6): they are
+        not in ``metals``, no rule uses them and a warning is issued.
 
     Returns
     -------
@@ -1131,8 +1154,13 @@ def assign_metal_site_charges(
     if label is None:
         def label(i, _atoms=atoms):
             return atom_label(_atoms, i)
-    frame = _frame(atoms, charges)
-    warnings: list[RuleWarning] = []
+    frame = _frame(atoms, charges, occupancy)
+    occupancy = _occupancy(atoms, occupancy)
+    warnings: list[RuleWarning] = [
+        RuleWarning("D6", i, f"occupancy {occupancy[i]:.2f} < {MIN_METAL_OCCUPANCY:.2f}: "
+                             "not used as a metal centre; the ion keeps its charge")
+        for i in frame.low_occupancy_metals
+    ]
     flips = _detect_flips(atoms, frame.metals, frame.residue_starts)
     if flips and apply_flips:
         atoms = flip_side_chains(atoms, flips)

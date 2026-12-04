@@ -26,12 +26,14 @@ from hydra_workflow.services.output_finalizer_shared import (
     AtomKey,
     BFactorLookup,
     BondEntry,
+    OccupancyLookup,
     ResidueLookup,
     atom_key,
     heavy_parents,
     match_b_factors,
     match_charge_sources,
     match_charges,
+    match_occupancies,
     original_residues,
     residue_key,
 )
@@ -59,10 +61,14 @@ def finalize_cif(
     b_factor_lookup: BFactorLookup | None = None,
     source_lookup: dict[AtomKey, int] | None = None,
     anisotrop: tuple[list[str], dict[AtomKey, list[str]]] | None = None,
+    occupancy_lookup: OccupancyLookup | None = None,
 ) -> list[int] | None:
     """Returns the charge source code per atom_site row of the first block
     with atoms when source_lookup is given, else None. anisotrop: the
-    input's _atom_site_anisotrop columns and data values per original atom key."""
+    input's _atom_site_anisotrop columns and data values per original atom key.
+    occupancy_lookup: input occupancy per original atom key; None (no
+    atom_b_factors.json or a version 1 file of an older run) writes 1.0, as
+    HYDRA did before the occupancy was captured."""
 
     block_name, preserved_categories = preserved_categories or (DEFAULT_BLOCK_NAME, {})
     preserved_categories = dict(preserved_categories)
@@ -98,13 +104,16 @@ def finalize_cif(
             charge_sources = _match_charge_sources_cif(atom_site, source_lookup)
         if charge_lookup is not None:
             _write_formal_charges_cif(atom_site, charge_lookup)
-        _set_full_occupancy_cif(atom_site)
         if residue_lookup is not None:
             originals = _restore_residue_identity_cif(atom_site, residue_lookup)
             _restore_labels_cif(atom_site, originals)
         # after the restore, keys are the original atom identities
         if b_factor_lookup is not None:
             _set_b_factors_cif(atom_site, b_factor_lookup, parents)
+        if occupancy_lookup is not None:
+            _set_occupancies_cif(atom_site, occupancy_lookup, parents)
+        else:
+            _set_full_occupancy_cif(atom_site)
         if preserved_categories:
             _insert_preserved_categories(block, preserved_categories)
         if any(name in preserved_categories for name in ENTITY_CATEGORIES):
@@ -166,8 +175,8 @@ def _write_formal_charges_cif(atom_site: Any, charge_lookup: dict[AtomKey, int])
 
 
 def _set_full_occupancy_cif(atom_site: Any) -> None:
-    """HYDRA keeps a single conformer, so every written atom is fully
-    present. Adds the column if missing; B_iso_or_equiv is set separately."""
+    """Occupancy 1.0 on every row (no input occupancies: recompute of a run
+    with a version 1 atom_b_factors.json). Adds the column if missing."""
 
     _set_cif_column(
         atom_site, "occupancy", np.full(atom_site.row_count, 1.0)
@@ -268,24 +277,20 @@ def _set_b_factors_cif(
     """B_iso_or_equiv from the input (see match_b_factors), never '?'. Run
     after the residue restore, so the author fields hold the original identity."""
 
-    def column(*names: str) -> np.ndarray:
-        for name in names:
-            if name in atom_site:
-                return atom_site[name].as_array(str)
-        return np.full(atom_site.row_count, "")
-
-    keys = [
-        atom_key(*fields)
-        for fields in zip(
-            column("auth_asym_id", "label_asym_id"),
-            column("auth_seq_id", "label_seq_id"),
-            column("pdbx_PDB_ins_code"),
-            column("auth_comp_id", "label_comp_id"),
-            column("auth_atom_id", "label_atom_id"),
-        )
-    ]
-    values = match_b_factors(keys, column("type_symbol"), lookup, parents)
+    keys, elements = _atom_site_keys(atom_site)
+    values = match_b_factors(keys, elements, lookup, parents)
     _set_cif_column(atom_site, "B_iso_or_equiv", np.array([repr(value) for value in values]))
+
+
+def _set_occupancies_cif(
+    atom_site: Any, lookup: OccupancyLookup, parents: list[int | None] | None
+) -> None:
+    """occupancy from the input (see match_occupancies), never '?'. Run after
+    the residue restore, so the author fields hold the original identity."""
+
+    keys, elements = _atom_site_keys(atom_site)
+    values = match_occupancies(keys, elements, lookup, parents)
+    _set_cif_column(atom_site, "occupancy", np.array([repr(value) for value in values]))
 
 
 def _write_anisotrop_cif(

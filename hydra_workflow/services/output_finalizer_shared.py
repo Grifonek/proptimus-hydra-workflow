@@ -20,6 +20,8 @@ ResidueLookup = dict[tuple[str, int, str], dict[str, Any] | None]
 BondEntry = tuple[AtomKey, AtomKey, int]
 # original atom key -> input B-factor (None: '?' / '.' in the input)
 BFactorLookup = dict[AtomKey, float | None]
+# original atom key -> input occupancy (None: '?' / '.' in the input)
+OccupancyLookup = dict[AtomKey, float | None]
 
 
 def atom_key(
@@ -203,3 +205,55 @@ def match_b_factors(
         hydrogen_without_parent_b_factor_count=hydrogens_without_value,
     )
     return result
+
+
+# --------- occupancy ---------
+def match_occupancies(
+    keys: list[AtomKey | None],
+    elements: Iterable[Any],
+    lookup: OccupancyLookup,
+    parents: list[int | None] | None,
+) -> list[float]:
+    """Occupancy per atom. Heavy atoms get their input value, matched by the
+    original atom key (1.0 when the input value is missing); heavy atoms not
+    in the input (added by PDBFixer) get 0.0, the wwPDB convention for
+    unobserved atoms; hydrogens get the value of their parent heavy atom
+    (parents from heavy_parents), 0.0 without a parent."""
+
+    hydrogen = [str(element).strip().upper() in HYDROGEN_ELEMENTS for element in elements]
+    values: list[float] = []
+    matched = added = null_inputs = 0
+    for key, is_hydrogen in zip(keys, hydrogen):
+        if is_hydrogen:
+            values.append(0.0)
+        elif key is None or key not in lookup:
+            added += 1
+            values.append(0.0)
+        else:
+            value = lookup[key]
+            if value is None:
+                null_inputs += 1
+                value = 1.0
+            else:
+                matched += 1
+            values.append(value)
+
+    if parents is None:
+        parents = [None] * len(values)
+    hydrogens_without_parent = 0
+    for i, (is_hydrogen, parent) in enumerate(zip(hydrogen, parents)):
+        if is_hydrogen:
+            if parent is None:
+                hydrogens_without_parent += 1
+            else:
+                values[i] = values[parent]
+    logger.add(
+        "Input occupancies restored",
+        matched_heavy_atom_count=matched,
+        added_heavy_atom_count=added,
+        null_input_occupancy_count=null_inputs,
+        partial_occupancy_atom_count=sum(1 for value in values if 0.0 < value < 1.0),
+        hydrogen_count=sum(hydrogen),
+        hydrogen_without_parent_count=hydrogens_without_parent,
+    )
+    return values
