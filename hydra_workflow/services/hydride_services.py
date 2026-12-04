@@ -55,14 +55,18 @@ from hydra_workflow.services.input_metadata import (
     normalize_ins_code,
     residue_map_path,
 )
+from hydra_workflow.services.interresidue_bonds import (
+    MAX_DECLARED_DISULFIDE_DISTANCE,
+    filter_interresidue_bonds,
+    log_valence_problems,
+    prepare_interresidue_bonds,
+    valence_problems,
+)
 from hydra_workflow.services.metal_protonation import extended_fragment_library
 from hydra_workflow.services.metal_services import _Identity, place_metal_site_hydrogens
 from hydra_workflow.services.polar_hydrogens import relax_polar_network, transfer_optimised_hydrogens
 from hydra_workflow.services.residue_names import rename_heavy_water_for_system_prepare
 from hydra_workflow.services.system_prepare_chunks import prepared_chain_ids
-
-# an input-declared disulfide longer than this is treated as a free thiol pair
-MAX_DECLARED_DISULFIDE_DISTANCE = 3.5
 
 
 WATER_RESIDUE_NAMES = frozenset({
@@ -1398,6 +1402,18 @@ class HydrideService:
                 )
                 raise
 
+        # inter-residue bonds (issue #7): gap and over-long bonds dropped, declared
+        # links and Cys/Sec crosslinks added, charges at the links made consistent
+        prepare_interresidue_bonds(
+            protein,
+            formal_charges_arr,
+            _Identity(protein, short_to_original, self.output_path),
+            self.output_path,
+            WATER_RESIDUE_NAMES,
+            stage="final",
+        )
+        protein.set_annotation("charge", formal_charges_arr)
+
         # every atom gets Hs except disulfide-bonded sulfurs
         mask = np.ones(n_atoms, dtype=bool)
         disulfide_mask = self._prepare_disulfide_bonds(protein, short_to_original)
@@ -1460,6 +1476,16 @@ class HydrideService:
             self._apply_interresidual_bond_corrections(*final_interresidual_correction_args)
             protein.set_annotation("charge", correction_charges)
             formal_charges_arr[non_h_mask] = correction_charges
+
+        # the covalent cutoff again over the final bond list: RDKit proximity bonds
+        # of the correction above and anything biotite re-created
+        filter_interresidue_bonds(
+            protein,
+            _Identity(protein, short_to_original, self.output_path),
+            self.output_path,
+            stage="final",
+            disulfide_mask=disulfide_mask[non_h_mask],
+        )
 
         # His tautomers: charges and the ring double bond Hydride needs, restored after it
         source_indices = np.flatnonzero(non_h_mask)
@@ -1540,6 +1566,13 @@ class HydrideService:
             np.asarray(transferred_hydrogens, dtype=int),
             metal_donors,
             _Identity(protein_h, short_to_original, self.output_path),
+        )
+
+        # impossible valences and H clashes left after hydrogenation: warnings only
+        log_valence_problems(
+            valence_problems(protein_h),
+            _Identity(protein_h, short_to_original, self.output_path),
+            stage="final",
         )
 
         formal_charges_path = res_dir / "formal_charges.npy"
@@ -1840,6 +1873,16 @@ class HydrideService:
             for w in warnings:
                 print(w)
 
+        # inter-residue bonds (issue #7); chain IDs are the original ones here
+        prepare_interresidue_bonds(
+            protein_without_hydrogens,
+            charges,
+            _Identity(protein_without_hydrogens, {}, self.output_path),
+            self.output_path,
+            WATER_RESIDUE_NAMES,
+            stage="ligands",
+        )
+
         # detect covalent bonds between mapped ligands and their neighbours
         interresidual_correction_args = (
             protein_without_hydrogens,
@@ -1851,6 +1894,13 @@ class HydrideService:
             successfully_mapped_ligand_residues,
         )
         self._apply_interresidual_bond_corrections(*interresidual_correction_args)
+        # the covalent cutoff again, over the RDKit proximity bonds just added
+        filter_interresidue_bonds(
+            protein_without_hydrogens,
+            _Identity(protein_without_hydrogens, {}, self.output_path),
+            self.output_path,
+            stage="ligands",
+        )
 
         protein_without_hydrogens.set_annotation("charge", charges)
         protein_without_hydrogens.set_annotation("hydride_mask", hydride_mask)
