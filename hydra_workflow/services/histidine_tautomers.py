@@ -3,7 +3,8 @@
 Hydride picks hydrogens from element, formal charge and bond orders, never from
 the residue name. Every HIS gets the CCD bond orders (ND1=CE1), so a neutral His
 with ND1 0 / NE2 0 always comes out as HIE. For an H on ND1 the double bond moves
-to CE1=NE2 before Hydride runs and back afterwards, so the written bonds stay CCD.
+to CE1=NE2 before Hydride runs and back afterwards, so the bond list stays CCD
+(the mmCIF result writes the ring bonds as AROM, services/output_finalizer_cif_bonds.py).
 
 The tautomer of each neutral His is stored as the source atom index of the ring N
 that carries the H (for a His with a heavy-atom substituent on a ring N: that N,

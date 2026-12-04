@@ -31,6 +31,7 @@ hydra_workflow/              the package
   dictionaries/mmcif_pdbx_v50.dic         PDBx/mmCIF dictionary (package data)
 scripts/build_ligand_table_pdf.py         renders the curated table as a PDF
 scripts/hh_contacts.py                    H...H contact rate against the neutron models
+scripts/check_cif_valence.py              RDKit valence check of the CIF results
 docs/metal_rules/            PDF of the metal-site rules, its sources and validation
 test_structures/             regression check (inputs/, run_workflow.sh, compare.sh)
 compare_two_structures.py, run_pdb_cif_comparison.py, comparison/   dev tools
@@ -505,7 +506,9 @@ back (`.` for waters, ions and ligands) and the input's `_entity`, `_struct_asym
 inherited like the residue map). PDB results are unchanged.
 
 Bonds in a CIF result: `_chem_comp_bond` lists every intra-residue bond of the final structure (HYDRA's
-hydrogen names included, orders from the workflow's bond list). `_struct_conn` (with `_struct_conn_type`)
+hydrogen names included, orders from the workflow's bond list). The five ring bonds of His are written
+as `AROM` (flag `Y`): one `HIS` component serves every tautomer, and the CCD Kekulé form (ND1=CE1)
+contradicts a neutral HID (H on ND1, ND1 0 / NE2 0). `_struct_conn` (with `_struct_conn_type`)
 holds the input's rows whose two partner atoms exist in the result, copied verbatim, also saved in
 `preserved_blocks.cif`. Without input `_struct_conn` rows, it lists the workflow's inter-residue bonds
 instead. PDB results keep their CONECT records.
@@ -692,6 +695,17 @@ atom within 1.3 Å; H/D at the same site (same parent, within 0.5 Å) count once
 parent are excluded. It also prints the pooled rate of all other runs of the tree (not gated) and
 `GATE PASSED` (exit 0) when the pooled run rate is at most 3x the deposited rate. It is not part of
 the regression check.
+
+### Valence check of the CIF results
+
+`python scripts/check_cif_valence.py test_structures/after` reads every CIF result of the tree with
+biotite (bonds from `_chem_comp_bond` and `_struct_conn`, charges from `pdbx_formal_charge`, metal
+coordination bonds and bonds of unknown order dropped), converts it to RDKit with explicit hydrogens and lists the residues with
+a valence or kekulization problem. It reads `_chem_comp_bond` twice: with the aromatic flag (as biotite
+does) and by `value_order` alone (`SING`/`DOUB` with flag `Y` as Kekulé bonds, `AROM` aromatic). It
+prints `GATE PASSED` (exit 0) when no His fails in either reading; other residues are listed but not
+gated (His by `label_comp_id`); exit 2 on a wrong call or a tree without CIF results. It is not part
+of the regression check.
 
 ### Comparing two results
 
