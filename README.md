@@ -27,6 +27,7 @@ hydra_workflow/              the package
   services/                  pipeline steps
   services/metal_protonation/             empirical rules at metal sites (registry: rules.py)
   data/ligand_protonation_table_v1.json   curated ligand charge table (package data)
+  data/cofactor_charges_v1.json           cofactor charge table (package data), see [Cofactor table](#cofactor-table)
   dictionaries/mmcif_pdbx_v50.dic         PDBx/mmCIF dictionary (package data)
 scripts/build_ligand_table_pdf.py         renders the curated table as a PDF
 scripts/hh_contacts.py                    H...H contact rate against the neutron models
@@ -167,7 +168,8 @@ instead.
 `--delete-auxiliary-files` keeps the result and its `charge_sources.json`, the source structure, the
 `formal_charges/` files `formal_charges.npy`, `formal_charges.json`, `after_system_prepare.pdb`,
 `after_system_prepare_optimised.pdb`, `charge_sources.json` and `histidine_tautomers.json`, the recompute inputs in `hydride/`
-(`chain_id_map.json`, `dimorphite_charge_mask.npy`, `interresidual_targets.json`), the files of
+(`chain_id_map.json`, `dimorphite_charge_mask.npy`, `interresidual_targets.json` and, when the run
+wrote it, `ligand_bonds.json`, see [Ligand bonds](#ligand-bonds)), the files of
 `input_metadata/` (including the normalised input copy) except the internal mmCIF copy
 `<input stem>.internal.cif`, and `analysis/` (the list is in `MainRunner.run`); `altlocs/`,
 `fixed_structure/` and `formal_charges/chunks/` are deleted.
@@ -183,7 +185,9 @@ in a run (see [Polar hydrogens](#polar-hydrogens)) from the inherited
 `formal_charges/after_system_prepare_optimised.pdb`. Older jobs without that file get the water
 hydrogens from `formal_charges/after_system_prepare.pdb` (else from the result in `--parent-dir`) and
 the same relax of the other hydrogens. The web app copies only the files it lists as recompute inputs:
-`run/formal_charges/after_system_prepare_optimised.pdb` must be listed there (optional entry).
+`run/formal_charges/after_system_prepare_optimised.pdb` must be listed there (optional entry), and so
+must `hydride/ligand_bonds.json` (optional entry; the SDF bonds and no-hydrogen atoms of ligands, see
+[Ligand bonds](#ligand-bonds)). Without it a recompute behaves as before.
 
 ```bash
 hydra-workflow recompute --output-dir out/1h2o-edit --request request.json --parent-dir out/1h2o
@@ -309,13 +313,77 @@ Each run records which tool or data set gave every atom its formal charge
 (`hydra_workflow/services/charge_sources.py`): `MoleculeKit` (protein step, including the nucleic-acid
 phosphate rule), `Curated table`
 (`hydra_workflow/data/ligand_protonation_table_v1.json`), `CCD` or `Dimorphite-DL` (ligands, per atom
-from the Dimorphite-DL mask), `Manual` (atoms whose charge a recompute changed) and `Empirical rule`
-(atoms whose charge a metal-site rule changed); hydrogens have none.
+from the Dimorphite-DL mask), `Manual` (atoms whose charge a recompute changed), `Empirical rule`
+(atoms whose charge a metal-site rule changed), `Cofactor table` (heavy atoms of residues charged from
+the [cofactor table](#cofactor-table)) and `Unassigned`; hydrogens have none.
+
+`Unassigned` marks the heavy atoms of a residue the ligand step handles (not in pdb2pqr's residue set,
+not water) that no table, CCD or Dimorphite-DL assignment reached: the code is missing from the CCD
+file, its SDF molecule cannot be loaded, UNX/UNL, the mapping to the CCD molecule failed or was
+incomplete, the atoms could not be mapped to array indices, or the residue has no bond information
+(see [Ligand bonds](#ligand-bonds)). Their charge stays 0; an atom the protein step (MoleculeKit) later
+gives a non-zero charge is `MoleculeKit`. Each such residue instance gets a WARNING residue event in
+`run_log.json` (`assignment_tool: "Unassigned"`, original identity), next to the warning that gives
+the reason.
 It is written twice as `{"labels": [...], "codes": [...]}`: `formal_charges/charge_sources.json` in the
 hydride source order (like `formal_charges.npy`; recomputes inherit and update it) and
 `charge_sources.json` next to the result file, in its atom order (served to the viewer). Labels are only
-appended: a file of an older run (without `Empirical rule`) is still read by a recompute. It does not
-change the result.
+appended: a file of an older run (e.g. without `Empirical rule`, `Cofactor table` or `Unassigned`) is
+still read by a recompute. It does not change the result.
+
+## Cofactor table
+
+`hydra_workflow/data/cofactor_charges_v1.json` (issue #6) holds literature-sourced atom charges of
+common cofactors and modified residues: FAD, FMN, NAD, NAI, NAP, NDP, HEM, HEC, SF4, F3S, FES, KCX,
+SEC and TPQ. It is a JSON object keyed by CCD code; each entry has `name`, `state` (the chemical state
+it describes, at physiological pH), `atom_charges` (CCD atom name -> non-zero integer charge; other
+atoms 0; a metal's oxidation state is its charge here), `total_charge`, `sources` (DOIs as `doi:...`,
+else author/title text or a reference key such as `lide2003`) and `note`.
+
+- Precedence in the ligand step: cofactor table, then the curated ligand table, then CCD, then
+  Dimorphite-DL. Charges are assigned by atom name on the residue instance. Polymer residues (KCX, SEC,
+  TPQ) list only side-chain atoms; their backbone N/C at peptide links are set neutral by the
+  inter-residue correction, so a C-terminal one gets no OXT -1 / N +1 from the table. That correction
+  also sets a table charge to 0 on an atom bonded to another residue's non-metal atom (e.g. the SE of
+  a diselenide-linked Sec); bonds to metals (KCX O-Ni, SF4 Fe-SG) keep the table charges.
+- Hydride's fragment library adds an H to a selenolate as to a selenol, so Se atoms with a negative
+  charge are kept out of the mask of both Hydride steps.
+- Loading fails the run with a clear error when an entry's atom charges do not sum to its
+  `total_charge`, a key is listed twice, a code is also in the curated ligand table, or an entry is
+  malformed (missing key, non-integer or zero charge).
+- Log per instance: an INFO residue event (`assignment_tool: "CofactorTable"`); a WARNING naming the
+  table atoms missing from the instance, with the expected `total_charge` and the instance's total; a
+  WARNING when the run's pH is outside 6.0-8.5 (the table state assumes neutral pH; the charges are
+  applied anyway); and for HEM/HEC a WARNING that the heme Fe is taken as Fe(II).
+- Metal charges from the table drive no metal-site rule: metals of multi-atom components keep an
+  unknown oxidation state (rule `D1`).
+
+## Ligand bonds
+
+Biotite gives a residue missing from its bundled CCD no intra-residue bonds, without a warning. For
+such a residue with more than one heavy atom the ligand step takes the bonds, with their orders (1/2/3
+as the pinned SDF file gives them), from the pinned CCD SDF molecule, through the atom map between the
+residue and that molecule (the map of the charge assignment, or one computed for the bonds only for
+codes in a table); bonds with an unmapped atom are left out (`services/ligand_bonds.py`). Residues
+biotite knows keep its bonds; where an SDF map exists and the bond topology differs, one WARNING per
+residue code is logged. A residue with no bond information anywhere (in neither CCD) gets no
+hydrogens in any Hydride step, charge 0, the source `Unassigned` and a WARNING per instance.
+
+The PDB intermediate keeps these bonds only as untyped CONECT records and the CIF intermediate not at
+all, so the ligand step writes them to `hydride/ligand_bonds.json`, only when some residue needed it:
+
+```json
+{"version": 1, "bonds": [[i, j, order], ...], "no_hydrogens": [k, ...]}
+```
+
+`i`, `j`, `k` are atom indices of the hydride source structure (`hydride/protein_w_hs_on_ligands.*`,
+the order of `formal_charges.npy`). The final Hydride step of a run and of a recompute sets these
+bonds right after loading the source structure and keeps the `no_hydrogens` atoms out of Hydride's
+mask. Without the file (older runs) nothing changes.
+
+Input hydrogens (H, D) of a ligand-step residue, e.g. of an NMR structure, are ignored when the
+residue is matched to the hydrogen-free structure, so such residues are charged and hydrogenated like
+those of an X-ray structure.
 
 ## Output: metal sites
 
@@ -348,6 +416,12 @@ The rules, their sources and their validation are documented in
   its library lacks (rule `H3`); after the water and OH/SH hydrogens are taken from MoleculeKit, the
   hydrogens of metal-bound water, hydroxide and rotatable X-H groups are turned away from the metal
   (`H1`). The hydrogen relax that follows keeps them (see [Polar hydrogens](#polar-hydrogens)).
+- Oxidation states: a decision of an oxidation-state-dependent rule (`P5`, `P6`, `L5`-`L7` through
+  the aqua pKa1; `P7`/`L9` through amide deprotonation; `W1` water/hydroxide) that involves a free ion
+  of a redox-variable element (Fe 2/3, Mn 2/3, Co 2/3, Cu 1/2) is evaluated again with the element's
+  other common oxidation state (tabulated pKa1, or the class default where none is tabulated). When
+  the outcome differs, a WARNING names the rule, the atom, the CCD code the state was taken from and
+  the other outcome (log and `warnings` of `metal_sites.json`). No decision changes.
 - Log: an INFO event per changed charge, a WARNING per flip and per decision to review (e.g. a
   hydrogen that still points at a metal, `H2`), with the original residue identity. The full audit
   trail (metals, contacts with distances, rejected contacts, rule applications, flips, warnings) is
