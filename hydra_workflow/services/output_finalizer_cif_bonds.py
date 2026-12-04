@@ -14,6 +14,7 @@ from biotite.structure.io.pdbx.convert import (
     _set_inter_residue_bonds,
 )
 
+from hydra_workflow.services.histidine_tautomers import HISTIDINE_RESIDUE_NAMES
 from hydra_workflow.services.input_metadata import (
     atom_site_identities,
     struct_conn_partners,
@@ -25,6 +26,12 @@ from hydra_workflow.services.output_finalizer_shared import AtomKey, BondEntry, 
 
 # copied struct_conn types whose partners are checked for hydrogens
 _HYDROGEN_FORBIDDING_CONN_TYPES = ("disulf",)
+# the five bonds of the imidazole ring of His, written as AROM in _chem_comp_bond
+_HISTIDINE_RING_BONDS = frozenset(
+    frozenset(pair) for pair in (
+        ("CG", "ND1"), ("CG", "CD2"), ("ND1", "CE1"), ("CD2", "NE2"), ("CE1", "NE2"),
+    )
+)
 
 
 def bonded_atoms(block: Any, bonds: list[BondEntry]) -> Any:
@@ -229,7 +236,8 @@ def _chem_comp_bond(atoms: Any, atom_site: Any) -> Any | None:
     """Union of the intra-residue bonds over all instances of each comp_id,
     one row per (comp_id, atom pair). Orders and aromatic flags map from
     BondType as in biotite's set_structure; ANY (and COORDINATION, which
-    chem_comp_bond cannot express) is written as '?'."""
+    chem_comp_bond cannot express) is written as '?'. The His ring bonds
+    are written as AROM (_aromatic_histidine_rings)."""
 
     comp_ids, atom_ids = _component_atom_ids(atoms, atom_site)
     bond_array = atoms.bonds.as_array()
@@ -258,6 +266,7 @@ def _chem_comp_bond(atoms: Any, atom_site: Any) -> Any | None:
         )
     if not rows:
         return None
+    _aromatic_histidine_rings(rows)
 
     orders, aromatic_flags, masks = [], [], []
     for _, _, _, bond_type in rows.values():
@@ -283,6 +292,23 @@ def _chem_comp_bond(atoms: Any, atom_site: Any) -> Any | None:
         unknown_order_count=int((mask != pdbx.MaskValue.PRESENT).sum()),
     )
     return chem_comp_bond
+
+
+def _aromatic_histidine_rings(
+    rows: dict[tuple[str, frozenset[str]], tuple[str, str, str, int]],
+) -> None:
+    """Write the ring bonds of His components as AROM (aromatic, no
+    Kekulé order). All tautomers share one HIS component: the CCD Kekulé
+    form (ND1=CE1) fits HIE and HIP but not a neutral HID (H on ND1,
+    ND1 0 / NE2 0), so it is written for no tautomer. Changes rows in place."""
+
+    changed = 0
+    for key, (comp_id, name_1, name_2, bond_type) in rows.items():
+        if comp_id in HISTIDINE_RESIDUE_NAMES and key[1] in _HISTIDINE_RING_BONDS:
+            rows[key] = (comp_id, name_1, name_2, int(struc.BondType.AROMATIC))
+            changed += bond_type != struc.BondType.AROMATIC
+    if changed:
+        logger.add("chem_comp_bond: histidine ring bonds written as AROM", bond_count=changed)
 
 
 def _existing_struct_conn_rows(struct_conn: Any, atom_site: Any) -> Any | None:
