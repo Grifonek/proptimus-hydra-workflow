@@ -5,8 +5,9 @@ It is a Python package (`hydra_workflow`) with a command line (`hydra-workflow`)
 [proptimus-hydra](https://gitlab.ics.muni.cz/ceitec-cf-biodata/proptimus-hydra) runs it as a subprocess
 in its workers, pinned to one commit of this repository (`api/workflow.ref` there).
 
-Steps of a run, in order (`MainRunner.run` in `hydra_workflow/main.py`): optional PDBFixer repair,
-saving the input metadata, residue renumbering, ligand extraction and formal charges, Hydride on ligands,
+Steps of a run, in order (`MainRunner.run` in `hydra_workflow/main.py`): choice of one conformer
+(altlocs, see [Alternate locations and occupancy](#alternate-locations-and-occupancy)), saving the input
+metadata, optional PDBFixer repair, residue renumbering, ligand extraction and formal charges, Hydride on ligands,
 protein formal charges, formal charges at metal sites (empirical rules, see
 [Output: metal sites](#output-metal-sites)), Hydride on the whole structure (with the polar-hydrogen
 network, see [Polar hydrogens](#polar-hydrogens)), optional xtb hydrogen optimisation, output finalisation (PDB or mmCIF), optional mmCIF validation. The steps live in
@@ -152,6 +153,8 @@ final Hydride step), `formal_charges/` (charges, charge sources, histidine tauto
 results `after_system_prepare.pdb` and `after_system_prepare_optimised.pdb` (`opt=True`, source of the
 polar hydrogens), the metal-site audit `metal_sites.json` of a structure with metals),
 `input_metadata/` (preserved input data, see below, and the normalised input copy, if any),
+`altlocs/<input stem>.cif|.pdb` (the single-conformer copy of the input, only for inputs with altlocs
+or unlabelled alternatives, see [Alternate locations and occupancy](#alternate-locations-and-occupancy)),
 `analysis/run_log.json` and
 `analysis/benchmark.json`, and the Hydride logs `hydride_ligands.log` and `hydride_whole_structure.log`.
 With `--optimize-hydrogens` the result is `hydrogen_optimization/final/MAIN_RESULT_optimized.<ext>`
@@ -162,7 +165,7 @@ instead.
 `after_system_prepare_optimised.pdb`, `charge_sources.json` and `histidine_tautomers.json`, the recompute inputs in `hydride/`
 (`chain_id_map.json`, `dimorphite_charge_mask.npy`, `interresidual_targets.json`), the files of
 `input_metadata/` (including the normalised input copy) and `analysis/` (the list is in
-`MainRunner.run`).
+`MainRunner.run`); `altlocs/` is deleted.
 
 ### `hydra-workflow recompute`
 
@@ -293,6 +296,12 @@ The rules, their sources and their validation are documented in
   and the input B-factors, anisotropic data and `_struct_conn` rows saved in `input_metadata/` follow
   the positions, so the result keeps the heavy-atom positions of the input. Neutron structures are not
   flipped. Nothing else is flipped.
+- Low-occupancy ions (rule `D6`): a metal ion with an input occupancy below 0.20
+  (`MIN_METAL_OCCUPANCY`, read from `input_metadata/atom_b_factors.json` by original identity) is not a
+  metal centre: no contacts are evaluated for it, no rule uses it (also not `H1`, in runs and
+  recomputes), it keeps its charge and stays in the result, and a `D6` warning is logged and written to
+  `metal_sites.json`. Recomputes of jobs whose `atom_b_factors.json` is version 1 use every ion.
+  Alternative positions of an ion are resolved before, by the altloc step.
 - Hydrogens (final Hydride step, also in recomputes): Hydride gets fragments for metal-induced states
   its library lacks (rule `H3`); after the water and OH/SH hydrogens are taken from MoleculeKit, the
   hydrogens of metal-bound water, hydroxide and rotatable X-H groups are turned away from the metal
@@ -358,9 +367,17 @@ Each hydrogen gets the B-factor of its bonded heavy atom (from the final bond li
 atoms without an input value and hydrogens whose parent has no value get `0.0` in both formats, never `?`
 (Biopython and ProDy reject `?` in `B_iso_or_equiv`). Recomputes of jobs created before this file existed leave the B-factor column as written.
 
+Occupancy: every heavy atom of the input keeps its input occupancy (`1.00` when the input value is
+`?`/`.`), saved with the B-factor in `input_metadata/atom_b_factors.json` (version 2: one occupancy per
+atom entry after the B-factor; version 1 files of older runs have none). Atoms added by PDBFixer get
+`0.00` (the wwPDB convention for unobserved atoms; their B-factor stays `0.00`), each hydrogen gets the
+occupancy of its bonded heavy atom, so hydrogens on added atoms get `0.00` too. Recomputes keep the
+occupancies of the run; recomputes of jobs whose file is version 1 write `1.00` for every atom, as
+before.
+
 Anisotropic displacement data: when the input has it (`_atom_site_anisotrop`, PDB `ANISOU`), every heavy
-atom of the input that has a row keeps it, matched by its original identity (model 1, first altloc, as
-for the B-factors) and saved at the start in `input_metadata/atom_anisotrop.json` (kept and inherited
+atom of the input that has a row keeps it, matched by its original identity (model 1 of the
+single-conformer copy, as for the B-factors) and saved at the start in `input_metadata/atom_anisotrop.json` (kept and inherited
 like the residue map; not written for inputs without such data). A CIF result gets `_atom_site_anisotrop`
 with the input's columns: the tensor values (and their esds) verbatim, the id and atom identity columns
 from the result's `atom_site`. A PDB result gets an `ANISOU` record after each matched `ATOM`/`HETATM`
@@ -380,6 +397,41 @@ in `preserved_blocks.cif`), matched to the result's residues by author identity.
 input did not model but the result has gets its author fields filled; one the input modelled but the
 result lacks gets `?`. A `_pdbx_nonpoly_scheme` row without its residue in the result is dropped. No rows
 are added; an input without these categories gives a result without them.
+
+## Alternate locations and occupancy
+
+The first step after the input normalisation (`services/altlocs.py`, `select_conformers`) picks one
+conformer, before PDBFixer and before the `--no-fix` path, identically for PDB and CIF input. It writes
+`altlocs/<input stem>.cif|.pdb`, a copy of the input made by filtering the input's own rows/lines (model
+1 only; the alt ids of the kept atoms become `.` / blank, `_atom_site_anisotrop` / `ANISOU`,
+`_struct_conn` / `LINK` and `CONECT` follow the removed atoms), and every later step reads it: the
+residue map, B-factors, occupancies, anisotropic data, disulfides, PDBFixer and the residue numbering.
+The `_struct_conn` saved in `preserved_blocks.cif` comes from it, all other preserved categories
+verbatim from the input. The metal step's neutron detection and the mmCIF gate read the input itself.
+An input without altlocs whose unlabelled alternatives (below) remove nothing is used as it is (no
+copy).
+
+- A residue position is (author chain, `auth_seq_id`, insertion code). Positions whose heavy altloc
+  atoms of different letters are closer than 2.2 Å form a group (e.g. peptide neighbours, a side chain
+  and a water). Per group the letter with the highest sum, over the group's positions, of the mean
+  occupancy of its atoms wins; a tie goes to the alphabetically first letter. Atoms without an altloc
+  and atoms of the chosen letter are kept, all other altloc atoms are removed; a position that consists
+  only of altloc atoms of other letters disappears.
+- Microheterogeneity (two comp_ids at one position): choosing the letter chooses the component; the
+  other component is removed entirely.
+- Unlabelled alternatives: a non-polymer residue (water, ion, ligand) without altloc labels and with
+  every occupancy below 1 is removed when one of its heavy atoms is closer than 2.2 Å to a kept heavy
+  atom of another residue (polymer residues win; between two such residues the one with the lower mean
+  occupancy is removed, a tie removes the later one). Pairs with a metal atom and pairs bonded by an
+  input `_struct_conn` / `LINK` row are not clashes. Two single-atom metal ions without altloc labels
+  closer than 2.8 Å whose occupancies sum to at most 1 are two positions of one ion: the one with the
+  lower occupancy is removed.
+- Log (`analysis/run_log.json`): an INFO summary, an INFO per group of more than one position and per
+  tie (letter scores, chosen letter), an INFO per microheterogeneous position, a WARNING per position
+  removed completely and per unlabelled alternative removed, with the original identity and occupancy.
+
+The input occupancy is written into the result (see Occupancy in
+[Output: numbering and preserved input data](#output-numbering-and-preserved-input-data)).
 
 ## Validating mmCIF results
 

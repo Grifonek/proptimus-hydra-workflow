@@ -9,6 +9,7 @@ from typing import Any
 from hydra_workflow.services.input_metadata import (
     load_atom_anisotrop,
     load_atom_b_factors,
+    load_atom_occupancies,
     load_cryst1,
     load_preserved_categories,
     load_residue_lookup,
@@ -31,10 +32,10 @@ class OutputFinalizer:
     (atom ids, occupancy, formal charges, restored input metadata, bonds)
     without changing coordinates or which atoms exist.
 
-    Step order: formal charges -> occupancy -> residue numbering/labels
-    restore -> B-factors -> bonds (with _chem_comp_atom) -> residue schemes
+    Step order: formal charges -> residue numbering/labels
+    restore -> B-factors -> occupancy -> bonds (with _chem_comp_atom) -> residue schemes
     -> metadata categories -> atom ids -> anisotropic data (needs the final ids).
-    B-factors and anisotropic data are matched by the original atom identity. The charges and
+    B-factors, occupancies and anisotropic data are matched by the original atom identity. The charges and
     bonds are matched by atom keys in the internal residue numbering, so the
     keys are read before the original numbers are restored.
     """
@@ -92,6 +93,11 @@ class OutputFinalizer:
         B-factor of their bonded heavy atom (from bonds). Unknown values
         (atoms added by PDBFixer, missing input values, hydrogens without a
         parent value) are 0.0, never '?'. Otherwise the step is skipped with a warning.
+        A version 2 file also gives the occupancy: heavy atoms get their input
+        occupancy (1.0 when missing in the input), heavy atoms not in the input
+        (added by PDBFixer) 0.0, hydrogens the occupancy of their bonded heavy
+        atom. Without the file or with a version 1 file (runs before the
+        occupancy was captured) every atom gets 1.00, as before.
 
         atom_anisotrop_path: input_metadata/atom_anisotrop.json of the run.
         When it exists, heavy atoms matched by the original atom identity get
@@ -116,6 +122,7 @@ class OutputFinalizer:
             )
             residue_lookup = self._residue_lookup(residue_map_path)
             b_factor_lookup = self._b_factor_lookup(atom_b_factors_path)
+            occupancy_lookup = self._occupancy_lookup(atom_b_factors_path)
             anisotrop = load_atom_anisotrop(atom_anisotrop_path) if atom_anisotrop_path else None
             if anisotrop is not None and f".{anisotrop[0]}" != suffix:
                 anisotrop = None
@@ -134,6 +141,7 @@ class OutputFinalizer:
                     b_factor_lookup,
                     source_lookup,
                     anisotrop[1:] if anisotrop is not None else None,
+                    occupancy_lookup,
                 )
             elif suffix == ".pdb":
                 charge_sources = finalize_pdb(
@@ -145,6 +153,7 @@ class OutputFinalizer:
                     source_lookup,
                     anisotrop[2] if anisotrop is not None else None,
                     list(bonds) if bonds is not None else None,
+                    occupancy_lookup,
                 )
             else:
                 raise ValueError(f"Unsupported result file format: {path.name}")
@@ -213,6 +222,17 @@ class OutputFinalizer:
             logger.add(
                 "No input B-factors, the B-factor column is left as written",
                 level="WARNING",
+                atom_b_factors_path=str(path) if path else None,
+            )
+        return lookup
+
+    @staticmethod
+    def _occupancy_lookup(path: str | Path | None) -> dict[AtomKey, float | None] | None:
+        lookup = load_atom_occupancies(path) if path else None
+        if lookup is None:
+            logger.add(
+                "No input occupancies (no atom_b_factors.json or version 1), "
+                "every atom gets occupancy 1.00",
                 atom_b_factors_path=str(path) if path else None,
             )
         return lookup

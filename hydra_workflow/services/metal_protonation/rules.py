@@ -31,6 +31,7 @@ from .data import (
     DEFAULT_TOLERANCE,
     FALLBACK_PKA1,
     GROUP_PKA,
+    MIN_METAL_OCCUPANCY,
     PKW,
     ZN_THIOL_MARKER,
     MetalClass,
@@ -152,6 +153,20 @@ _RULE_LIST = [
         "proxy, 2.62 A from covalent radii); the proxy carries the "
         "protein-specific target distance.",
         ("shannon1976", "harding2006", "cordero2008"), "derived"),
+    Rule(
+        "D6", "D", "Low-occupancy ions",
+        f"Metal atom with an input occupancy below {MIN_METAL_OCCUPANCY:.2f}.",
+        "Not a metal centre: no contacts are evaluated for it and no other rule "
+        "(P, W, L, H) uses it. It keeps its formal charge, stays in the result "
+        "and is reported in a warning.",
+        "An ion modelled at a small fraction of the unit cells is absent from "
+        "most of them, so it cannot decide the charges of the groups around it "
+        "(e.g. Cu404 at 0.10 and Na405 at 0.16 in 6L46 would make a water a "
+        "bridging hydroxide). The threshold lies below the partial K+ sites of "
+        "the KcsA selectivity filter (1K4C, 0.25), which are real metal sites. "
+        "Alternative conformers of ions are resolved before, by the altloc step "
+        "of the workflow (highest occupancy).",
+        (), "derived"),
     # ------------------------------------------------------------------ P ---
     Rule(
         "P1", "P", "Cysteine thiolate",

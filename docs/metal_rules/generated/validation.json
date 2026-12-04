@@ -40,7 +40,7 @@
   "contacts": 4,
   "donors": 4,
   "donors_unique": 4,
-  "charge_changes": 4,
+  "charge_changes": 3,
   "rules": [
    "P1"
   ],
@@ -69,7 +69,7 @@
   "contacts": 5,
   "donors": 5,
   "donors_unique": 4,
-  "charge_changes": 2,
+  "charge_changes": 0,
   "rules": [
    "P2",
    "W1"
@@ -88,8 +88,8 @@
    "His N": 1
   },
   "pointing_by_category": {
-   "water": 2,
-   "His N": 1
+   "His N": 1,
+   "water": 2
   }
  },
  {
@@ -100,7 +100,7 @@
   "contacts": 4,
   "donors": 4,
   "donors_unique": 4,
-  "charge_changes": 3,
+  "charge_changes": 1,
   "rules": [
    "L5",
    "P2"
@@ -121,8 +121,8 @@
    "ligand": 1
   },
   "pointing_by_category": {
-   "ligand": 1,
-   "His N": 1
+   "His N": 1,
+   "ligand": 1
   }
  },
  {
@@ -191,7 +191,7 @@
   "contacts": 33,
   "donors": 33,
   "donors_unique": 9,
-  "charge_changes": 28,
+  "charge_changes": 6,
   "rules": [
    "P2",
    "P3",
@@ -223,7 +223,7 @@
   "contacts": 6,
   "donors": 6,
   "donors_unique": 6,
-  "charge_changes": 2,
+  "charge_changes": 4,
   "rules": [
    "L1",
    "P2",
@@ -255,7 +255,7 @@
   "contacts": 2,
   "donors": 2,
   "donors_unique": 2,
-  "charge_changes": 0,
+  "charge_changes": 2,
   "rules": [
    "L11",
    "P2"
@@ -276,29 +276,32 @@
   "title": "Ni superoxide dismutase (Ni amidate)",
   "resolution": 1.3,
   "metals": 12,
-  "contacts": 48,
-  "donors": 48,
-  "donors_unique": 4,
-  "charge_changes": 48,
+  "contacts": 53,
+  "donors": 53,
+  "donors_unique": 9,
+  "charge_changes": 40,
   "rules": [
    "P1",
+   "P2",
    "P7",
    "P8"
   ],
-  "naive_differ": 48,
-  "naive_differ_unique": 4,
+  "naive_differ": 53,
+  "naive_differ_unique": 9,
   "naive_pointing": 36,
-  "naive_pointing_unique": 3,
+  "naive_pointing_unique": 6,
   "rules_pointing": 0,
   "flips": 0,
   "warnings": 0,
   "differ_by_category": {
    "backbone N": 24,
+   "His N": 5,
    "Cys S": 24
   },
   "differ_by_category_unique": {
-   "backbone N": 2,
-   "Cys S": 2
+   "backbone N": 4,
+   "His N": 1,
+   "Cys S": 4
   },
   "pointing_by_category": {
    "backbone N": 24,
@@ -371,8 +374,8 @@
    "ligand": 1
   },
   "pointing_by_category": {
-   "water": 5,
-   "Ser/Thr O": 4
+   "Ser/Thr O": 4,
+   "water": 5
   }
  },
  {
@@ -383,7 +386,7 @@
   "contacts": 7,
   "donors": 7,
   "donors_unique": 7,
-  "charge_changes": 2,
+  "charge_changes": 0,
   "rules": [
    "L1",
    "P2",
@@ -414,7 +417,7 @@
   "contacts": 4,
   "donors": 4,
   "donors_unique": 4,
-  "charge_changes": 5,
+  "charge_changes": 3,
   "rules": [
    "P1",
    "P2",
@@ -436,8 +439,8 @@
    "Cys S": 1
   },
   "pointing_by_category": {
-   "Cys S": 1,
-   "His N": 2
+   "His N": 2,
+   "Cys S": 1
   }
  },
  {
@@ -448,7 +451,7 @@
   "contacts": 12,
   "donors": 12,
   "donors_unique": 3,
-  "charge_changes": 20,
+  "charge_changes": 12,
   "rules": [
    "P1",
    "P2"
@@ -539,8 +542,8 @@
    "ligand": 1
   },
   "pointing_by_category": {
-   "carboxylate O": 1,
-   "His N": 1
+   "His N": 1,
+   "carboxylate O": 1
   }
  },
  {

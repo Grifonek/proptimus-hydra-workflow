@@ -16,12 +16,14 @@ from hydra_workflow.services.output_finalizer_shared import (
     AtomKey,
     BFactorLookup,
     BondEntry,
+    OccupancyLookup,
     ResidueLookup,
     atom_key,
     heavy_parents,
     match_b_factors,
     match_charge_sources,
     match_charges,
+    match_occupancies,
     original_residues,
     residue_key,
 )
@@ -50,11 +52,14 @@ def finalize_pdb(
     source_lookup: dict[AtomKey, int] | None = None,
     anisotrop_lookup: dict[AtomKey, str] | None = None,
     bonds: list[BondEntry] | None = None,
+    occupancy_lookup: OccupancyLookup | None = None,
 ) -> list[int] | None:
     """Returns the charge source code per atom of the first model when
     source_lookup is given, else None. anisotrop_lookup: the input's ANISOU
     columns 29-70 per original atom key. bonds: the final bond list, used for
-    the hydrogen B-factors."""
+    the hydrogen B-factors and occupancies. occupancy_lookup: input occupancy
+    per original atom key; None (no atom_b_factors.json or a version 1 file
+    of an older run) writes 1.00, as HYDRA did before the occupancy was captured."""
 
     pdb_file = pdb.PDBFile.read(str(path))
     lines = pdb_file.lines
@@ -64,6 +69,7 @@ def finalize_pdb(
         charge_lookup is not None
         or residue_lookup is not None
         or b_factor_lookup is not None
+        or occupancy_lookup is not None
         or source_lookup is not None
         or anisotrop_lookup is not None
     ) else []
@@ -82,12 +88,15 @@ def finalize_pdb(
         )
     if charge_lookup is not None:
         _write_formal_charges_pdb(lines, models, charge_lookup)
-    _set_full_occupancy_pdb(lines)
     if residue_lookup is not None:
         _restore_residue_identity_pdb(lines, models, residue_lookup)
     if b_factor_lookup is not None:
         # matched by the original identity the restore wrote
         _set_b_factors_pdb(lines, models, residue_lookup, b_factor_lookup, bonds)
+    if occupancy_lookup is not None:
+        _set_occupancies_pdb(lines, models, residue_lookup, occupancy_lookup, bonds)
+    else:
+        _set_full_occupancy_pdb(lines)
     _renumber_serials_pdb(lines)
     if anisotrop_lookup is not None:
         # after the serial renumbering; inserts lines, so after every indexed step
@@ -267,6 +276,38 @@ def _set_b_factors_pdb(
             )
 
 
+def _set_occupancies_pdb(
+    lines: list[str],
+    models: list[tuple[list[int], Any]],
+    residue_lookup: ResidueLookup | None,
+    lookup: OccupancyLookup,
+    bonds: list[BondEntry] | None,
+) -> None:
+    """Occupancy (columns 55-60) from the input (see match_occupancies),
+    matched as in _set_b_factors_pdb. Only these columns are rewritten."""
+
+    for line_indices, atoms in models:
+        keys = _original_keys_pdb(atoms, residue_lookup)
+        parents = heavy_parents(
+            [
+                atom_key(*fields)
+                for fields in zip(
+                    atoms.chain_id, atoms.res_id, atoms.ins_code, atoms.res_name, atoms.atom_name
+                )
+            ],
+            atoms.element,
+            bonds,
+        ) if bonds is not None else None
+        values = match_occupancies(keys, atoms.element, lookup, parents)
+        for i, value in zip(line_indices, values):
+            line = lines[i]
+            lines[i] = (
+                line[:_OCCUPANCY.start].ljust(_OCCUPANCY.start)
+                + f"{value:6.2f}"
+                + line[_OCCUPANCY.stop:]
+            )
+
+
 def _original_keys_pdb(atoms: Any, residue_lookup: ResidueLookup | None) -> list[AtomKey | None]:
     """Atom key per atom in the original identity the residue restore wrote."""
 
@@ -365,8 +406,9 @@ def _renumber_serials_pdb(lines: list[str]) -> None:
 
 
 def _set_full_occupancy_pdb(lines: list[str]) -> None:
-    """Occupancy 1.00 on every ATOM/HETATM record. Only columns 55-60
-    are rewritten, so the B-factor and all other fields stay as they are."""
+    """Occupancy 1.00 on every ATOM/HETATM record (no input occupancies:
+    recompute of a run with a version 1 atom_b_factors.json). Only columns
+    55-60 are rewritten."""
 
     for i, line in enumerate(lines):
         if line[:6].strip() in ("ATOM", "HETATM"):
