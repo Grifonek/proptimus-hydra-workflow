@@ -26,10 +26,12 @@ from Bio.PDB.MMCIFParser import MMCIFParser
 from Bio.PDB.PDBExceptions import PDBIOException
 import io
 import tempfile
-from hydra_workflow.services.logger_services import logger
+from hydra_workflow.services.logger_services import logger, original_residue_fields
 from hydra_workflow.services.pdb_alignment import align_biopython_pdb_records, align_biopython_pdb_text
+from hydra_workflow.services.charges_services import COFACTOR_TABLE_TOOL
 from hydra_workflow.services.charge_sources import (
     CHARGE_SOURCES_FILENAME,
+    COFACTOR_TABLE,
     EMPIRICAL_RULE,
     NO_SOURCE,
     build_charge_sources,
@@ -50,6 +52,7 @@ from hydra_workflow.services.hydride_warnings import (
 )
 from hydra_workflow.services.input_metadata import (
     disulfides_path,
+    is_non_metal_element,
     load_disulfides,
     load_residue_lookup,
     normalize_ins_code,
@@ -61,6 +64,14 @@ from hydra_workflow.services.interresidue_bonds import (
     log_valence_problems,
     prepare_interresidue_bonds,
     valence_problems,
+)
+from hydra_workflow.services.ligand_bonds import (
+    LIGAND_BONDS_FILENAME,
+    apply_ligand_bonds,
+    biotite_knows_residue,
+    load_ligand_bonds,
+    set_bonds,
+    write_ligand_bonds,
 )
 from hydra_workflow.services.metal_protonation import extended_fragment_library
 from hydra_workflow.services.metal_services import _Identity, place_metal_site_hydrogens
@@ -91,6 +102,32 @@ RDKIT_BOND_ORDERS = {Chem.BondType.SINGLE: 1, Chem.BondType.DOUBLE: 2, Chem.Bond
 
 # cap on symmetry-equivalent matches compared in the structure-to-CCD mapping
 MAX_SYMMETRIC_MATCHES = 1000
+
+# elements of the input hydrogens the ligand step ignores (issue #6)
+HYDROGEN_ELEMENTS_BIOPYTHON = frozenset({"H", "D"})
+
+
+def anionic_selenium_mask(atoms: Any, charges: np.ndarray) -> np.ndarray:
+    """Se atoms with a negative formal charge. Hydride's fragment library adds
+    an H to a selenolate (C-Se-) as to a selenol, so these atoms are kept out
+    of its mask (issue #6); a thiolate needs no such exclusion."""
+
+    return (
+        np.char.upper(np.char.strip(np.asarray(atoms.element).astype(str))) == "SE"
+    ) & (np.asarray(charges, dtype=float) < 0)
+
+
+def heavy_residue_atoms(residue: Any) -> list[Any]:
+    """Atoms of a Biopython residue without hydrogens (H, D), sorted by serial
+    number: the order of the residue's atoms in the hydrogen-free biotite array"""
+
+    return sorted(
+        (
+            atom for atom in residue.get_atoms()
+            if str(atom.element).strip().upper() not in HYDROGEN_ELEMENTS_BIOPYTHON
+        ),
+        key=lambda x: x.serial_number,
+    )
 
 
 def build_short_chain_id_map(chain_ids: Any) -> dict[str, str] | None:
@@ -278,7 +315,7 @@ class HydrideService:
             or None if mapping fails.
         """
 
-        res_atoms = sorted(residue.get_atoms(), key=lambda x: x.serial_number)
+        res_atoms = heavy_residue_atoms(residue)
 
         if not res_atoms:
             return None
@@ -403,7 +440,10 @@ class HydrideService:
         # the atoms of the residue as get_atoms() gives them (one altloc each), taken from
         # the structure PDBIO writes, so their full_ids are those save() checks
         selector = AtomSelector(
-            set(atom.full_id for atom in pdbio.structure.get_atoms())
+            set(
+                atom.full_id for atom in pdbio.structure.get_atoms()
+                if str(atom.element).strip().upper() not in HYDROGEN_ELEMENTS_BIOPYTHON
+            )
         )
         handle = io.StringIO()
         pdbio.save(handle, select=selector, preserve_atom_numbering=True)
@@ -556,15 +596,17 @@ class HydrideService:
         hydride_mask: np.ndarray,
         charged_by_dimorphite: np.ndarray,
         source_tool: str,
+        expected_total_charge: int | None = None,
     ) -> tuple[bool, str | None]:
         """
         Assign charges directly from a atom name -> formal charges map.
 
-        This path is used for ligands covered by the local JSON table and does not depend on CCD or MCS mapping.
+        This path is used for ligands covered by the local JSON tables (cofactor
+        table, curated ligand table) and does not depend on CCD or MCS mapping.
         """
 
         # sorted by serial to match the order of residue_atom_indices
-        res_atoms = sorted(residue.get_atoms(), key=lambda x: x.serial_number)
+        res_atoms = heavy_residue_atoms(residue)
 
         residue_atom_lookup: dict[str, tuple[int, int]] = {}
 
@@ -618,18 +660,28 @@ class HydrideService:
 
             matched_table_atom_count += 1
 
+        is_cofactor = source_tool == COFACTOR_TABLE_TOOL
+        table_label = "cofactor table" if is_cofactor else "curated ligand table"
+
         if normalized_charge_map and matched_table_atom_count == 0:
-            return False, "Curated ligand table atom names did not match residue atom names"
+            return False, f"{table_label[0].upper()}{table_label[1:]} atom names did not match residue atom names"
 
         warning_msg = None
-        if missing_table_atoms:
+        if missing_table_atoms and is_cofactor:
+            instance_total = int(sum(charges[index] for index in residue_atom_indices))
+            warning_msg = (
+                "Some cofactor table atoms are missing from the residue: "
+                + ", ".join(sorted(missing_table_atoms))
+                + f"; expected total charge {expected_total_charge}, instance total {instance_total}"
+            )
+        elif missing_table_atoms:
             warning_msg = (
                 "Some curated ligand table atom names were not found in the residue: "
                 + ", ".join(sorted(missing_table_atoms))
             )
 
         logger.add(
-            "Residue formal charges assigned from curated ligand table",
+            f"Residue formal charges assigned from {table_label}",
             level="INFO",
             log_type="residue",
             residue_name=str(residue.resname),
@@ -650,10 +702,13 @@ class HydrideService:
         hydride_mask: np.ndarray,
         charged_by_dimorphite: np.ndarray,
         bond_orders: dict[tuple[int, int], int] | None = None,
+        atom_map_out: dict[int, int] | None = None,
     ) -> tuple[bool, str | None]:
         """
         Assign charges to a single residue instance using atom-level MCS mapping
         between the residue in the structure and the CCD reference molecule.
+        atom_map_out, if given, receives that mapping (local heavy atom index ->
+        CCD atom index), also when it is too incomplete for the charges.
         """
 
         # set only for ligands from the curated JSON table
@@ -679,6 +734,7 @@ class HydrideService:
                 hydride_mask=hydride_mask,
                 charged_by_dimorphite=charged_by_dimorphite,
                 source_tool=source_tool,
+                expected_total_charge=ligand_obj.get("total_charge"),
             )
 
         # only ligands without a CCD molecule, whose ligand message says why
@@ -695,8 +751,10 @@ class HydrideService:
 
         if atom_map is None:
             return False, "MCS mapping between structure residue and CCD failed"
+        if atom_map_out is not None:
+            atom_map_out.update(atom_map)
 
-        res_atoms = sorted(residue.get_atoms(), key=lambda x: x.serial_number)
+        res_atoms = heavy_residue_atoms(residue)
 
         # tolerate at most one unmapped atom; a strict full match fails on some residues
         if len(atom_map) < max(1, len(res_atoms) - 1):
@@ -732,6 +790,146 @@ class HydrideService:
 
         return True, None
 
+    def _residue_bond_orders(
+        self, atoms: Any, residue_atom_indices: list[int]
+    ) -> dict[tuple[int, int], int]:
+        """Non-aromatic bond orders within the residue, keyed by local atom indices"""
+
+        bond_orders: dict[tuple[int, int], int] = {}
+        if atoms.bonds is None:
+            return bond_orders
+        local_by_global = {
+            global_idx: local_idx
+            for local_idx, global_idx in enumerate(residue_atom_indices)
+        }
+        for global_idx, local_idx in local_by_global.items():
+            for other_global_idx, bond_type in zip(*atoms.bonds.get_bonds(global_idx)):
+                other_local_idx = local_by_global.get(int(other_global_idx))
+                order = BIOTITE_BOND_ORDERS.get(int(bond_type))
+                if other_local_idx is not None and order:
+                    bond_orders[tuple(sorted((local_idx, other_local_idx)))] = order
+        return bond_orders
+
+    def _has_intra_residue_bonds(self, atoms: Any, residue_atom_indices: list[int]) -> bool:
+        if atoms.bonds is None:
+            return False
+        members = set(residue_atom_indices)
+        return any(
+            int(other) in members
+            for index in residue_atom_indices
+            for other in atoms.bonds.get_bonds(index)[0]
+        )
+
+    def _apply_sdf_bonds(
+        self,
+        atoms: Any,
+        residue: Any,
+        resname: str,
+        residue_atom_indices: list[int],
+        ligand_obj: dict[str, object],
+        atom_map: dict[int, int],
+        sdf_bonds: list[tuple[int, int, int]],
+        topology_warned: set[str],
+    ) -> None:
+        """Bonds of one residue instance from the pinned SDF molecule (issue #6).
+
+        A multi-atom residue missing from biotite's CCD gets the bonds of the SDF
+        molecule, with their orders, through the atom map of the charge
+        assignment (or a map computed here for the bonds only); bonds with an
+        unmapped atom are left out. They are set on atoms and appended to
+        sdf_bonds as (index, index, order). A residue biotite knows keeps its
+        bonds; where an SDF map exists, a different topology is warned about
+        once per residue code (topology_warned)."""
+
+        sdf_mol = ligand_obj.get("sdf_mol")
+        if len(residue_atom_indices) < 2 or sdf_mol is None:
+            return
+
+        # the charge map is to the sanitised CCD molecule, whose heavy atoms are in SDF order
+        ccd_mol = ligand_obj.get("ligand")
+        known = biotite_knows_residue(resname)
+        usable_map = bool(atom_map) and (
+            ccd_mol is not None and ccd_mol.GetNumAtoms() == sdf_mol.GetNumAtoms()
+        )
+        if known:
+            if not usable_map or resname in topology_warned:
+                return
+            mapped = dict(atom_map)
+        else:
+            mapped = (
+                dict(atom_map)
+                if usable_map
+                else (self._map_structure_residue_to_ccd(residue, sdf_mol) or {})
+            )
+        if not mapped:
+            return
+
+        local_by_sdf = {sdf_idx: local for local, sdf_idx in mapped.items()}
+        residue_sdf_bonds = []
+        for bond in sdf_mol.GetBonds():
+            local_1 = local_by_sdf.get(bond.GetBeginAtomIdx())
+            local_2 = local_by_sdf.get(bond.GetEndAtomIdx())
+            if local_1 is None or local_2 is None:
+                continue
+            order = RDKIT_BOND_ORDERS.get(bond.GetBondType())
+            if order is None:
+                continue
+            residue_sdf_bonds.append(
+                (residue_atom_indices[local_1], residue_atom_indices[local_2], order)
+            )
+
+        if known:
+            biotite_pairs = {
+                frozenset((residue_atom_indices[i], residue_atom_indices[j]))
+                for i, j in self._residue_bonded_pairs(atoms, residue_atom_indices)
+                if i in mapped and j in mapped
+            }
+            sdf_pairs = {frozenset((i, j)) for i, j, _ in residue_sdf_bonds}
+            if biotite_pairs != sdf_pairs:
+                topology_warned.add(resname)
+                logger.add(
+                    f"Bond topology of {resname} in the pinned CCD differs from biotite's CCD; "
+                    "biotite's bonds are kept",
+                    level="WARNING",
+                    residue_name=resname,
+                    bonds_only_in_pinned_ccd=len(sdf_pairs - biotite_pairs),
+                    bonds_only_in_biotite=len(biotite_pairs - sdf_pairs),
+                )
+            return
+
+        set_bonds(atoms, residue_sdf_bonds)
+        sdf_bonds.extend(residue_sdf_bonds)
+        if residue_sdf_bonds:
+            logger.add(
+                f"Bonds of {resname} taken from the pinned CCD (missing from biotite's CCD)",
+                level="INFO",
+                residue_name=resname,
+                chain_id=str(residue.get_parent().id),
+                residue_id=int(residue.id[1]),
+                bond_count=len(residue_sdf_bonds),
+                mapped_atom_count=len(mapped),
+                residue_atom_count=len(residue_atom_indices),
+            )
+
+    def _residue_bonded_pairs(
+        self, atoms: Any, residue_atom_indices: list[int]
+    ) -> set[tuple[int, int]]:
+        """Bonded pairs (local indices, any bond type) within the residue"""
+
+        pairs: set[tuple[int, int]] = set()
+        if atoms.bonds is None:
+            return pairs
+        local_by_global = {
+            global_idx: local_idx
+            for local_idx, global_idx in enumerate(residue_atom_indices)
+        }
+        for global_idx, local_idx in local_by_global.items():
+            for other_global_idx in atoms.bonds.get_bonds(global_idx)[0]:
+                other_local_idx = local_by_global.get(int(other_global_idx))
+                if other_local_idx is not None:
+                    pairs.add(tuple(sorted((local_idx, other_local_idx))))
+        return pairs
+
     def _apply_interresidual_bond_corrections(
         self,
         protein: Any,
@@ -741,8 +939,13 @@ class HydrideService:
         charged_by_dimorphite: np.ndarray,
         serial_to_global_idx: dict[int, int],
         target_residues: list[Any],
+        cofactor_charged: np.ndarray | None = None,
     ) -> None:
         """Detect and add covalent bonds between selected residues and their neighbours.
+
+        At such a bond, charges introduced by Dimorphite-DL are reset to 0, and so are
+        cofactor-table charges (cofactor_charged) when both atoms are non-metals
+        (e.g. a diselenide Sec SE; issue #6), so a bond to a metal keeps them.
 
         Biopython provides residue hierarchy and spatial search; Biotite owns the
         bond list passed to Hydride. The arrays use Biotite's atom order, so serial
@@ -1017,6 +1220,21 @@ class HydrideService:
                         charges[global_idx_1] = 0
                     if charged_by_dimorphite[global_idx_2]:
                         charges[global_idx_2] = 0
+                    # and cofactor-table charges at a bond between two non-metals (issue #6)
+                    if cofactor_charged is not None and all(
+                        is_non_metal_element(str(protein.element[index]).strip().upper())
+                        for index in (global_idx_1, global_idx_2)
+                    ):
+                        for index in (global_idx_1, global_idx_2):
+                            if cofactor_charged[index] and charges[index] != 0:
+                                logger.add(
+                                    "Cofactor table charge at an inter-residue bond set to 0",
+                                    level="INFO",
+                                    residue_name=str(protein.res_name[index]),
+                                    atom_name=str(protein.atom_name[index]),
+                                    old_charge=int(charges[index]),
+                                )
+                                charges[index] = 0
 
                     bond_key = frozenset((global_idx_1, global_idx_2))
                     if bond_key not in biotite_bonds_set:
@@ -1323,6 +1541,7 @@ class HydrideService:
         charge_sources: list[int] | np.ndarray | None = None,
         histidine_h_atoms: list[int] | None = None,
         optimised_structure_path: str | None = None,
+        ligand_bonds_path: str | None = None,
     ) -> dict[str, object]:
         """
         Add hydrogens to the whole structure with Hydride and save the final result.
@@ -1331,6 +1550,8 @@ class HydrideService:
         waters come from prepared_structure_path (or a new systemPrepare run) as before.
         histidine_h_atoms: source atom indices of the ring N carrying the H of a neutral
         His (services/histidine_tautomers.py); NE2 when a His has none.
+        ligand_bonds_path: hydride/ligand_bonds.json of the ligand step (services/ligand_bonds.py):
+        bonds set on the source structure and atoms that get no hydrogens; no file, nothing changes.
         """
 
         logger.add("Adding hydrogens to full structure")
@@ -1349,6 +1570,10 @@ class HydrideService:
         )
 
         n_atoms = protein.array_length()
+
+        # ligand bonds from the pinned CCD (issue #6): the PDB intermediate keeps them
+        # only as untyped CONECT records, the CIF intermediate not at all
+        no_hydrogen_mask = apply_ligand_bonds(protein, load_ligand_bonds(ligand_bonds_path))
 
         if suffix == "pdb":
             output_filename = "MAIN_RESULT.pdb"
@@ -1418,6 +1643,10 @@ class HydrideService:
         mask = np.ones(n_atoms, dtype=bool)
         disulfide_mask = self._prepare_disulfide_bonds(protein, short_to_original)
         mask[disulfide_mask] = False
+        # ligands without bond information (issue #6)
+        mask[no_hydrogen_mask] = False
+        # selenolates: Hydride's library gives an anionic Se an H (issue #6)
+        mask[anionic_selenium_mask(protein, formal_charges_arr)] = False
 
         protein.set_annotation("hydride_mask", mask)
 
@@ -1471,6 +1700,11 @@ class HydrideService:
                 correction_dimorphite_mask,
                 serial_to_global_idx,
                 target_residues,
+                (
+                    protein.get_annotation("charge_source") == COFACTOR_TABLE
+                    if charge_sources is not None
+                    else None
+                ),
             )
             # second application of the inter-residual correction; the first runs in the ligand stage
             self._apply_interresidual_bond_corrections(*final_interresidual_correction_args)
@@ -1746,6 +1980,26 @@ class HydrideService:
         successfully_mapped_ligand_residues = []
         has_water = False
 
+        # issue #6: per-atom flags of the hydrogen-free array, the SDF bonds of
+        # residues missing from biotite's CCD and the atoms that get no hydrogens
+        identity = _Identity(protein_without_hydrogens, {}, self.output_path)
+        cofactor_atoms = np.zeros(n_atoms, dtype=bool)
+        unassigned_atoms = np.zeros(n_atoms, dtype=bool)
+        no_hydrogen_atoms = np.zeros(n_atoms, dtype=bool)
+        sdf_bonds: list[tuple[int, int, int]] = []
+        topology_warned: set[str] = set()
+
+        def residue_warning(message: str, resname: str, index: int, tool: str) -> None:
+            warnings.append(message)
+            logger.add(
+                message,
+                level="WARNING",
+                log_type="residue",
+                residue_status="warning",
+                assignment_tool=tool,
+                **original_residue_fields(resname, *identity.residue(index)),
+            )
+
         for residue in structure.get_residues():
             resname = residue.resname.strip().upper()
 
@@ -1754,6 +2008,26 @@ class HydrideService:
 
             if resname not in ligands_dict:
                 continue
+
+            ligand_obj = ligands_dict[resname]
+
+            # input hydrogens are not in the hydrogen-free array (issue #6)
+            res_atoms = heavy_residue_atoms(residue)
+
+            residue_atom_indices = []
+
+            for atom in res_atoms:
+                serial = getattr(atom, "serial_number", None)
+                if serial is None:
+                    continue
+                global_idx = serial_to_global_idx.get(int(serial))
+
+                if global_idx is not None:
+                    residue_atom_indices.append(global_idx)
+
+            ok = False
+            atom_map: dict[int, int] = {}
+            all_mapped = len(residue_atom_indices) == len(res_atoms)
 
             # UNX/UNL are placeholder residues with unknown chemistry
             if resname in {"UNX", "UNL"}:
@@ -1769,27 +2043,7 @@ class HydrideService:
                     residue_status="skipped",
                     assignment_tool="CCD",
                 )
-                continue
-
-            ligand_obj = ligands_dict[resname]
-
-            res_atoms = sorted(
-                residue.get_atoms(),
-                key=lambda x: x.serial_number
-            )
-            
-            residue_atom_indices = []
-
-            for atom in res_atoms:
-                serial = getattr(atom, "serial_number", None)
-                if serial is None:
-                    continue
-                global_idx = serial_to_global_idx.get(int(serial))
-
-                if global_idx is not None:
-                    residue_atom_indices.append(global_idx)
-
-            if len(residue_atom_indices) != len(res_atoms):
+            elif not all_mapped:
                 warning_msg = "Could not map all structure atoms to array indices"
                 warnings.append(warning_msg)
                 logger.add(
@@ -1802,66 +2056,110 @@ class HydrideService:
                     residue_status="warning",
                     assignment_tool="CCD",
                 )
-                continue
-
-            # non-aromatic bond orders within the residue, keyed by local atom indices
-            bond_orders: dict[tuple[int, int], int] = {}
-            if protein_without_hydrogens.bonds is not None:
-                local_by_global = {
-                    global_idx: local_idx
-                    for local_idx, global_idx in enumerate(residue_atom_indices)
-                }
-                for global_idx, local_idx in local_by_global.items():
-                    for other_global_idx, bond_type in zip(
-                        *protein_without_hydrogens.bonds.get_bonds(global_idx)
-                    ):
-                        other_local_idx = local_by_global.get(int(other_global_idx))
-                        order = BIOTITE_BOND_ORDERS.get(int(bond_type))
-                        if other_local_idx is not None and order:
-                            bond_orders[tuple(sorted((local_idx, other_local_idx)))] = order
-
-            # fills charges, hydride_mask and charged_by_dimorphite in place
-            ok, msg = self._assign_charges_to_residue_instance(
-                residue=residue,
-                residue_atom_indices=residue_atom_indices,
-                ligand_obj=ligand_obj,
-                charges=charges,
-                hydride_mask=hydride_mask,
-                charged_by_dimorphite=charged_by_dimorphite,
-                bond_orders=bond_orders,
-            )
-
-            # an anionic O/S with a double bond means charges and bond orders disagree
-            inconsistent_atoms = sorted({
-                res_atoms[local_idx].get_id()
-                for pair, order in bond_orders.items()
-                if order == 2
-                for local_idx in pair
-                if res_atoms[local_idx].element in ("O", "S")
-                and charges[residue_atom_indices[local_idx]] < 0
-            })
-            consistency_msg = (
-                "Negatively charged atoms with a double bond: " + ", ".join(inconsistent_atoms)
-                if inconsistent_atoms
-                else None
-            )
-
-            # the ligand-level message (charges_services) and this instance's own problem
-            for warning_msg in filter(None, (ligand_obj.get("message"), msg, consistency_msg)):
-                warnings.append(warning_msg)
-                logger.add(
-                    warning_msg,
-                    level="WARNING",
-                    residue_name=resname,
-                    chain_id=str(residue.get_parent().id),
-                    residue_id=int(residue.id[1]),
-                    log_type="residue",
-                    residue_status="warning",
-                    assignment_tool=str(ligand_obj.get("source_tool") or "CCD"),
+            else:
+                # fills charges, hydride_mask and charged_by_dimorphite in place
+                ok, msg = self._assign_charges_to_residue_instance(
+                    residue=residue,
+                    residue_atom_indices=residue_atom_indices,
+                    ligand_obj=ligand_obj,
+                    charges=charges,
+                    hydride_mask=hydride_mask,
+                    charged_by_dimorphite=charged_by_dimorphite,
+                    bond_orders=self._residue_bond_orders(
+                        protein_without_hydrogens, residue_atom_indices
+                    ),
+                    atom_map_out=atom_map,
                 )
+
+                # bonds of a residue missing from biotite's CCD, from the pinned SDF (issue #6),
+                # set before the charge consistency check and the inter-residue preparation
+                self._apply_sdf_bonds(
+                    protein_without_hydrogens,
+                    residue,
+                    resname,
+                    residue_atom_indices,
+                    ligand_obj,
+                    atom_map,
+                    sdf_bonds,
+                    topology_warned,
+                )
+                bond_orders = self._residue_bond_orders(
+                    protein_without_hydrogens, residue_atom_indices
+                )
+
+                # an anionic O/S with a double bond means charges and bond orders disagree
+                inconsistent_atoms = sorted({
+                    res_atoms[local_idx].get_id()
+                    for pair, order in bond_orders.items()
+                    if order == 2
+                    for local_idx in pair
+                    if res_atoms[local_idx].element in ("O", "S")
+                    and charges[residue_atom_indices[local_idx]] < 0
+                })
+                consistency_msg = (
+                    "Negatively charged atoms with a double bond: " + ", ".join(inconsistent_atoms)
+                    if inconsistent_atoms
+                    else None
+                )
+
+                # the ligand-level message (charges_services) and this instance's own problem
+                for warning_msg in filter(None, (ligand_obj.get("message"), msg, consistency_msg)):
+                    warnings.append(warning_msg)
+                    logger.add(
+                        warning_msg,
+                        level="WARNING",
+                        residue_name=resname,
+                        chain_id=str(residue.get_parent().id),
+                        residue_id=int(residue.id[1]),
+                        log_type="residue",
+                        residue_status="warning",
+                        assignment_tool=str(ligand_obj.get("source_tool") or "CCD"),
+                    )
+
+            if not residue_atom_indices:
+                continue
+            first_index = residue_atom_indices[0]
+
+            # no bond information anywhere: no hydrogens, charge 0 (issue #6)
+            if (
+                len(res_atoms) > 1
+                and not biotite_knows_residue(resname)
+                and not self._has_intra_residue_bonds(protein_without_hydrogens, residue_atom_indices)
+            ):
+                ok = False
+                charges[residue_atom_indices] = 0.0
+                hydride_mask[residue_atom_indices] = False
+                charged_by_dimorphite[residue_atom_indices] = False
+                no_hydrogen_atoms[residue_atom_indices] = True
+                residue_warning(
+                    f"Ligand {resname} has no bond information ("
+                    + (
+                        "not in biotite's CCD, and its pinned CCD molecule could not be mapped"
+                        if ligand_obj.get("sdf_mol") is not None
+                        else "not in the pinned CCD or biotite's CCD"
+                    )
+                    + "); no hydrogens added",
+                    resname,
+                    first_index,
+                    str(ligand_obj.get("source_tool") or "CCD"),
+                )
+
+            if ok and ligand_obj.get("source_tool") == COFACTOR_TABLE_TOOL:
+                cofactor_atoms[residue_atom_indices] = True
+                for warning_msg in ligand_obj.get("instance_warnings") or []:
+                    residue_warning(warning_msg, resname, first_index, COFACTOR_TABLE_TOOL)
 
             if ok:
                 successfully_mapped_ligand_residues.append(residue)
+            elif resname not in WATER_RESIDUE_NAMES:
+                unassigned_atoms[residue_atom_indices] = True
+                residue_warning(
+                    f"Ligand {resname} has no formal charge assignment (no table, CCD or "
+                    "Dimorphite-DL assignment); its atoms are left at charge 0",
+                    resname,
+                    first_index,
+                    "Unassigned",
+                )
 
         if warnings:
             logger.add(
@@ -1892,6 +2190,7 @@ class HydrideService:
             charged_by_dimorphite,
             serial_to_global_idx,
             successfully_mapped_ligand_residues,
+            cofactor_atoms,
         )
         self._apply_interresidual_bond_corrections(*interresidual_correction_args)
         # the covalent cutoff again, over the RDKit proximity bonds just added
@@ -1906,16 +2205,20 @@ class HydrideService:
         protein_without_hydrogens.set_annotation("hydride_mask", hydride_mask)
 
         # adding hydrogens to ligand molecules; hydride warnings also go to the log file
+        # (hydride_mask stays the ligand mask of the protein step; Hydride gets no selenolate)
+        ligand_hydride_input_mask = hydride_mask & ~anionic_selenium_mask(
+            protein_without_hydrogens, charges
+        )
         protein_h, warning_messages = add_hydrogen_with_warnings(
             protein_without_hydrogens,
-            protein_without_hydrogens.hydride_mask,
+            ligand_hydride_input_mask,
             Path(self.output_path) / "hydride_ligands.log",
         )
         # chain IDs are still the original ones here (the 1-character remap comes later)
         hydride_warnings = map_hydride_warnings(
             warning_messages,
             protein_without_hydrogens,
-            protein_without_hydrogens.hydride_mask,
+            ligand_hydride_input_mask,
             stage="ligands",
             output_dir=self.output_path,
         )
@@ -1935,6 +2238,23 @@ class HydrideService:
             ],
             dtype=bool,
         )
+        # index in the hydrogen-free array -> index in protein_h (and the saved file);
+        # hydrogens added by Hydride have atom ID 0
+        source_index_by_atom_id = {
+            int(atom_id): index
+            for index, atom_id in enumerate(protein_without_hydrogens.atom_id)
+        }
+        new_index_of_source = np.full(n_atoms, -1, dtype=int)
+        for new_index, atom_id in enumerate(protein_h.atom_id):
+            source_index = source_index_by_atom_id.get(int(atom_id))
+            if int(atom_id) != 0 and source_index is not None:
+                new_index_of_source[source_index] = new_index
+
+        def carried(flags: np.ndarray) -> np.ndarray:
+            new_flags = np.zeros(protein_h.array_length(), dtype=bool)
+            indices = new_index_of_source[np.flatnonzero(flags)]
+            new_flags[indices[indices >= 0]] = True
+            return new_flags
 
         # source of each atom's formal charge, in the order of the saved file
         curated_residue_names = [
@@ -1950,6 +2270,8 @@ class HydrideService:
                 curated_residue_names,
             ),
             dimorphite_mask=new_dimorphite_charge_mask,
+            cofactor_mask=carried(cofactor_atoms),
+            unassigned_mask=carried(unassigned_atoms),
         )
 
         # the charge annotation breaks saving / MoleculeKit loading
@@ -2031,6 +2353,23 @@ class HydrideService:
 
         np.save(str(hydride_mask_path), new_hydride_mask)
         np.save(str(charges_path), new_charges)
+
+        # SDF bonds and no-hydrogen atoms (issue #6), in the order of the saved file,
+        # read again by the final Hydride step of the run and of a recompute
+        if sdf_bonds or no_hydrogen_atoms.any():
+            mapped_bonds = [
+                (int(new_index_of_source[i]), int(new_index_of_source[j]), order)
+                for i, j, order in sdf_bonds
+                if new_index_of_source[i] >= 0 and new_index_of_source[j] >= 0
+            ]
+            mapped_no_hydrogens = [
+                int(index)
+                for index in new_index_of_source[np.flatnonzero(no_hydrogen_atoms)]
+                if index >= 0
+            ]
+            write_ligand_bonds(
+                res_dir / LIGAND_BONDS_FILENAME, mapped_bonds, mapped_no_hydrogens
+            )
 
         # inputs of the final hydrogenation step, reused by manual recomputation
         np.save(str(res_dir / "dimorphite_charge_mask.npy"), new_dimorphite_charge_mask)

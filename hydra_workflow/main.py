@@ -13,7 +13,8 @@ from hydra_workflow.services.logger_services import logger
 from hydra_workflow.services.protein_services import ProteinService
 from hydra_workflow.services.ligands_services import GettingLigands
 from hydra_workflow.services.charges_services import ChargesService
-from hydra_workflow.services.charge_sources import CHARGE_SOURCES_FILENAME
+from hydra_workflow.services.charge_sources import CHARGE_SOURCES_FILENAME, unassigned_to_moleculekit
+from hydra_workflow.services.ligand_bonds import LIGAND_BONDS_FILENAME
 from hydra_workflow.services.histidine_tautomers import HISTIDINE_TAUTOMERS_FILENAME
 from hydra_workflow.services.histidine_optimisation import OPTIMISED_STRUCTURE_FILENAME
 from hydra_workflow.services.hydride_services import HydrideService
@@ -265,6 +266,7 @@ class MainRunner:
         has_water: bool = False,
         charge_sources: list[int] | np.ndarray | None = None,
         optimised_structure_path: str | None = None,
+        ligand_bonds_path: str | None = None,
     ) -> dict[str, object]:
         return self.hydride_services.add_hs_with_hydride(
             structure_path=structure_path,
@@ -278,6 +280,7 @@ class MainRunner:
             interresidual_target_residue_keys=interresidual_target_residue_keys,
             charge_sources=charge_sources,
             optimised_structure_path=optimised_structure_path,
+            ligand_bonds_path=ligand_bonds_path,
         )
 
     @timed_step("optimise_hydrogens")
@@ -493,7 +496,10 @@ class MainRunner:
                 formal_charges_arr=source_formal_charges,
                 pH=pH,
                 input_structure_path=input_protein,
-                charge_sources=prot_w_hydrogenated_ligs.get("charge_sources"),
+                # an unassigned ligand atom MoleculeKit gave a charge is from MoleculeKit (issue #6)
+                charge_sources=unassigned_to_moleculekit(
+                    prot_w_hydrogenated_ligs.get("charge_sources"), source_formal_charges
+                ),
                 chain_id_map_path=prot_w_hydrogenated_ligs.get("chain_id_map_path"),
             )
             source_formal_charges = metal_sites["formal_charges"]
@@ -515,6 +521,7 @@ class MainRunner:
                     "interresidual_target_residue_keys"),
                 charge_sources=metal_sites["charge_sources"],
                 optimised_structure_path=self.protein_services.optimised_structure_path,
+                ligand_bonds_path=str(self.output_dir / "hydride" / LIGAND_BONDS_FILENAME),
             )
 
             # if Hydride fails
@@ -615,6 +622,7 @@ class MainRunner:
                         self.output_dir / "hydride" / "chain_id_map.json",
                         self.output_dir / "hydride" / "dimorphite_charge_mask.npy",
                         self.output_dir / "hydride" / "interresidual_targets.json",
+                        self.output_dir / "hydride" / LIGAND_BONDS_FILENAME,
                         normalized_input_path,
                         residue_map_path(self.output_dir),
                         preserved_blocks_path(self.output_dir),

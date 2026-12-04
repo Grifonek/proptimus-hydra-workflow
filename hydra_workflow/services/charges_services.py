@@ -8,29 +8,157 @@ from dimorphite_dl import protonate_smiles
 from rdkit import Chem
 from rdkit.Chem import rdFMCS
 
+from hydra_workflow.services.ligand_bonds import biotite_knows_residue
 from hydra_workflow.services.logger_services import logger
 
 # curated ligand protonation table, shipped with the package
 LIGAND_TABLE_PATH = Path(__file__).resolve().parent.parent / "data" / "ligand_protonation_table_v1.json"
+# curated cofactor charges (issue #6), shipped with the package; takes precedence over the table above
+COFACTOR_TABLE_PATH = Path(__file__).resolve().parent.parent / "data" / "cofactor_charges_v1.json"
+COFACTOR_TABLE_KEYS = ("name", "state", "atom_charges", "total_charge", "sources", "note")
+# the cofactor table describes the state at physiological pH; outside this range each instance is warned about
+COFACTOR_PH_RANGE = (6.0, 8.5)
+HEME_CODES = frozenset({"HEM", "HEC"})
+# assignment_tool / source_tool of residues charged from the cofactor table
+COFACTOR_TABLE_TOOL = "CofactorTable"
+HEME_WARNING = (
+    "heme Fe taken as Fe(II) (cofactor table); the oxidation state (Fe(III) met/resting forms, "
+    "Fe(IV) compounds I/II) is not encoded in the CCD code"
+)
+
+
+class CofactorTableError(ValueError):
+    """The cofactor table is malformed; the run fails."""
+
+
+def load_cofactor_table(table_path: str | Path) -> dict[str, dict[str, Any]]:
+    """Entries of the cofactor table keyed by normalised CCD code; raises
+    CofactorTableError on a missing or malformed file, a non-integer charge or
+    an entry whose atom charges do not sum to its total_charge."""
+
+    table_path = Path(table_path)
+
+    def no_duplicate_keys(pairs: list[tuple[str, Any]]) -> dict[str, Any]:
+        keys = [key for key, _ in pairs]
+        duplicates = sorted({key for key in keys if keys.count(key) > 1})
+        if duplicates:
+            raise CofactorTableError(
+                f"Cofactor table {table_path}: key listed twice: {', '.join(duplicates)}"
+            )
+        return dict(pairs)
+
+    try:
+        payload = json.loads(
+            table_path.read_text(encoding="utf-8"), object_pairs_hook=no_duplicate_keys
+        )
+    except CofactorTableError:
+        raise
+    except (OSError, ValueError) as exc:
+        raise CofactorTableError(f"Cofactor table {table_path} could not be read: {exc}") from exc
+    if not isinstance(payload, dict):
+        raise CofactorTableError(f"Cofactor table {table_path} must contain a JSON object")
+
+    def is_int(value: Any) -> bool:
+        return isinstance(value, int) and not isinstance(value, bool)
+
+    table: dict[str, dict[str, Any]] = {}
+    for raw_code, entry in payload.items():
+        code = str(raw_code).strip().upper()
+        where = f"Cofactor table entry {raw_code}"
+        if not code:
+            raise CofactorTableError(f"{where}: empty CCD code")
+        if code in table:
+            raise CofactorTableError(f"{where}: CCD code {code} is listed twice")
+        if not isinstance(entry, dict):
+            raise CofactorTableError(f"{where}: must be a JSON object")
+        missing = [key for key in COFACTOR_TABLE_KEYS if key not in entry]
+        if missing:
+            raise CofactorTableError(f"{where}: missing keys {', '.join(missing)}")
+        for key in ("name", "state", "note"):
+            if not isinstance(entry[key], str):
+                raise CofactorTableError(f"{where}: {key} must be a string")
+        if not isinstance(entry["sources"], list) or not all(
+            isinstance(source, str) and source.strip() for source in entry["sources"]
+        ):
+            raise CofactorTableError(f"{where}: sources must be a list of non-empty strings")
+        if not is_int(entry["total_charge"]):
+            raise CofactorTableError(f"{where}: total_charge must be an integer")
+        atom_charges = entry["atom_charges"]
+        if not isinstance(atom_charges, dict):
+            raise CofactorTableError(f"{where}: atom_charges must be a JSON object")
+        charges: dict[str, int] = {}
+        for raw_atom, charge in atom_charges.items():
+            atom = str(raw_atom).strip().upper()
+            if not atom or atom in charges:
+                raise CofactorTableError(f"{where}: invalid or duplicate atom name {raw_atom!r}")
+            if not is_int(charge) or charge == 0:
+                raise CofactorTableError(
+                    f"{where}: charge of atom {raw_atom} must be a non-zero integer, got {charge!r}"
+                )
+            charges[atom] = charge
+        if sum(charges.values()) != entry["total_charge"]:
+            raise CofactorTableError(
+                f"{where}: atom charges sum to {sum(charges.values())}, "
+                f"but total_charge is {entry['total_charge']}"
+            )
+        table[code] = {**entry, "atom_charges": charges}
+    return table
+
+
+def sdf_bond_mol(record: str) -> Chem.Mol | None:
+    """Heavy atoms and bonds of one CCD SDF record as the file gives them
+    (orders 1/2/3, no sanitisation), or None. Atom indices are those of the
+    sanitised molecule without hydrogens used for the charges."""
+
+    supplier = Chem.SDMolSupplier()
+    supplier.SetData(record, sanitize=False, removeHs=False)
+    try:
+        mol = next(supplier)
+    except StopIteration:
+        return None
+    if mol is None:
+        return None
+    try:
+        mol.UpdatePropertyCache(strict=False)
+        mol = Chem.RemoveAllHs(mol, sanitize=False)
+        Chem.FastFindRings(mol)
+    except Exception:
+        return None
+    if any(
+        bond.GetBondType() not in (Chem.BondType.SINGLE, Chem.BondType.DOUBLE, Chem.BondType.TRIPLE)
+        for bond in mol.GetBonds()
+    ):
+        return None
+    return mol
 
 
 class ChargesService:
     """
     Service that assigns formal charges to ligands.
 
-    The service first checks a curated ligand table and, if there is no match,
-    falls back to the existing CCD + Dimorphite-DL workflow.
+    The service first checks the cofactor table, then the curated ligand table
+    and, if neither matches, falls back to the existing CCD + Dimorphite-DL workflow.
     """
 
     def __init__(
         self,
         max_variants: int = 128,
         ligand_table_path: str | Path = LIGAND_TABLE_PATH,
+        cofactor_table_path: str | Path | None = None,
     ) -> None:
         self.max_variants = max_variants  # 128 is dimorphite default
         self.ligand_table_path = Path(ligand_table_path)
         self.ligand_table_problems: list[tuple[str | None, str, str]] = []
         self.ligand_table = self.__load_ligand_table(self.ligand_table_path)
+        # None: the shipped table (COFACTOR_TABLE_PATH, read when the service is created)
+        self.cofactor_table_path = Path(cofactor_table_path or COFACTOR_TABLE_PATH)
+        self.cofactor_table = load_cofactor_table(self.cofactor_table_path)
+        in_both = sorted(self.cofactor_table.keys() & self.ligand_table.keys())
+        if in_both:
+            raise CofactorTableError(
+                "CCD codes in both the cofactor table and the curated ligand table: "
+                + ", ".join(in_both)
+            )
 
     def __normalize_name(self, value: Any) -> str:
         return str(value).strip().upper()
@@ -208,6 +336,17 @@ class ChargesService:
         elif parts is not None:
             yield "".join(parts)
 
+    def __sdf_bond_mols(self, ccd_path: str, ligands: set[str]) -> dict[str, Chem.Mol | None]:
+        """SDF bond molecules (sdf_bond_mol) of the ligands, read from the CCD file"""
+
+        mols: dict[str, Chem.Mol | None] = {}
+        with open(ccd_path, "r", encoding="utf-8") as ccd_file:
+            for record in self.__ccd_records(ccd_file, ligands):
+                name = self.__normalize_name(record.partition("\n")[0])
+                if name in ligands and name not in mols:
+                    mols[name] = sdf_bond_mol(record)
+        return mols
+
     def __assign_remaining_ligands_from_ccd_and_dimo(
         self,
         ccd_path: str,
@@ -219,6 +358,8 @@ class ChargesService:
         """
 
         results: dict[str, dict[str, Any]] = {}
+        # SDF records of the scanned ligands, for their bonds (issue #6)
+        sdf_records: dict[str, str] = {}
 
         with open(ccd_path, "r", encoding="utf-8") as ccd_file:
             for CCD_mol_sdf in self.__ccd_records(ccd_file, ligands_list):
@@ -226,6 +367,7 @@ class ChargesService:
 
                 if mol_name not in ligands_list:
                     continue
+                sdf_records[mol_name] = CCD_mol_sdf
 
                 supplier = Chem.SDMolSupplier()
                 supplier.SetData(CCD_mol_sdf)
@@ -242,6 +384,8 @@ class ChargesService:
                         "ligand": None,
                         "source_tool": "CCD",
                         "message": "The molecule cannot be loaded by RDKit and therefore the residue is left neutral.",
+                        # bonds only (issue #6), for residues missing from biotite's CCD
+                        "sdf_mol": None if mol_name in {"UNX", "UNL"} else sdf_bond_mol(CCD_mol_sdf),
                     }
                     continue
 
@@ -445,7 +589,14 @@ class ChargesService:
                     "message": None,
                 }
 
+        # the ligand's SDF molecule as the file gives its bonds: the Hydride ligand stage
+        # takes the bonds of residues missing from biotite's CCD from it (issue #6)
+        for mol_name, record in sdf_records.items():
+            if mol_name in results and "sdf_mol" not in results[mol_name]:
+                results[mol_name]["sdf_mol"] = sdf_bond_mol(record)
+
         # no assignment, as before; the entry only makes the Hydride ligand stage log each instance
+        # (no "sdf_mol": the ligand has no SDF record)
         for mol_name in ligands_list - results.keys():
             results[mol_name] = {
                 "ligand": None,
@@ -475,6 +626,9 @@ class ChargesService:
                 "source_tool": "tool or data source used for the assignment",
                 "charge_assignment_mode": "assignment strategy, for curated entries",
                 "pH_range": "pH range of the matching curated entry",
+                "total_charge": "expected total charge, for cofactor table entries",
+                "instance_warnings": "warnings logged for each instance, for cofactor table entries",
+                "sdf_mol": "the pinned SDF molecule as the file gives its bonds (or None), when the ligand was looked up there",
                 "message": "warning logged for each instance of the ligand, or None",
             }
         }
@@ -498,8 +652,43 @@ class ChargesService:
 
         results = dict()
         remaining_ligands = set()
+        # table ligands missing from biotite's CCD: their SDF molecule is needed for the bonds
+        bond_only_ligands = set()
 
         for ligand_name in normalized_ligands:
+            cofactor_entry = self.cofactor_table.get(ligand_name)
+            if cofactor_entry is not None:
+                instance_warnings = []
+                if not COFACTOR_PH_RANGE[0] <= float(pH) <= COFACTOR_PH_RANGE[1]:
+                    instance_warnings.append(
+                        f"pH {pH} is outside {COFACTOR_PH_RANGE[0]}-{COFACTOR_PH_RANGE[1]}: the "
+                        f"cofactor table state of {ligand_name} ({cofactor_entry['state']}) assumes "
+                        "neutral pH; its charges are applied anyway"
+                    )
+                if ligand_name in HEME_CODES:
+                    instance_warnings.append(HEME_WARNING)
+                results[ligand_name] = {
+                    "formal_charges_map": dict(cofactor_entry["atom_charges"]),
+                    "source_tool": COFACTOR_TABLE_TOOL,
+                    "charge_assignment_mode": "direct_atom_map",
+                    "total_charge": int(cofactor_entry["total_charge"]),
+                    "instance_warnings": instance_warnings,
+                    "message": None,
+                }
+                logger.add(
+                    "Ligand matched cofactor table",
+                    level="INFO",
+                    ligand_name=ligand_name,
+                    pH=pH,
+                    state=cofactor_entry["state"],
+                    total_charge=cofactor_entry["total_charge"],
+                    sources=cofactor_entry["sources"],
+                    assignment_tool=COFACTOR_TABLE_TOOL,
+                )
+                if not biotite_knows_residue(ligand_name):
+                    bond_only_ligands.add(ligand_name)
+                continue
+
             json_entry = self.__select_json_entry(ligand_name, pH)
 
             if json_entry is not None:
@@ -519,9 +708,15 @@ class ChargesService:
                     pH_range=json_entry["pH_range"],
                     assignment_tool="LigandTable",
                 )
+                if not biotite_knows_residue(ligand_name):
+                    bond_only_ligands.add(ligand_name)
                 continue
 
             remaining_ligands.add(ligand_name)
+
+        if bond_only_ligands:
+            for ligand_name, sdf_mol in self.__sdf_bond_mols(ccd_path, bond_only_ligands).items():
+                results[ligand_name]["sdf_mol"] = sdf_mol
 
         # ligands missing from the curated table go through CCD and Dimorphite-DL
         if remaining_ligands:

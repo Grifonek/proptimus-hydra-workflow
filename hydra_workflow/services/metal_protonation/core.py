@@ -648,6 +648,44 @@ def _ion_label(metal):
     return f"{metal.element.capitalize()}{ox}+"
 
 
+#: Redox-variable elements and their two common oxidation states. A decision
+#: that depends on the oxidation state of such a free ion (taken from the CCD
+#: code by rule D1) is re-evaluated with the other state and warned about when
+#: the outcome differs; the decision itself is not changed.
+REDOX_STATES: dict[str, tuple[int, int]] = {
+    "FE": (2, 3), "MN": (2, 3), "CO": (2, 3), "CU": (1, 2),
+}
+
+
+def _redox_alternatives(metals):
+    """(metal, other oxidation state, metals with that state) per free redox-variable ion"""
+    for m in metals:
+        states = REDOX_STATES.get(m.element)
+        if not m.free_ion or states is None or m.oxidation_state not in states:
+            continue
+        other = states[1] if m.oxidation_state == states[0] else states[0]
+        alternative = replace(m, oxidation_state=other)
+        yield m, other, [alternative if x is m else x for x in metals]
+
+
+def _warn_oxidation_state_dependency(state, rule, donor, metals, decide, outcomes):
+    """Warn when decide(metals) changes under another oxidation state of a free ion.
+
+    outcomes = (text when decide is True, text when it is False).
+    """
+    actual = decide(metals)
+    for m, other, alternative in _redox_alternatives(metals):
+        if decide(alternative) == actual:
+            continue
+        code = str(state.atoms.res_name[m.index]).strip()
+        state.warn(rule, donor, (
+            f"Rule {rule} {outcomes[0] if actual else outcomes[1]} on {state.label(donor)} "
+            f"depends on the oxidation state: {m.element} taken as {_ion_label(m)} from "
+            f"CCD code {code}; as {m.element.capitalize()}{other}+ it would be "
+            f"{outcomes[1] if actual else outcomes[0]}"
+        ))
+
+
 def _bound_pka(group_pka, metals):
     """Estimated pKa of an X-H acid bound to the most acidifying metal.
 
@@ -684,6 +722,9 @@ def _acid_rule(state, rule, donor, metals, group_pka, anion, kept):
         state.note(rule, donor, metals, f"{anion} already in the input (kept)")
         return
     best = _bound_pka(group_pka, metals)
+    _warn_oxidation_state_dependency(
+        state, rule, donor, metals,
+        lambda ms: _bound_pka(group_pka, ms)[0] < state.ph, (anion, kept))
     if best[0] < state.ph:
         state.set_or_note(rule, donor, int(state.charges[donor]) - 1, metals,
                           f"{anion}: {_pka_text(best)} < pH {state.ph:g}")
@@ -705,14 +746,21 @@ def _hydroxyl_rule(state, rule, donor, metals):
         state.note(rule, donor, metals, "alkoxide already in the input (kept)")
         return
     best = _bound_pka(GROUP_PKA["alcohol"][0], metals)
+    c_o_m = None
+    if dp:
+        carbon = state.topo.neighbors(donor)[0][0]
+        coord = state.atoms.coord
+        c_o_m = max(_angle(coord[carbon], coord[donor], coord[m.index]) for m in dp)
+    geometric = c_o_m is not None and c_o_m > _MAX_C_O_M
+    _warn_oxidation_state_dependency(
+        state, rule, donor, metals,
+        lambda ms: _bound_pka(GROUP_PKA["alcohol"][0], ms)[0] < state.ph or geometric,
+        ("alkoxide", "hydroxyl retained"))
     if best[0] < state.ph:
         state.set(rule, donor, -1, metals,
                   f"alkoxide: {_pka_text(best)} < pH {state.ph:g}")
         return
     if dp:
-        carbon = state.topo.neighbors(donor)[0][0]
-        coord = state.atoms.coord
-        c_o_m = max(_angle(coord[carbon], coord[donor], coord[m.index]) for m in dp)
         if c_o_m > _MAX_C_O_M:
             state.set(rule, donor, -1, metals,
                       f"alkoxide: C-O-M = {c_o_m:.0f} deg leaves no position for H")
@@ -809,17 +857,23 @@ def _apply_protein_rule(state, donor, res_name, atom_name, metals,
         elif res_name == "PRO":
             state.note("P10", donor, metals, "Pro N carries no hydrogen")
         elif _amidate_metals(metals):
-            if _already_anionic(state, donor):
+            anionic = _already_anionic(state, donor)
+            if anionic:
                 state.note("P7", donor, metals, "amidate already in the input (kept)")
             else:
                 state.set("P7", donor, int(state.charges[donor]) - 1, metals,
                           "deprotonated peptide nitrogen")
+                _warn_oxidation_state_dependency(
+                    state, "P7", donor, metals, _amidate_metals, ("amidate", "amide N-H"))
         elif _dp(metals):
             ions = ", ".join(sorted({_ion_label(m) for m in metals}))
             state.note("P12", donor, metals,
                        f"peptide N-H within coordination distance of {ions}: amide "
                        "deprotonation is restricted to Cu(II), Ni, Pd, Pt, Fe(III), "
                        "Co(III); left unchanged", warn=True)
+            if not _already_anionic(state, donor):
+                _warn_oxidation_state_dependency(
+                    state, "P7", donor, metals, _amidate_metals, ("amidate", "amide N-H"))
         else:
             state.note("P12", donor, metals,
                        "peptide N-H bound to s-block/f-block metal", warn=True)
@@ -896,6 +950,13 @@ def _apply_water_rule(state, donor, metals, ph):
         state.set_or_note("W3", donor, 0, metals,
                           "water on a cofactor metal kept as H2O", warn=True)
         return
+    def hydroxide(ms):
+        tabulated = [AQUA_PKA1[(m.element, m.oxidation_state)] for m in ms
+                     if m.free_ion and (m.element, m.oxidation_state) in AQUA_PKA1]
+        return bool(tabulated) and min(tabulated) < ph
+
+    _warn_oxidation_state_dependency(state, "W1", donor, metals, hydroxide,
+                                     ("hydroxide", "water"))
     pkas = [(AQUA_PKA1[(m.element, m.oxidation_state)], m) for m in free
             if (m.element, m.oxidation_state) in AQUA_PKA1]
     if not pkas:
@@ -1085,7 +1146,8 @@ def _apply_ligand_rule(state, donor, metals):
                     for c, _ in neighbors)
         hydroxamate = any(topo.elements[o] == "O" for o, _ in neighbors)
         if amide and not hydroxamate and all_single:
-            if _amidate_metals(metals) and _already_anionic(state, donor):
+            anionic = _already_anionic(state, donor)
+            if _amidate_metals(metals) and anionic:
                 state.note("L9", donor, metals, "amidate already in the input (kept)")
             elif _amidate_metals(metals):
                 state.set("L9", donor, int(charges[donor]) - 1, metals, "amidate")
@@ -1093,6 +1155,9 @@ def _apply_ligand_rule(state, donor, metals):
                 state.note("L10", donor, metals,
                            "amide N-H: deprotonation restricted to Cu(II), Ni, Pd, "
                            "Pt, Fe(III), Co(III); unchanged", warn=True)
+            if not anionic:
+                _warn_oxidation_state_dependency(
+                    state, "L9", donor, metals, _amidate_metals, ("amidate", "amide N-H"))
             return
         state.note("L10", donor, metals,
                    "N-H donor coordinated; tautomer/protonation not decidable",

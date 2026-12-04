@@ -26,6 +26,7 @@ from hydra_workflow.services.hydride_services import HydrideService
 from hydra_workflow.services.output_finalizer import OutputFinalizer
 from hydra_workflow.services.charge_sources import CHARGE_SOURCES_FILENAME, MANUAL, load_charge_sources
 from hydra_workflow.services.histidine_optimisation import OPTIMISED_STRUCTURE_FILENAME
+from hydra_workflow.services.ligand_bonds import LIGAND_BONDS_FILENAME
 from hydra_workflow.services.histidine_tautomers import (
     HISTIDINE_TAUTOMERS_FILENAME,
     histidine_h_atom,
@@ -244,6 +245,8 @@ def recompute(
         source_hydride_dir = source_structure_path.parent
         chain_id_map_path = source_hydride_dir / "chain_id_map.json"
         dimorphite_charge_mask_path = source_hydride_dir / "dimorphite_charge_mask.npy"
+        # SDF ligand bonds and no-hydrogen atoms of the run (issue #6); older runs lack it
+        ligand_bonds_path = source_hydride_dir / LIGAND_BONDS_FILENAME
         # without the prepared file (older runs), the original result is the water-coordinate reference
         water_reference_candidates = [prepared_structure_path]
         if parent_dir is not None:
@@ -291,6 +294,9 @@ def recompute(
                     str(optimised_structure_path)
                     if optimised_structure_path.is_file()
                     else None
+                ),
+                ligand_bonds_path=(
+                    str(ligand_bonds_path) if ligand_bonds_path.is_file() else None
                 ),
             )
 
