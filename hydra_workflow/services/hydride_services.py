@@ -74,7 +74,11 @@ from hydra_workflow.services.ligand_bonds import (
     write_ligand_bonds,
 )
 from hydra_workflow.services.metal_protonation import extended_fragment_library
-from hydra_workflow.services.metal_services import _Identity, place_metal_site_hydrogens
+from hydra_workflow.services.metal_services import (
+    _Identity,
+    load_short_to_original,
+    place_metal_site_hydrogens,
+)
 from hydra_workflow.services.polar_hydrogens import relax_polar_network, transfer_optimised_hydrogens
 from hydra_workflow.services.residue_names import rename_heavy_water_for_system_prepare
 from hydra_workflow.services.system_prepare_chunks import prepared_chain_ids
@@ -95,6 +99,12 @@ WATER_RESIDUE_NAMES = frozenset({
     "TIP4",
     "SPC",
 })
+
+# largest O-O distance (Angstrom) between a water and its reference water (issue #10); true
+# partners differ only by the 3-decimal rounding of the files, distinct waters are > 2 A apart
+WATER_OXYGEN_TOLERANCE = 0.1
+# waters named in the run log warning about unmatched waters
+WATER_WARNING_EXAMPLES = 10
 
 # non-aromatic bond orders comparable between Biotite and RDKit
 BIOTITE_BOND_ORDERS = {BondType.SINGLE: 1, BondType.DOUBLE: 2, BondType.TRIPLE: 3}
@@ -1350,8 +1360,19 @@ class HydrideService:
         structure_path: str,
         pH: float,
         prepared_structure_path: str | None = None,
+        result_reference_path: str | None = None,
+        short_to_original: dict[str, str] | None = None,
     ) -> list[int]:
-        """Replace only water coordinates with MoleculeKit coordinates; return the updated water H"""
+        """Replace the water hydrogens with MoleculeKit coordinates; return the updated water H.
+
+        Only hydrogens are written, never the oxygen (issue #10). A water takes the two H of its
+        reference partner only when the partner's O lies within WATER_OXYGEN_TOLERANCE of its own O.
+        prepared_structure_path: a systemPrepare result in the internal numbering
+        (after_system_prepare*.pdb). result_reference_path: used when there is none, a result
+        (main_results/MAIN_RESULT.*) of an earlier run in the original (author) numbering; its
+        waters are matched through residue_map.json and short_to_original (chain_id_map.json).
+        Without either, systemPrepare runs on the structure.
+        """
 
         water_names = WATER_RESIDUE_NAMES
         insertion_codes = getattr(
@@ -1399,11 +1420,27 @@ class HydrideService:
                 prefix="system_prepare_water_",
                 dir=self.output_path,
             ) as temporary_directory:
-                # reuse an earlier systemPrepare result when one exists
+                identity = _Identity(structure, short_to_original or {}, self.output_path)
+                # reference atoms as (chain, resid, ins code, element, name) and coordinates
                 if prepared_structure_path and Path(prepared_structure_path).is_file():
-                    prepared_structure = Molecule(str(prepared_structure_path))
                     coordinate_source = "existing systemPrepare result"
+                    reference_numbering = "internal"
+                    prepared_structure = Molecule(str(prepared_structure_path))
+                elif result_reference_path and Path(result_reference_path).is_file():
+                    coordinate_source = "earlier result"
+                    reference_numbering = "original"
+                    prepared_structure = None
+                    reference = strucio.load_structure(str(result_reference_path), model=1)
+                    reference_chains = reference.chain_id
+                    reference_resids = reference.res_id
+                    reference_insertion_codes = reference.ins_code
+                    reference_resnames = reference.res_name
+                    reference_elements = reference.element
+                    reference_names = reference.atom_name
+                    reference_coords = np.asarray(reference.coord)
                 else:
+                    coordinate_source = "new systemPrepare result"
+                    reference_numbering = "internal"
                     source_suffix = Path(structure_path).suffix.lower()
                     molecule_suffix = ".cif" if source_suffix in {".cif", ".mmcif"} else ".pdb"
                     temporary_path = (
@@ -1421,48 +1458,51 @@ class HydrideService:
                         hold_nonpeptidic_bonds=False,
                         ignore_ns=True,
                     )
-                    coordinate_source = "new systemPrepare result"
 
-                prepared_insertion_codes = getattr(
-                    prepared_structure,
-                    "insertion",
-                    np.full(prepared_structure.numAtoms, "", dtype=str),
-                )
-                # full chain ID from SEGID when set in a prepared PDB file (chunked path,
-                # issue #8), else the chain column; MoleculeKit fills SEGID of an mmCIF
-                # from label_asym_id, so it is not used for those
-                if (
-                    coordinate_source == "existing systemPrepare result"
-                    and Path(prepared_structure_path).suffix.lower() == ".pdb"
-                ):
-                    prepared_chains = prepared_chain_ids(prepared_structure)
-                else:
-                    prepared_chains = np.asarray(prepared_structure.chain, dtype=object)
-                prepared_groups: dict[tuple[str, int, str], list[int]] = {}
-                for index in range(prepared_structure.numAtoms):
-                    resname = str(prepared_structure.resname[index]).strip().upper()
+                if prepared_structure is not None:
+                    # full chain ID from SEGID when set in a prepared PDB file (chunked path,
+                    # issue #8), else the chain column; MoleculeKit fills SEGID of an mmCIF
+                    # from label_asym_id, so it is not used for those
+                    if (
+                        coordinate_source == "existing systemPrepare result"
+                        and Path(prepared_structure_path).suffix.lower() == ".pdb"
+                    ):
+                        reference_chains = prepared_chain_ids(prepared_structure)
+                    else:
+                        reference_chains = np.asarray(prepared_structure.chain, dtype=object)
+                    reference_resids = prepared_structure.resid
+                    reference_insertion_codes = getattr(
+                        prepared_structure,
+                        "insertion",
+                        np.full(prepared_structure.numAtoms, "", dtype=str),
+                    )
+                    reference_resnames = prepared_structure.resname
+                    reference_elements = prepared_structure.element
+                    reference_names = prepared_structure.name
+                    reference_coords = np.asarray(prepared_structure.coords)
+                    if reference_coords.ndim == 3:
+                        reference_coords = reference_coords[:, :, prepared_structure.frame]
+
+                reference_groups: dict[tuple[str, int, str], list[int]] = {}
+                for index in range(len(reference_resnames)):
+                    resname = str(reference_resnames[index]).strip().upper()
                     if resname not in water_names:
                         continue
 
                     key = (
-                        str(prepared_chains[index]).strip(),
-                        int(prepared_structure.resid[index]),
-                        str(prepared_insertion_codes[index]).strip(),
+                        str(reference_chains[index]).strip(),
+                        int(reference_resids[index]),
+                        normalize_ins_code(reference_insertion_codes[index]),
                     )
-                    prepared_groups.setdefault(key, []).append(index)
+                    reference_groups.setdefault(key, []).append(index)
 
                 updated_count = 0
                 skipped_count = 0
-                prepared_coords = np.asarray(prepared_structure.coords)
-                if prepared_coords.ndim == 3:
-                    prepared_coords = prepared_coords[:, :, prepared_structure.frame]
+                # waters without a reference partner, and with the partner's O too far away
+                unmatched_waters: list[str] = []
+                distant_waters: list[str] = []
 
                 for key, final_indices in water_groups.items():
-                    prepared_indices = prepared_groups.get(key)
-                    if prepared_indices is None:
-                        skipped_count += 1
-                        continue
-
                     final_oxygen = [
                         index
                         for index in final_indices
@@ -1473,43 +1513,62 @@ class HydrideService:
                         for index in final_indices
                         if str(structure.element[index]).strip().upper() == "H"
                     ]
-                    prepared_oxygen = [
+                    # the reference in the original numbering is matched through the
+                    # residue map; without one the internal key is the original one
+                    reference_key = (
+                        identity.residue(final_indices[0])
+                        if reference_numbering == "original"
+                        else key
+                    )
+                    reference_indices = reference_groups.get(reference_key)
+                    if reference_indices is None:
+                        unmatched_waters.append(identity.residue_label(final_indices[0]))
+                        skipped_count += 1
+                        continue
+
+                    reference_oxygen = [
                         index
-                        for index in prepared_indices
-                        if str(prepared_structure.element[index]).strip().upper() == "O"
+                        for index in reference_indices
+                        if str(reference_elements[index]).strip().upper() == "O"
                     ]
-                    prepared_hydrogens = [
+                    reference_hydrogens = [
                         index
-                        for index in prepared_indices
-                        if str(prepared_structure.element[index]).strip().upper() == "H"
+                        for index in reference_indices
+                        if str(reference_elements[index]).strip().upper() == "H"
                     ]
 
                     if (
                         len(final_oxygen) != 1
-                        or len(prepared_oxygen) != 1
+                        or len(reference_oxygen) != 1
                         or len(final_hydrogens) != 2
-                        or len(prepared_hydrogens) != 2
+                        or len(reference_hydrogens) != 2
                     ):
+                        skipped_count += 1
+                        continue
+
+                    oxygen_distance = float(
+                        np.linalg.norm(
+                            np.asarray(structure.coord[final_oxygen[0]], dtype=float)
+                            - np.asarray(reference_coords[reference_oxygen[0]], dtype=float)
+                        )
+                    )
+                    if not oxygen_distance <= WATER_OXYGEN_TOLERANCE:
+                        distant_waters.append(identity.residue_label(final_indices[0]))
                         skipped_count += 1
                         continue
 
                     final_hydrogens.sort(
                         key=lambda index: (str(structure.atom_name[index]), index)
                     )
-                    prepared_hydrogens.sort(
-                        key=lambda index: (str(prepared_structure.name[index]), index)
+                    reference_hydrogens.sort(
+                        key=lambda index: (str(reference_names[index]), index)
                     )
-                    coordinate_indices = [final_oxygen[0], *final_hydrogens]
-                    prepared_coordinate_indices = [
-                        prepared_oxygen[0],
-                        *prepared_hydrogens,
-                    ]
-                    coordinates = prepared_coords[prepared_coordinate_indices]
+                    coordinates = reference_coords[reference_hydrogens]
                     if not np.all(np.isfinite(coordinates)):
                         skipped_count += 1
                         continue
 
-                    structure.coord[coordinate_indices] = coordinates
+                    structure.coord[final_hydrogens] = coordinates
                     updated_hydrogens.extend(final_hydrogens)
                     updated_count += 1
 
@@ -1520,6 +1579,24 @@ class HydrideService:
                     updated_water_count=updated_count,
                     skipped_water_count=skipped_count,
                 )
+                if unmatched_waters or distant_waters:
+                    logger.add(
+                        "Some waters did not match their reference water; "
+                        "they keep the Hydride hydrogens",
+                        level="WARNING",
+                        coordinate_source=coordinate_source,
+                        reference_file=Path(
+                            prepared_structure_path
+                            if reference_numbering == "internal" and prepared_structure_path
+                            else result_reference_path or structure_path
+                        ).name,
+                        water_count=len(water_groups),
+                        unmatched_water_count=len(unmatched_waters),
+                        distant_water_count=len(distant_waters),
+                        oxygen_tolerance_angstrom=WATER_OXYGEN_TOLERANCE,
+                        unmatched_waters=unmatched_waters[:WATER_WARNING_EXAMPLES],
+                        distant_waters=distant_waters[:WATER_WARNING_EXAMPLES],
+                    )
         except Exception as exc:
             logger.add_exception(
                 exc,
@@ -1542,6 +1619,7 @@ class HydrideService:
         histidine_h_atoms: list[int] | None = None,
         optimised_structure_path: str | None = None,
         ligand_bonds_path: str | None = None,
+        result_water_reference_path: str | None = None,
     ) -> dict[str, object]:
         """
         Add hydrogens to the whole structure with Hydride and save the final result.
@@ -1552,6 +1630,8 @@ class HydrideService:
         His (services/histidine_tautomers.py); NE2 when a His has none.
         ligand_bonds_path: hydride/ligand_bonds.json of the ligand step (services/ligand_bonds.py):
         bonds set on the source structure and atoms that get no hydrogens; no file, nothing changes.
+        result_water_reference_path: result of an earlier run (main_results/MAIN_RESULT.*, original
+        numbering), the water reference of a recompute without either prepared file (issue #10).
         """
 
         logger.add("Adding hydrogens to full structure")
@@ -1772,6 +1852,8 @@ class HydrideService:
                 prepared_structure_path=(
                     optimised_structure_path if use_optimised else prepared_structure_path
                 ),
+                result_reference_path=result_water_reference_path,
+                short_to_original=load_short_to_original(chain_id_map_path),
             )
         else:
             logger.add(

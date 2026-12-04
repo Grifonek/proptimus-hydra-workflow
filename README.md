@@ -184,7 +184,12 @@ vector and the chosen histidine tautomers. No mmCIF validation runs. The polar h
 in a run (see [Polar hydrogens](#polar-hydrogens)) from the inherited
 `formal_charges/after_system_prepare_optimised.pdb`. Older jobs without that file get the water
 hydrogens from `formal_charges/after_system_prepare.pdb` (else from the result in `--parent-dir`) and
-the same relax of the other hydrogens. The web app copies only the files it lists as recompute inputs:
+the same relax of the other hydrogens. Waters of the result in `--parent-dir` (original numbering)
+are matched through `input_metadata/residue_map.json` and `hydride/chain_id_map.json`. With every
+reference only the two water hydrogens are taken, and only when the reference O is within 0.1 Å of the
+water's own O; heavy atoms never move. A water without such a partner keeps Hydride's hydrogens
+(relaxed with the others), and a `WARNING` in `run_log.json` counts and lists these waters; the
+recompute still completes (issue #10). The web app copies only the files it lists as recompute inputs:
 `run/formal_charges/after_system_prepare_optimised.pdb` must be listed there (optional entry), and so
 must `hydride/ligand_bonds.json` (optional entry; the SDF bonds and no-hydrogen atoms of ligands, see
 [Ligand bonds](#ligand-bonds)). Without it a recompute behaves as before.
@@ -210,7 +215,7 @@ hydra-workflow recompute --output-dir out/1h2o-edit --request request.json --par
 | `parent_formal_charges` | no | charges of the earlier run, to mark changed atoms with the charge source `Manual` |
 | `histidine_tautomers` | no | ring N atom indices chosen to carry the H |
 | `pH` | no | default `7.2` |
-| `output_format` | no | `"pdb"` or `"cif"`; default: format of the source structure |
+| `output_format` | no | `"pdb"` or `"cif"`; default: format of the job's original input (`input_format` of `input_metadata/residue_map.json`), else of the source structure |
 | `log_metadata` | no | metadata of `run_log.json` |
 | `log_events` | no | events copied to the start of `run_log.json` |
 
@@ -468,7 +473,8 @@ stages; heavy atoms never move:
 
 1. Transfer from MoleculeKit: Hydride places every hydrogen, then the hydrogens of the groups pdb2pqr
    optimises are taken from the `systemPrepare` run with `opt=True`
-   (`formal_charges/after_system_prepare_optimised.pdb`): water/DOD (H and O, matched by residue),
+   (`formal_charges/after_system_prepare_optimised.pdb`): water/DOD (the two H, matched by residue,
+   only when the two O are within 0.1 Å; the O stays),
    Ser/Thr/Tyr/Cys OH/SH, ASH/GLH and C-terminal COOH. A hydrogen is transferred only when both
    structures have the same number of hydrogens on the same parent heavy atom (residue key and atom
    name); otherwise Hydride's placement stays (e.g. a metal-site thiolate or a changed Asp). His, Asn
