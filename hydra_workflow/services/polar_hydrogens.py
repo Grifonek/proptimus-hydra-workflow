@@ -27,6 +27,7 @@ from scipy.spatial import cKDTree
 from hydra_workflow.services.logger_services import logger
 from hydra_workflow.services.metal_protonation import metal_aware_partial_charges
 from hydra_workflow.services.residue_names import standard_residue_name
+from hydra_workflow.services.system_prepare_chunks import prepared_chain_ids
 
 CLASH_DISTANCE = 1.5  # Angstrom, H...H contacts of different parent heavy atoms
 MOLECULEKIT_PARENT_DISTANCE = 1.3  # Angstrom, nearest heavy atom of an H in the MoleculeKit file
@@ -74,6 +75,12 @@ def transfer_optimised_hydrogens(atoms: Any, optimised_structure_path: str | Pat
         coords = coords[:, :, molecule.frame]
     mk_is_h = _is_hydrogen(np.asarray(molecule.element))
     insertion = getattr(molecule, "insertion", np.full(molecule.numAtoms, "", dtype=str))
+    # full chain ID from SEGID when set in a PDB file (chunked path, issue #8), else the
+    # chain column; MoleculeKit fills SEGID of an mmCIF from label_asym_id
+    if Path(optimised_structure_path).suffix.lower() == ".pdb":
+        mk_chains = prepared_chain_ids(molecule)
+    else:
+        mk_chains = np.asarray(molecule.chain, dtype=object)
 
     # (residue key, heavy-atom name) -> H indices of the MoleculeKit result
     mk_heavy = np.flatnonzero(~mk_is_h)
@@ -86,7 +93,7 @@ def transfer_optimised_hydrogens(atoms: Any, optimised_structure_path: str | Pat
             if not np.isfinite(distance):
                 continue
             parent = mk_heavy[k]
-            key = _residue_key(molecule.chain[parent], molecule.resid[parent], insertion[parent])
+            key = _residue_key(mk_chains[parent], molecule.resid[parent], insertion[parent])
             mk_hydrogens.setdefault((key, str(molecule.name[parent]).strip()), []).append(int(h_index))
 
     parents = hydrogen_parents(atoms)
