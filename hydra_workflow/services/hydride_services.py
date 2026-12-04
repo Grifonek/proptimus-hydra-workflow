@@ -59,6 +59,7 @@ from hydra_workflow.services.metal_protonation import extended_fragment_library
 from hydra_workflow.services.metal_services import _Identity, place_metal_site_hydrogens
 from hydra_workflow.services.polar_hydrogens import relax_polar_network, transfer_optimised_hydrogens
 from hydra_workflow.services.residue_names import rename_heavy_water_for_system_prepare
+from hydra_workflow.services.system_prepare_chunks import prepared_chain_ids
 
 # an input-declared disulfide longer than this is treated as a free thiol pair
 MAX_DECLARED_DISULFIDE_DISTANCE = 3.5
@@ -1205,6 +1206,16 @@ class HydrideService:
                     "insertion",
                     np.full(prepared_structure.numAtoms, "", dtype=str),
                 )
+                # full chain ID from SEGID when set in a prepared PDB file (chunked path,
+                # issue #8), else the chain column; MoleculeKit fills SEGID of an mmCIF
+                # from label_asym_id, so it is not used for those
+                if (
+                    coordinate_source == "existing systemPrepare result"
+                    and Path(prepared_structure_path).suffix.lower() == ".pdb"
+                ):
+                    prepared_chains = prepared_chain_ids(prepared_structure)
+                else:
+                    prepared_chains = np.asarray(prepared_structure.chain, dtype=object)
                 prepared_groups: dict[tuple[str, int, str], list[int]] = {}
                 for index in range(prepared_structure.numAtoms):
                     resname = str(prepared_structure.resname[index]).strip().upper()
@@ -1212,7 +1223,7 @@ class HydrideService:
                         continue
 
                     key = (
-                        str(prepared_structure.chain[index]).strip(),
+                        str(prepared_chains[index]).strip(),
                         int(prepared_structure.resid[index]),
                         str(prepared_insertion_codes[index]).strip(),
                     )

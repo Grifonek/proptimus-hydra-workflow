@@ -6,12 +6,15 @@ run with opt=True on a copy of the whole structure picks the state of each His
 (HID, HIE or HIP); only those states are taken from it, no flips. The prepared molecule
 is also saved (OPTIMISED_STRUCTURE_FILENAME): the final Hydride step takes the H of the
 optimised groups from it (services/polar_hydrogens.py, issue #12).
+A structure that does not fit one systemPrepare input is prepared in the same chain chunks
+as the charge run (services/system_prepare_chunks.py, issue #8).
 The formal charges of ND1/NE2 are overwritten with the encoding of
 protein_services.HISTIDINE_VARIANT_ATOM_CHARGES (HID = ND1 +1 / NE2 -1, HIE = 0 / 0,
 HIP = +1 / 0). The metal-site step runs afterwards and overrides His at metal sites.
 """
 
 import functools
+from pathlib import Path
 
 import numpy as np
 from moleculekit.molecule import Molecule
@@ -20,6 +23,11 @@ from moleculekit.tools.preparation import systemPrepare
 
 from hydra_workflow.services.logger_services import logger
 from hydra_workflow.services.residue_names import rename_heavy_water_for_system_prepare
+from hydra_workflow.services.system_prepare_chunks import (
+    Chunk,
+    run_chunked_system_prepare,
+    write_prepared_molecule,
+)
 
 HIS_NAMES = frozenset({"HIS", "HID", "HIE", "HIP"})
 # in formal_charges/; kept by --delete-auxiliary-files and inherited by recomputes
@@ -31,11 +39,18 @@ def _residue_key(mol: Molecule, index: int) -> tuple[str, int, str]:
 
 
 def optimised_histidine_variants(
-    structure_path: str, hydride_mask: np.ndarray, pH: float, output_path: str | None = None
+    structure_path: str,
+    hydride_mask: np.ndarray,
+    pH: float,
+    output_path: str | None = None,
+    chunks: list[Chunk] | None = None,
+    chunk_dir: str | Path | None = None,
 ) -> tuple[Molecule, dict[tuple[str, int, str], str]]:
     """The source molecule and {(chain, resid, insertion): HID/HIE/HIP} from systemPrepare with opt=True.
 
     output_path: where the prepared molecule is written (a failed write is only logged).
+    chunks: the chain chunks of the charge run (None: one whole-structure run); their
+    prepared molecules are written to chunk_dir.
     """
 
     source = Molecule(str(structure_path))
@@ -46,20 +61,33 @@ def optimised_histidine_variants(
     # _pdb2pqr (MoleculeKit 1.10.5, pinned), so only this call gets opt=True
     original_pdb2pqr = preparation._pdb2pqr
     preparation._pdb2pqr = functools.partial(original_pdb2pqr, opt=True)
-    try:
-        prepared = systemPrepare(
-            copy,
+
+    def prepare(molecule: Molecule) -> Molecule:
+        return systemPrepare(
+            molecule,
             verbose=False,
             pH=pH,
             hold_nonpeptidic_bonds=False,
             ignore_ns=True,
         )
+
+    try:
+        if chunks is None:
+            prepared = prepare(copy)
+        else:
+            prepared = run_chunked_system_prepare(
+                copy, chunks, prepare, "system_prepare_optimised", chunk_dir=chunk_dir
+            )
     finally:
         preparation._pdb2pqr = original_pdb2pqr
 
     if output_path is not None:
         try:
-            prepared.write(str(output_path))
+            if chunks is None:
+                prepared.write(str(output_path))
+            else:
+                # the charge run already warned about cut residue numbers
+                write_prepared_molecule(prepared, output_path, warn=False)
         except Exception as exc:
             logger.add_exception(exc, message="Failed to save the optimised systemPrepare result")
 
@@ -82,13 +110,18 @@ def apply_optimised_histidine_states(
     variant_atom_charges: dict[tuple[str, str], int],
     pH: float,
     output_path: str | None = None,
+    chunks: list[Chunk] | None = None,
+    chunk_dir: str | Path | None = None,
 ) -> np.ndarray:
     """Formal charges with ND1/NE2 of every non-ligand His set from the optimised run.
 
     formal_charges is in the atom order of structure_path (as MoleculeKit reads it).
+    chunks, chunk_dir: see optimised_histidine_variants.
     """
 
-    source, variants = optimised_histidine_variants(structure_path, hydride_mask, pH, output_path)
+    source, variants = optimised_histidine_variants(
+        structure_path, hydride_mask, pH, output_path, chunks=chunks, chunk_dir=chunk_dir
+    )
     if source.numAtoms != len(formal_charges):
         raise ValueError(
             f"Atom count mismatch between {structure_path} ({source.numAtoms}) "

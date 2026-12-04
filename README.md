@@ -7,7 +7,8 @@ in its workers, pinned to one commit of this repository (`api/workflow.ref` ther
 
 Steps of a run, in order (`MainRunner.run` in `hydra_workflow/main.py`): choice of one conformer
 (altlocs, see [Alternate locations and occupancy](#alternate-locations-and-occupancy)), saving the input
-metadata, optional PDBFixer repair, residue renumbering, ligand extraction and formal charges, Hydride on ligands,
+metadata, conversion of a PDB input to the internal mmCIF format (see
+[One internal format, no network](#one-internal-format-no-network)), optional PDBFixer repair, residue renumbering, ligand extraction and formal charges, Hydride on ligands,
 protein formal charges, formal charges at metal sites (empirical rules, see
 [Output: metal sites](#output-metal-sites)), Hydride on the whole structure (with the polar-hydrogen
 network, see [Polar hydrogens](#polar-hydrogens)), optional xtb hydrogen optimisation, output finalisation (PDB or mmCIF), optional mmCIF validation. The steps live in
@@ -125,7 +126,7 @@ hydra-workflow run --input-protein 1h2o.cif --output-dir out/1h2o --ccd-path CCD
 | `--input-protein F` | required | PDB or mmCIF input structure (`.pdb`, `.cif` or `.mmcif`, any case) |
 | `--output-dir D` | required | output directory, created if missing |
 | `--ccd-path P` | `$HYDRA_CCD_PATH` | CCD file `components-pub.sdf`; the run fails without one |
-| `--cutoff-radius R` | `12.0` | neighbourhood radius of the protein charge assignment (finite, > 0) |
+| `--cutoff-radius R` | `12.0` | width in Å of the context shell of the chunked protein charge assignment (finite, > 0); no effect on structures that fit one whole-structure run, see [Output: protein formal charges](#output-protein-formal-charges) |
 | `--ph X` | `7.2` | pH of the formal charge and protonation estimation (0 to 14) |
 | `--no-fix` | PDBFixer on | skip the PDBFixer structure repair |
 | `--optimize-hydrogens` | off | run the xtb hydrogen optimisation |
@@ -152,10 +153,12 @@ with `main_results/charge_sources.json`, `hydride/protein_w_hs_on_ligands.*` (so
 final Hydride step), `formal_charges/` (charges, charge sources, histidine tautomers, the MoleculeKit
 results `after_system_prepare.pdb` and `after_system_prepare_optimised.pdb` (`opt=True`, source of the
 polar hydrogens), the metal-site audit `metal_sites.json` of a structure with metals),
-`input_metadata/` (preserved input data, see below, and the normalised input copy, if any),
+`input_metadata/` (preserved input data, see below, the normalised input copy, if any, and
+`<input stem>.internal.cif`, the internal mmCIF copy of a PDB input),
 `altlocs/<input stem>.cif|.pdb` (the single-conformer copy of the input, only for inputs with altlocs
 or unlabelled alternatives, see [Alternate locations and occupancy](#alternate-locations-and-occupancy)),
-`analysis/run_log.json` and
+`fixed_structure/` (PDBFixer's mmCIF files), `formal_charges/chunks/` (the prepared chunks of a
+structure that does not fit one whole-structure run), `analysis/run_log.json` and
 `analysis/benchmark.json`, and the Hydride logs `hydride_ligands.log` and `hydride_whole_structure.log`.
 With `--optimize-hydrogens` the result is `hydrogen_optimization/final/MAIN_RESULT_optimized.<ext>`
 instead.
@@ -164,8 +167,9 @@ instead.
 `formal_charges/` files `formal_charges.npy`, `formal_charges.json`, `after_system_prepare.pdb`,
 `after_system_prepare_optimised.pdb`, `charge_sources.json` and `histidine_tautomers.json`, the recompute inputs in `hydride/`
 (`chain_id_map.json`, `dimorphite_charge_mask.npy`, `interresidual_targets.json`), the files of
-`input_metadata/` (including the normalised input copy) and `analysis/` (the list is in
-`MainRunner.run`); `altlocs/` is deleted.
+`input_metadata/` (including the normalised input copy) except the internal mmCIF copy
+`<input stem>.internal.cif`, and `analysis/` (the list is in `MainRunner.run`); `altlocs/`,
+`fixed_structure/` and `formal_charges/chunks/` are deleted.
 
 ### `hydra-workflow recompute`
 
@@ -241,9 +245,29 @@ them only backward compatibly or together with the app.
 ## Output: protein formal charges
 
 The protein step (`ProteinService` in `hydra_workflow/services/protein_services.py`) runs MoleculeKit
-`systemPrepare` (PROPKA + pdb2pqr) at the run's pH, on the whole structure (PDB inputs and CIF inputs
-below 100000 atoms) or on the 12 Å neighbourhood of each standard amino acid (larger CIF inputs).
-Ligand atoms keep their charges from the ligand step.
+`systemPrepare` (PROPKA + pdb2pqr) at the run's pH on the whole structure, for every input size
+(issue #8). Ligand atoms keep their charges from the ligand step.
+
+- A structure fits one whole-structure run when the ligand Hydride step writes it as the PDB
+  intermediate `hydride/protein_w_hs_on_ligands.pdb` (fewer than 100,000 heavy atoms and at most 62
+  chains after the one-character chain remap): one `systemPrepare` run, `--cutoff-radius` has no effect.
+- Otherwise (`hydride/protein_w_hs_on_ligands.cif`) the same method runs on chunks of whole chains
+  (`hydra_workflow/services/system_prepare_chunks.py`), because pdb2pqr's input is a PDB file (at most
+  99,999 atoms, one-character chain IDs). Chains are added in file order to a chunk while the chunk plus
+  its context shell has at most 62 chains and 99,999 atoms. The context shell holds the whole residues
+  of other chains with a heavy atom within `--cutoff-radius` Å of a heavy atom of the chunk's chains;
+  it is prepared with the chunk, but each residue's state comes from the chunk that holds its chain.
+  Each chunk's chain IDs are remapped to one character and mapped back. A chain that does not fit by
+  itself fails the run with an error naming the chain and its atom count. `analysis/run_log.json` has an
+  INFO event per chunk (`systemPrepare chunk prepared`: chains, context chain count, core and context
+  atom counts, seconds), for the charge run and for the His `opt=True` run, which uses the same chunks.
+  The chunks' prepared files are in `formal_charges/chunks/`. `after_system_prepare.pdb` and
+  `after_system_prepare_optimised.pdb` hold the merged chains, with the first character of the chain
+  ID in the chain column and the full chain ID in SEGID (the readers take the chain ID from SEGID when
+  it is set); residue numbers above 9999 are cut to 4 digits there (one WARNING per chain), and those
+  residues keep Hydride's hydrogens.
+- The former per-residue method (`systemPrepare` on the 12 Å neighbourhood of each amino acid) is kept,
+  unused, as `__assign_charges_to_cif`.
 
 - Protonation states: read from MoleculeKit's output, per residue, from the hydrogens MoleculeKit put
   on that residue (by atom name, no distances): Lys NZ +1 (HZ1-3), Arg NH2 +1, Asp OD2 -1 / Glu OE2 -1
@@ -260,6 +284,23 @@ Ligand atoms keep their charges from the ligand step.
 - Log: an INFO event per residue (`log_type: "residue"`, `assignment_tool`, `partial_charge_sum`,
   `kdtree_formal_charge` = the residue's formal charge) and a WARNING when that charge differs from the
   rounded MoleculeKit partial-charge sum.
+
+## One internal format, no network
+
+From PDBFixer on, PDB and mmCIF inputs take one code path in mmCIF (issue #8): right after the input
+metadata are saved, a PDB input is converted with gemmi to `input_metadata/<input stem>.internal.cif`
+(atom order, author chain IDs, residue numbers, insertion codes and names kept; LINK/SSBOND as
+`_struct_conn`, CRYST1 as `_cell`/`_symmetry`). A CIF input is used as it is. The input metadata
+(residue map, B-factors, occupancies, ANISOU, CRYST1, disulfides) are still read from the input-format
+copy, and the result keeps the input's format.
+
+The pipeline makes no network access. PDBFixer gets no templates for nonstandard residues and
+ligands, so their missing atoms are not added (standard residues are completed as before); ligand
+charges of incomplete instances come from the per-instance mapping to the CCD. Duplicate atom names in
+a residue keep the first atom, with one WARNING per residue. The former PDB-only PDBFixer steps (RCSB
+template download, Biopython re-save with record realignment, Biopython + biotite round trip) and an
+offline template builder from biotite's bundled CCD are kept, unused, in
+`hydra_workflow/services/pdbfixer_optional.py`, whose docstrings say how to switch them back on.
 
 ## Output: formal charge sources
 
@@ -487,7 +528,9 @@ mmCIF only, its PDB result cannot be written because Hydride names a DNA hydroge
 neutron structures (mmCIF), the validation sets of the metal-site rules (`docs/metal_rules`); a
 structure that repeats the protein and the rules of another input is not included. The
 neutron inputs are the deposited mmCIF files without their H/D atoms (the workflow adds all hydrogens
-and cannot read deuterium); the deposited files are in `docs/metal_rules/data/neutron/`.
+and cannot read deuterium); the deposited files are in `docs/metal_rules/data/neutron/`. `6YFN/6YFN.cif`
+(the deposited mmCIF; X-ray, 101,490 heavy atoms, 90 two-character chains, only CA ions as ligands)
+covers the chunked protein charge path; it takes much longer than the other inputs.
 
 A run is deterministic, so two runs of the same code give identical output: PDBFixer places the atoms
 it adds with a fixed random seed (`PDBFIXER_SEED` in `hydra_workflow/services/protein_services.py`).

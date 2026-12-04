@@ -10,7 +10,6 @@ from biotite.structure import AtomArrayStack, check_res_id_continuity
 from moleculekit.molecule import Molecule
 from moleculekit.tools.preparation import systemPrepare
 
-from Bio import PDB
 from Bio.PDB.MMCIFParser import MMCIFParser, FastMMCIFParser
 from Bio.PDB import PDBIO, PDBParser
 from Bio.PDB.mmcifio import MMCIFIO
@@ -86,14 +85,21 @@ from biotite.structure.io import load_structure, save_structure
 from pdbfixer import PDBFixer
 
 from openmm import unit
-from openmm.app import PDBFile as openmm_PDB, PDBxFile
+from openmm.app import PDBxFile
 from hydra_workflow.services.logger_services import logger, original_residue_fields
 from hydra_workflow.services.hydride_services import build_short_chain_id_map
 from hydra_workflow.services.pdb_alignment import align_biopython_pdb_records
 from hydra_workflow.services.input_normalization import INPUT_SUFFIXES
+from hydra_workflow.services.internal_format import pdb_to_internal_cif
 from hydra_workflow.services.histidine_optimisation import (
     OPTIMISED_STRUCTURE_FILENAME,
     apply_optimised_histidine_states,
+)
+from hydra_workflow.services.system_prepare_chunks import (
+    Chunk,
+    plan_chunks,
+    run_chunked_system_prepare,
+    write_prepared_molecule,
 )
 from hydra_workflow.services.residue_names import (
     rename_heavy_water_for_system_prepare,
@@ -144,7 +150,8 @@ def _log_pdbfixer_additions(fixer: Any) -> None:
 
 
 def _log_duplicate_atoms(fixer: Any) -> None:
-    """One WARNING per residue with duplicate atom names; the Biopython re-save keeps only the first"""
+    """One WARNING per residue with duplicate atom names; the Biopython re-save of the
+    mmCIF keeps only the first (same for PDB and CIF inputs, issue #8)"""
 
     for residue in fixer.topology.residues():
         names = [atom.name for atom in residue.atoms()]
@@ -302,6 +309,8 @@ class ProteinService:
         self.prepared_structure_path: str | None = None
         # systemPrepare result with opt=True (issue #12), set by assign_formal_charges_to_protein
         self.optimised_structure_path: str | None = None
+        # chain chunks of the last chunked systemPrepare run (issue #8), None on the whole-structure path
+        self.system_prepare_chunks: list[Chunk] | None = None
 
     def __ensure_dir(self, path: str | Path) -> None:
         Path(path).mkdir(parents=True, exist_ok=True)
@@ -400,6 +409,7 @@ class ProteinService:
         structure_path: str,
         suffix: str,
         original_residues: list[dict[str, Any]] | None = None,
+        input_format: str | None = None,
     ) -> str:
         """
         Rewrite the input structure with unique internal residue IDs.
@@ -416,9 +426,12 @@ class ProteinService:
         the unchanged file is saved instead.
 
         It returns file with same suffix, so PDB -> PDB and CIF -> CIF.
+        input_format: format of the run's input, recorded in residue_map.json
+        (default: suffix); a PDB input reaches this step as the internal mmCIF.
         """
 
         logger.add("Normalizing residue IDs with Biotite")
+        input_format = input_format or suffix
 
         source_path = Path(structure_path)
         normalized_dir = self.output_dir / "normalized_input"
@@ -486,7 +499,7 @@ class ProteinService:
             first_model = structure[0] if isinstance(structure, AtomArrayStack) else structure
             internal_ids = internal_residue_ids(first_model)
             residue_map = build_residue_map(
-                first_model, internal_ids, original_residues, suffix
+                first_model, internal_ids, original_residues, input_format
             )
             structure.set_annotation("res_id", internal_ids)
             structure.set_annotation(
@@ -532,7 +545,7 @@ class ProteinService:
                     "continuing with the original input file"
                 ),
             )
-            self.__write_identity_residue_map(source_path, suffix, original_residues)
+            self.__write_identity_residue_map(source_path, input_format, original_residues)
             return str(source_path)
 
     def __write_identity_residue_map(
@@ -931,6 +944,38 @@ class ProteinService:
             resname = self.__normalize_name(residue.resname)
             atom_names = [self.__normalize_name(atom.name) for atom in residue.get_atoms()]
 
+            charges = moleculekit_state_atom_charges(
+                resname, set(atom_names), (chain_id, resid) in disulfide_residues
+            )
+            for atom_name in atom_names:
+                formal_charge_lookup[(chain_id, resid, resname, atom_name)] = charges.get(atom_name, 0)
+
+        return formal_charge_lookup
+
+    def __build_formal_charge_lookup_from_molecule(
+        self,
+        mol: Molecule,
+        disulfide_residues: frozenset[tuple[str, int]] = frozenset(),
+    ) -> dict[tuple[str, int, str, str], int]:
+        """
+        __build_formal_charge_lookup_from_moleculekit_states for a prepared molecule in
+        memory (the merged chunks of the chunked path, whose chain IDs do not fit a PDB
+        file): the same per-residue rule, residues grouped by (chain, resid, insertion).
+        """
+
+        if PROTEIN_STATE_SOURCE != "moleculekit":
+            raise ValueError(
+                f"PROTEIN_STATE_SOURCE {PROTEIN_STATE_SOURCE!r} is not supported on the chunked path"
+            )
+
+        residues: dict[tuple[str, int, str], tuple[str, list[str]]] = {}
+        for i in range(mol.numAtoms):
+            key = (str(mol.chain[i]).strip(), int(mol.resid[i]), str(mol.insertion[i]).strip())
+            entry = residues.setdefault(key, (self.__normalize_name(mol.resname[i]), []))
+            entry[1].append(self.__normalize_name(mol.name[i]))
+
+        formal_charge_lookup: dict[tuple[str, int, str, str], int] = {}
+        for (chain_id, resid, _), (resname, atom_names) in residues.items():
             charges = moleculekit_state_atom_charges(
                 resname, set(atom_names), (chain_id, resid) in disulfide_residues
             )
@@ -1556,6 +1601,45 @@ class ProteinService:
             disulfide_residues=self.__declared_disulfide_residue_keys(chain_id_map_path),
         )
 
+        return self.__charges_from_prepared_structure(
+            path=path,
+            protein=protein,
+            hydride_mask=hydride_mask,
+            ligand_charges=ligand_charges,
+            pH=pH,
+            res_dir=res_dir,
+            prepared_atom_lookup=prepared_atom_lookup,
+            residues_partial=residues_partial,
+            residue_atoms_partial=residue_atoms_partial,
+            formal_charge_lookup=formal_charge_lookup,
+            before_hydride_path=f"{res_dir}/protein_before_hydride.pdb",
+            audit_suffix="pdb",
+        )
+
+    def __charges_from_prepared_structure(
+        self,
+        path: str,
+        protein: Molecule,
+        hydride_mask: np.ndarray,
+        ligand_charges: np.ndarray,
+        pH: float,
+        res_dir: str,
+        prepared_atom_lookup: dict[tuple[str, int, str], dict[str, object]],
+        residues_partial: dict[tuple[str, int], dict[str, object]],
+        residue_atoms_partial: dict[tuple[str, int], list[dict[str, object]]],
+        formal_charge_lookup: dict[tuple[str, int, str, str], int],
+        before_hydride_path: str,
+        audit_suffix: str,
+    ) -> np.ndarray:
+        """
+        Formal charges of the source structure (``protein``, read from ``path``) from its
+        systemPrepare result, given as lookups with the chain IDs of ``protein``: per-residue
+        log events and conflict files, ligand charges for hydride-masked atoms, the
+        nucleic-acid phosphate rule, the debug and audit files.
+        """
+
+        num_of_atoms = protein.numAtoms
+
         kdtree_residue_sum, kdtree_atoms_by_res = self.__sum_residue_formal_charges(formal_charge_lookup)
 
         self.__write_conflicts_json(
@@ -1647,8 +1731,7 @@ class ProteinService:
 
         protein.charge = formal_charges_arr
 
-        out_path = f"{res_dir}/protein_before_hydride.pdb"
-        protein.write(str(out_path))
+        protein.write(str(before_hydride_path))
 
         self.__write_atom_debug_json_from_molecule(
             res_dir=res_dir,
@@ -1693,7 +1776,7 @@ class ProteinService:
         self.__write_atom_audit_json(
             res_dir=res_dir,
             source_structure=path,
-            suffix="pdb",
+            suffix=audit_suffix,
             atom_rows=audit_rows,
         )
 
@@ -1703,6 +1786,106 @@ class ProteinService:
         )
 
         return formal_charges_arr
+
+    def __assign_charges_in_chunks(
+        self,
+        path: str,
+        hydride_mask_path: str,
+        charges_path: str,
+        cutoff_radius: float = 12.0,
+        pH: float = 7.2,
+    ) -> np.ndarray:
+        """
+        Assign formal charges to a structure that does not fit one systemPrepare input
+        (the mmCIF intermediate): the whole-structure method run on chain chunks with a
+        context shell of cutoff_radius (Å), services/system_prepare_chunks.py (issue #8).
+        The states of the chunks' core residues are merged and read as in
+        __assign_charges_to_pdb.
+        """
+
+        self.prepared_structure_path = None
+        self.system_prepare_chunks = None
+
+        res_dir = f"{self.output_dir}/formal_charges"
+        self.__ensure_dir(res_dir)
+
+        hydride_mask = np.load(hydride_mask_path)
+        ligand_charges = np.load(charges_path)
+
+        protein = Molecule(str(path))
+        if protein.numAtoms != hydride_mask.shape[0]:
+            logger.add(
+                "Atom count mismatch between structure and hydride_mask",
+                level="ERROR",
+                num_of_atoms=protein.numAtoms,
+                hydride_mask_len=int(hydride_mask.shape[0]),
+                path=path
+            )
+            raise ValueError(
+                "Atom count mismatch between structure and hydride_mask")
+
+        chunks = plan_chunks(protein, cutoff_radius)
+        self.system_prepare_chunks = chunks
+        logger.add(
+            "Structure does not fit one systemPrepare input; preparing it in chain chunks",
+            chunk_count=len(chunks),
+            atom_count=int(protein.numAtoms),
+            cutoff_radius=cutoff_radius,
+        )
+
+        # copy with ligand (hydride-masked) charges zeroed
+        protein_cp = Molecule(str(path))
+        protein_cp.charge[hydride_mask] = 0.0
+        # systemPrepare knows no DOD; the copy names it HOH so it is protonated and oriented as water
+        rename_heavy_water_for_system_prepare(protein_cp)
+
+        def prepare(chunk_molecule: Molecule) -> Molecule:
+            prepared, _ = systemPrepare(
+                chunk_molecule,
+                return_details=True,
+                verbose=False,
+                # residue_smiles is not passed: it makes systemPrepare fail on some structures
+                pH=pH,
+                hold_nonpeptidic_bonds=False,
+                ignore_ns=True # ignore non-standard residues
+            )
+            return prepared
+
+        protein_cp_prepped = run_chunked_system_prepare(
+            protein_cp, chunks, prepare, "system_prepare", chunk_dir=f"{res_dir}/chunks"
+        )
+
+        tmp_pdb = f"{res_dir}/after_system_prepare.pdb"
+        write_prepared_molecule(protein_cp_prepped, tmp_pdb)
+        self.prepared_structure_path = tmp_pdb
+
+        # maps original atoms to their (possibly renamed) MoleculeKit atoms
+        prepared_atom_lookup = self.__build_moleculekit_atom_lookup(protein_cp_prepped)
+
+        # partial charges, used only for logs
+        residues_partial, residue_atoms_partial = self.__build_partial_charge_summary_from_prepared_molecule(
+            protein_cp_prepped
+        )
+
+        formal_charge_lookup = self.__build_formal_charge_lookup_from_molecule(
+            protein_cp_prepped,
+            disulfide_residues=self.__declared_disulfide_residue_keys(),
+        )
+
+        return self.__charges_from_prepared_structure(
+            path=path,
+            protein=protein,
+            hydride_mask=hydride_mask,
+            ligand_charges=ligand_charges,
+            pH=pH,
+            res_dir=res_dir,
+            prepared_atom_lookup=prepared_atom_lookup,
+            residues_partial=residues_partial,
+            residue_atoms_partial=residue_atoms_partial,
+            formal_charge_lookup=formal_charge_lookup,
+            before_hydride_path=f"{res_dir}/protein_before_hydride.cif",
+            audit_suffix="cif",
+        )
 
     def __build_neighborhood_structure(
         self,
@@ -1767,6 +1950,10 @@ class ProteinService:
         Assign formal charges to a CIF structure residue by residue: systemPrepare
         runs on each residue's neighbourhood within cutoff_radius (Å).
         Hydride-masked (ligand) atoms take their charges from charges_path.
+
+        Not used since issue #8: it gave other states than the whole-structure method
+        and was 35-70x slower. Structures that do not fit one systemPrepare input use
+        __assign_charges_in_chunks. Kept to compare against.
         """
 
         self.prepared_structure_path = None
@@ -2184,7 +2371,9 @@ class ProteinService:
         self.__ensure_dir(res_dir)
 
         try:
+            self.system_prepare_chunks = None
             if suffix == "pdb":
+                # the structure fits one systemPrepare (pdb2pqr) input
                 formal_charges = self.__assign_charges_to_pdb(
                     path=structure_path,
                     hydride_mask_path=hydride_mask_path,
@@ -2193,7 +2382,9 @@ class ProteinService:
                     chain_id_map_path=chain_id_map_path,
                 )
             else:
-                formal_charges = self.__assign_charges_to_cif(
+                # the mmCIF intermediate (>= 100,000 atoms or > 62 chains): chain chunks;
+                # the per-residue method (__assign_charges_to_cif) is no longer used (issue #8)
+                formal_charges = self.__assign_charges_in_chunks(
                     path=structure_path,
                     hydride_mask_path=hydride_mask_path,
                     charges_path=charges_path,
@@ -2212,6 +2403,8 @@ class ProteinService:
                 HISTIDINE_VARIANT_ATOM_CHARGES,
                 pH,
                 output_path=optimised_path,
+                chunks=self.system_prepare_chunks,
+                chunk_dir=f"{res_dir}/chunks",
             )
             if Path(optimised_path).is_file():
                 self.optimised_structure_path = optimised_path
@@ -2224,7 +2417,15 @@ class ProteinService:
             raise
 
     def fix_structure(self, structure_path: str, suffix: str) -> str:
-        """Run a PDB or CIF structure through PDBFixer."""
+        """Run a structure through PDBFixer, always as mmCIF (issue #8).
+
+        PDBFixer (https://github.com/openmm/pdbfixer) fills in missing heavy atoms of
+        standard residues. A PDB file is converted to the internal mmCIF first
+        (services/internal_format.py; the pipeline does that before this step), so PDB
+        and CIF take the same branch. No templates are registered for nonstandard
+        residues and nothing is downloaded: their missing atoms are not added. The
+        former PDB-only steps are kept, unused, in services/pdbfixer_optional.py.
+        """
 
         logger.add("Fixing input protein with PDBFixer")
 
@@ -2233,135 +2434,68 @@ class ProteinService:
 
         try:
             if suffix == "pdb":
-                """
-                PDB file is fixed by tool PDBFixer.
-                https://github.com/openmm/pdbfixer
+                structure_path = pdb_to_internal_cif(structure_path, self.output_dir)
 
-                PDBFixer solves common problems in protein structure files.
-                It selects the first model, alternative locations, fills in missing heavy atoms, etc.
-                """
+            fixed_protein_path = f"{res_dir}/pdbfixer.cif"
 
-                fixer = PDBFixer(filename=structure_path)
+            # PDBFixer can reject multi-model mmCIF files when atom
+            # ordering differs between models. Extract model 1 with Biotite first
+            cif_for_pdbfixer = self.__prepare_cif_single_model_for_pdbfixer(
+                protein=structure_path,
+                res_dir=res_dir,
+            )
 
-                # download templates for heteroresidues
-                for residue in fixer.topology.residues():
-                    if residue.name not in fixer.templates.keys():
-                        try:
-                            fixer.downloadTemplate(residue.name)
-                        except Exception as exc:
-                            warning = "PDBFixer could not download the template for this residue."
-                            logger.add_exception(
-                                exc,
-                                message="PDBFixer could not download the template for this residue",
-                                **_openmm_residue_fields(residue),
-                            )
-                            print(warning)
+            fixer = PDBFixer(filename=cif_for_pdbfixer)
+            # OpenMM may take label_asym_id as the chain ID; keep author chain IDs in the output
+            restore_author_chain_ids(fixer.topology, cif_for_pdbfixer)
+            set_of_resnames = set([x.name for x in fixer.topology.residues()])
 
-                # add heavy atoms
-                fixer.missingResidues = {}
-                fixer.findMissingAtoms()
-                self.__drop_oxt_of_linked_residues(fixer)
-                _log_pdbfixer_additions(fixer)
-                added_oxt = residues_with_missing_oxt(fixer)
-                fixer.addMissingAtoms(seed=PDBFIXER_SEED)
-                self.__fix_added_oxt_geometry(fixer, added_oxt)
-                _log_duplicate_atoms(fixer)
-                fixed_protein_path = f"{res_dir}/pdbfixer.pdb"
-                openmm_PDB.writeFile(fixer.topology, fixer.positions, open(
-                    fixed_protein_path, 'w'), keepIds=True)
+            # add heavy atoms
+            fixer.missingResidues = {}
+            fixer.findMissingAtoms()
+            # Previous OXT workaround, kept for an easy revert; not needed now that
+            # write_first_model_cif keeps ligands and waters in their own chains:
+            # for residue in self.__find_unmarked_c_termini(fixer):
+            #     fixer.missingTerminals[residue] = ["OXT"]
+            self.__drop_oxt_of_linked_residues(fixer)
+            _log_pdbfixer_additions(fixer)
+            added_oxt = residues_with_missing_oxt(fixer)
+            fixer.addMissingAtoms(seed=PDBFIXER_SEED)
+            self.__fix_added_oxt_geometry(fixer, added_oxt)
+            # duplicate atom names (from the input or PDBFixer): the Biopython re-save
+            # below keeps the first atom of each name in a residue
+            _log_duplicate_atoms(fixer)
 
-                # re-saving with Biopython drops atoms with duplicate names,
-                # which can come from the input or from PDBFixer itself
-                structure = PDB.PDBParser(QUIET=True).get_structure(
-                    id="structure", file=fixed_protein_path)[0]
-                io = PDB.PDBIO()
-                io.set_structure(structure)
-                duplicate_atoms_removed_path = f"{res_dir}/duplicate_atoms_removed.pdb"
-                io.save(file=duplicate_atoms_removed_path)
+            PDBxFile.writeFile(fixer.topology, fixer.positions, open(
+                fixed_protein_path, 'w'), keepIds=True)
 
-                # PDBIO shifts the element column; realign so two-letter elements (e.g. SE) parse
-                align_biopython_pdb_records(duplicate_atoms_removed_path)
+            # PDBFixer removes values from a struct_conn block
+            # and therefore only atom_site block is overwritten from PDBFixer to pdbfixer.cif.
+            original_mmcif_file = biotite_mmCIF.CIFFile.read(structure_path)
+            fixed_mmCIF_file = biotite_mmCIF.CIFFile.read(
+                fixed_protein_path)
+            original_mmcif_file.block["atom_site"] = fixed_mmCIF_file.block["atom_site"]
+            original_mmcif_file.write(fixed_protein_path)
+            # these three lines can be probably removed, after biotite 1.0.2 will be released
+            mmcif_string = open(fixed_protein_path).read()
+            repaired_mmcif_string = mmcif_string.replace("\n# ", "\n# \n")
+            open(fixed_protein_path, "w").write(repaired_mmcif_string)
 
-                # Biopython + Biotite round-trip normalises problematic input files
-                final_fixed_path = self.__process_with_biopython_and_biotite(
-                    source_path=duplicate_atoms_removed_path,
-                    biopython_destination_path=f"{res_dir}/pdbfixer_biopython.pdb",
-                    biotite_destination_path=f"{res_dir}/pdbfixer_biopython_biotite.pdb",
-                    suffix="pdb",
-                )
+            # Biopython + Biotite round-trip normalises problematic input files
+            final_fixed_path = self.__process_with_biopython_and_biotite(
+                source_path=fixed_protein_path,
+                biopython_destination_path=f"{res_dir}/pdbfixer_biopython.cif",
+                biotite_destination_path=f"{res_dir}/pdbfixer_biopython_biotite.cif",
+                suffix="cif",
+                metadata_source_path=fixed_protein_path,
+            )
 
-                logger.add(
-                    "Structure fixing completed",
-                    fixed_structure_path=final_fixed_path
-                )
+            logger.add(
+                "Structure fixing completed",
+                fixed_structure_path=final_fixed_path
+            )
 
-                return final_fixed_path
-            else: # for CIF files
-                """
-                mmCIF file is fixed by tool PDBFixer.
-                https://github.com/openmm/pdbfixer
-
-                PDBFixer solves common problems in protein structure files.
-                It selects the first model, alternative locations, fills in missing heavy atoms, etc.
-                """
-
-                fixed_protein_path = f"{res_dir}/pdbfixer.cif"
-
-                # PDBFixer can reject multi-model mmCIF files when atom
-                # ordering differs between models. Extract model 1 with Biotite first
-                cif_for_pdbfixer = self.__prepare_cif_single_model_for_pdbfixer(
-                    protein=structure_path,
-                    res_dir=res_dir,
-                )
-
-                fixer = PDBFixer(filename=cif_for_pdbfixer)
-                # OpenMM may take label_asym_id as the chain ID; keep author chain IDs in the output
-                restore_author_chain_ids(fixer.topology, cif_for_pdbfixer)
-                set_of_resnames = set([x.name for x in fixer.topology.residues()])
-
-                # add heavy atoms
-                fixer.missingResidues = {}
-                fixer.findMissingAtoms()
-                # Previous OXT workaround, kept for an easy revert; not needed now that
-                # write_first_model_cif keeps ligands and waters in their own chains:
-                # for residue in self.__find_unmarked_c_termini(fixer):
-                #     fixer.missingTerminals[residue] = ["OXT"]
-                self.__drop_oxt_of_linked_residues(fixer)
-                _log_pdbfixer_additions(fixer)
-                added_oxt = residues_with_missing_oxt(fixer)
-                fixer.addMissingAtoms(seed=PDBFIXER_SEED)
-                self.__fix_added_oxt_geometry(fixer, added_oxt)
-
-                PDBxFile.writeFile(fixer.topology, fixer.positions, open(
-                    fixed_protein_path, 'w'), keepIds=True)
-
-                # PDBFixer removes values from a struct_conn block
-                # and therefore only atom_site block is overwritten from PDBFixer to pdbfixer.cif.
-                original_mmcif_file = biotite_mmCIF.CIFFile.read(structure_path)
-                fixed_mmCIF_file = biotite_mmCIF.CIFFile.read(
-                    fixed_protein_path)
-                original_mmcif_file.block["atom_site"] = fixed_mmCIF_file.block["atom_site"]
-                original_mmcif_file.write(fixed_protein_path)
-                # these three lines can be probably removed, after biotite 1.0.2 will be released
-                mmcif_string = open(fixed_protein_path).read()
-                repaired_mmcif_string = mmcif_string.replace("\n# ", "\n# \n")
-                open(fixed_protein_path, "w").write(repaired_mmcif_string)
-
-                # Biopython + Biotite round-trip normalises problematic input files
-                final_fixed_path = self.__process_with_biopython_and_biotite(
-                    source_path=fixed_protein_path,
-                    biopython_destination_path=f"{res_dir}/pdbfixer_biopython.cif",
-                    biotite_destination_path=f"{res_dir}/pdbfixer_biopython_biotite.cif",
-                    suffix="cif",
-                    metadata_source_path=fixed_protein_path,
-                )
-
-                logger.add(
-                    "Structure fixing completed",
-                    fixed_structure_path=final_fixed_path
-                )
-
-                return final_fixed_path
+            return final_fixed_path
         except Exception as exc:
             logger.add_exception(
                 exc, message="Failed to fix structure with PDBFixer")

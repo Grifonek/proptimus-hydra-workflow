@@ -22,6 +22,7 @@ from hydra_workflow.services.hydrogen_optimisation_services import HydrogenOptim
 from hydra_workflow.services.output_finalizer import OutputFinalizer
 from hydra_workflow.services.input_normalization import normalize_input
 from hydra_workflow.services.altlocs import select_conformers
+from hydra_workflow.services.internal_format import INTERNAL_SUFFIX, pdb_to_internal_cif
 from hydra_workflow.services.input_metadata import (
     atom_anisotrop_path,
     atom_b_factors_path,
@@ -109,6 +110,15 @@ class MainRunner:
     def select_conformers(self, structure_path: str, suffix: str) -> str:
         return select_conformers(structure_path, suffix, self.output_dir)
 
+    @timed_step("convert_to_internal_format")
+    def convert_to_internal_format(self, structure_path: str, suffix: str) -> str:
+        """mmCIF copy of a PDB input (input_metadata/<stem>.internal.cif), so PDB and CIF
+        inputs take the same code path from PDBFixer on (issue #8); a CIF input is used as it is."""
+
+        if suffix == "pdb":
+            return pdb_to_internal_cif(structure_path, self.output_dir)
+        return structure_path
+
     @timed_step("fix_structure")
     def fix_structure(self, structure_path: str, suffix: str) -> str:
         return self.protein_services.fix_structure(
@@ -154,11 +164,13 @@ class MainRunner:
         structure_path: str,
         suffix: str,
         original_residues: list[dict[str, object]] | None = None,
+        input_format: str | None = None,
     ) -> str:
         return self.protein_services.normalize_residue_ids_with_biotite(
             structure_path=structure_path,
             suffix=suffix,
             original_residues=original_residues,
+            input_format=input_format,
         )
 
     @timed_step("extract_ligands")
@@ -416,24 +428,34 @@ class MainRunner:
                 input_path=input_protein,
             )
 
+            # --------- one internal format (mmCIF) from here on ---------
+            # suffix (the input's format) still decides the result format and the mmCIF
+            # gate; internal_suffix is the format of the files the next steps read
+            main_protein_path = self.convert_to_internal_format(
+                structure_path=main_protein_path,
+                suffix=suffix,
+            )
+            internal_suffix = INTERNAL_SUFFIX
+
             # --------- optional PDBFixer ---------
             if PDBFixer_enabled:
                 main_protein_path = self.fix_structure(
                     structure_path=main_protein_path,
-                    suffix=suffix,
+                    suffix=internal_suffix,
                 )
 
             # --------- unique internal residue numbering + residue_map.json ---------
             main_protein_path = self.normalize_residue_ids(
                 structure_path=main_protein_path,
-                suffix=suffix,
+                suffix=internal_suffix,
                 original_residues=original_residues,
+                input_format=suffix,
             )
 
             # --------- getting ligands, assigning charges and adding hydrogens ---------
             ligands_list = self.extract_ligands(
                 structure_path=main_protein_path,
-                suffix=suffix,
+                suffix=internal_suffix,
             )
             charged_ligands_dict = self.assign_formal_charges_to_ligands(
                 ccd_path=self.ccd_path,
@@ -443,7 +465,7 @@ class MainRunner:
             prot_w_hydrogenated_ligs = self.add_hs_to_ligands_only_with_hydride(
                 structure_path=main_protein_path,
                 ligands_dict=charged_ligands_dict,
-                suffix=suffix,
+                suffix=internal_suffix,
             )
             self.has_water = bool(
                 prot_w_hydrogenated_ligs.get("has_water", False)
@@ -472,6 +494,7 @@ class MainRunner:
             source_formal_charges = metal_sites["formal_charges"]
 
             # --------- adding hydrogens to whole structure with Hs on ligands ---------
+            # (suffix: the input's format names the result, MAIN_RESULT.pdb or .cif)
             result_protein = self.add_hs_with_hydride(
                 structure_path=prot_w_hydrogenated_ligs["full_protein"],
                 formal_charges_arr=source_formal_charges,
