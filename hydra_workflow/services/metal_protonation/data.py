@@ -179,6 +179,10 @@ for _metal, _proxy in IONIC_PROXY.items():
 COVALENT_RADII: dict[str, float] = {
     # donors
     "N": 0.71, "O": 0.66, "S": 1.05, "SE": 1.20,
+    # other non-metals (C: sp3); not metal donors, used by the inter-residue
+    # bond cutoff (services/interresidue_bonds.py)
+    "H": 0.31, "B": 0.84, "C": 0.76, "SI": 1.11, "P": 1.07,
+    "F": 0.57, "CL": 1.02, "BR": 1.20, "I": 1.39,
     # s-block
     "LI": 1.28, "NA": 1.66, "K": 2.03, "RB": 2.20, "CS": 2.44,
     "BE": 0.96, "MG": 1.41, "CA": 1.76, "SR": 1.95, "BA": 2.15,

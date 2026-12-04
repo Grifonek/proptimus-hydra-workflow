@@ -30,10 +30,12 @@ from hydra_workflow.services.input_metadata import (
     capture_atom_b_factors,
     capture_input_residues,
     count_input_models,
+    covalent_links_path,
     cryst1_path,
     disulfides_path,
     preserved_blocks_path,
     residue_map_path,
+    save_covalent_links,
     save_cryst1,
     save_disulfides,
     save_preserved_blocks,
@@ -147,6 +149,9 @@ class MainRunner:
         capture_atom_anisotrop(structure_path, suffix, self.output_dir)
         # declared disulfide bonds, kept free of hydrogens by the final Hydride step
         save_disulfides(structure_path, suffix, self.output_dir)
+        # other declared covalent links (covale rows, LINK records), added to the
+        # bond list by both Hydride steps (services/interresidue_bonds.py)
+        save_covalent_links(structure_path, suffix, self.output_dir)
         # only model 1 is used; warn about the dropped ones
         model_count = count_input_models(structure_path, suffix)
         if model_count > 1:
@@ -617,6 +622,7 @@ class MainRunner:
                         atom_anisotrop_path(self.output_dir),
                         cryst1_path(self.output_dir),
                         disulfides_path(self.output_dir),
+                        covalent_links_path(self.output_dir),
                         benchmark_path,
                         log_path,
                         analysis_dir / MMCIF_VALIDATION_FILENAME,

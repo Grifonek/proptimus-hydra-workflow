@@ -51,6 +51,13 @@ declares (CIF ``_struct_conn`` rows of type ``disulf``, PDB ``SSBOND``
 records) as pairs of original residue identities, only when there are any.
 The final Hydride step keeps these sulfurs free of hydrogens.
 
+``<run>/input_metadata/covalent_links.json`` holds the other covalent bonds
+the input declares (CIF ``_struct_conn`` rows of type ``covale``,
+``covale_base``, ``covale_phosphate``, ``covale_sugar``; PDB ``LINK`` records
+without a metal partner) as atom pairs of original identities, only when there
+are any. Both Hydride steps add them to the bond list
+(services/interresidue_bonds.py).
+
 ``<run>/input_metadata/atom_anisotrop.json`` holds the input's anisotropic
 displacement data (CIF ``_atom_site_anisotrop``, PDB ``ANISOU``) per heavy
 atom, only when the input has any. The OutputFinalizer copies it to the result.
@@ -72,6 +79,7 @@ from biotite.structure.io import load_structure
 from biotite.structure.io.pdb.hybrid36 import decode_hybrid36
 
 from hydra_workflow.services.logger_services import logger
+from hydra_workflow.services.metal_protonation.data import COVALENT_RADII, METAL_CLASS
 
 
 RESIDUE_MAP_VERSION = 1
@@ -80,6 +88,9 @@ RESIDUE_MAP_FILENAME = "residue_map.json"
 PRESERVED_BLOCKS_FILENAME = "preserved_blocks.cif"
 CRYST1_FILENAME = "cryst1.pdb"
 DISULFIDES_FILENAME = "disulfides.json"
+COVALENT_LINKS_FILENAME = "covalent_links.json"
+COVALENT_LINKS_VERSION = 1
+COVALENT_CONN_TYPES = ("covale", "covale_base", "covale_phosphate", "covale_sugar")
 ATOM_B_FACTORS_FILENAME = "atom_b_factors.json"
 ATOM_B_FACTORS_VERSION = 2
 ATOM_ANISOTROP_FILENAME = "atom_anisotrop.json"
@@ -127,6 +138,10 @@ def cryst1_path(output_dir: str | Path) -> Path:
 
 def disulfides_path(output_dir: str | Path) -> Path:
     return Path(output_dir) / INPUT_METADATA_DIRNAME / DISULFIDES_FILENAME
+
+
+def covalent_links_path(output_dir: str | Path) -> Path:
+    return Path(output_dir) / INPUT_METADATA_DIRNAME / COVALENT_LINKS_FILENAME
 
 
 def is_valid_block_name(name: str) -> bool:
@@ -275,6 +290,152 @@ def load_disulfides(path: str | Path) -> list[tuple[ResidueIdentity, ResidueIden
     return [
         tuple((str(chain), int(seq_id), normalize_ins_code(ins_code)) for chain, seq_id, ins_code in pair)
         for pair in json.loads(path.read_text(encoding="utf-8"))["pairs"]
+    ]
+
+
+AtomIdentity = tuple[str, int, str, str, str]
+
+
+def _atom_identity_or_none(
+    chain: str, seq_id: str, ins_code: str, comp_id: str, atom_name: str
+) -> AtomIdentity | None:
+    residue = _residue_identity_or_none(chain, seq_id, ins_code)
+    if residue is None or not atom_name.strip():
+        return None
+    return (*residue, comp_id.strip(), atom_name.strip())
+
+
+def is_non_metal_element(element: str | None) -> bool:
+    """Whether an element forms the covalent bonds the workflow checks
+    (services/interresidue_bonds.py): a non-metal of the covalent radii table."""
+
+    return element in COVALENT_RADII and element not in METAL_CLASS
+
+
+def _pdb_link_atoms(line: str) -> tuple[AtomIdentity | None, AtomIdentity | None]:
+    """Original atom identities of both partners of a PDB LINK record; None for
+    both when the partners are in different symmetry copies."""
+
+    line = line.rstrip("\r\n").ljust(80)
+    if line[59:65].strip() != line[66:72].strip():
+        return None, None
+    return (
+        _atom_identity_or_none(line[21], line[22:26], line[26], line[17:20], line[12:16]),
+        _atom_identity_or_none(line[51], line[52:56], line[56], line[47:50], line[42:46]),
+    )
+
+
+def save_covalent_links(structure_path: str | Path, suffix: str, output_dir: str | Path) -> Path | None:
+    """Save the covalent bonds the input declares, other than disulfides, to
+    covalent_links.json as pairs of original atom identities (author chain,
+    auth_seq_id, insertion code, comp_id, atom name). CIF: _struct_conn rows
+    of a COVALENT_CONN_TYPES type with author fields; PDB: LINK records. Pairs
+    with an atom that is missing from the structure or is not a non-metal
+    (coordination bonds, which PDB LINK records do not tell apart) are not
+    saved, nor are links between two symmetry copies. Returns its path, or None when no pair is left (no file is written).
+
+    covalent_links.json schema (version 1)::
+
+        {"version": 1,
+         "links": [{"conn_type": "covale",
+                    "atom_1": ["A", 1, "", "ABU", "C"],
+                    "atom_2": ["A", 2, "", "PRO", "N"]}]}
+    """
+
+    links: list[tuple[str, AtomIdentity | None, AtomIdentity | None]] = []
+    if suffix == "cif":
+        cif = pdbx.CIFFile.read(str(structure_path))
+        block = cif.block
+        if "struct_conn" in block:
+            struct_conn = block["struct_conn"]
+            partners_1, use_auth = struct_conn_partners(struct_conn, 1)
+            partners_2, _ = struct_conn_partners(struct_conn, 2)
+            if use_auth:
+                conn_types = _column(struct_conn, "conn_type_id")
+                # a link to another symmetry copy has no partner in the model
+                same_copy = [
+                    str(sym_1).strip() == str(sym_2).strip()
+                    for sym_1, sym_2 in zip(
+                        _column(struct_conn, "ptnr1_symmetry"), _column(struct_conn, "ptnr2_symmetry")
+                    )
+                ]
+                links = [
+                    (
+                        str(conn_type).strip().lower(),
+                        _atom_identity_or_none(*p1) if same else None,
+                        _atom_identity_or_none(*p2) if same else None,
+                    )
+                    for conn_type, p1, p2, same in zip(conn_types, partners_1, partners_2, same_copy)
+                    if str(conn_type).strip().lower() in COVALENT_CONN_TYPES
+                ]
+        atoms = pdbx.get_structure(cif, model=1, use_author_fields=True) if links else None
+    else:
+        with open(structure_path, encoding="utf-8", errors="replace") as handle:
+            links = [
+                ("covale", *_pdb_link_atoms(line))
+                for line in handle
+                if line.startswith("LINK  ")
+            ]
+        atoms = _first_model(load_structure(str(structure_path), model=1)) if links else None
+
+    if not links:
+        return None
+    elements: dict[tuple[str, int, str, str], str] = {}
+    for i in range(atoms.array_length()):
+        key = (
+            str(atoms.chain_id[i]).strip(),
+            int(atoms.res_id[i]),
+            normalize_ins_code(atoms.ins_code[i]),
+            str(atoms.atom_name[i]).strip(),
+        )
+        elements.setdefault(key, str(atoms.element[i]).strip().upper())
+
+    entries = []
+    skipped = 0
+    for conn_type, atom_1, atom_2 in links:
+        if atom_1 is None or atom_2 is None:
+            skipped += 1
+            continue
+        element_1 = elements.get((*atom_1[:3], atom_1[4]))
+        element_2 = elements.get((*atom_2[:3], atom_2[4]))
+        if not (is_non_metal_element(element_1) and is_non_metal_element(element_2)):
+            skipped += 1
+            continue
+        entries.append({"conn_type": conn_type, "atom_1": list(atom_1), "atom_2": list(atom_2)})
+
+    if skipped:
+        logger.add(
+            "Declared links with a missing atom, a metal partner or a symmetry-copy partner "
+            "are not saved as covalent links",
+            skipped_link_count=skipped,
+        )
+    if not entries:
+        return None
+    path = covalent_links_path(output_dir)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(
+        json.dumps({"version": COVALENT_LINKS_VERSION, "links": entries}, indent=1),
+        encoding="utf-8",
+    )
+    logger.add("Input covalent links saved", covalent_link_count=len(entries), covalent_links_path=str(path))
+    return path
+
+
+def load_covalent_links(path: str | Path) -> list[tuple[str, AtomIdentity, AtomIdentity]]:
+    """(conn_type, atom identity 1, atom identity 2) of covalent_links.json,
+    [] when the file does not exist (runs made before it existed)."""
+
+    path = Path(path)
+    if not path.is_file():
+        return []
+
+    def identity(values: list[Any]) -> AtomIdentity:
+        chain, seq_id, ins_code, comp_id, atom_name = values
+        return str(chain), int(seq_id), normalize_ins_code(ins_code), str(comp_id), str(atom_name)
+
+    return [
+        (str(link["conn_type"]), identity(link["atom_1"]), identity(link["atom_2"]))
+        for link in json.loads(path.read_text(encoding="utf-8"))["links"]
     ]
 
 

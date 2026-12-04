@@ -11,8 +11,9 @@ metadata, conversion of a PDB input to the internal mmCIF format (see
 [One internal format, no network](#one-internal-format-no-network)), optional PDBFixer repair, residue renumbering, ligand extraction and formal charges, Hydride on ligands,
 protein formal charges, formal charges at metal sites (empirical rules, see
 [Output: metal sites](#output-metal-sites)), Hydride on the whole structure (with the polar-hydrogen
-network, see [Polar hydrogens](#polar-hydrogens)), optional xtb hydrogen optimisation, output finalisation (PDB or mmCIF), optional mmCIF validation. The steps live in
-`hydra_workflow/services/`; diagrams of the main steps are in `diagrams/`.
+network, see [Polar hydrogens](#polar-hydrogens), and a valence check after it), optional xtb hydrogen optimisation, output finalisation (PDB or mmCIF), optional mmCIF validation. The steps live in
+`hydra_workflow/services/`; diagrams of the main steps are in `diagrams/`. Both Hydride steps first
+check the bonds between residues (see [Inter-residue bonds](#inter-residue-bonds)).
 
 Layout:
 
@@ -291,7 +292,7 @@ From PDBFixer on, PDB and mmCIF inputs take one code path in mmCIF (issue #8): r
 metadata are saved, a PDB input is converted with gemmi to `input_metadata/<input stem>.internal.cif`
 (atom order, author chain IDs, residue numbers, insertion codes and names kept; LINK/SSBOND as
 `_struct_conn`, CRYST1 as `_cell`/`_symmetry`). A CIF input is used as it is. The input metadata
-(residue map, B-factors, occupancies, ANISOU, CRYST1, disulfides) are still read from the input-format
+(residue map, B-factors, occupancies, ANISOU, CRYST1, disulfides, covalent links) are still read from the input-format
 copy, and the result keeps the input's format.
 
 The pipeline makes no network access. PDBFixer gets no templates for nonstandard residues and
@@ -354,6 +355,38 @@ The rules, their sources and their validation are documented in
   structures with metals and not kept by `--delete-auxiliary-files`. Structures without metals are
   not changed.
 
+## Inter-residue bonds
+
+Both Hydride steps (ligands and whole structure, so also recompute) treat the bonds between residues
+in `hydra_workflow/services/interresidue_bonds.py` before Hydride runs (issue #7):
+
+- Cutoff: an inter-residue bond between two non-metals longer than r_cov(a) + r_cov(b) + 0.4 Å
+  (Cordero 2008 single-bond radii, `COVALENT_RADII` in `services/metal_protonation/data.py`; C–N
+  1.87 Å, C–S 2.21 Å, S–S 2.50 Å) is dropped and logged with the original identities and its
+  length. This removes the peptide or nucleotide "bonds" biotite makes across a chain gap after the
+  residues are renumbered 1..n. A disulfide the input declares stays bonded up to 3.5 Å, and so does
+  any disulfide the final Hydride step prepares (see Disulfides below). Bonds with a metal are not
+  touched. In both steps the cutoff is applied again after the RDKit proximity correction of
+  ligands, so CONECT records and a `_struct_conn` written from the bond list hold no longer bond.
+  Declared links to another symmetry copy are not saved.
+- Gap ends: the residues at a gap stay neutral and no atoms are added; Hydride fills the valences
+  (C(=O)H at the C end, NH2 at the N end). Each gap is logged.
+- Declared links (`input_metadata/covalent_links.json`) are mapped by original identity to the atoms
+  and added as single bonds, subject to the cutoff; a declared link that is too long or whose atom is
+  missing is skipped with a WARNING.
+- Crosslinks by distance: Cys SG or Sec SE within r_cov + r_cov(C) + 0.2 Å (C–S 2.01 Å) of a C atom of
+  another non-water residue, not declared and not bonded, is bonded (e.g. the Cys–Tyr thioether of
+  1GOF). Every other undeclared inter-residue contact between non-metal heavy atoms closer than the
+  cutoff is only logged as a WARNING in `run_log.json` (whole-structure step), never bonded.
+- At a declared link or an applied crosslink both atoms get formal charge 0, and a link C with exactly
+  one terminal O bonded by a single bond (and at most three heavy neighbours) gets a C=O double bond
+  with the O at charge 0 (a peptide carbonyl O named `OXT` by the depositor). The charge sources do
+  not change.
+- Valence check: after the final Hydride run and the polar-hydrogen steps, every heavy non-metal atom
+  with more bonds (hydrogens included, bonds to metals not counted) than its element and formal
+  charge allow, and every H closer than 1.0 Å to a heavy atom it is not bonded to, is logged as a
+  WARNING in `run_log.json` with a summary count. It never fails a run and changes no output.
+
 ## Polar hydrogens
 
 The final Hydride step (`services/polar_hydrogens.py`, run and recompute) places hydrogens in three
@@ -401,6 +434,14 @@ Disulfides: the disulfide bonds the input declares (`_struct_conn` rows of type 
 records) are saved at the start in `input_metadata/disulfides.json` (kept and inherited like the
 residue map). The final Hydride step gives their sulfurs no hydrogen, whatever the S-S distance up to
 3.5 Å; without a declaration, two cysteine sulfurs at most 2.7 Å apart count as a disulfide.
+
+Covalent links: the other covalent bonds the input declares (`_struct_conn` rows of type `covale`,
+`covale_base`, `covale_phosphate` and `covale_sugar` of the chosen conformer, PDB `LINK` records without
+a metal partner) are saved at the start in `input_metadata/covalent_links.json` (version 1: atom pairs
+of original identities `[chain, auth_seq_id, ins_code, comp_id, atom_name]` with their `conn_type`;
+written only when there are any, kept and inherited like the residue map). Both Hydride steps add them
+to the bond list, see [Inter-residue bonds](#inter-residue-bonds). A recompute of a run without the
+file adds no declared links.
 
 B-factors: every heavy atom of the input keeps its input B-factor, matched by its original identity and
 saved at the start in `input_metadata/atom_b_factors.json` (kept and inherited like the residue map).
