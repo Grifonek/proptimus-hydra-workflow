@@ -70,6 +70,18 @@ def _structure_suffix(path: Path) -> str:
     return path.suffix.lower().lstrip(".")
 
 
+def _input_format(output_dir: Path) -> str | None:
+    """Format of the job's original input ("pdb" or "cif") from the inherited
+    input_metadata/residue_map.json; None when the file or the field is missing"""
+
+    try:
+        payload = json.loads(residue_map_path(output_dir).read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return None
+    input_format = payload.get("input_format") if isinstance(payload, dict) else None
+    return input_format if input_format in {"pdb", "cif"} else None
+
+
 def _interresidual_target_keys(
     source_structure_path: Path,
     hydride_service: HydrideService,
@@ -111,15 +123,17 @@ def recompute(
         parent_formal_charges   charges of the earlier run (to mark changed atoms "Manual")
         histidine_tautomers     optional, ring N atoms chosen to carry the H
         pH                      optional, default 7.2
-        output_format           optional "pdb" or "cif", default: format of the source structure
+        output_format           optional "pdb" or "cif", default: format of the job's original
+                                input (residue_map.json), else of the source structure
         log_metadata            optional, metadata of run_log.json
         log_events              optional, events copied to the start of run_log.json
 
     The H of waters and of the OH/SH groups come from the inherited
     formal_charges/after_system_prepare_optimised.pdb (issue #12). Without it (older
-    jobs), only the waters are updated, from after_system_prepare.pdb or, failing that,
-    from the result in parent_dir (the earlier run's output dir). Either way the other
-    hydrogens are relaxed afterwards.
+    jobs), only the water hydrogens are updated, from after_system_prepare.pdb or, failing
+    that, from the result in parent_dir (the earlier run's output dir), matched through the
+    residue map and checked by the O-O distance (issue #10); heavy atoms never move. Either
+    way the other hydrogens are relaxed afterwards.
     """
 
     output_dir = output_dir.resolve()
@@ -247,22 +261,26 @@ def recompute(
         dimorphite_charge_mask_path = source_hydride_dir / "dimorphite_charge_mask.npy"
         # SDF ligand bonds and no-hydrogen atoms of the run (issue #6); older runs lack it
         ligand_bonds_path = source_hydride_dir / LIGAND_BONDS_FILENAME
-        # without the prepared file (older runs), the original result is the water-coordinate reference
-        water_reference_candidates = [prepared_structure_path]
-        if parent_dir is not None:
-            water_reference_candidates += [
-                parent_dir / "main_results" / "MAIN_RESULT.pdb",
-                parent_dir / "main_results" / "MAIN_RESULT.cif",
-            ]
-        water_reference_path = next(
-            (path for path in water_reference_candidates if path.is_file()),
-            None,
-        )
+        # without the prepared file (older runs), the original result (author numbering)
+        # is the water-coordinate reference
+        result_water_reference_path = None
+        if parent_dir is not None and not prepared_structure_path.is_file():
+            result_water_reference_path = next(
+                (
+                    path
+                    for path in (
+                        parent_dir / "main_results" / "MAIN_RESULT.pdb",
+                        parent_dir / "main_results" / "MAIN_RESULT.cif",
+                    )
+                    if path.is_file()
+                ),
+                None,
+            )
         hydride_service = HydrideService(output_path=str(output_dir))
 
         output_format = request.get("output_format")
         if output_format not in {"pdb", "cif"}:
-            output_format = source_suffix
+            output_format = _input_format(output_dir) or source_suffix
 
         with pushd(output_dir):
             hydride_result = timed_step(
@@ -285,7 +303,12 @@ def recompute(
                 ),
                 pH=float(request.get("pH", DEFAULT_PH)),
                 prepared_structure_path=(
-                    str(water_reference_path) if water_reference_path is not None else None
+                    str(prepared_structure_path) if prepared_structure_path.is_file() else None
+                ),
+                result_water_reference_path=(
+                    str(result_water_reference_path)
+                    if result_water_reference_path is not None
+                    else None
                 ),
                 has_water=True,
                 charge_sources=charge_sources,
