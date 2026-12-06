@@ -644,7 +644,11 @@ From the repository root, with the environment active:
 ```bash
 PY=python test_structures/run_workflow.sh      # writes test_structures/after/
 test_structures/compare.sh                     # compares baseline/ with after/
+python test_structures/check_invariants.py     # checks after/ against known_violations.tsv
 ```
+
+The check passes when `compare.sh` prints `IDENTICAL` and `check_invariants.py` prints
+`INVARIANTS PASSED`.
 
 `run_workflow.sh [OUT]` runs `python -m hydra_workflow run` on every `.pdb` and `.cif` in `inputs/` with
 the web app's parameters (radius 12.0, pH 7.2, PDBFixer on, no hydrogen optimisation, auxiliary files
@@ -689,6 +693,60 @@ compared:
 When a change in results is intended, review the differences, then make the new output the baseline
 (replace `baseline/` with `after/`).
 
+### Chemical invariants
+
+A byte-identical result keeps its errors too, so `check_invariants.py [TREE]` (default
+`test_structures/after`; `--inputs DIR`, default `test_structures/inputs`) checks every run
+`<ID>/<file>_<ext>/` of the tree against its input `inputs/<ID>/<file>.<ext>`:
+
+| check | runs | fails on |
+|---|---|---|
+| `valence` | CIF | an atom RDKit reports in a valence or kekulization problem (`Chem.DetectChemistryProblems`; bonds from `_chem_comp_bond` with the aromatic flag and `_struct_conn`, metal coordination bonds and bonds of unknown order dropped, as in `scripts/check_cif_valence.py`) |
+| `charge_h` | CIF | a non-metal atom with radical electrons, i.e. fewer bonds and H than its formal charge allows (aromatic bonds counted as their Kekulé bond; an atom whose only missing bonds are dropped bonds of unknown order is counted as unchecked); an H not bonded to exactly one atom; an element RDKit does not know; a formal charge with \|q\| > 3 |
+| `residue_set` | CIF, PDB | a residue position (author chain, number, insertion code) of model 1 of the input (all altlocs) missing from the result, unless the run logged its removal; a position of the result not in the input; a residue renamed other than within the His family or DOD → HOH (not compared where the run logged a microheterogeneity choice) |
+| `clash_heavy` | CIF, PDB | two heavy atoms closer than 2.2 Å |
+| `clash_h` | CIF, PDB | H···heavy closer than 1.3 Å, H···H closer than 1.0 Å |
+
+The thresholds are loose on purpose: this is an impossibility check, not a clash score. Clashes
+exclude bonded pairs, 1–3 pairs (metal coordination bonds do not count) and every pair with a metal. Bonds of a CIF result come from
+`_chem_comp_bond` and `_struct_conn`; a PDB result has no bond orders and CONECT only for HETATM, so
+its bonds are the templates of the CCD bundled with biotite (`connect_via_residue_names`) plus
+CONECT. Peptide and phosphodiester links join residues that are consecutive by `label_seq_id` (CIF)
+or by their order in a PDB chain, also across a numbering skip. Bonds are never inferred from
+distances, which would hide exactly the short contacts the check is for; pairs inside a PDB residue
+whose atoms get no template bonds are skipped, and such residues are counted per run. The workflow
+never moves heavy atoms of the input, so an atom with an input atom (model 1, any altloc) within
+0.002 Å is "from the input": a clash of two such atoms is the depositors' geometry, counted per run
+as an input clash and never failed; a clash with an atom HYDRA added (PDBFixer, Hydride) is a
+violation. Removals the run logged in `analysis/run_log.json` ("Unlabelled alternative removed: …",
+"Residue exists only in alternate locations that were not chosen, it is removed") are counted per
+run, never failed.
+
+Before the checks a self-test takes the first CIF result of the tree with a Lys NZ with three H and a
+Ser HG and mutates it in memory: NZ charge set to 0 (`valence` must report NZ), HG deleted (`charge_h`
+must report OG), NZ moved to 1.0 Å from its nearest non-bonded heavy atom (`clash_heavy` must report
+the pair) and the Ser dropped (`residue_set` must report it missing). It prints
+`self-test passed (4/4)` or `SELF-TEST FAILED: <which>`. This is how the check shows on every run that
+a structure with an impossible valence fails.
+
+Known violations are listed in `test_structures/known_violations.tsv` (tracked), one per finding:
+`run<TAB>check<TAB>key<TAB>reason` (plus the header line and `#` comments), e.g.
+`1K4C/1K4C_cif<TAB>clash_heavy<TAB>A/LYS 74/CB A/LYS 74/CE<TAB>PDBFixer-added side chain / terminus not
+relaxed`. Keys are atom labels `chain/RES number[ins]/ATOM` without distances (a pair: two labels in
+sorted order; `valence` and `charge_h`: the label and the problem), or residue labels with `missing`,
+`extra` or `renamed IN->OUT`. A finding passes only if its line exists and its reason is not
+`UNREVIEWED`, so a new violation fails even in a run with listed ones. Listed lines of a run of the
+tree that no longer occur are printed as `fixed, remove from list: …` without failing.
+`--write-known` rewrites the TSV from the current findings: it keeps the reason of every line that
+still occurs, gives new lines the reason `UNREVIEWED` (which fails until a person writes the reason),
+drops lines that no longer occur and leaves lines of runs that are not in the tree untouched.
+
+Output: one row per run (input clashes, logged removals, unchecked residues and atoms, findings),
+the findings per check with their reasons, the unlisted and `UNREVIEWED` findings, then
+`INVARIANTS PASSED` (exit 0) or `INVARIANTS FAILED` (exit 1: an unlisted or `UNREVIEWED` violation, or
+a failed self-test). Exit 2: wrong call, missing tree, a run dir without its input, an unreadable
+file, or no CIF result with a Lys NZ with three H and a Ser HG for the self-test.
+
 A change that affects histidine states must also pass the His neutron benchmark:
 `python docs/metal_rules/his_benchmark.py test_structures/after` compares the His states of the CIF
 runs of the 21 neutron inputs with the deposited models and prints `GATE PASSED` (exit 0) when His
@@ -709,7 +767,8 @@ first model, first altloc, D counted as H, no symmetry copies; the parent of an 
 atom within 1.3 Å; H/D at the same site (same parent, within 0.5 Å) count once; pairs with the same
 parent are excluded. It also prints the pooled rate of all other runs of the tree (not gated) and
 `GATE PASSED` (exit 0) when the pooled run rate is at most 3x the deposited rate. It is not part of
-the regression check.
+the regression check: impossible H···H pairs (< 1.0 Å) fail there through `check_invariants.py`,
+while this rate gate stays a dev tool.
 
 ### Valence check of the CIF results
 
@@ -720,7 +779,8 @@ a valence or kekulization problem. It reads `_chem_comp_bond` twice: with the ar
 does) and by `value_order` alone (`SING`/`DOUB` with flag `Y` as Kekulé bonds, `AROM` aromatic). It
 prints `GATE PASSED` (exit 0) when no His fails in either reading; other residues are listed but not
 gated (His by `label_comp_id`); exit 2 on a wrong call or a tree without CIF results. It is not part
-of the regression check.
+of the regression check: the per-atom valence of every residue is checked there by
+`check_invariants.py`, while this His-only gate stays a dev tool.
 
 ### Comparing two results
 
@@ -757,14 +817,40 @@ python scripts/build_ligand_table_pdf.py ../proptimus-hydra/ui/public/docs/hydra
 
 `docs/metal_rules/metal_protonation_rules.pdf` documents every metal-site rule with its sources; its
 tables are generated from `hydra_workflow/services/metal_protonation/` (`rules.py`, `data.py`,
-`references.py`) and from the validation results, so rebuild it after a change in the rules. The
-validation compares two output trees of `run_workflow.sh` on the same inputs, with the metal-site step
-(`--with`) and without it (`--without`, e.g. the output of commit `0018ec7`), and writes
-`docs/metal_rules/generated/neutron.json` and `validation.json`. The build needs the `tectonic` LaTeX
-engine (not a Python package, e.g. from conda-forge); the workflow itself does not.
+`references.py`) and from the validation results, so rebuild it after a change in the rules. Every
+number of its validation section is a macro that `build_docs.py` writes from the generated JSON.
+
+The validation compares, on the same inputs, the regression tree of `run_workflow.sh` (pH 7.2) with
+the same commit with only the metal-site step bypassed: `docs/metal_rules/python_without_rules` is
+used like a Python interpreter (`python_without_rules -m hydra_workflow run ...`, with the environment
+active) and makes `MetalService.assign_formal_charges_to_metal_sites` return the charges unchanged,
+so the run writes no `metal_sites.json` and differs from the normal run only in that step (earlier
+versions compared against commit `0018ec7`). `docs/metal_rules/run_validation_trees.sh without|crystal-ph
+OUT` runs the 40 mmCIF inputs of the validation sets with the parameters and layout of
+`run_workflow.sh` (`OUT/<ID>/<ID>_cif/`, `summary.txt`, `WROTE TO CWD`; `PY`, `HYDRA_CCD_PATH`,
+`JOBS` as there): `without` all 40 at pH 7.2 through the wrapper; `crystal-ph` the 21 neutron inputs
+with the rules, each at the `_exptl_crystal_grow.pH` of its deposited file (`OUT/ph.tsv`; pH 7.2 where
+none is recorded; no pD correction).
+
+`validation.py` scores the metal-bound donors of the neutron structures and the atoms the rules
+changed without coordinating (decisive pairs, cluster bootstrap over the 21 entries with a fixed seed,
+exact McNemar test, leave-one-structure-out, per-rule accuracy with Clopper-Pearson intervals,
+uninformative zeros kept apart, threshold-margin sensitivity) and the effect on the X-ray structures:
+`generated/neutron.json`, `neutron_stats.json` (with the commit) and `validation.json`.
+`pipeline_benchmark.py` scores every protonatable group of the neutron structures against a naive
+baseline, near and far from metals, at pH 7.2 and at crystal pH: `generated/pipeline.json`. The
+neutron entries were used while the rules were developed, and the thresholds of D2, D3, W2 and D6 are
+not validated on external data; the PDF says which parameters were fixed after looking at them and
+repeats the statistics without the atoms near a threshold. The build needs the `tectonic` LaTeX engine
+(not a Python package, e.g. from conda-forge or the static release binary); the workflow itself does
+not.
 
 ```bash
-python docs/metal_rules/validation.py --with test_structures/after --without OTHER_TREE
+PY=python test_structures/run_workflow.sh                                 # A: test_structures/after/
+docs/metal_rules/run_validation_trees.sh without /tmp/without              # B: step bypassed, pH 7.2
+docs/metal_rules/run_validation_trees.sh crystal-ph /tmp/crystal           # C: crystal pH
+python docs/metal_rules/validation.py --with test_structures/after --without /tmp/without
+python docs/metal_rules/pipeline_benchmark.py --with test_structures/after --crystal /tmp/crystal
 python docs/metal_rules/build_docs.py [--tectonic PATH]
 python docs/metal_rules/update_structure_references.py   # only after a change of the validation sets (network)
 ```
