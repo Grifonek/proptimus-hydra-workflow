@@ -221,6 +221,16 @@ class _Topology:
         return any(t in _DOUBLE_TYPES and self.elements[j] in elements
                    for j, t in self.neighbors(i))
 
+    def substituted(self, i, ring):
+        """True if ring atom ``i`` has a heavy-atom neighbour outside ``ring``.
+
+        Same test as histidine_tautomers.substituted_ring_nitrogen, but metals
+        and coordination bonds do not count as substituents. Such a ring N
+        (e.g. His NE2 of a His-Tyr crosslink) cannot take an H (rules P2, L12).
+        """
+        ring = set(ring)
+        return any(j not in ring for j, _ in self.neighbors(i))
+
     def terminal_oxygens(self, centre):
         """Oxygens bound only to ``centre`` (the O of an oxo-acid group)."""
         return [j for j, _ in self.neighbors(centre)
@@ -592,11 +602,16 @@ class _State:
             self.set(rule, r, int(self.charges[r]) - 1, metals, message)
             self.warn(rule, o, "input charge on a doubly bonded O; " + message)
 
-    def deprotonate_acid_group(self, rule, donor, oxygens, metals):
+    def deprotonate_acid_group(self, rule, donor, oxygens, metals,
+                               only_coordinated=False):
         """Deprotonate the oxo-acid / carboxyl group containing ``donor``.
 
-        Every coordinating O that carries H loses it; if none does, the O-H
-        oxygen of the group closest to the metal(s) is deprotonated.
+        Every coordinating O that carries H loses it. If none does, the O-H
+        oxygen of the group closest to the metal(s) is deprotonated (carboxyl
+        groups, P4/L1, whose two O are equivalent, and the hydroxamate N-O,
+        L3), unless ``only_coordinated``: then the other O-H keep the state of
+        the earlier steps (oxo-acids, L2). Applying the rule to its own result
+        changes nothing.
         """
         topo = self.topo
         if any(a.atom == donor and a.rule == rule for a in self.applications):
@@ -607,7 +622,7 @@ class _State:
         self.match_bond_orders(rule, oxygens, coordinated, metals)
         protonated = [o for o in oxygens if topo.n_hydrogens(o, self.charges) > 0]
         targets = [o for o in coordinated if o in protonated]
-        if protonated and not targets:
+        if protonated and not targets and not only_coordinated:
             metal_coord = np.array([self.atoms.coord[m.index] for m in metals])
             targets = [min(protonated, key=lambda o: np.min(np.linalg.norm(
                 metal_coord - self.atoms.coord[o], axis=1)))]
@@ -616,8 +631,14 @@ class _State:
                      "group deprotonated" + ("" if o == donor else
                                              f" (metal bound to {self.atoms.atom_name[donor]})"))
         if donor not in targets:
-            self.note(rule, donor, metals,
-                      "group deprotonated" if targets else "already deprotonated")
+            if targets:
+                message = "group deprotonated"
+            elif protonated:
+                message = ("no coordinating O-H; the O-H of the group not bound "
+                           "to a metal are kept")
+            else:
+                message = "already deprotonated"
+            self.note(rule, donor, metals, message)
 
 
 def _dp(metals):
@@ -924,12 +945,21 @@ def _apply_his_rules(state, his_contacts):
                                     f"{keep} treated as coordinating")
             bound = {keep: bound[keep]}
         (atom_name, (donor, metals)), = bound.items()
-        tautomer = "HIE" if atom_name == "ND1" else "HID"
-        protonated = "NE2" if tautomer == "HIE" else "ND1"
         other = ne2 if donor == nd1 else nd1
+        other_name = "NE2" if atom_name == "ND1" else "ND1"
+        ring = [names[n] for n in ("CG", "ND1", "CD2", "CE1", "NE2")]
+        if state.topo.substituted(other, ring):
+            # the other N is covalently substituted: neither ring N takes an H
+            state.set_hydrogens("P2", donor, 0, metals,
+                                f"coordinating {atom_name} without H")
+            state.set_hydrogens("P2", other, 0, metals,
+                                f"{other_name} substituted: no H")
+            his_states[start] = "HIS (substituted N)"
+            continue
+        tautomer = "HIE" if atom_name == "ND1" else "HID"
         state.set_hydrogens("P2", donor, 0, metals,
                             f"{tautomer}: coordinating {atom_name} without H")
-        state.set_hydrogens("P2", other, 1, metals, f"{tautomer}: H on {protonated}")
+        state.set_hydrogens("P2", other, 1, metals, f"{tautomer}: H on {other_name}")
         his_states[start] = tautomer
     return his_states
 
@@ -1036,6 +1066,15 @@ def _heteroaromatic_nh(state, donor, metals):
     others = [a for a in ring[1:] if topo.elements[a] == "N"]
     if not others:
         return False
+    # a ring N with a heavy-atom substituent cannot take the H
+    substituted = [a for a in others if topo.substituted(a, ring)]
+    others = [a for a in others if a not in substituted]
+    if not others:
+        state.set_hydrogens("L12", donor, 0, metals, "coordinating ring N without H")
+        for s in substituted:
+            state.set_hydrogens("L12", s, 0, metals,
+                                f"{state.atoms.atom_name[s]} substituted: no H")
+        return True
     protonated = [a for a in others if topo.n_hydrogens(a, charges) > 0]
     if len(protonated) == 1:
         p = protonated[0]
@@ -1108,7 +1147,8 @@ def _apply_ligand_rule(state, donor, metals):
             oxygens = topo.terminal_oxygens(x)
             if xel in ("S", "SE") and len(oxygens) < 2:
                 return no_hydrogen()  # sulfoxide etc.
-            state.deprotonate_acid_group("L2", donor, oxygens, metals)
+            state.deprotonate_acid_group("L2", donor, oxygens, metals,
+                                         only_coordinated=True)
             return
         if xel == "N":
             acyl = any(topo.elements[c] == "C" and topo.has_double_bond_to(c, {"O"})

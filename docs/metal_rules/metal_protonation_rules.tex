@@ -138,11 +138,11 @@ Coordinating group & s-block & Lanthanides & d/p-block \\
 \bottomrule
 \endfoot
 Cys SG, ligand thiol/selenol & thiol kept, warning (\R{P1}, \R{L4}) & thiolate S$^-$ (\R{P1}, \R{L4}) & thiolate S$^-$ (\R{P1}, \R{L4}); long Zn--S flagged \\
-His, one ring N bound & \multicolumn{3}{>{\raggedright\arraybackslash}p{12.6cm}}{bound N without H, other ring N protonated (HID/HIE; \R{P2})} \\
+His, one ring N bound & \multicolumn{3}{>{\raggedright\arraybackslash}p{12.6cm}}{bound N without H, other ring N protonated (HID/HIE; \R{P2}); a substituted ring N gets no H} \\
 His, both ring N bound & tighter contact treated as P2 & tighter contact as P2 & imidazolate, $-1$ (\R{P3}) \\
-Imidazole-type ligand N--H & \multicolumn{3}{>{\raggedright\arraybackslash}p{12.6cm}}{bound N without H, H on the other ring N (\R{L12})} \\
+Imidazole-type ligand N--H & \multicolumn{3}{>{\raggedright\arraybackslash}p{12.6cm}}{bound N without H, H on the other, unsubstituted ring N (\R{L12})} \\
 Asp, Glu, C-terminus, ligand COOH, carbamate & \multicolumn{3}{>{\raggedright\arraybackslash}p{12.6cm}}{carboxylate, $-1$ (\R{P4}, \R{L1})} \\
-Phosphate, sulfate (O--H group) & \multicolumn{3}{>{\raggedright\arraybackslash}p{12.6cm}}{every coordinated O--H deprotonated (\R{L2})} \\
+Phosphate, sulfate (O--H group) & \multicolumn{3}{>{\raggedright\arraybackslash}p{12.6cm}}{every coordinated O--H deprotonated; O--H not bound to a metal keep the state of the earlier steps (\R{L2})} \\
 Hydroxamic acid & \multicolumn{3}{>{\raggedright\arraybackslash}p{12.6cm}}{hydroxamate, N--O$^-$ (\R{L3})} \\
 Tyr OH, ligand phenol & kept (estimated p$K_\mathrm{a}$ $\ge$ 7.7; \R{P5}, \R{L6}) & phenolate, $-1$ (\R{P5}, \R{L6}) & phenolate, $-1$ (\R{P5}, \R{L6}) \\
 Ser/Thr OH, ligand alcohol & kept (\R{P6}, \R{L7}) & kept (\R{P6}, \R{L7}) & kept; alkoxide for Fe$^{3+}$, Al$^{3+}$, Ga$^{3+}$, Cr$^{3+}$, Hg$^{2+}$, Mn$^{3+}$, Co$^{3+}$ or if C--O--M $>160.5^\circ$ (\R{P6}, \R{L7}) \\
@@ -310,7 +310,8 @@ The differences are dominated by histidine tautomers, cysteine thiolates (the pr
 charge step never deprotonates Cys) and the backbone nitrogens of nickel superoxide dismutase
 (12 copies in 1T6U); without the rules, hydrogens point at the metal mostly from histidine
 N, water (the water hydrogens taken from MoleculeKit are not oriented with respect to the
-metal) and cysteine S. With the rules no hydrogen points at a metal. Thermolysin (8TLN) of
+metal) and cysteine S. With the rules no hydrogen points at a metal of the asymmetric unit;
+metals of symmetry copies are not considered (Section~\ref{sec:limits}). Thermolysin (8TLN) of
 the original selection is not included, because the protein charge step of the workflow
 fails on it, nor are three Cu,Zn superoxide dismutases (1CBJ, 1Q0E, 2C9V), which repeat the
 rules of 2SOD.
@@ -328,6 +329,7 @@ the metal without the rules.}
 \end{table}
 
 \section{Limitations}
+\label{sec:limits}
 \begin{itemize}
 \item \textbf{Oxidation state} is the formal charge of the ion from the ligand step, i.e.\
   the curated table or the CCD component code chosen by the depositors (\R{D1}); it is not
@@ -350,12 +352,20 @@ the metal without the rules.}
   charges of the earlier steps (His tautomers not bound to metals, amines and heteroaromatic
   bases of ligands).
 \item \textbf{Crystal symmetry}: symmetry-related ligands are not generated, so the
-  coordination sphere of metals on special positions or at crystal contacts is incomplete.
+  coordination sphere of metals on special positions or at crystal contacts is incomplete,
+  and a hydrogen may point at the metal of a symmetry copy (6D54: water DOD236 is 2.14~Å
+  from the Mg of a symmetry copy; 6L46: Glu53 of a symmetry copy is 1.96~Å from Cu403).
 \item \textbf{Alternate locations and occupancy}: the workflow keeps the first alternate
   location; a partially occupied metal is treated as present.
 \item \textbf{Geometric errors}: the distance tolerance was validated up to 2.5~Å resolution
   \bib{harding2004}; errors of the model (misassigned metal, wrong element) propagate;
   rules \R{P11}, \R{P12}, \R{L10}, \R{W3} and \R{H2} flag the most common symptoms in the log.
+  No side chain of the validation structures is flipped by \R{P11}. Its sensitivity was
+  tested by flipping each metal-bound His, Asn and Gln of the X-ray structures on its own
+  (\path{scripts/check_metal_rules.py}; no Gln binds a metal there): 70 of 72 His and 12 of
+  12 Asn were flipped back;
+  the two misses (Cu--His of 2SOD) have the metal 1.02 and 1.16~Å from the ring plane,
+  beyond the 1.0~Å limit of the rule.
 \item \textbf{Other tools}: a comparison with Protonate3D (commercial) or Protoss (web
   service) was not performed; the workflow without the rules serves as the reference.
 \end{itemize}

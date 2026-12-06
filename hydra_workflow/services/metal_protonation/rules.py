@@ -194,7 +194,9 @@ _RULE_LIST = [
         "gets charge = H + sum of bond orders - 3. With the CCD Kekule "
         "structure (ND1=CE1) this gives HIE = ND1 0 / NE2 0 and HID = ND1 +1 "
         "/ NE2 -1, the convention of the protein charge step, which the "
-        "hydrogen step of the workflow turns into the hydrogen on ND1.",
+        "hydrogen step of the workflow turns into the hydrogen on ND1. A "
+        "ring N with a heavy-atom substituent outside the ring (e.g. a "
+        "His-Tyr crosslink) gets no hydrogen; then neither ring N carries H.",
         "The metal occupies the lone pair of the pyridine-type nitrogen; "
         "ZAFF names Zn-bound His after the protonated N, Protoss penalises "
         "hydrogen-metal contacts. The pKa predictor of the protein charge "
@@ -378,9 +380,10 @@ _RULE_LIST = [
     Rule(
         "L2", "L", "Phosphate, phosphonate, sulfate, sulfonate",
         "Any O of a P- or S-centred oxo-acid group coordinates a metal.",
-        "Every coordinated O-H of the group loses its H; if no coordinated O "
-        "carries H, the O-H oxygen of the group closest to the metal(s) is "
-        "deprotonated. Charges on doubly bonded O are moved as in P4.",
+        "Every coordinated O-H of the group loses its H. O-H oxygens that "
+        "are not bound to a metal keep the state of the earlier steps (curated "
+        "table, CCD or Dimorphite-DL at the pH of the run). Charges on doubly "
+        "bonded O are moved as in P4.",
         "Metal-coordinated phosphate oxygens (e.g. of Mg-ATP) are "
         "deprotonated at physiological pH.",
         ("sigel2005",)),
@@ -458,7 +461,8 @@ _RULE_LIST = [
         "ring N (imidazole, pyrazole, triazole), or a cationic N-H of a "
         "non-fused six-membered aromatic ring, coordinates a metal.",
         "The coordinating N loses its hydrogen. Five-membered rings: the "
-        "other ring N (the protonated one, if any) carries the H; both "
+        "other ring N (the protonated one, if any; never one with a "
+        "heavy-atom substituent outside the ring) carries the H; both "
         "charges follow from the bond orders as in P2 (charge = H + sum of "
         "bond orders - 3): 0/0 if the coordinating N is doubly bonded in the "
         "Kekule structure of the component, otherwise -1 on the coordinating "

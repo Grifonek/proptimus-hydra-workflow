@@ -32,6 +32,7 @@ hydra_workflow/              the package
 scripts/build_ligand_table_pdf.py         renders the curated table as a PDF
 scripts/hh_contacts.py                    H...H contact rate against the neutron models
 scripts/check_cif_valence.py              RDKit valence check of the CIF results
+scripts/check_metal_rules.py              checks of the metal-site rules (P11 sensitivity, idempotence, audit)
 docs/metal_rules/            PDF of the metal-site rules, its sources and validation
 test_structures/             regression check (inputs/, run_workflow.sh, compare.sh)
 compare_two_structures.py, run_pdb_cif_comparison.py, comparison/   dev tools
@@ -430,10 +431,18 @@ The rules, their sources and their validation are documented in
   the other outcome (log and `warnings` of `metal_sites.json`). No decision changes.
 - Log: an INFO event per changed charge, a WARNING per flip and per decision to review (e.g. a
   hydrogen that still points at a metal, `H2`), with the original residue identity. The full audit
-  trail (metals, contacts with distances, rejected contacts, rule applications, flips, warnings) is
-  `formal_charges/metal_sites.json` (schema in `services/metal_services.py`), written only for
-  structures with metals and not kept by `--delete-auxiliary-files`. Structures without metals are
-  not changed.
+  trail (metals, contacts with distances, rejected contacts, rule applications, flips, His states,
+  warnings) is `formal_charges/metal_sites.json` (schema in `services/metal_services.py`), written
+  only for structures with metals and not kept by `--delete-auxiliary-files`. Structures without
+  metals are not changed. Its version 2 (issue #13) and the INFO events give the charges as
+  `formal_charges/formal_charges.npy` holds them (a neutral His ring N is 0, also HID; version 1
+  wrote HID as ND1 +1 / NE2 -1), and `his_states` names the state set by `P2`/`P3` (`HID`, `HIE`,
+  `HIS-`, `HIS (substituted N)`). The web app does not read the file.
+- Oxo-acids (rule `L2`, phosphate, sulfate, ...): only the O-H oxygens bound to a metal lose their
+  hydrogen; the other O-H keep the state of the earlier steps. A ring N with a heavy-atom substituent
+  outside the ring (e.g. a His-Tyr crosslink) never gets the hydrogen of `P2`/`L12`.
+- Crystal symmetry: metals and ligands of symmetry copies are not considered, so a hydrogen may point
+  at the metal of a symmetry copy (e.g. 6D54 DOD236, 6L46 Cu403).
 
 ## Inter-residue bonds
 
@@ -646,6 +655,12 @@ kept) and stores each output dir as `OUT/<ID>/<file>_<ext>/` with its manifest
 `CCD/components-pub.sdf`), `JOBS` (parallel runs, default 4). The package is taken from this checkout
 (`PYTHONPATH`), not from an installed copy. Every run starts in its own empty working directory, and a
 run that writes anything there is reported as `WROTE TO CWD`.
+
+`python scripts/check_metal_rules.py test_structures/after` checks the metal-site rules on an output
+tree in seconds: P11 sensitivity (each metal-bound His/Asn/Gln of the X-ray mmCIF runs is flipped on
+its own and must be flipped back; gated on 1ALK), idempotence (the rules applied to their own result
+change nothing) and the audit (`metal_sites.json` equals `formal_charges.npy`). It prints
+`ALL GATES PASSED` and exits 0 when all three pass.
 
 Inputs with metal sites (each folder `<PDB ID>/`): 19 X-ray structures (mmCIF and PDB format; 1AAY
 mmCIF only, its PDB result cannot be written because Hydride names a DNA hydrogen `H5''1`) and 21
