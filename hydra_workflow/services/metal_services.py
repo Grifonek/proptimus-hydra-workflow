@@ -36,6 +36,7 @@ import biotite.structure.io as strucio
 import biotite.structure.io.pdbx as pdbx
 
 from hydra_workflow.services.charge_sources import EMPIRICAL_RULE
+from hydra_workflow.services.histidine_tautomers import histidine_rings
 from hydra_workflow.services.hydride_warnings import original_identity
 from hydra_workflow.services.input_metadata import (
     atom_anisotrop_path,
@@ -60,7 +61,7 @@ from hydra_workflow.services.metal_protonation.core import HYDROGEN_ELEMENTS
 from hydra_workflow.services.metal_protonation.data import METAL_CLASS
 
 METAL_SITES_FILENAME = "metal_sites.json"
-METAL_SITES_VERSION = 1
+METAL_SITES_VERSION = 2
 
 # PDB ATOM/HETATM columns 31-66: x, y, z, occupancy, B-factor
 _PDB_POSITION_COLUMNS = slice(30, 66)
@@ -236,9 +237,11 @@ class MetalService:
                     [(identity.key(a), identity.key(b)) for flip in applied for a, b in flip.swap],
                 )
 
-            _log_result(result, identity, old)
+            # charges as formal_charges.npy holds them (neutral His 0/0, issue #13)
+            shown = _ChargesAsWritten(heavy, old, result.charges)
+            _log_result(result, identity, old, shown)
             metal_sites_path = self.output_dir / "formal_charges" / METAL_SITES_FILENAME
-            _write_audit(metal_sites_path, result, identity, heavy_indices, pH, neutron)
+            _write_audit(metal_sites_path, result, identity, heavy_indices, pH, neutron, shown)
         except Exception as exc:
             logger.add_exception(exc, message="Failed to assign formal charges to metal sites")
             raise
@@ -260,8 +263,37 @@ class MetalService:
         }
 
 
-def _log_result(result: Any, identity: _Identity, old_charges: np.ndarray) -> None:
-    """INFO per changed charge (final value), WARNING per decision to review"""
+class _ChargesAsWritten:
+    """Charges of the metal step as formal_charges.npy holds them.
+
+    The rules encode HID in the convention of the protein step (ND1 +1 /
+    NE2 -1); the final Hydride step (histidine_tautomers.prepare_histidines)
+    writes it as ND1 0 / NE2 0 with the H in histidine_tautomers.json. The
+    log and metal_sites.json show the written values, so they match
+    formal_charges.npy (issue #13)."""
+
+    def __init__(self, atoms: Any, old_charges: np.ndarray, new_charges: np.ndarray) -> None:
+        self.old = np.asarray(old_charges, dtype=int).copy()
+        self.new = np.asarray(new_charges, dtype=int).copy()
+        self.ring_nitrogens: set[int] = set()
+        for ring in histidine_rings(atoms):
+            pair = [ring["ND1"], ring["NE2"]]
+            self.ring_nitrogens.update(pair)
+            for charges in (self.old, self.new):
+                if tuple(charges[pair]) == (1, -1):
+                    charges[pair] = 0
+
+    def application(self, application: Any) -> tuple[int, int]:
+        """old and new charge of a rule application as written"""
+        if application.atom in self.ring_nitrogens:
+            return int(self.old[application.atom]), int(self.new[application.atom])
+        return application.old_charge, application.new_charge
+
+
+def _log_result(
+    result: Any, identity: _Identity, old_charges: np.ndarray, shown: _ChargesAsWritten
+) -> None:
+    """INFO per changed charge (final value as written), WARNING per decision to review"""
 
     final: dict[int, Any] = {}
     for application in result.applications:
@@ -274,8 +306,8 @@ def _log_result(result: Any, identity: _Identity, old_charges: np.ndarray) -> No
             f"({RULES[application.rule].title})",
             level="INFO",
             rule=application.rule,
-            old_formal_charge=int(old_charges[atom]),
-            new_formal_charge=int(result.charges[atom]),
+            old_formal_charge=int(shown.old[atom]),
+            new_formal_charge=int(shown.new[atom]),
             metals=[identity.label(m) for m in application.metals],
             detail=application.message,
             **identity.fields(atom),
@@ -298,10 +330,11 @@ def _write_audit(
     heavy_indices: np.ndarray,
     pH: float,
     neutron: bool,
+    shown: _ChargesAsWritten,
 ) -> None:
-    """formal_charges/metal_sites.json (version 1)::
+    """formal_charges/metal_sites.json (version 2)::
 
-        {"version": 1, "pH": 7.2, "neutron_structure": false,
+        {"version": 2, "pH": 7.2, "neutron_structure": false,
          "metals": [{"atom": "A/ZN 301/ZN", "atom_index": 2310, "element": "ZN",
                      "metal_class": "d/p-block", "oxidation_state": 2, "free_ion": true}],
          "contacts": [{"metal", "donor", "donor_index", "distance", "reference_distance",
@@ -310,11 +343,15 @@ def _write_audit(
          "applications": [{"rule", "rule_title", "atom", "atom_index", "metals",
                            "old_charge", "new_charge", "message"}],
          "flips": [{"residue", "residue_name", "pairs", "metal", "reason", "applied"}],
+         "his_states": [{"residue": "A/HIS 94", "state": "HID"}],
          "warnings": [{"rule", "atom", "message"}]}
 
     Atom labels are chain/RES number/ATOM in the original numbering; atom
     indices are positions in the source structure of the Hydride step (the
-    order of formal_charges.npy)."""
+    order of formal_charges.npy). old_charge/new_charge are the charges as
+    formal_charges.npy holds them: a neutral His ring N is 0 (version 1 wrote
+    HID as ND1 +1 / NE2 -1); his_states gives the state the rules P2/P3 set
+    (HID, HIE, HIS- or "HIS (substituted N)")."""
 
     def index(i: int) -> int:
         return int(heavy_indices[i])
@@ -366,8 +403,8 @@ def _write_audit(
                 "atom": identity.label(application.atom),
                 "atom_index": index(application.atom),
                 "metals": [identity.label(m) for m in application.metals],
-                "old_charge": application.old_charge,
-                "new_charge": application.new_charge,
+                "old_charge": shown.application(application)[0],
+                "new_charge": shown.application(application)[1],
                 "message": application.message,
             }
             for application in result.applications
@@ -385,6 +422,10 @@ def _write_audit(
                 "applied": flip.applied,
             }
             for flip in result.flips
+        ],
+        "his_states": [
+            {"residue": identity.residue_label(start), "state": state}
+            for start, state in sorted(result.his_states.items())
         ],
         "warnings": [
             {
