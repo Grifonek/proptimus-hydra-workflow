@@ -7,29 +7,31 @@
   "contacts": 12,
   "donors": 12,
   "donors_unique": 12,
-  "charge_changes": 7,
+  "charge_changes": 5,
   "rules": [
    "P1",
    "P2"
   ],
-  "naive_differ": 7,
-  "naive_differ_unique": 7,
-  "naive_pointing": 6,
-  "naive_pointing_unique": 6,
+  "naive_differ": 6,
+  "naive_differ_unique": 6,
+  "naive_pointing": 2,
+  "naive_pointing_unique": 2,
   "rules_pointing": 0,
   "flips": 0,
   "warnings": 0,
+  "noncoord_changed": 1,
+  "noncoord_differ": 0,
+  "noncoord_differ_unique": 0,
   "differ_by_category": {
-   "Cys S": 6,
-   "His N": 1
+   "Cys S": 4,
+   "His N": 2
   },
   "differ_by_category_unique": {
-   "Cys S": 6,
-   "His N": 1
+   "Cys S": 4,
+   "His N": 2
   },
   "pointing_by_category": {
-   "Cys S": 5,
-   "His N": 1
+   "His N": 2
   }
  },
  {
@@ -44,22 +46,23 @@
   "rules": [
    "P1"
   ],
-  "naive_differ": 4,
-  "naive_differ_unique": 4,
-  "naive_pointing": 4,
-  "naive_pointing_unique": 4,
+  "naive_differ": 3,
+  "naive_differ_unique": 3,
+  "naive_pointing": 0,
+  "naive_pointing_unique": 0,
   "rules_pointing": 0,
   "flips": 0,
   "warnings": 0,
+  "noncoord_changed": 0,
+  "noncoord_differ": 0,
+  "noncoord_differ_unique": 0,
   "differ_by_category": {
-   "Cys S": 4
+   "Cys S": 3
   },
   "differ_by_category_unique": {
-   "Cys S": 4
+   "Cys S": 3
   },
-  "pointing_by_category": {
-   "Cys S": 4
-  }
+  "pointing_by_category": {}
  },
  {
   "pdb": "3KS3",
@@ -68,29 +71,25 @@
   "metals": 1,
   "contacts": 5,
   "donors": 5,
-  "donors_unique": 4,
+  "donors_unique": 5,
   "charge_changes": 0,
   "rules": [
    "P2",
    "W1"
   ],
-  "naive_differ": 1,
-  "naive_differ_unique": 1,
-  "naive_pointing": 3,
-  "naive_pointing_unique": 2,
+  "naive_differ": 0,
+  "naive_differ_unique": 0,
+  "naive_pointing": 0,
+  "naive_pointing_unique": 0,
   "rules_pointing": 0,
   "flips": 0,
   "warnings": 0,
-  "differ_by_category": {
-   "His N": 1
-  },
-  "differ_by_category_unique": {
-   "His N": 1
-  },
-  "pointing_by_category": {
-   "His N": 1,
-   "water": 2
-  }
+  "noncoord_changed": 0,
+  "noncoord_differ": 0,
+  "noncoord_differ_unique": 0,
+  "differ_by_category": {},
+  "differ_by_category_unique": {},
+  "pointing_by_category": {}
  },
  {
   "pdb": "3HS4",
@@ -105,23 +104,23 @@
    "L5",
    "P2"
   ],
-  "naive_differ": 2,
-  "naive_differ_unique": 2,
-  "naive_pointing": 2,
-  "naive_pointing_unique": 2,
+  "naive_differ": 1,
+  "naive_differ_unique": 1,
+  "naive_pointing": 1,
+  "naive_pointing_unique": 1,
   "rules_pointing": 0,
   "flips": 0,
   "warnings": 0,
+  "noncoord_changed": 0,
+  "noncoord_differ": 0,
+  "noncoord_differ_unique": 0,
   "differ_by_category": {
-   "His N": 1,
    "ligand": 1
   },
   "differ_by_category_unique": {
-   "His N": 1,
    "ligand": 1
   },
   "pointing_by_category": {
-   "His N": 1,
    "ligand": 1
   }
  },
@@ -132,7 +131,7 @@
   "metals": 5,
   "contacts": 35,
   "donors": 35,
-  "donors_unique": 31,
+  "donors_unique": 35,
   "charge_changes": 0,
   "rules": [
    "P4",
@@ -141,16 +140,17 @@
   ],
   "naive_differ": 0,
   "naive_differ_unique": 0,
-  "naive_pointing": 8,
-  "naive_pointing_unique": 5,
+  "naive_pointing": 0,
+  "naive_pointing_unique": 0,
   "rules_pointing": 0,
   "flips": 0,
   "warnings": 0,
+  "noncoord_changed": 0,
+  "noncoord_differ": 0,
+  "noncoord_differ_unique": 0,
   "differ_by_category": {},
   "differ_by_category_unique": {},
-  "pointing_by_category": {
-   "water": 8
-  }
+  "pointing_by_category": {}
  },
  {
   "pdb": "5P21",
@@ -159,8 +159,8 @@
   "metals": 1,
   "contacts": 6,
   "donors": 6,
-  "donors_unique": 5,
-  "charge_changes": 2,
+  "donors_unique": 6,
+  "charge_changes": 1,
   "rules": [
    "L2",
    "P6",
@@ -168,20 +168,21 @@
   ],
   "naive_differ": 1,
   "naive_differ_unique": 1,
-  "naive_pointing": 1,
-  "naive_pointing_unique": 1,
+  "naive_pointing": 0,
+  "naive_pointing_unique": 0,
   "rules_pointing": 0,
   "flips": 0,
   "warnings": 0,
+  "noncoord_changed": 0,
+  "noncoord_differ": 0,
+  "noncoord_differ_unique": 0,
   "differ_by_category": {
    "ligand": 1
   },
   "differ_by_category_unique": {
    "ligand": 1
   },
-  "pointing_by_category": {
-   "water": 1
-  }
+  "pointing_by_category": {}
  },
  {
   "pdb": "2SOD",
@@ -191,28 +192,31 @@
   "contacts": 33,
   "donors": 33,
   "donors_unique": 9,
-  "charge_changes": 6,
+  "charge_changes": 4,
   "rules": [
    "P2",
    "P3",
    "P4",
    "W1"
   ],
-  "naive_differ": 16,
-  "naive_differ_unique": 4,
-  "naive_pointing": 16,
-  "naive_pointing_unique": 4,
+  "naive_differ": 5,
+  "naive_differ_unique": 2,
+  "naive_pointing": 5,
+  "naive_pointing_unique": 2,
   "rules_pointing": 0,
   "flips": 0,
   "warnings": 0,
+  "noncoord_changed": 0,
+  "noncoord_differ": 0,
+  "noncoord_differ_unique": 0,
   "differ_by_category": {
-   "His N": 16
+   "His N": 5
   },
   "differ_by_category_unique": {
-   "His N": 4
+   "His N": 2
   },
   "pointing_by_category": {
-   "His N": 16
+   "His N": 5
   }
  },
  {
@@ -223,28 +227,33 @@
   "contacts": 6,
   "donors": 6,
   "donors_unique": 6,
-  "charge_changes": 4,
+  "charge_changes": 2,
   "rules": [
    "L1",
    "P2",
    "P4",
    "P5"
   ],
-  "naive_differ": 2,
-  "naive_differ_unique": 2,
+  "naive_differ": 3,
+  "naive_differ_unique": 3,
   "naive_pointing": 1,
   "naive_pointing_unique": 1,
   "rules_pointing": 0,
   "flips": 0,
   "warnings": 0,
+  "noncoord_changed": 0,
+  "noncoord_differ": 0,
+  "noncoord_differ_unique": 0,
   "differ_by_category": {
-   "Tyr O": 2
+   "Tyr O": 2,
+   "His N": 1
   },
   "differ_by_category_unique": {
-   "Tyr O": 2
+   "Tyr O": 2,
+   "His N": 1
   },
   "pointing_by_category": {
-   "Tyr O": 1
+   "His N": 1
   }
  },
  {
@@ -255,21 +264,30 @@
   "contacts": 2,
   "donors": 2,
   "donors_unique": 2,
-  "charge_changes": 2,
+  "charge_changes": 0,
   "rules": [
    "L11",
    "P2"
   ],
-  "naive_differ": 0,
-  "naive_differ_unique": 0,
-  "naive_pointing": 0,
-  "naive_pointing_unique": 0,
+  "naive_differ": 1,
+  "naive_differ_unique": 1,
+  "naive_pointing": 1,
+  "naive_pointing_unique": 1,
   "rules_pointing": 0,
   "flips": 0,
   "warnings": 0,
-  "differ_by_category": {},
-  "differ_by_category_unique": {},
-  "pointing_by_category": {}
+  "noncoord_changed": 0,
+  "noncoord_differ": 0,
+  "noncoord_differ_unique": 0,
+  "differ_by_category": {
+   "His N": 1
+  },
+  "differ_by_category_unique": {
+   "His N": 1
+  },
+  "pointing_by_category": {
+   "His N": 1
+  }
  },
  {
   "pdb": "1T6U",
@@ -279,33 +297,36 @@
   "contacts": 53,
   "donors": 53,
   "donors_unique": 9,
-  "charge_changes": 40,
+  "charge_changes": 36,
   "rules": [
    "P1",
    "P2",
    "P7",
    "P8"
   ],
-  "naive_differ": 53,
-  "naive_differ_unique": 9,
-  "naive_pointing": 36,
-  "naive_pointing_unique": 6,
+  "naive_differ": 38,
+  "naive_differ_unique": 8,
+  "naive_pointing": 26,
+  "naive_pointing_unique": 5,
   "rules_pointing": 0,
   "flips": 0,
   "warnings": 0,
+  "noncoord_changed": 0,
+  "noncoord_differ": 0,
+  "noncoord_differ_unique": 0,
   "differ_by_category": {
    "backbone N": 24,
-   "His N": 5,
-   "Cys S": 24
+   "His N": 2,
+   "Cys S": 12
   },
   "differ_by_category_unique": {
    "backbone N": 4,
    "His N": 1,
-   "Cys S": 4
+   "Cys S": 3
   },
   "pointing_by_category": {
    "backbone N": 24,
-   "Cys S": 12
+   "His N": 2
   }
  },
  {
@@ -315,7 +336,7 @@
   "metals": 6,
   "contacts": 33,
   "donors": 27,
-  "donors_unique": 9,
+  "donors_unique": 11,
   "charge_changes": 9,
   "rules": [
    "P2",
@@ -323,23 +344,25 @@
    "W2"
   ],
   "naive_differ": 9,
-  "naive_differ_unique": 3,
-  "naive_pointing": 9,
-  "naive_pointing_unique": 3,
+  "naive_differ_unique": 5,
+  "naive_pointing": 6,
+  "naive_pointing_unique": 2,
   "rules_pointing": 0,
   "flips": 0,
   "warnings": 0,
+  "noncoord_changed": 0,
+  "noncoord_differ": 0,
+  "noncoord_differ_unique": 0,
   "differ_by_category": {
    "His N": 6,
    "water": 3
   },
   "differ_by_category_unique": {
    "His N": 2,
-   "water": 1
+   "water": 3
   },
   "pointing_by_category": {
-   "His N": 6,
-   "water": 3
+   "His N": 6
   }
  },
  {
@@ -349,8 +372,8 @@
   "metals": 6,
   "contacts": 32,
   "donors": 31,
-  "donors_unique": 16,
-  "charge_changes": 4,
+  "donors_unique": 18,
+  "charge_changes": 3,
   "rules": [
    "L2",
    "P2",
@@ -360,11 +383,14 @@
   ],
   "naive_differ": 3,
   "naive_differ_unique": 2,
-  "naive_pointing": 9,
-  "naive_pointing_unique": 3,
+  "naive_pointing": 1,
+  "naive_pointing_unique": 1,
   "rules_pointing": 0,
   "flips": 0,
   "warnings": 3,
+  "noncoord_changed": 0,
+  "noncoord_differ": 0,
+  "noncoord_differ_unique": 0,
   "differ_by_category": {
    "Ser/Thr O": 2,
    "ligand": 1
@@ -374,8 +400,7 @@
    "ligand": 1
   },
   "pointing_by_category": {
-   "Ser/Thr O": 4,
-   "water": 5
+   "Ser/Thr O": 1
   }
  },
  {
@@ -392,22 +417,19 @@
    "P2",
    "P4"
   ],
-  "naive_differ": 1,
-  "naive_differ_unique": 1,
-  "naive_pointing": 1,
-  "naive_pointing_unique": 1,
+  "naive_differ": 0,
+  "naive_differ_unique": 0,
+  "naive_pointing": 0,
+  "naive_pointing_unique": 0,
   "rules_pointing": 0,
   "flips": 0,
   "warnings": 0,
-  "differ_by_category": {
-   "His N": 1
-  },
-  "differ_by_category_unique": {
-   "His N": 1
-  },
-  "pointing_by_category": {
-   "His N": 1
-  }
+  "noncoord_changed": 0,
+  "noncoord_differ": 0,
+  "noncoord_differ_unique": 0,
+  "differ_by_category": {},
+  "differ_by_category_unique": {},
+  "pointing_by_category": {}
  },
  {
   "pdb": "1PLC",
@@ -417,30 +439,32 @@
   "contacts": 4,
   "donors": 4,
   "donors_unique": 4,
-  "charge_changes": 3,
+  "charge_changes": 1,
   "rules": [
    "P1",
    "P2",
    "P10"
   ],
-  "naive_differ": 3,
-  "naive_differ_unique": 3,
-  "naive_pointing": 3,
-  "naive_pointing_unique": 3,
+  "naive_differ": 2,
+  "naive_differ_unique": 2,
+  "naive_pointing": 1,
+  "naive_pointing_unique": 1,
   "rules_pointing": 0,
   "flips": 0,
   "warnings": 0,
+  "noncoord_changed": 0,
+  "noncoord_differ": 0,
+  "noncoord_differ_unique": 0,
   "differ_by_category": {
-   "His N": 2,
-   "Cys S": 1
+   "Cys S": 1,
+   "His N": 1
   },
   "differ_by_category_unique": {
-   "His N": 2,
-   "Cys S": 1
+   "Cys S": 1,
+   "His N": 1
   },
   "pointing_by_category": {
-   "His N": 2,
-   "Cys S": 1
+   "His N": 1
   }
  },
  {
@@ -451,29 +475,31 @@
   "contacts": 12,
   "donors": 12,
   "donors_unique": 3,
-  "charge_changes": 12,
+  "charge_changes": 4,
   "rules": [
    "P1",
    "P2"
   ],
-  "naive_differ": 12,
-  "naive_differ_unique": 3,
-  "naive_pointing": 12,
-  "naive_pointing_unique": 3,
+  "naive_differ": 8,
+  "naive_differ_unique": 2,
+  "naive_pointing": 4,
+  "naive_pointing_unique": 1,
   "rules_pointing": 0,
   "flips": 0,
   "warnings": 0,
+  "noncoord_changed": 0,
+  "noncoord_differ": 0,
+  "noncoord_differ_unique": 0,
   "differ_by_category": {
-   "His N": 8,
-   "Cys S": 4
+   "Cys S": 4,
+   "His N": 4
   },
   "differ_by_category_unique": {
-   "His N": 2,
-   "Cys S": 1
+   "Cys S": 1,
+   "His N": 1
   },
   "pointing_by_category": {
-   "His N": 8,
-   "Cys S": 4
+   "His N": 4
   }
  },
  {
@@ -495,20 +521,21 @@
   ],
   "naive_differ": 1,
   "naive_differ_unique": 1,
-  "naive_pointing": 1,
-  "naive_pointing_unique": 1,
+  "naive_pointing": 0,
+  "naive_pointing_unique": 0,
   "rules_pointing": 0,
   "flips": 0,
   "warnings": 0,
+  "noncoord_changed": 0,
+  "noncoord_differ": 0,
+  "noncoord_differ_unique": 0,
   "differ_by_category": {
    "Tyr O": 1
   },
   "differ_by_category_unique": {
    "Tyr O": 1
   },
-  "pointing_by_category": {
-   "Tyr O": 1
-  }
+  "pointing_by_category": {}
  },
  {
   "pdb": "1T69",
@@ -518,7 +545,7 @@
   "contacts": 5,
   "donors": 5,
   "donors_unique": 5,
-  "charge_changes": 4,
+  "charge_changes": 2,
   "rules": [
    "L3",
    "P2",
@@ -531,6 +558,9 @@
   "rules_pointing": 0,
   "flips": 0,
   "warnings": 0,
+  "noncoord_changed": 0,
+  "noncoord_differ": 0,
+  "noncoord_differ_unique": 0,
   "differ_by_category": {
    "His N": 1,
    "carboxylate O": 1,
@@ -542,8 +572,8 @@
    "ligand": 1
   },
   "pointing_by_category": {
-   "His N": 1,
-   "carboxylate O": 1
+   "carboxylate O": 1,
+   "His N": 1
   }
  },
  {
@@ -553,7 +583,7 @@
   "metals": 2,
   "contacts": 11,
   "donors": 10,
-  "donors_unique": 9,
+  "donors_unique": 10,
   "charge_changes": 0,
   "rules": [
    "L2",
@@ -563,16 +593,17 @@
   ],
   "naive_differ": 0,
   "naive_differ_unique": 0,
-  "naive_pointing": 3,
-  "naive_pointing_unique": 2,
+  "naive_pointing": 0,
+  "naive_pointing_unique": 0,
   "rules_pointing": 0,
   "flips": 0,
-  "warnings": 0,
+  "warnings": 3,
+  "noncoord_changed": 0,
+  "noncoord_differ": 0,
+  "noncoord_differ_unique": 0,
   "differ_by_category": {},
   "differ_by_category_unique": {},
-  "pointing_by_category": {
-   "water": 3
-  }
+  "pointing_by_category": {}
  },
  {
   "pdb": "1K4C",
@@ -581,7 +612,7 @@
   "metals": 7,
   "contacts": 11,
   "donors": 8,
-  "donors_unique": 6,
+  "donors_unique": 8,
   "charge_changes": 0,
   "rules": [
    "P6",
@@ -590,15 +621,16 @@
   ],
   "naive_differ": 0,
   "naive_differ_unique": 0,
-  "naive_pointing": 1,
-  "naive_pointing_unique": 1,
+  "naive_pointing": 0,
+  "naive_pointing_unique": 0,
   "rules_pointing": 0,
   "flips": 0,
   "warnings": 1,
+  "noncoord_changed": 0,
+  "noncoord_differ": 0,
+  "noncoord_differ_unique": 0,
   "differ_by_category": {},
   "differ_by_category_unique": {},
-  "pointing_by_category": {
-   "water": 1
-  }
+  "pointing_by_category": {}
  }
 ]

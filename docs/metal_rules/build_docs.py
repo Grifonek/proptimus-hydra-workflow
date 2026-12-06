@@ -3,8 +3,9 @@ Build ``docs/metal_rules/metal_protonation_rules.pdf``.
 
 All tables (rules, reference distances, radii, pKa values, validation,
 bibliographies) are generated from hydra_workflow.services.metal_protonation
-and from the validation results (generated/*.json, written by validation.py),
-so the document always describes exactly what the code does.
+and from the validation results (generated/*.json, written by validation.py and
+pipeline_benchmark.py), so the document always describes exactly what the code
+does. Every number of the validation text is a macro of generated/params.tex.
 
 Usage (from the repository root, environment of the workflow active)::
 
@@ -45,6 +46,7 @@ from hydra_workflow.services.metal_protonation.data import (  # noqa: E402
     GROUP_PKA,
     IONIC_PROXY,
     METAL_CLASS,
+    MIN_METAL_OCCUPANCY,
     PKW,
     PROXY_DISTANCES,
     REFERENCE_DISTANCES,
@@ -52,7 +54,18 @@ from hydra_workflow.services.metal_protonation.data import (  # noqa: E402
     DonorType,
 )
 from hydra_workflow.services.metal_protonation.rules import CATEGORIES  # noqa: E402
-from validation import NEUTRON, XRAY  # noqa: E402
+from pipeline_benchmark import DEFAULT_PH  # noqa: E402
+from validation import (  # noqa: E402
+    AMBIGUOUS,
+    NEUTRON,
+    NONCOORD,
+    OBSERVED,
+    POINTING_ANGLE,
+    REDUNDANT_NEUTRON,
+    XRAY,
+    ZERO_INFORMATIVE,
+    ZERO_UNINFORMATIVE,
+)
 
 WORKFLOW_VERSION = tomllib.loads((ROOT / "pyproject.toml").read_text())["project"]["version"]
 
@@ -335,6 +348,8 @@ NEUTRON_NOTES = {
     ("7KKW", "A/DOD 324/O"): r"as above (Mn--O 1.87~Å)",
     ("3L45", "A/CYS 92/SG"): r"D/H (occupancy 0.67/0.33) modelled on the Cu-bound S$\gamma$ "
                              r"of a type 1 copper site, which is generally described as a thiolate",
+    ("6L46", "A/DOD 520/O"): r"OD on the type 2 Cu; W1 keeps a water (p$K_\mathrm{a1}$ of "
+                             r"Cu$^{2+}$ above the pH)",
     ("8W6X", "S/CYS 17/SG"): r"H (occupancy 0.5) shared with the Gly19 amide, described by "
                              r"the authors as delocalised",
 }
@@ -344,45 +359,46 @@ def _rule_list(rules):
     return ", ".join(rules) if rules else "--"
 
 
-def neutron_tables(entries):
-    lines = [rf"\begin{{longtable}}{{@{{}}l {RL}p{{5.7cm}} c {RL}p{{1.9cm}} r r r@{{}}}}",
-             r"\caption{Comparison with neutron structures: metal-bound donors whose "
-             r"H/D atoms are modelled. Number of donors with the same number of H/D "
-             r"atoms as in the result of the workflow with and without the metal-site "
-             r"rules (positions with summed occupancy $\ge 0.65$ counted; ambiguous "
-             r"occupancies of 0.35--0.65 excluded).}\label{tab:neutron}\\",
+def _main(d):
+    return not d["ambiguous"] and d["class"] != ZERO_UNINFORMATIVE
+
+
+def neutron_tables(entries, stats):
+    lines = [rf"\begin{{longtable}}{{@{{}}l {RL}p{{4.3cm}} c {RL}p{{1.5cm}} r r r r r r r@{{}}}}",
+             r"\caption{Comparison with neutron structures: metal-bound donors and atoms changed "
+             r"by the rules without coordinating, in the main statistics (H/D modelled on the "
+             r"atom, or an informative zero: His ring N whose other ring N carries H/D, backbone "
+             r"N; ambiguous occupancies of \ambiglo--\ambighi{} excluded). Number of atoms with the "
+             r"observed number of H/D atoms (positions with summed occupancy $\ge\ambighi$) in the "
+             r"result with and without the metal-site rules; $b$: correct with the rules only, "
+             r"$c$: correct without them only; R/W: both runs right/wrong. Unique: copies of a site "
+             r"merged, a site correct only if all its copies are; per entry in "
+             r"parentheses.}\label{tab:neutron}\\",
              r"\toprule",
-             r"PDB & Structure & Res. (Å) & Metals & Donors & With rules & Without \\ \midrule",
+             r"PDB & Structure & Res. (Å) & Metals & $n$ & With & Without & $b$ & $c$ & R & W \\ \midrule",
              r"\endhead", r"\bottomrule", r"\endfoot"]
-    total = Counter()
-    unique = {}
     for e in entries:
-        clear = [d for d in e["donors"] if not d["ambiguous"]]
-        agree = sum(d["predicted"] == d["observed"] for d in clear)
-        agree_naive = sum(d["naive"] == d["observed"] for d in clear)
-        total.update(donors=len(clear), agree=agree, naive=agree_naive,
-                     ambiguous=len(e["donors"]) - len(clear))
-        for d in clear:
-            unique.setdefault((e["pdb"], d["key"]), d)
+        st, su = stats["per_entry"][e["pdb"]], stats["per_entry_sites"][e["pdb"]]
         res = f"{e['resolution']:.2f}" if e["resolution"] else "--"
+        cells = " & ".join(f"{st[k]} ({su[k]})" for k in
+                           ("n", "correct_with", "correct_without", "b", "c", "both_right",
+                            "both_wrong"))
         lines.append(f"{e['pdb']} {scite(e['pdb'])} & {tex(e['title'])} & {res} & "
-                     f"{', '.join(m.capitalize() for m in e['metals'])} & {len(clear)} & "
-                     f"{agree} & {agree_naive} \\\\")
-    u = list(unique.values())
-    total.update(u_donors=len(u), u_agree=sum(d["predicted"] == d["observed"] for d in u),
-                 u_naive=sum(d["naive"] == d["observed"] for d in u))
+                     f"{', '.join(m.capitalize() for m in e['metals'])} & {cells} \\\\")
+    d, u = stats["donors"], stats["sites"]
     lines.append(r"\midrule")
-    lines.append(rf"\textbf{{Total}} & {len(entries)} entries & & & {total['donors']} & "
-                 rf"\textbf{{{total['agree']}}} & \textbf{{{total['naive']}}} \\")
-    lines.append(rf"\textbf{{Unique}} & copies of a site merged & & & {total['u_donors']} & "
-                 rf"\textbf{{{total['u_agree']}}} & \textbf{{{total['u_naive']}}} \\")
+    for name, text, v in (("Total", f"{len(entries)} entries", d),
+                          ("Unique", "copies of a site merged", u)):
+        cells = " & ".join(rf"\textbf{{{v[k]}}}" for k in
+                           ("correct_with", "correct_without", "b", "c", "both_right", "both_wrong"))
+        lines.append(rf"\textbf{{{name}}} & {text} & & & {v['n']} & {cells} \\")
     lines.append(r"\end{longtable}")
     table = "\n".join(lines)
 
     rows = []
     for e in entries:
         for d in e["donors"]:
-            if d["predicted"] != d["observed"] or d["ambiguous"]:
+            if (_main(d) and d["predicted"] != d["observed"]) or d["ambiguous"]:
                 note = NEUTRON_NOTES.get((e["pdb"], d["donor"]), "--")
                 observed = "?" if d["ambiguous"] else str(d["observed"])
                 rows.append(f"{e['pdb']} & {tex(d['donor'])} & "
@@ -391,15 +407,112 @@ def neutron_tables(entries):
                             f"{d['naive']} & {note} \\\\")
     disagreements = "\n".join([
         rf"\begin{{longtable}}{{@{{}}l l l l c c c {RL}p{{6.2cm}}@{{}}}}",
-        r"\caption{Donors on which the workflow with the metal-site rules and the "
-        r"neutron structure disagree, and ambiguous positions (observed ``?''). "
+        r"\caption{Atoms of the main statistics on which the workflow with the metal-site "
+        r"rules and the neutron structure disagree, and ambiguous positions (observed ``?''). "
         r"Number of hydrogens with the rules, observed (neutron) and without the "
         r"rules.}\label{tab:neutrondiff}\\",
         r"\toprule",
         r"PDB & Donor & M & Rules & With & Obs. & Without & Comment \\ \midrule",
         r"\endhead", r"\bottomrule", r"\endfoot",
         *rows, r"\end{longtable}"])
-    return table, disagreements, total
+
+    rows = []
+    for e in entries:
+        for d in e["donors"]:
+            if d["class"] == ZERO_UNINFORMATIVE and not d["ambiguous"]:
+                rows.append(f"{e['pdb']} & {tex(d['donor'])} & {tex(d['category'])} & "
+                            f"{', '.join(m.capitalize() for m in d['metals'])} & "
+                            f"{_rule_list(d['rules'])} & {d['predicted']} & {d['naive']} \\\\")
+    uninformative = "\n".join([
+        r"\begin{longtable}{@{}l l l l l c c@{}}",
+        r"\caption{Uninformative zeros: donors without any H/D atom in the neutron model whose "
+        r"zero may mean ``not modelled'' (Cys S, hydroxyl O, water, carboxylate, ligand atoms). "
+        r"They are not in the main statistics. Number of hydrogens in the result with and "
+        r"without the rules.}\label{tab:neutronzero}\\",
+        r"\toprule", r"PDB & Donor & Type & M & Rules & With & Without \\ \midrule",
+        r"\endhead", r"\bottomrule", r"\endfoot", *rows, r"\end{longtable}"])
+    return table, disagreements, uninformative
+
+
+def rules_accuracy_table(stats):
+    lines = [r"\begin{longtable}{@{}l r r r r l l@{}}",
+             r"\caption{Accuracy per rule on the atoms of the main statistics: atoms whose "
+             r"\texttt{metal\_sites.json} lists an application of the rule (also an application "
+             r"that kept the charge), and atoms without any rule. An atom touched by several rules "
+             r"counts in each row, so the rows do not sum to the total. 95\,\% Clopper--Pearson "
+             r"interval for ``correct with the rules'', assuming independent atoms, which copies "
+             r"of a site are not.}\label{tab:rulesacc}\\",
+             r"\toprule",
+             r"Rule & $n$ & Entries & With & Without & 95\,\% CI (with) & \\ \midrule",
+             r"\endhead", r"\bottomrule", r"\endfoot"]
+    for r in stats["per_rule"]:
+        lo, hi = r["ci_with"]
+        rule = r"\R{" + r["rule"] + "}" if r["rule"] != "no rule applied" else "no rule applied"
+        lines.append(f"{rule} & {r['n']} & {r['structures']} & {r['correct_with']} & "
+                     f"{r['correct_without']} & {lo:.1f}--{hi:.1f}\\,\\% & "
+                     f"{'' if r['interpretable'] else r'$n<5$, not interpretable'} \\\\")
+    lines.append(r"\end{longtable}")
+    return "\n".join(lines)
+
+
+def _pct(v, key):
+    return "--" if v.get(key) is None else f"{v[key]:.1f}"
+
+
+def pipeline_tables(pipe):
+    inf, allz = pipe["informative"], pipe["with_uninformative"]
+
+    def ci(v):
+        if "bootstrap" not in v:
+            return "--"
+        lo, hi = v["bootstrap"]["diff"]
+        return f"{signed(v['diff'])} [{signed(lo)}, {signed(hi)}]"
+
+    head = [r"\begin{longtable}{@{}l r r r l r r l r r r@{}}",
+            r"\caption{Whole-pipeline benchmark on the neutron structures: protonatable groups of "
+            r"all residues, HYDRA vs.\ the naive baseline (His HIE; Asp/Glu deprotonated; Lys, "
+            r"Arg and N-terminus charged; C-terminus COO$^-$; Cys and Tyr neutral). Accuracy in "
+            r"\%; $\Delta$: HYDRA $-$ naive in percentage points with the 95\,\% cluster "
+            r"bootstrap interval over the entries. A: pH \webph; B: crystal growth pH of each entry "
+            r"(Table~\ref{tab:pipeph}). Main columns: informative groups only (H/D modelled; His: "
+            r"H/D on a ring N); last columns: uninformative zeros included. Near: a titratable "
+            r"heavy atom within \pipenear~Å of a metal.}\label{tab:pipeline}\\",
+            r"\toprule",
+            r" & \multicolumn{4}{c}{A, pH \webph} & \multicolumn{3}{c}{B, crystal pH} & "
+            r"\multicolumn{3}{c}{A, incl.\ zeros} \\",
+            r"\cmidrule(lr){2-5}\cmidrule(lr){6-8}\cmidrule(l){9-11}",
+            r"Group & $n$ & HYDRA & Naive & $\Delta$ [CI] & HYDRA & Naive & $\Delta$ [CI] & "
+            r"$n$ & HYDRA & Naive \\ \midrule",
+            r"\endhead", r"\bottomrule", r"\endfoot"]
+    rows = []
+
+    def row(name, a, b, z):
+        rows.append(f"{name} & {a['n']} & {_pct(a, 'acc_with')} & {_pct(a, 'acc_without')} & "
+                    f"{ci(a)} & {_pct(b, 'acc_with')} & {_pct(b, 'acc_without')} & {ci(b)} & "
+                    f"{z['n']} & {_pct(z, 'acc_with')} & {_pct(z, 'acc_without')} \\\\")
+
+    for group in inf["A"]["groups"]:
+        row(tex(group), inf["A"]["groups"][group]["all"], inf["B"]["groups"][group]["all"],
+            allz["A"]["groups"][group]["all"])
+    rows.append(r"\midrule")
+    row(r"\textbf{Total}", inf["A"]["total"], inf["B"]["total"], allz["A"]["total"])
+    row(r"\quad near a metal", inf["A"]["near"], inf["B"]["near"], allz["A"]["near"])
+    row(r"\quad far from metals", inf["A"]["far"], inf["B"]["far"], allz["A"]["far"])
+    row(r"\quad His near", inf["A"]["groups"]["His"]["near"], inf["B"]["groups"]["His"]["near"],
+        allz["A"]["groups"]["His"]["near"])
+    row(r"\quad His far", inf["A"]["groups"]["His"]["far"], inf["B"]["groups"]["His"]["far"],
+        allz["A"]["groups"]["His"]["far"])
+    table = "\n".join(head + rows + [r"\end{longtable}"])
+
+    cells = [f"{pdb} {value['pH']:.1f}" + ("" if value["recorded"] else "$^*$")
+             for pdb, value in sorted(pipe["ph"].items())]
+    ph = (r"\small " + "; ".join(cells) + r". $^*$No growth pH recorded, pH \webph{} used.")
+    return table, ph
+
+
+def signed(value, digits=1):
+    """Signed number for running text and tables (proper minus sign)."""
+    return f"$-${abs(value):.{digits}f}" if value < 0 else f"{value:.{digits}f}"
 
 
 def xray_tables(rows):
@@ -419,7 +532,7 @@ def xray_tables(rows):
     for r in rows:
         for k in ("contacts", "donors", "donors_unique", "charge_changes", "naive_differ",
                   "naive_differ_unique", "naive_pointing", "naive_pointing_unique",
-                  "rules_pointing"):
+                  "rules_pointing", "noncoord_changed", "noncoord_differ"):
             total[k] += r[k]
         res = f"{r['resolution']:.2f}" if r["resolution"] else "--"
         lines.append(
@@ -436,7 +549,7 @@ def xray_tables(rows):
     lines.append(r"\end{longtable}")
 
     order = ["His N", "Cys S", "backbone N", "Tyr O", "Ser/Thr O", "carboxylate O",
-             "water", "ligand", "other"]
+             "water", "ligand", "other", NONCOORD]
     differ = Counter()
     differ_u = Counter()
     pointing = Counter()
@@ -447,7 +560,7 @@ def xray_tables(rows):
     cat = [r"\begin{tabular}{@{}lrrr@{}}", r"\toprule",
            r"Donor & Differ & Differ (unique) & H$\to$M without rules \\", r"\midrule"]
     for c in order:
-        if differ[c] or pointing[c]:
+        if differ[c] or pointing[c] or c == NONCOORD:
             cat.append(f"{c} & {differ[c]} & {differ_u[c]} & {pointing[c]} \\\\")
     cat += [r"\midrule",
             f"Total & {sum(differ.values())} & {sum(differ_u.values())} & "
@@ -467,10 +580,88 @@ def params() -> str:
         rf"\newcommand{{\minangle}}{{{DEFAULT_MIN_ANGLE:.0f}}}",
         rf"\newcommand{{\minhangle}}{{{DEFAULT_MIN_H_ANGLE:.0f}}}",
         rf"\newcommand{{\bridgetol}}{{{BRIDGE_TOLERANCE:.1f}}}",
+        rf"\newcommand{{\minmetalocc}}{{{MIN_METAL_OCCUPANCY:.2f}}}",
         rf"\newcommand{{\nrules}}{{{len(RULES)}}}",
         rf"\newcommand{{\nrefs}}{{{len(REFERENCES)}}}",
         rf"\newcommand{{\nstructrefs}}{{{len(set(STRUCT_NUM.values()))}}}",
     ])
+
+
+def paired_macros(prefix, v):
+    """Macros of one paired statistic (validation.paired): n, b, c, both right/wrong,
+    accuracies, difference with its bootstrap interval, McNemar p"""
+    out = {f"{prefix}n": v["n"], f"{prefix}b": v["b"], f"{prefix}c": v["c"],
+           f"{prefix}decisive": v["b"] + v["c"], f"{prefix}bothright": v["both_right"],
+           f"{prefix}bothwrong": v["both_wrong"]}
+    if v["n"]:
+        out.update({f"{prefix}accwith": f"{v['acc_with']:.1f}",
+                    f"{prefix}accwithout": f"{v['acc_without']:.1f}",
+                    f"{prefix}diff": signed(v["diff"]),
+                    f"{prefix}mcnemar": (r"$<0.001$" if v["mcnemar_p"] < 0.001
+                                         else f"{v['mcnemar_p']:.2g}")})
+    if "bootstrap" in v:
+        bs = v["bootstrap"]
+        out.update({f"{prefix}difflo": signed(bs["diff"][0]), f"{prefix}diffhi": signed(bs["diff"][1]),
+                    f"{prefix}accwithlo": f"{bs['a'][0]:.1f}", f"{prefix}accwithhi": f"{bs['a'][1]:.1f}",
+                    f"{prefix}accwithoutlo": f"{bs['b'][0]:.1f}",
+                    f"{prefix}accwithouthi": f"{bs['b'][1]:.1f}"})
+    return out
+
+
+def neutron_macros(stats):
+    m = {"valcommit": stats["commit"].split()[0][:7],
+         "nboot": f"{stats['bootstrap']['resamples']:,}".replace(",", "\\,"),
+         "bootseed": stats["bootstrap"]["seed"]}
+    for prefix, key in (("neu", "donors"), ("neus", "sites"), ("neux", "without_8W6X"),
+                        ("neuall", "with_uninformative"), ("neunc", "noncoord"),
+                        ("thr", None)):
+        v = stats["threshold"]["without_sensitive"] if key is None else stats[key]
+        m.update(paired_macros(prefix, v))
+    classes = stats["classes"]
+    loo = stats["leave_one_out"]
+    few = [r["rule"] for r in stats["per_rule"] if not r["interpretable"] and r["rule"][0] in "DPWLH"]
+    ok = [r["rule"] for r in stats["per_rule"] if r["interpretable"] and r["rule"][0] in "DPWLH"]
+    m.update({
+        "neuobserved": classes.get(OBSERVED, 0), "neuinfzero": classes.get(ZERO_INFORMATIVE, 0),
+        "neuuninf": classes.get(ZERO_UNINFORMATIVE, 0), "neuambiguous": stats["ambiguous"],
+        "neunohd": stats["skipped"].get("residue without H/D", 0),
+        "neunoncoordall": stats["noncoord_all"],
+        "neuloomin": signed(loo["min"][1]), "neuloominpdb": loo["min"][0],
+        "neuloomax": signed(loo["max"][1]), "neuloomaxpdb": loo["max"][0],
+        "thrsensitive": stats["threshold"]["sensitive"],
+        "thrsensitivedecisive": stats["threshold"]["sensitive_decisive"],
+        "thranglemargin": f"{stats['thresholds']['angle_margin']:.0f}",
+        "thrdistmargin": f"{stats['thresholds']['distance_margin']:.2f}",
+        "neurulesfew": ", ".join(rf"\R{{{r}}}" for r in few) or "--",
+        "neurulesok": ", ".join(rf"\R{{{r}}}" for r in ok) or "--",
+        **{f"neuWone{k}": next((r[k] for r in stats["per_rule"] if r["rule"] == "W1"), 0)
+           for k in ("n", "b", "c")},
+        "neuWrules": ", ".join(rf"\R{{{r['rule']}}} ($n={r['n']}$)" for r in stats["per_rule"]
+                               if r["rule"].startswith("W")) or "--",
+    })
+    return m
+
+
+def pipeline_macros(pipe):
+    m = {"pipenear": f"{pipe['near_metal']:.1f}",
+         "pipenoph": ", ".join(p for p, v in sorted(pipe["ph"].items()) if not v["recorded"])}
+    for setting in ("A", "B"):
+        inf = pipe["informative"][setting]
+        s = setting
+        for name, v in (("", inf["total"]), ("near", inf["near"]), ("far", inf["far"]),
+                        ("hisfar", inf["groups"]["His"]["far"]),
+                        ("hisnear", inf["groups"]["His"]["near"])):
+            m.update({f"pipe{name}n{s}": v["n"], f"pipe{name}H{s}": _pct(v, "acc_with"),
+                      f"pipe{name}N{s}": _pct(v, "acc_without")})
+            if "bootstrap" in v:
+                m.update({f"pipe{name}diff{s}": signed(v["diff"]),
+                          f"pipe{name}difflo{s}": signed(v["bootstrap"]["diff"][0]),
+                          f"pipe{name}diffhi{s}": signed(v["bootstrap"]["diff"][1])})
+        allz = pipe["with_uninformative"][setting]
+        for name, v in (("all", allz["total"]), ("allnear", allz["near"]), ("allfar", allz["far"])):
+            m.update({f"pipe{name}n{s}": v["n"], f"pipe{name}H{s}": _pct(v, "acc_with"),
+                      f"pipe{name}N{s}": _pct(v, "acc_without")})
+    return m
 
 
 def cite_macros() -> str:
@@ -487,8 +678,11 @@ def main():
     parser.add_argument("--tectonic", default=shutil.which("tectonic") or "tectonic")
     args = parser.parse_args()
 
-    if not (GEN / "validation.json").exists() or not (GEN / "neutron.json").exists():
-        raise SystemExit("generated/neutron.json or validation.json missing: run validation.py first")
+    needed = ("validation.json", "neutron.json", "neutron_stats.json", "pipeline.json")
+    missing = [name for name in needed if not (GEN / name).exists()]
+    if missing:
+        raise SystemExit(f"generated/{', '.join(missing)} missing: run validation.py and "
+                         "pipeline_benchmark.py first")
     GEN.mkdir(exist_ok=True)
     for cat in CATEGORIES:
         (GEN / f"rules_{cat}.tex").write_text(rules_table(cat))
@@ -499,16 +693,20 @@ def main():
     (GEN / "radii.tex").write_text(radii_table())
 
     neutron = json.loads((GEN / "neutron.json").read_text())
-    n_table, n_diff, n_total = neutron_tables(neutron)
+    stats = json.loads((GEN / "neutron_stats.json").read_text())
+    n_table, n_diff, n_zero = neutron_tables(neutron, stats)
     (GEN / "neutron.tex").write_text(n_table)
     (GEN / "neutron_diff.tex").write_text(n_diff)
+    (GEN / "neutron_zero.tex").write_text(n_zero)
+    (GEN / "rules_accuracy.tex").write_text(rules_accuracy_table(stats))
     xray = json.loads((GEN / "validation.json").read_text())
     x_table, x_cat, x_total = xray_tables(xray)
     (GEN / "validation.tex").write_text(x_table)
     (GEN / "categories.tex").write_text(x_cat)
-
-    def pct(a, b):
-        return f"{100 * a / b:.0f}" if b else "0"
+    pipe = json.loads((GEN / "pipeline.json").read_text())
+    p_table, p_ph = pipeline_tables(pipe)
+    (GEN / "pipeline.tex").write_text(p_table)
+    (GEN / "pipeline_ph.tex").write_text(p_ph)
 
     macros = {
         "valentries": len(xray), "valdonors": x_total["donors"],
@@ -516,17 +714,14 @@ def main():
         "valdiffer": x_total["naive_differ"], "valdifferunique": x_total["naive_differ_unique"],
         "valpointing": x_total["naive_pointing"],
         "valpointingunique": x_total["naive_pointing_unique"],
-        "neuentries": len(neutron), "neudonors": n_total["donors"],
-        "neuagree": n_total["agree"], "neunaive": n_total["naive"],
-        "neuagreepct": pct(n_total["agree"], n_total["donors"]),
-        "neunaivepct": pct(n_total["naive"], n_total["donors"]),
-        "neuunique": n_total["u_donors"], "neuuagree": n_total["u_agree"],
-        "neuunaive": n_total["u_naive"],
-        "neuuagreepct": pct(n_total["u_agree"], n_total["u_donors"]),
-        "neuunaivepct": pct(n_total["u_naive"], n_total["u_donors"]),
-        "neuambiguous": n_total["ambiguous"],
-        "neudisagree": n_total["donors"] - n_total["agree"],
+        "valnoncoord": x_total["noncoord_changed"], "valnoncoorddiffer": x_total["noncoord_differ"],
+        "neuentries": len(neutron), "neuremoved": len(REDUNDANT_NEUTRON),
+        "neuselected": len(neutron) + len(REDUNDANT_NEUTRON),
+        "ambiglo": f"{AMBIGUOUS[0]:.2f}", "ambighi": f"{AMBIGUOUS[1]:.2f}",
+        "pointangle": f"{POINTING_ANGLE:.0f}", "webph": f"{DEFAULT_PH:.1f}",
     }
+    macros.update(neutron_macros(stats))
+    macros.update(pipeline_macros(pipe))
     (GEN / "params.tex").write_text(
         params() + "\n" + cite_macros() + "\n"
         + "\n".join(rf"\newcommand{{\{k}}}{{{v}}}" for k, v in macros.items()) + "\n")

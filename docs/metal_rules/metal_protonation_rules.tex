@@ -1,6 +1,6 @@
 % Empirical rules for formal charges and hydrogens at metal-binding sites (HYDRA workflow).
 % Tables in generated/ are produced by build_docs.py from hydra_workflow.services.metal_protonation
-% and from the validation results of validation.py.
+% and from the validation results of validation.py and pipeline_benchmark.py.
 \documentclass[10pt,a4paper]{article}
 \usepackage[margin=2.0cm]{geometry}
 \usepackage{fontspec}
@@ -247,74 +247,170 @@ without a tabulated value.}
 \section{Validation}
 \label{sec:val}
 Both data sets are part of the regression inputs of the workflow
-(\texttt{test\_structures/inputs}). Each structure was processed by the whole workflow
-twice, with the metal-site step and without it (the version before the step was added),
-with the parameters of the web application (pH 7.2, PDBFixer on, no hydrogen optimisation);
-the mmCIF runs are compared. Donors and metals are taken from
-\texttt{formal\_charges/metal\_sites.json} of the run with the rules and matched by their
-original identity.
+(\texttt{test\_structures/inputs}). Each structure was processed twice by the same commit of
+the workflow (\texttt{\valcommit}), with the parameters of the web application (pH \webph,
+PDBFixer on, no hydrogen optimisation): once as it is and once with the metal-site step
+bypassed (\path{docs/metal_rules/python_without_rules}), so the two runs differ in exactly
+that step. Earlier versions of this document compared against commit \texttt{0018ec7}, from
+before the step was added, which also lacked later fixes of other steps. The mmCIF runs are
+compared. Donors and metals are taken from \texttt{formal\_charges/metal\_sites.json} of the
+run with the rules and matched by their original identity.
 
 \subsection{Comparison with neutron structures}
-Neutron diffraction locates hydrogen (deuterium) atoms directly and therefore provides a
-test that is independent of the rules. Neutron structures of the PDB (state of December 2026)
-with a metal ion bound were selected before the comparison, one entry per protein family and
-type of metal site (the highest-resolution one); Mn superoxide dismutase is included in both
-redox states and xylose isomerase in two metal forms. Of the 27 entries selected, six were
-removed after the first comparison because they repeat the protein and the rules of another
-input of the regression test (carbonic anhydrase II at pH 6.0 and 7.8 and with acetazolamide,
-rubredoxin, H-Ras and the lectin LecB); all six agreed with the rules, so the removal does not
-favour them. The workflow received the deposited models without their H/D atoms; for every contact
-accepted by \R{D2}/\R{D3} whose residue carries modelled H/D atoms in the deposited model,
-the number of H/D positions on the donor (summed occupancy $\ge 0.65$) was compared with the
-number of hydrogens in the two results.
+Neutron diffraction locates hydrogen (deuterium) atoms directly, so it measures the
+protonation states independently of the rules. The same entries, however, were used while
+the rules were developed (Section~\ref{sec:tuned}), so the comparison is not a test on
+unseen data. Neutron structures of the PDB (state of December 2026) with a metal ion bound
+were selected before the comparison, one entry per protein family and type of metal site
+(the highest-resolution one); Mn superoxide dismutase is included in both redox states and
+xylose isomerase in two metal forms. Of the \neuselected{} entries selected, \neuremoved{}
+were removed after the first comparison because they repeat the protein and the rules of
+another input of the regression test (carbonic anhydrase II at two pH values and with
+acetazolamide, rubredoxin, H-Ras and the lectin LecB); all of them agreed with the rules
+in that comparison. The workflow received the deposited models without their H/D atoms.
 
-Of \neudonors{} metal-bound donors (\neuunique{} after merging copies of a site), the
-workflow with the rules reproduces the observed number of H/D atoms for \neuagree{}
-(\neuagreepct\%; unique: \neuuagree, \neuuagreepct\%), without them for \neunaive{}
-(\neunaivepct\%; unique: \neuunaive, \neuunaivepct\%); \neuambiguous{} position(s) with an
-ambiguous occupancy were excluded (Table~\ref{tab:neutron}).
-All \neuentries{} remaining entries were processed. The \neudisagree{} disagreements
-(Table~\ref{tab:neutrondiff}) mark the limits of the rules: aqua-ion constants are not
-transferable to every protein site (water on Fe(III) with four tyrosinate ligands in FutA,
-\sbib{8RK1}); ferryl intermediates are not covered by \R{W3} (Fe(IV)--OH of ascorbate
-peroxidase, \sbib{5JPR}). Two disagreements concern a chain of Mn superoxide dismutase whose
-solvent ligands are modelled with one D atom each, whereas the other chain shows the D$_2$O
-ligand described for Mn(II) \sbib{7KKW}, and one a D/H atom modelled on the Cu-bound
-cysteine of amicyanin \sbib{3L45}. The Cu-bound hydroxide of copper nitrite reductase
-\sbib{6L46} agrees only because the workflow keeps a copper position with occupancy 0.10
-(alternate location B without an A), which makes the water bridging (\R{W2}); with the
-aqua-ion constant of Cu$^{2+}$ alone (\R{W1}) it would be a water. Two rule details were
-introduced after an earlier comparison with these data and are therefore not tested
-independently: the bridging criterion of \R{W2} (water of xylose isomerase with Ni--O
-distances of 1.88 and 2.72~Å, \sbib{3KCO}) and the omission of a bridging-alkoxide rule (the
-glucose O2 bridging two Ni ions in the same structure carries a D atom; its hydrogen cannot
-avoid both metals, M--O--H 81 and 84°, and is reported by \R{H2}). Without the rules, the
-workflow disagrees mostly at histidines (hydrogen on the metal-bound N, as the p$K_\mathrm{a}$ predictor
-does not see the metal) and cysteines (thiol instead of thiolate), further at water,
-ligand and tyrosine donors.
+\paragraph{What is scored.} Every contact accepted by \R{D2}/\R{D3} and every atom whose
+charge the rules changed without coordinating a metal is compared if its residue carries
+modelled H/D atoms in the deposited model (\neunohd{} atoms in residues without any H/D are
+not): the number of H/D positions on the atom (summed occupancy $\ge \ambighi$) against the
+number of hydrogens in the two results. \neuambiguous{} atom(s) with an ambiguous occupancy
+(\ambiglo--\ambighi) are excluded. An atom without any H/D is informative only where the
+model shows that hydrogens were placed there: a His ring N whose other ring N carries H/D,
+and a backbone N. Every other zero (Cys S, hydroxyl O, water, carboxylate, ligand atoms)
+means ``deprotonated or not modelled'', because depositors often do not model these D atoms;
+these \neuuninf{} uninformative zeros are listed separately (Table~\ref{tab:neutronzero}) and
+are not part of the main statistics, which thus contain \neuobserved{} atoms with H/D and
+\neuinfzero{} informative zeros.
+
+\paragraph{Result.} Of the \neun{} atoms of the main statistics (\neusn{} after merging copies
+of a site; Table~\ref{tab:neutron}), the two runs disagree on \neudecisive{}: the rules are
+right on \neub{} and wrong on \neuc{}; on \neubothright{} both runs are right and on
+\neubothwrong{} both are wrong. The accuracy is \neuaccwith\,\% with the rules
+(95\,\% CI \neuaccwithlo--\neuaccwithhi) and \neuaccwithout\,\% without them
+(\neuaccwithoutlo--\neuaccwithouthi), a difference of \neudiff{} percentage points
+(95\,\% CI \neudifflo{} to \neudiffhi{}). The intervals are percentile intervals of a
+cluster bootstrap that resamples the \neuentries{} entries (\nboot{} resamples, fixed seed),
+so copies of a site and the concentration of atoms in a few entries widen them. Over unique
+sites (a site counts as correct only if all its copies are) the decisive pairs are \neusb{} :
+\neusc{} and the difference \neusdiff{} points (\neusdifflo{} to \neusdiffhi{}). The exact
+McNemar test on the decisive pairs gives $p=\neumcnemar$ (unique sites: $p=\neusmcnemar$); it
+assumes independent atoms, which copies of a site are not, and is secondary to the bootstrap
+interval. Leaving out one entry at a time, the difference ranges from \neuloomin{} (without
+\neuloominpdb) to \neuloomax{} points (without \neuloomaxpdb); without the [NiFe] hydrogenase
+8W6X it is \neuxdiff{} points (\neuxdifflo{} to \neuxdiffhi{}; decisive pairs \neuxb{} :
+\neuxc{} on \neuxn{} atoms). With the uninformative zeros included the decisive pairs are
+\neuallb{} : \neuallc{} on \neualln{} atoms, a difference of \neualldiff{} points
+(\neualldifflo{} to \neualldiffhi{}); most of the added pairs are metal-bound cysteines, where
+the rules predict a thiolate and the model shows no D.
+
+\paragraph{Rules.} Table~\ref{tab:rulesacc} gives the accuracy per rule. Only \neurulesok{}
+touch at least five atoms of the main statistics; \neurulesfew{} touch fewer and are not
+validated by these data. Of the water rules, \neuWrules{} occur; \R{W1} keeps most waters
+as water in both runs, so only \neuWoneb{} : \neuWonec{} of its \neuWonen{} atoms are decisive.
+\R{W2} does not occur in the main statistics and is therefore not tested. The rules changed
+the charge of \neunoncoordall{} atom(s) of the neutron entries that coordinate no metal
+(the other ring N of a His bound through one N); with H/D modelled, \neuncn{} of them enter
+the main statistics, with decisive pairs \neuncb{} : \neuncc{}, so the data show no damage to
+non-coordinating groups, but they also contain too few such atoms to exclude it.
+
+\paragraph{Disagreements.} The atoms on which the rules are wrong (Table~\ref{tab:neutrondiff})
+mark the limits of the rules: aqua-ion constants are not transferable to every protein site
+(water on Fe(III) with four tyrosinate ligands in FutA, \sbib{8RK1}; the Cu-bound OD of
+copper nitrite reductase, \sbib{6L46}, which \R{W1} keeps as a water because the
+p$K_\mathrm{a1}$ of Cu$^{2+}$ lies above the pH); ferryl intermediates are not covered by
+\R{W3} (Fe(IV)--OH of ascorbate peroxidase, \sbib{5JPR}). Further disagreements concern a chain of
+Mn superoxide dismutase whose solvent ligands are modelled with one D atom each, whereas the
+other chain shows the D$_2$O ligand described for Mn(II) \sbib{7KKW}, and a D/H atom
+modelled on the Cu-bound cysteine of amicyanin \sbib{3L45}. In the earlier comparison the
+6L46 hydroxide agreed only because a copper position of low occupancy (alternate location B
+without an A) made the water bridging (\R{W2}); the workflow now removes that position with
+the alternate location it does not choose, and the water is scored as wrong. Without the rules, the workflow
+disagrees on the decisive atoms at histidine ring N (hydrogen on the metal-bound N, as the
+p$K_\mathrm{a}$ predictor does not see the metal), the N-terminal amine of the histidine brace
+\sbib{5TKI} and the hydroxide on Mn(III) \sbib{7KKS}.
+
+\paragraph{Tuned parameters.}\label{sec:tuned} These neutron entries were used while the rules
+were developed, and some parameters or decisions were fixed after looking at them: the
+minimum X--D--M angle of \R{D3} (\minangle°), the distance tolerance of \R{D2} (\tol~Å), the
+bridge tolerance of \R{W2} (\bridgetol~Å; water of xylose isomerase whose second Ni--O
+distance is far above its reference distance, \sbib{3KCO}), the minimum metal occupancy of
+\R{D6} (\minmetalocc) and the omission of a bridging-alkoxide rule (the glucose O2 bridging
+two Ni ions in the same structure carries a D atom; its hydrogen cannot avoid both metals and
+is reported by \R{H2}). The thresholds are not validated on external data; no other suitable
+neutron structures with metal sites exist to hold out. As a sensitivity check, atoms of the comparison with a
+contact (or a contact rejected by \R{D3}) within \thranglemargin° of the \R{D3} angle, within
+\thrdistmargin~Å of $d_\mathrm{ref}+\tol$~Å or, for water on free d/p-block ions, within
+\thrdistmargin~Å of the \R{W2} limit $d_\mathrm{ref}+\bridgetol$~Å were removed:
+\thrsensitive{} atoms of the main statistics are this close to a threshold
+(\thrsensitivedecisive{} of them decisive), and without them the decisive pairs are \thrb{} :
+\thrc{} and the difference \thrdiff{} points (\thrdifflo{} to \thrdiffhi{}). Contacts beyond
+the distance limit are not recorded by the workflow, and a donor whose only contacts \R{D3}
+rejects is not compared, so donors just outside either threshold are not part of the comparison
+at all.
 
 {\small
 \input{generated/neutron.tex}
-\input{generated/neutron_diff.tex}}
+\input{generated/rules_accuracy.tex}
+\input{generated/neutron_diff.tex}
+\input{generated/neutron_zero.tex}}
+
+\subsection{Whole-pipeline benchmark on the neutron structures}
+The comparison above covers metal sites only. Table~\ref{tab:pipeline} scores every
+protonatable group of the same entries (His ring N, Asp/Glu carboxylate, Lys NZ, Cys SG not in
+a disulfide, Tyr OH, Arg, N- and C-terminus) against the deposited models, with the same
+H/D counting and the same rule for uninformative zeros (a group without any H/D is not
+scored, except a His with H/D on one ring N), and compares the workflow with a naive baseline
+(His HIE, Asp/Glu deprotonated, Lys, Arg and N-terminus charged, C-terminus COO$^-$, Cys and
+Tyr neutral). At pH \webph{}, over \pipenA{} informative groups, the workflow reproduces
+\pipeHA\,\% and the naive baseline \pipeNA\,\% (difference \pipediffA{} points, 95\,\% CI
+\pipediffloA{} to \pipediffhiA{}; uninformative zeros included, as in an earlier review:
+\pipeallHA\,\% vs.\ \pipeallNA\,\% on \pipeallnA{} groups). Near a metal (a titratable heavy
+atom within \pipenear~Å) the workflow is right for \pipenearHA\,\% of \pipenearnA{} groups and
+the baseline for \pipenearNA\,\% (difference \pipeneardiffA{}, \pipeneardiffloA{} to
+\pipeneardiffhiA{}). Away from metals the workflow is \emph{not} better than the baseline:
+\pipefarHA\,\% vs.\ \pipefarNA\,\% (difference \pipefardiffA{}, \pipefardiffloA{} to
+\pipefardiffhiA{}); for histidines away from metals \pipehisfarHA\,\% vs.\ \pipehisfarNA\,\%
+(\pipehisfardiffA{}, \pipehisfardiffloA{} to \pipehisfardiffhiA{}; $n=\pipehisfarnA$), because
+the protein charge step assigns the HIE/HID/HIP states of histidines not bound to metals, which
+the rules do not change.
+
+The web application runs at pH \webph{}, whereas the crystals grew at their own pH. In setting
+B each entry was run at its recorded crystal growth pH (\texttt{\_exptl\_crystal\_grow.pH};
+Table~\ref{tab:pipeph}; \pipenoph{} record none and were run at \webph{}). The growth pH is not
+the pD at data collection, and no correction was applied; some proteins appear in more than
+one entry. At crystal pH the workflow reproduces \pipeHB\,\% and the baseline \pipeNB\,\%
+(difference \pipediffB{}, \pipediffloB{} to \pipediffhiB{}); away from metals \pipefarHB\,\%
+vs.\ \pipefarNB\,\% (\pipefardiffB{}, \pipefardiffloB{} to \pipefardiffhiB{}).
+
+{\small
+\input{generated/pipeline.tex}}
+
+\begin{table}[H]
+\centering
+\caption{pH of setting B per entry (crystal growth pH of the deposited model).}
+\label{tab:pipeph}
+\parbox{0.95\linewidth}{\input{generated/pipeline_ph.tex}}
+\end{table}
 
 \subsection{Effect on X-ray structures}
 The \valentries{} X-ray structures cover the main classes of metal sites. This comparison
 measures the \emph{effect} of the rules, not their accuracy: the column ``Differ'' counts
 donors whose hydrogen count without the rules differs from the count with them, and
-``H$\to$M'' counts donors with a hydrogen pointing at the metal (M--D--H $<90^\circ$),
+``H$\to$M'' counts donors with a hydrogen pointing at the metal (M--D--H $<\pointangle^\circ$),
 which \R{H1} avoids where the hydrogen can rotate. Across \valdonors{} coordinating donors
 (\valdonorsunique{} unique sites) the hydrogen count without the rules differs for
 \valdiffer{} (\valdifferunique{} unique), and \valpointing{} donors (\valpointingunique{}
 unique) carry a hydrogen pointing at a metal (Tables~\ref{tab:val} and~\ref{tab:cat}).
-The differences are dominated by histidine tautomers, cysteine thiolates (the protein
-charge step never deprotonates Cys) and the backbone nitrogens of nickel superoxide dismutase
-(12 copies in 1T6U); without the rules, hydrogens point at the metal mostly from histidine
-N, water (the water hydrogens taken from MoleculeKit are not oriented with respect to the
-metal) and cysteine S. With the rules no hydrogen points at a metal of the asymmetric unit;
-metals of symmetry copies are not considered (Section~\ref{sec:limits}). Thermolysin (8TLN) of
-the original selection is not included, because the protein charge step of the workflow
-fails on it, nor are three Cu,Zn superoxide dismutases (1CBJ, 1Q0E, 2C9V), which repeat the
-rules of 2SOD.
+The rules changed the charge of \valnoncoord{} atom(s) that coordinate no metal; the hydrogen
+count differs for \valnoncoorddiffer{} of them (row ``changed, not coordinating'' of
+Table~\ref{tab:cat}). The differences are dominated by histidine tautomers, cysteine
+thiolates (the protein charge step never deprotonates Cys) and the backbone nitrogens of
+nickel superoxide dismutase (1T6U); without the rules, hydrogens point at the metal mostly
+from histidine and backbone N. With the rules no hydrogen points at a metal of the asymmetric
+unit; metals of symmetry copies are not considered (Section~\ref{sec:limits}). Thermolysin
+(8TLN) of the original selection is not included, because the protein charge step of the
+workflow fails on it, nor are three Cu,Zn superoxide dismutases (1CBJ, 1Q0E, 2C9V), which
+repeat the rules of 2SOD.
 
 {\small
 \input{generated/validation.tex}}
@@ -323,7 +419,8 @@ rules of 2SOD.
 \centering\small
 \caption{Donors of Table~\ref{tab:val} by type: hydrogen count without the rules
 differing from the count with them (all donors and unique sites) and hydrogens pointing at
-the metal without the rules.}
+the metal without the rules; the last row counts atoms whose charge the rules changed
+although they coordinate no metal.}
 \label{tab:cat}
 \input{generated/categories.tex}
 \end{table}
@@ -355,8 +452,9 @@ the metal without the rules.}
   coordination sphere of metals on special positions or at crystal contacts is incomplete,
   and a hydrogen may point at the metal of a symmetry copy (6D54: water DOD236 is 2.14~Å
   from the Mg of a symmetry copy; 6L46: Glu53 of a symmetry copy is 1.96~Å from Cu403).
-\item \textbf{Alternate locations and occupancy}: the workflow keeps the first alternate
-  location; a partially occupied metal is treated as present.
+\item \textbf{Alternate locations and occupancy}: the workflow keeps one conformer per
+  alternate-location group; a metal with an occupancy of at least \minmetalocc{} is treated as
+  present (\R{D6}).
 \item \textbf{Geometric errors}: the distance tolerance was validated up to 2.5~Å resolution
   \bib{harding2004}; errors of the model (misassigned metal, wrong element) propagate;
   rules \R{P11}, \R{P12}, \R{L10}, \R{W3} and \R{H2} flag the most common symptoms in the log.
@@ -388,8 +486,11 @@ the metal without the rules.}
   (\texttt{hydride/protein\_w\_hs\_on\_ligands.*}) and the saved input B-factors, anisotropic
   data and \texttt{\_struct\_conn} rows in \texttt{input\_metadata/}, so that these values
   stay with the positions.
-\item This document: \texttt{python docs/metal\_rules/validation.py --with A --without B}
-  (two output trees of \texttt{test\_structures/run\_workflow.sh}), then
+\item This document: \texttt{docs/metal\_rules/run\_validation\_trees.sh without B} and
+  \texttt{crystal-ph C} (trees without the metal-site step and at crystal pH), then
+  \texttt{python docs/metal\_rules/validation.py --with A --without B} and
+  \texttt{pipeline\_benchmark.py --with A --crystal C} (A: the tree of
+  \texttt{test\_structures/run\_workflow.sh}), then
   \texttt{python docs/metal\_rules/build\_docs.py} (needs the \texttt{tectonic} \LaTeX{} engine).
 \end{itemize}
 

@@ -1,0 +1,47 @@
+#!/usr/bin/env python3
+"""Python interpreter for the "without rules" comparator of validation.py.
+
+Accepts ``-m hydra_workflow ARGS...`` like the environment's Python (so it can be
+given as ``PY=`` to run_validation_trees.sh or test_structures/run_workflow.sh) and
+runs the workflow of this checkout with only the metal-site step bypassed:
+``MetalService.assign_formal_charges_to_metal_sites`` returns the charges and
+charge sources unchanged (the same dict the step returns for a structure without
+metals), so no charge changes, no side-chain flips and no metal_sites.json. The
+package itself is not modified. Run it with the workflow's environment active
+(``python3`` on PATH must be that environment's interpreter).
+"""
+
+import os
+import runpy
+import sys
+
+import numpy as np
+
+
+def _bypass(self, structure_path, formal_charges_arr, pH, input_structure_path,
+            charge_sources=None, chain_id_map_path=None):
+    return {
+        "formal_charges": np.asarray(formal_charges_arr, dtype=float).copy(),
+        "charge_sources": (None if charge_sources is None
+                           else np.asarray(charge_sources, dtype=int).copy()),
+        "changed_atom_count": 0,
+        "flip_count": 0,
+        "metal_sites_path": None,
+    }
+
+
+def main():
+    args = sys.argv[1:]
+    if args[:2] != ["-m", "hydra_workflow"]:
+        sys.exit("usage: python_without_rules -m hydra_workflow ARGS...")
+    # like `python -m`: the working directory, not this script's folder, is on sys.path
+    sys.path[0] = os.getcwd()
+    from hydra_workflow.services import metal_services
+
+    metal_services.MetalService.assign_formal_charges_to_metal_sites = _bypass
+    sys.argv = ["hydra_workflow", *args[2:]]
+    runpy.run_module("hydra_workflow", run_name="__main__", alter_sys=True)
+
+
+if __name__ == "__main__":
+    main()

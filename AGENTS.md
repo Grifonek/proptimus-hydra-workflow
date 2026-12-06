@@ -29,10 +29,14 @@ or the working tree through git. Leave changes uncommitted in the working tree.
 - After every change in `hydra_workflow/`, run the regression check and report the outcome (README,
   "Regression check"): from the repository root, with the environment active,
   `rm -rf test_structures/after && PY=python test_structures/run_workflow.sh`, then
-  `test_structures/compare.sh`. It must print `IDENTICAL`, every run in `after/summary.txt` must be
-  `ok`, and no run may print `WROTE TO CWD`. If it needs the CCD file or the environment and they are
+  `test_structures/compare.sh`, then `python test_structures/check_invariants.py`. `compare.sh` must
+  print `IDENTICAL` and `check_invariants.py` must print `INVARIANTS PASSED`, every run in
+  `after/summary.txt` must be `ok`, and no run may print `WROTE TO CWD`. If it needs the CCD file or the environment and they are
   missing, tell the user instead of skipping silently.
 - Never overwrite or delete `test_structures/baseline/`; only the user accepts a new baseline.
+- Never add lines to `test_structures/known_violations.tsv` or change their reasons on your own; only
+  the user accepts a known violation. A fix that removes violations may drop their lines
+  (`--write-known`); say so in the report.
 - Optionally, for results the web app shows, also compare with `api/precomputed_results/` (`1h2o`,
   `2pws`) of `proptimus-hydra` using `compare_two_structures.py`.
 - Nothing may read or write relative to the working directory: inputs come from arguments, the
@@ -75,7 +79,8 @@ not in git; do not add it.
 - `python -m compileall -q hydra_workflow` with the environment active.
 - Import the entry modules:
   `python -c "import hydra_workflow.main, hydra_workflow.recompute, hydra_workflow.cli, hydra_workflow.contract"`.
-- After a change in `hydra_workflow/` or in a dependency pin: the regression check above.
+- After a change in `hydra_workflow/` or in a dependency pin: the regression check above, including
+  `check_invariants.py`.
 
 ## Final report
 
