@@ -313,7 +313,7 @@ From PDBFixer on, PDB and mmCIF inputs take one code path in mmCIF (issue #8): r
 metadata are saved, a PDB input is converted with gemmi to `input_metadata/<input stem>.internal.cif`
 (atom order, author chain IDs, residue numbers, insertion codes and names kept; LINK/SSBOND as
 `_struct_conn`, CRYST1 as `_cell`/`_symmetry`). A CIF input is used as it is. The input metadata
-(residue map, B-factors, occupancies, ANISOU, CRYST1, disulfides, covalent links) are still read from the input-format
+(residue map, B-factors, occupancies, ANISOU, CRYST1/SCALE, disulfides, covalent links) are still read from the input-format
 copy, and the result keeps the input's format.
 
 The pipeline makes no network access. PDBFixer gets no templates for nonstandard residues and
@@ -543,8 +543,8 @@ never collide. Before anything changes the input, the original identity of every
 `--delete-auxiliary-files`) and recomputes inherit it.
 
 For CIF input, the result also gets the input's `label_asym_id`, `label_entity_id` and `label_seq_id`
-back (`.` for waters, ions and ligands) and the input's `_entity`, `_struct_asym`, `_entity_poly` and
-`_entity_poly_seq` categories, saved at the start in `input_metadata/preserved_blocks.cif` (kept and
+back (`.` for waters, ions and ligands) and the input's `_entity`, `_struct_asym`, `_entity_poly`,
+`_entity_poly_seq` and `_pdbx_entity_branch_list` categories, saved at the start in `input_metadata/preserved_blocks.cif` (kept and
 inherited like the residue map). PDB results are unchanged.
 
 Bonds in a CIF result: `_chem_comp_bond` lists every intra-residue bond of the final structure (HYDRA's
@@ -604,19 +604,25 @@ with the input's columns: the tensor values (and their esds) verbatim, the id an
 from the result's `atom_site`. A PDB result gets an `ANISOU` record after each matched `ATOM`/`HETATM`
 record, with the input's six values verbatim. Hydrogens and atoms added by PDBFixer get none.
 
-Metadata: a CIF result gets the input's `_entry`, `_struct`, `_cell` and `_symmetry` verbatim, and its
+Metadata: a CIF result gets the input's `_entry`, `_struct`, `_cell`, `_symmetry` and `_atom_sites` (the
+fractionalisation matrix and vector) verbatim, and its
 data block is named like the input's (`data_1CA2`; `structure` when the input's name is empty or
 invalid). `_chem_comp` keeps the input rows of the comp_ids still in the result, drops the others and
 adds rows for new comp_ids from biotite's bundled CCD; `_atom_type` gets a row for each new element (in
 practice `H`). A category the input lacks is not written. These are saved in `preserved_blocks.cif` as
-well. A PDB result gets the input's `CRYST1` record verbatim, saved at the start in
-`input_metadata/cryst1.pdb` (kept and inherited like the residue map); no other header record is
-added.
+well. A PDB result gets the input's `CRYST1` and `SCALE1`–`SCALE3` records verbatim, saved at the start
+in `input_metadata/cryst1.pdb` (kept and inherited like the residue map; the file of a run made before
+issue #24 holds only `CRYST1`, so a recompute of such a run writes no `SCALE`); no other header record
+is added.
 
-Residue schemes: a CIF result gets the input's `_pdbx_poly_seq_scheme` and `_pdbx_nonpoly_scheme` (saved
-in `preserved_blocks.cif`), matched to the result's residues by author identity. A sequence position the
-input did not model but the result has gets its author fields filled; one the input modelled but the
-result lacks gets `?`. A `_pdbx_nonpoly_scheme` row without its residue in the result is dropped. No rows
+Residue schemes: a CIF result gets the input's `_pdbx_poly_seq_scheme`, `_pdbx_nonpoly_scheme` and
+`_pdbx_branch_scheme` (glycans; saved in `preserved_blocks.cif`), matched to the result's residues by
+author identity (for the branch scheme `pdb_asym_id`, `pdb_seq_num`, `pdb_mon_id`, which the dictionary
+links to `atom_site`'s author columns). A sequence position the input did not model but the result has
+gets its author fields filled; one the input modelled but the result lacks gets `?`. A
+`_pdbx_nonpoly_scheme` or `_pdbx_branch_scheme` row without its residue in the result is dropped. The
+`preserved_blocks.cif` of a run made before issue #24 lacks `_atom_sites`, `_pdbx_entity_branch_list`
+and `_pdbx_branch_scheme`, so a recompute of such a run writes none of them. No rows
 are added; an input without these categories gives a result without them.
 
 ## Alternate locations and occupancy

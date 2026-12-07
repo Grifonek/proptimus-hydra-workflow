@@ -5,7 +5,7 @@ converted right after the input metadata are captured (``MainRunner.run``), a CI
 is used as it is. mmCIF, not PDB, because PDB cannot hold every structure (one-character
 chain IDs, atom serials up to 99,999).
 
-The metadata steps (residue map, B-factors, ANISOU, CRYST1, disulfides) still read the
+The metadata steps (residue map, B-factors, ANISOU, CRYST1/SCALE, disulfides) still read the
 input-format copy, so the PDB result restores the same PDB-specific data as before.
 """
 

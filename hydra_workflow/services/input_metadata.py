@@ -31,10 +31,10 @@ residue_map.json schema (version 1)::
 
 For CIF input, ``<run>/input_metadata/preserved_blocks.cif`` holds the
 input's metadata (``_entry``, ``_struct``, ``_cell``, ``_symmetry``,
-``_chem_comp``, ``_atom_type``), entity (``_entity``, ``_struct_asym``,
-``_entity_poly``, ``_entity_poly_seq``), bond (``_struct_conn``,
+``_atom_sites``, ``_chem_comp``, ``_atom_type``), entity (``_entity``, ``_struct_asym``,
+``_entity_poly``, ``_entity_poly_seq``, ``_pdbx_entity_branch_list``), bond (``_struct_conn``,
 ``_struct_conn_type``) and residue scheme (``_pdbx_poly_seq_scheme``,
-``_pdbx_nonpoly_scheme``) categories verbatim, each only if present, in one
+``_pdbx_nonpoly_scheme``, ``_pdbx_branch_scheme``) categories verbatim, each only if present, in one
 data block named like the input's (``preserved`` when the input has no valid
 block name). The OutputFinalizer copies the metadata and entity categories
 into the CIF result, so the restored ``atom_site`` labels point to existing
@@ -43,8 +43,10 @@ result the input's block name, keeps the ``_struct_conn`` rows whose partner
 atoms still exist and reconciles the residue schemes with ``atom_site``.
 
 For PDB input, ``<run>/input_metadata/cryst1.pdb`` holds the input's
-``CRYST1`` record verbatim (one line), only when the input has one. The
-OutputFinalizer copies it into the PDB result.
+``CRYST1`` record and its ``SCALE1``-``SCALE3`` records verbatim (one line
+each, in this order), only when the input has any of them. The
+OutputFinalizer copies them into the PDB result. A file of an older run holds
+the CRYST1 line only.
 
 ``<run>/input_metadata/disulfides.json`` holds the disulfide bonds the input
 declares (CIF ``_struct_conn`` rows of type ``disulf``, PDB ``SSBOND``
@@ -97,10 +99,14 @@ ATOM_ANISOTROP_FILENAME = "atom_anisotrop.json"
 ATOM_ANISOTROP_VERSION = 1
 PDB_ANISOU_VALUES = slice(28, 70)
 HYDROGEN_ELEMENTS = ("H", "D")
-METADATA_CATEGORIES = ("entry", "struct", "cell", "symmetry", "chem_comp", "atom_type")
-ENTITY_CATEGORIES = ("entity", "struct_asym", "entity_poly", "entity_poly_seq")
+METADATA_CATEGORIES = (
+    "entry", "struct", "cell", "symmetry", "atom_sites", "chem_comp", "atom_type"
+)
+ENTITY_CATEGORIES = (
+    "entity", "struct_asym", "entity_poly", "entity_poly_seq", "pdbx_entity_branch_list"
+)
 BOND_CATEGORIES = ("struct_conn", "struct_conn_type")
-SCHEME_CATEGORIES = ("pdbx_poly_seq_scheme", "pdbx_nonpoly_scheme")
+SCHEME_CATEGORIES = ("pdbx_poly_seq_scheme", "pdbx_nonpoly_scheme", "pdbx_branch_scheme")
 PRESERVED_CATEGORIES = (
     METADATA_CATEGORIES + ENTITY_CATEGORIES + BOND_CATEGORIES + SCHEME_CATEGORIES
 )
@@ -202,31 +208,49 @@ def save_preserved_blocks(
     return path
 
 
-def save_cryst1(structure_path: str | Path, output_dir: str | Path) -> Path | None:
-    """Copy the first CRYST1 record of a PDB input verbatim to cryst1.pdb.
-    Returns its path, or None when the input has none (no file is written)."""
+CRYSTAL_RECORDS = ("CRYST1", "SCALE1", "SCALE2", "SCALE3")
 
+
+def save_cryst1(structure_path: str | Path, output_dir: str | Path) -> Path | None:
+    """Copy the first CRYST1, SCALE1, SCALE2 and SCALE3 record of a PDB input
+    verbatim to cryst1.pdb, in this order. Returns its path, or None when the
+    input has none of them (no file is written)."""
+
+    records: dict[str, str] = {}
     with open(structure_path, encoding="utf-8", errors="replace") as handle:
-        line = next((line for line in handle if line.startswith("CRYST1")), None)
-    if line is None:
-        logger.add("Input has no CRYST1 record, the result gets none")
+        for line in handle:
+            name = line[:6]
+            if name in CRYSTAL_RECORDS and name not in records:
+                records[name] = line.rstrip("\r\n")
+    if not records:
+        logger.add("Input has no CRYST1 or SCALE records, the result gets none")
         return None
+    lines = [records[name] for name in CRYSTAL_RECORDS if name in records]
     path = cryst1_path(output_dir)
     path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_text(line.rstrip("\r\n") + "\n", encoding="utf-8")
-    logger.add("Input CRYST1 record preserved", cryst1_path=str(path))
+    path.write_text("".join(f"{line}\n" for line in lines), encoding="utf-8")
+    logger.add(
+        "Input CRYST1 and SCALE records preserved",
+        records=[line[:6] for line in lines],
+        absent_records=[name for name in CRYSTAL_RECORDS if name not in records],
+        cryst1_path=str(path),
+    )
     return path
 
 
-def load_cryst1(path: str | Path) -> str | None:
-    """The CRYST1 line of cryst1.pdb (without the line break), None when the
-    file does not exist or holds no CRYST1 record."""
+def load_crystal_records(path: str | Path) -> list[str]:
+    """The CRYST1 and SCALEn lines of cryst1.pdb (without line breaks), in
+    file order; [] when the file does not exist. A file of an older run holds
+    the CRYST1 line only."""
 
     path = Path(path)
     if not path.is_file():
-        return None
-    line = path.read_text(encoding="utf-8").split("\n", 1)[0].rstrip("\r")
-    return line if line.startswith("CRYST1") else None
+        return []
+    return [
+        line.rstrip("\r")
+        for line in path.read_text(encoding="utf-8").split("\n")
+        if line[:6] in CRYSTAL_RECORDS
+    ]
 
 
 ResidueIdentity = tuple[str, int, str]

@@ -1,6 +1,6 @@
 """PDB result finalization: formal charges, occupancy, residue identity
 restore, B-factors, atom serials and CONECT, the input ANISOU records and the
-input CRYST1 record.
+input CRYST1 and SCALEn records.
 Only fixed columns of the records are rewritten.
 Called by services.output_finalizer.OutputFinalizer."""
 
@@ -10,7 +10,7 @@ from typing import Any
 import biotite.structure.io.pdb as pdb
 from biotite.structure.io.pdb.hybrid36 import decode_hybrid36, encode_hybrid36
 
-from hydra_workflow.services.input_metadata import PDB_ANISOU_VALUES
+from hydra_workflow.services.input_metadata import CRYSTAL_RECORDS, PDB_ANISOU_VALUES
 from hydra_workflow.services.logger_services import logger
 from hydra_workflow.services.output_finalizer_shared import (
     AtomKey,
@@ -48,14 +48,15 @@ def finalize_pdb(
     charge_lookup: dict[AtomKey, int] | None,
     residue_lookup: ResidueLookup | None = None,
     b_factor_lookup: BFactorLookup | None = None,
-    cryst1: str | None = None,
+    crystal_records: list[str] | None = None,
     source_lookup: dict[AtomKey, int] | None = None,
     anisotrop_lookup: dict[AtomKey, str] | None = None,
     bonds: list[BondEntry] | None = None,
     occupancy_lookup: OccupancyLookup | None = None,
 ) -> list[int] | None:
     """Returns the charge source code per atom of the first model when
-    source_lookup is given, else None. anisotrop_lookup: the input's ANISOU
+    source_lookup is given, else None. crystal_records: the input's CRYST1 and
+    SCALEn lines (input_metadata/cryst1.pdb). anisotrop_lookup: the input's ANISOU
     columns 29-70 per original atom key. bonds: the final bond list, used for
     the hydrogen B-factors and occupancies. occupancy_lookup: input occupancy
     per original atom key; None (no atom_b_factors.json or a version 1 file
@@ -101,20 +102,20 @@ def finalize_pdb(
     if anisotrop_lookup is not None:
         # after the serial renumbering; inserts lines, so after every indexed step
         _insert_anisou_pdb(lines, models, residue_lookup, anisotrop_lookup)
-    if cryst1 is not None:
-        _set_cryst1_pdb(lines, cryst1)
+    if crystal_records:
+        _set_crystal_records_pdb(lines, crystal_records)
 
     pdb_file.write(str(path))
     return charge_sources
 
 
-def _set_cryst1_pdb(lines: list[str], cryst1: str) -> None:
-    """The input's CRYST1 line, verbatim, before the first MODEL /
-    ATOM / HETATM record. Any CRYST1 already in the file is removed; no
-    other line changes."""
+def _set_crystal_records_pdb(lines: list[str], records: list[str]) -> None:
+    """The input's CRYST1 and SCALEn lines, verbatim and in their order,
+    before the first MODEL / ATOM / HETATM record. Any CRYST1 or SCALEn
+    already in the file is removed; no other line changes."""
 
-    replaced = sum(1 for line in lines if line.startswith("CRYST1"))
-    lines[:] = [line for line in lines if not line.startswith("CRYST1")]
+    replaced = sum(1 for line in lines if line[:6] in CRYSTAL_RECORDS)
+    lines[:] = [line for line in lines if line[:6] not in CRYSTAL_RECORDS]
     position = next(
         (
             i for i, line in enumerate(lines)
@@ -122,8 +123,13 @@ def _set_cryst1_pdb(lines: list[str], cryst1: str) -> None:
         ),
         len(lines),
     )
-    lines.insert(position, cryst1)
-    logger.add("Input CRYST1 record written", line_index=position, replaced_count=replaced)
+    lines[position:position] = records
+    logger.add(
+        "Input CRYST1 and SCALE records written",
+        records=[line[:6] for line in records],
+        line_index=position,
+        replaced_count=replaced,
+    )
 
 
 def _parse_models_pdb(pdb_file: pdb.PDBFile) -> list[tuple[list[int], Any]]:
