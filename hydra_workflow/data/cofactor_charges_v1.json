@@ -147,5 +147,28 @@
       "doi:10.1021/ja00069a008"
     ],
     "note": "TPQ model pKa 4.13 (Mure & Klinman 1993); O2/O5 are the quinone carbonyls"
+  },
+  "PLP": {
+    "name": "pyridoxal 5'-phosphate",
+    "state": "phosphate dianion, 3-phenolate, pyridinium N1 (zwitterion)",
+    "atom_charges": {"O2P": -1, "O3P": -1, "O3": -1, "N1": 1},
+    "total_charge": -2,
+    "sources": [
+      "doi:10.1021/ja01614a022",
+      "ChEBI:597326 pyridoxal 5'-phosphate(2-)",
+      "doi:10.1146/annurev.biochem.73.011303.074021"
+    ],
+    "note": "free PLP pKa: 3-OH ~4.1, phosphate ~6.2, ring N1 ~8.7 (Metzler & Snell 1955), so phenolate and N1-H+ at pH 7.2; ChEBI draws the same net -2 as the neutral phenol / N1 tautomer; O1P keeps the P=O of the CCD; the C4A aldehyde is neutral"
+  },
+  "LLP": {
+    "name": "N6-(pyridoxal phosphate)-L-lysine (internal aldimine)",
+    "state": "protonated Schiff base (iminium-phenolate), pyridinium N1, phosphate dianion",
+    "atom_charges": {"OP2": -1, "OP3": -1, "O3": -1, "N1": 1, "NZ": 1},
+    "total_charge": -1,
+    "sources": [
+      "doi:10.1146/annurev.biochem.73.011303.074021",
+      "doi:10.1021/ja01614a022"
+    ],
+    "note": "Lys-PLP internal aldimine as usually drawn in PLP enzymes: NZ=C4' protonated, O3 phenolate; the Schiff base pKa depends on the enzyme (about 6.8 in aspartate aminotransferase), so some instances are neutral imines; ChEBI:143915 (major species at pH 7.3, computed) draws the neutral imine/phenol, net -2; side-chain atoms only, the backbone is handled like KCX"
   }
 }
