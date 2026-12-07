@@ -41,12 +41,28 @@ _HISTIDINE_RING_BONDS = frozenset(
         ("CG", "ND1"), ("CG", "CD2"), ("ND1", "CE1"), ("CD2", "NE2"), ("CE1", "NE2"),
     )
 )
+
+
+def _metal_ligand_pairs(
+    metals: tuple[str, ...], ligands: tuple[str, ...]
+) -> frozenset[frozenset[str]]:
+    """every (metal, ligand) atom-name pair, unordered"""
+
+    return frozenset(frozenset((metal, ligand)) for metal in metals for ligand in ligands)
+
+
 # comp_id -> its intra-residue metal-ligand bonds written as metalc rows of
 # _struct_conn instead of SING in _chem_comp_bond (issue #21): the CCD
 # Kekule form of HEM fits the porphyrinate charges of the cofactor table
-# (NA/NC -1, NB=C4B and ND=C1D 0) only without the four covalent N-Fe bonds
+# (NA/NC -1, NB=C4B and ND=C1D 0) only without the four covalent N-Fe bonds.
+# The Fe-S clusters (issue #22): the ionic charges of the cofactor table
+# (S2-, Fe2+/Fe3+) fit only without the covalent Fe-S bonds of the CCD; every
+# Fe-S name pair is listed, only the bonds the structure has are moved
 _COORDINATION_BONDS = {
-    "HEM": frozenset(frozenset(("FE", n)) for n in ("NA", "NB", "NC", "ND")),
+    "HEM": _metal_ligand_pairs(("FE",), ("NA", "NB", "NC", "ND")),
+    "SF4": _metal_ligand_pairs(("FE1", "FE2", "FE3", "FE4"), ("S1", "S2", "S3", "S4")),
+    "F3S": _metal_ligand_pairs(("FE1", "FE3", "FE4"), ("S1", "S2", "S3", "S4")),
+    "FES": _metal_ligand_pairs(("FE1", "FE2"), ("S1", "S2")),
 }
 # the columns biotite's _set_inter_residue_bonds writes, for a _struct_conn
 # made from coordination rows alone
@@ -112,7 +128,7 @@ def write_bonds(
     every other final inter-residue bond (issue #20), or, if no input row is
     left, from the final inter-residue bonds. The bonds of
     _COORDINATION_BONDS are written as metalc rows of _struct_conn
-    (issue #21)."""
+    (issues #21, #22)."""
 
     atom_site = block["atom_site"]
     if atoms is not None:
@@ -296,7 +312,8 @@ def _mark_coordination_bonds(atoms: Any, atom_site: Any) -> Any:
     atoms = atoms.copy()
     atoms.bonds = struc.BondList(atoms.array_length(), bond_array)
     logger.add(
-        "Porphyrin N-Fe bonds written as metalc rows of struct_conn, not in chem_comp_bond",
+        "Cofactor metal-ligand bonds (HEM N-Fe, Fe-S clusters) written as metalc rows "
+        "of struct_conn, not in chem_comp_bond",
         bond_count=int(marked.sum()),
         comp_ids=sorted({str(comp_ids[atom]) for atom in bond_array[marked, 0]}),
     )

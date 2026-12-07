@@ -521,15 +521,6 @@ run	check	key	reason
 7KKW/7KKW_cif	clash_h	B/DOD 348/H2 B/DOD 352/O	water H placed onto a neighbouring water
 8RK1/8RK1_cif	clash_h	A/ASP 206/OD2 A/TYR 268/HH	H placed into a short contact of input heavy atoms
 8RK1/8RK1_cif	clash_h	A/GLU 252/OE1 A/HOH 503/H2	water H placed onto a neighbouring protein O
-8W6X/8W6X_cif	charge_h	S/F3S 1003/S3 radical	Fe-S cluster: S charge -2 with the CCD's Fe-S bonds
-8W6X/8W6X_cif	charge_h	S/SF4 1001/S1 radical	Fe-S cluster: S charge -2 with the CCD's Fe-S bonds
-8W6X/8W6X_cif	charge_h	S/SF4 1001/S2 radical	Fe-S cluster: S charge -2 with the CCD's Fe-S bonds
-8W6X/8W6X_cif	charge_h	S/SF4 1001/S3 radical	Fe-S cluster: S charge -2 with the CCD's Fe-S bonds
-8W6X/8W6X_cif	charge_h	S/SF4 1001/S4 radical	Fe-S cluster: S charge -2 with the CCD's Fe-S bonds
-8W6X/8W6X_cif	charge_h	S/SF4 1002/S1 radical	Fe-S cluster: S charge -2 with the CCD's Fe-S bonds
-8W6X/8W6X_cif	charge_h	S/SF4 1002/S2 radical	Fe-S cluster: S charge -2 with the CCD's Fe-S bonds
-8W6X/8W6X_cif	charge_h	S/SF4 1002/S3 radical	Fe-S cluster: S charge -2 with the CCD's Fe-S bonds
-8W6X/8W6X_cif	charge_h	S/SF4 1002/S4 radical	Fe-S cluster: S charge -2 with the CCD's Fe-S bonds
 8W6X/8W6X_cif	clash_h	L/ARG 160/O L/HOH 701/H1	water H placed onto a neighbouring protein O
 8W6X/8W6X_cif	clash_h	L/GLU 433/HE2 L/GLU 433/OE1	carboxylic H placed towards the other O
 8W6X/8W6X_cif	clash_h	L/GLU 44/OE1 L/HOH 775/H1	water H placed onto a neighbouring protein O
