@@ -27,7 +27,7 @@ from Bio.PDB.PDBExceptions import PDBIOException
 import io
 import tempfile
 from hydra_workflow.services.logger_services import logger, original_residue_fields
-from hydra_workflow.services.pdb_alignment import align_biopython_pdb_records, align_biopython_pdb_text
+from hydra_workflow.services.pdb_alignment import align_biopython_pdb_text
 from hydra_workflow.services.charges_services import COFACTOR_TABLE_TOOL
 from hydra_workflow.services.charge_sources import (
     CHARGE_SOURCES_FILENAME,
@@ -1015,7 +1015,7 @@ class HydrideService:
                 continue
         if len(structure_atoms_for_pdb_check) > 99999:
             logger.add(
-                "Skipped inter-residual bond correction because the structure is too large for temporary PDB serialization",
+                "Skipped inter-residual bond correction because the structure is too large for PDB serialization",
                 level="WARNING",
                 atom_count=len(structure_atoms_for_pdb_check),
             )
@@ -1055,8 +1055,8 @@ class HydrideService:
 
         kdtree = NeighborSearch(structure_atoms)
         selector = AtomSelector()
-        io = PDBIO()
-        io.set_structure(structure)
+        pdbio = PDBIO()
+        pdbio.set_structure(structure)
 
         if protein.bonds is None:
             protein.bonds = BondList(protein.array_length())
@@ -1094,199 +1094,190 @@ class HydrideService:
                 continue
 
             selector.full_ids = {atom.full_id for atom in substructure_atoms}
-            with tempfile.NamedTemporaryFile(suffix="_substructure.pdb", delete=False) as tmp:
-                tmp_path = tmp.name
-
+            # the substructure as PDB text in memory (issue #17)
+            handle = io.StringIO()
             try:
-                try:
-                    io.save(
-                        file=tmp_path,
-                        select=selector,
-                        preserve_atom_numbering=True,
-                    )
-                except (OSError, PDBIOException) as exc:
-                    restore_original_state()
-                    logger.add_exception(
-                        exc,
-                        message="Skipped inter-residual bond correction because temporary PDB serialization failed",
-                        residue_name=str(residue.resname),
-                        chain_id=str(residue.get_parent().id),
-                        residue_id=int(residue.id[1]),
-                    )
-                    logger.add(
-                        "Temporary PDB serialization details",
-                        level="DEBUG",
-                        temporary_path=tmp_path,
-                    )
-                    return
-
-                # PDBIO shifts the element column; realign so two-letter elements (e.g. FE) parse
-                align_biopython_pdb_records(tmp_path)
-
-                rdkit_mol = Chem.MolFromPDBFile(
-                    pdbFileName=str(tmp_path),
-                    removeHs=False,
-                    sanitize=False,
+                pdbio.save(
+                    handle,
+                    select=selector,
+                    preserve_atom_numbering=True,
                 )
-                if rdkit_mol is None:
+            except PDBIOException as exc:
+                restore_original_state()
+                logger.add_exception(
+                    exc,
+                    message="Skipped inter-residual bond correction because PDB serialization failed",
+                    residue_name=str(residue.resname),
+                    chain_id=str(residue.get_parent().id),
+                    residue_id=int(residue.id[1]),
+                )
+                return
+
+            # PDBIO shifts the element column; realign so two-letter elements (e.g. FE) parse
+            pdb_block, corrected_count = align_biopython_pdb_text(handle.getvalue())
+            if corrected_count:
+                logger.add(
+                    "Corrected PDB column alignment after Biopython save",
+                    pdb_path=None,
+                    corrected_atom_records=corrected_count,
+                )
+
+            rdkit_mol = Chem.MolFromPDBBlock(
+                pdb_block,
+                removeHs=False,
+                sanitize=False,
+            )
+            if rdkit_mol is None:
+                logger.add(
+                    "RDKit could not load inter-residual bond substructure",
+                    level="WARNING",
+                    residue_name=str(residue.resname),
+                    chain_id=str(residue.get_parent().id),
+                    residue_id=int(residue.id[1]),
+                )
+                restore_original_state()
+                return
+
+            rdkit_bonds = list(rdkit_mol.GetBonds())
+
+            for bond in rdkit_bonds:
+                ba1_serial_number = bond.GetBeginAtom().GetPDBResidueInfo().GetSerialNumber()
+                ba2_serial_number = bond.GetEndAtom().GetPDBResidueInfo().GetSerialNumber()
+                ba1_zero_based_index = ba1_serial_number - 1
+                ba2_zero_based_index = ba2_serial_number - 1
+
+                # Biopython/RDKit serial numbers and Biotite atom_id values
+                # are one-based; use the same serial number for every lookup.
+                global_idx_1 = serial_to_global_idx.get(ba1_serial_number)
+                global_idx_2 = serial_to_global_idx.get(ba2_serial_number)
+                if global_idx_1 is None or global_idx_2 is None:
                     logger.add(
-                        "RDKit could not load inter-residual bond substructure",
-                        level="WARNING",
-                        residue_name=str(residue.resname),
-                        chain_id=str(residue.get_parent().id),
-                        residue_id=int(residue.id[1]),
-                    )
-                    restore_original_state()
-                    return
-
-                rdkit_bonds = list(rdkit_mol.GetBonds())
-
-                for bond in rdkit_bonds:
-                    ba1_serial_number = bond.GetBeginAtom().GetPDBResidueInfo().GetSerialNumber()
-                    ba2_serial_number = bond.GetEndAtom().GetPDBResidueInfo().GetSerialNumber()
-                    ba1_zero_based_index = ba1_serial_number - 1
-                    ba2_zero_based_index = ba2_serial_number - 1
-
-                    # Biopython/RDKit serial numbers and Biotite atom_id values
-                    # are one-based; use the same serial number for every lookup.
-                    global_idx_1 = serial_to_global_idx.get(ba1_serial_number)
-                    global_idx_2 = serial_to_global_idx.get(ba2_serial_number)
-                    if global_idx_1 is None or global_idx_2 is None:
-                        logger.add(
-                            "Skipped inter-residual bond because serial mapping failed",
-                            level="DEBUG",
-                            begin_serial_number=ba1_serial_number,
-                            end_serial_number=ba2_serial_number,
-                        )
-                        continue
-
-                    atom_1 = next(
-                        (
-                            atom
-                            for atom in substructure_atoms
-                            if atom.serial_number == ba1_serial_number
-                        ),
-                        None,
-                    )
-                    atom_2 = next(
-                        (
-                            atom
-                            for atom in substructure_atoms
-                            if atom.serial_number == ba2_serial_number
-                        ),
-                        None,
-                    )
-                    if atom_1 is None or atom_2 is None:
-                        logger.add(
-                            "Skipped inter-residual bond because Biopython atom lookup failed",
-                            level="DEBUG",
-                            begin_serial_number=ba1_serial_number,
-                            end_serial_number=ba2_serial_number,
-                        )
-                        continue
-
-                    residue_1 = atom_1.get_parent()
-                    residue_2 = atom_2.get_parent()
-                    if residue_1 == residue_2 or residue not in (residue_1, residue_2):
-                        logger.add(
-                            "Skipped bond because it is not an inter-residual bond for the current residue",
-                            level="DEBUG",
-                        )
-                        continue
-
-                    # Neutral peptide C/N plus its single carbonyl oxygen.
-                    if {atom_1.element, atom_2.element} == {"N", "C"}:
-                        logger.add(
-                            "Detected inter-residual C-N bond",
-                            level="DEBUG",
-                            begin_serial_number=ba1_serial_number,
-                            end_serial_number=ba2_serial_number,
-                        )
-                        carbon = atom_1 if atom_1.element == "C" else atom_2
-                        bonded_oxygens = [
-                            atom for atom in kdtree.search(
-                                center=carbon.coord,
-                                radius=1.3,
-                                level="A"
-                            ) if atom.element == "O"
-                        ]
-                        if len(bonded_oxygens) == 1:
-                            charges[global_idx_1] = 0
-                            charges[global_idx_2] = 0
-                            oxygen_idx = serial_to_global_idx.get(
-                                bonded_oxygens[0].serial_number
-                            )
-                            if oxygen_idx is not None:
-                                charges[oxygen_idx] = 0
-                        else:
-                            logger.add(
-                                "Inter-residual C-N bond has no single bonded carbonyl oxygen",
-                                level="DEBUG",
-                                bonded_carbonyl_oxygen_count=len(bonded_oxygens),
-                            )
-
-                    # Only charges specifically introduced by Dimorphite-DL are reset.
-                    if charged_by_dimorphite[global_idx_1]:
-                        charges[global_idx_1] = 0
-                    if charged_by_dimorphite[global_idx_2]:
-                        charges[global_idx_2] = 0
-                    # and cofactor-table charges at a bond between two non-metals (issue #6)
-                    if cofactor_charged is not None and all(
-                        is_non_metal_element(str(protein.element[index]).strip().upper())
-                        for index in (global_idx_1, global_idx_2)
-                    ):
-                        for index in (global_idx_1, global_idx_2):
-                            if cofactor_charged[index] and charges[index] != 0:
-                                logger.add(
-                                    "Cofactor table charge at an inter-residue bond set to 0",
-                                    level="INFO",
-                                    residue_name=str(protein.res_name[index]),
-                                    atom_name=str(protein.atom_name[index]),
-                                    old_charge=int(charges[index]),
-                                )
-                                charges[index] = 0
-
-                    bond_key = frozenset((global_idx_1, global_idx_2))
-                    if bond_key not in biotite_bonds_set:
-                        bond_type = rdkit_biotite_bonds_converter.get(
-                            bond.GetBondType(), BondType.ANY
-                        )
-                        protein.bonds.add_bond(global_idx_1, global_idx_2, bond_type)
-                        biotite_bonds_set.add(bond_key)
-                        logger.add(
-                            "Added missing Biotite inter-residual bond",
-                            level="DEBUG",
-                            begin_global_index=global_idx_1,
-                            end_global_index=global_idx_2,
-                            bond_type=str(bond_type),
-                        )
-
-                    # The protein-side neighbour is not masked here: the protein-charge
-                    # stage treats every masked atom as a ligand, and the second
-                    # Hydride stage processes all heavy atoms anyway.
-
-                # Dimorphite-DL differs from the desired nucleic-acid treatment.
-                if Polypeptide.is_nucleic(residue):
-                    logger.add(
-                        "Processing nucleic-acid nitrogen neutralization",
+                        "Skipped inter-residual bond because serial mapping failed",
                         level="DEBUG",
-                        residue_name=str(residue.resname),
-                        chain_id=str(residue.get_parent().id),
-                        residue_id=int(residue.id[1]),
+                        begin_serial_number=ba1_serial_number,
+                        end_serial_number=ba2_serial_number,
                     )
-                    for atom in residue_atoms:
-                        if atom.element == "N":
-                            global_idx = serial_to_global_idx.get(atom.serial_number)
-                            if global_idx is not None:
-                                charges[global_idx] = 0
-            finally:
-                try:
-                    os.remove(tmp_path)
-                except OSError as exc:
-                    logger.add_exception(
-                        exc,
-                        message="Temporary file cleanup failed in inter-residual bond detection",
+                    continue
+
+                atom_1 = next(
+                    (
+                        atom
+                        for atom in substructure_atoms
+                        if atom.serial_number == ba1_serial_number
+                    ),
+                    None,
+                )
+                atom_2 = next(
+                    (
+                        atom
+                        for atom in substructure_atoms
+                        if atom.serial_number == ba2_serial_number
+                    ),
+                    None,
+                )
+                if atom_1 is None or atom_2 is None:
+                    logger.add(
+                        "Skipped inter-residual bond because Biopython atom lookup failed",
+                        level="DEBUG",
+                        begin_serial_number=ba1_serial_number,
+                        end_serial_number=ba2_serial_number,
                     )
+                    continue
+
+                residue_1 = atom_1.get_parent()
+                residue_2 = atom_2.get_parent()
+                if residue_1 == residue_2 or residue not in (residue_1, residue_2):
+                    logger.add(
+                        "Skipped bond because it is not an inter-residual bond for the current residue",
+                        level="DEBUG",
+                    )
+                    continue
+
+                # Neutral peptide C/N plus its single carbonyl oxygen.
+                if {atom_1.element, atom_2.element} == {"N", "C"}:
+                    logger.add(
+                        "Detected inter-residual C-N bond",
+                        level="DEBUG",
+                        begin_serial_number=ba1_serial_number,
+                        end_serial_number=ba2_serial_number,
+                    )
+                    carbon = atom_1 if atom_1.element == "C" else atom_2
+                    bonded_oxygens = [
+                        atom for atom in kdtree.search(
+                            center=carbon.coord,
+                            radius=1.3,
+                            level="A"
+                        ) if atom.element == "O"
+                    ]
+                    if len(bonded_oxygens) == 1:
+                        charges[global_idx_1] = 0
+                        charges[global_idx_2] = 0
+                        oxygen_idx = serial_to_global_idx.get(
+                            bonded_oxygens[0].serial_number
+                        )
+                        if oxygen_idx is not None:
+                            charges[oxygen_idx] = 0
+                    else:
+                        logger.add(
+                            "Inter-residual C-N bond has no single bonded carbonyl oxygen",
+                            level="DEBUG",
+                            bonded_carbonyl_oxygen_count=len(bonded_oxygens),
+                        )
+
+                # Only charges specifically introduced by Dimorphite-DL are reset.
+                if charged_by_dimorphite[global_idx_1]:
+                    charges[global_idx_1] = 0
+                if charged_by_dimorphite[global_idx_2]:
+                    charges[global_idx_2] = 0
+                # and cofactor-table charges at a bond between two non-metals (issue #6)
+                if cofactor_charged is not None and all(
+                    is_non_metal_element(str(protein.element[index]).strip().upper())
+                    for index in (global_idx_1, global_idx_2)
+                ):
+                    for index in (global_idx_1, global_idx_2):
+                        if cofactor_charged[index] and charges[index] != 0:
+                            logger.add(
+                                "Cofactor table charge at an inter-residue bond set to 0",
+                                level="INFO",
+                                residue_name=str(protein.res_name[index]),
+                                atom_name=str(protein.atom_name[index]),
+                                old_charge=int(charges[index]),
+                            )
+                            charges[index] = 0
+
+                bond_key = frozenset((global_idx_1, global_idx_2))
+                if bond_key not in biotite_bonds_set:
+                    bond_type = rdkit_biotite_bonds_converter.get(
+                        bond.GetBondType(), BondType.ANY
+                    )
+                    protein.bonds.add_bond(global_idx_1, global_idx_2, bond_type)
+                    biotite_bonds_set.add(bond_key)
+                    logger.add(
+                        "Added missing Biotite inter-residual bond",
+                        level="DEBUG",
+                        begin_global_index=global_idx_1,
+                        end_global_index=global_idx_2,
+                        bond_type=str(bond_type),
+                    )
+
+                # The protein-side neighbour is not masked here: the protein-charge
+                # stage treats every masked atom as a ligand, and the second
+                # Hydride stage processes all heavy atoms anyway.
+
+            # Dimorphite-DL differs from the desired nucleic-acid treatment.
+            if Polypeptide.is_nucleic(residue):
+                logger.add(
+                    "Processing nucleic-acid nitrogen neutralization",
+                    level="DEBUG",
+                    residue_name=str(residue.resname),
+                    chain_id=str(residue.get_parent().id),
+                    residue_id=int(residue.id[1]),
+                )
+                for atom in residue_atoms:
+                    if atom.element == "N":
+                        global_idx = serial_to_global_idx.get(atom.serial_number)
+                        if global_idx is not None:
+                            charges[global_idx] = 0
 
         # Hydride cannot process unknown bond orders.
         bond_array = protein.bonds.as_array()
