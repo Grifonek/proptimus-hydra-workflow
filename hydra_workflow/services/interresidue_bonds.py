@@ -8,7 +8,9 @@ The bond list Hydride gets holds inter-residue bonds from three trusted sources:
 - biotite's CCD polymer links (peptide / nucleotide), which biotite also makes
   across a gap in the chain because residues are renumbered 1..n;
 - a narrow class of crosslinks found by distance: Cys SG or Sec SE bonded to a
-  C atom of another non-water residue (e.g. the Cys-Tyr thioether of 1GOF).
+  C atom of another non-water residue (e.g. the Cys-Tyr thioether of 1GOF) or
+  to the SG / SE of another Cys or Sec (diselenides and Cys-Sec S-Se bonds, e.g.
+  3U5S, issue #20; Cys-Cys disulfides are the disulfide step's).
 
 Every inter-residue bond between two non-metals is checked against the
 covalent cutoff r_cov(a) + r_cov(b) + COVALENT_TOLERANCE (Cordero 2008 radii,
@@ -21,8 +23,9 @@ and a link C with a single terminal O gets a C=O double bond (a peptide
 carbonyl O the depositor named OXT), so Hydride adds no H to them.
 
 After the final Hydride run, valence_problems() lists atoms with more bonds
-than their element and charge allow and H atoms too close to an atom they are
-not bonded to; they are logged as warnings only.
+than their element and charge allow, atoms with fewer (radicals, e.g. an S of
+a crosslink the bond list lost) and H atoms too close to an atom they are not
+bonded to; they are logged as warnings only.
 
 Atoms are always visited in index order, so the result is deterministic.
 """
@@ -36,6 +39,10 @@ import numpy as np
 import biotite.structure as struc
 from biotite.structure import BondList, BondType
 
+from hydra_workflow.services.histidine_tautomers import (
+    HISTIDINE_RESIDUE_NAMES,
+    RING_ATOM_NAMES,
+)
 from hydra_workflow.services.input_metadata import (
     covalent_links_path,
     disulfides_path,
@@ -251,17 +258,25 @@ def _add_single_bond(atoms: Any, pair: tuple[int, int], existing: set[tuple[int,
 
 
 def _is_crosslink(
-    sulfur: int, carbon: int, distance: float,
+    sulfur: int, partner: int, distance: float,
     elements: np.ndarray, res_names: np.ndarray, atom_names: np.ndarray, water_names: set[str],
 ) -> bool:
-    """Cys SG / Sec SE and a C atom of a non-water residue within the crosslink distance."""
+    """Cys SG / Sec SE and a C atom of a non-water residue, or Cys SG / Sec SE
+    and the SG / SE of another Cys or Sec (not two Cys: the disulfide step's),
+    within the crosslink distance."""
 
-    return (
-        (res_names[sulfur], atom_names[sulfur]) in CROSSLINK_ATOMS
-        and elements[carbon] == "C"
-        and res_names[carbon] not in water_names
-        and distance <= covalent_cutoff(elements[sulfur], "C", CROSSLINK_TOLERANCE)
-    )
+    sulfur_atom = (res_names[sulfur], atom_names[sulfur])
+    partner_atom = (res_names[partner], atom_names[partner])
+    if sulfur_atom not in CROSSLINK_ATOMS:
+        return False
+    if elements[partner] == "C":
+        if res_names[partner] in water_names:
+            return False
+    elif partner_atom not in CROSSLINK_ATOMS or (
+        sulfur_atom in DISULFIDE_ATOMS and partner_atom in DISULFIDE_ATOMS
+    ):
+        return False
+    return distance <= covalent_cutoff(elements[sulfur], elements[partner], CROSSLINK_TOLERANCE)
 
 
 def _identity_text(atom_identity: tuple[str, int, str, str, str]) -> str:
@@ -278,8 +293,9 @@ def apply_crosslinks(
 ) -> list[tuple[int, int]]:
     """Find inter-residue contacts between two non-metal heavy atoms that are
     not bonded and closer than covalent_cutoff(). Cys SG / Sec SE to a C atom of
-    another non-water residue, up to the cutoff with CROSSLINK_TOLERANCE, is
-    applied as a single bond (the closest C per S/Se, one link per atom). Every
+    another non-water residue or to the SG / SE of another Cys / Sec (S-Se,
+    Se-Se), up to the cutoff with CROSSLINK_TOLERANCE, is applied as a single
+    bond (the closest partner per S/Se, one link per atom). Every
     other contact (Cys SG - SG pairs aside, which the disulfide step handles) is
     logged as a WARNING when warn_contacts is set, never applied. Returns the
     applied atom index pairs."""
@@ -324,9 +340,9 @@ def apply_crosslinks(
             residue_atom_2 = (res_names[atom_2], atom_names[atom_2])
             if residue_atom_1 in DISULFIDE_ATOMS and residue_atom_2 in DISULFIDE_ATOMS:
                 continue
-            for sulfur, carbon in ((atom_1, atom_2), (atom_2, atom_1)):
-                if _is_crosslink(sulfur, carbon, distance, elements, res_names, atom_names, water_names):
-                    candidates.append((distance, sulfur, carbon))
+            for sulfur, partner in ((atom_1, atom_2), (atom_2, atom_1)):
+                if _is_crosslink(sulfur, partner, distance, elements, res_names, atom_names, water_names):
+                    candidates.append((distance, sulfur, partner))
                     break
             else:
                 contacts.append((atom_1, atom_2, distance, cutoff))
@@ -342,22 +358,22 @@ def apply_crosslinks(
         linked.update((atom_1, atom_2))
         distance = _distance(atoms, atom_1, atom_2)
         if any(
-            _is_crosslink(sulfur, carbon, distance, elements, res_names, atom_names, water_names)
-            for sulfur, carbon in ((atom_1, atom_2), (atom_2, atom_1))
+            _is_crosslink(sulfur, partner, distance, elements, res_names, atom_names, water_names)
+            for sulfur, partner in ((atom_1, atom_2), (atom_2, atom_1))
         ):
             _add_single_bond(atoms, (atom_1, atom_2), existing)
             applied.append((atom_1, atom_2))
 
-    for distance, sulfur, carbon in sorted(candidates):
-        if sulfur in linked or carbon in linked:
-            contacts.append((min(sulfur, carbon), max(sulfur, carbon), distance,
-                             covalent_cutoff(elements[sulfur], "C")))
+    for distance, sulfur, partner in sorted(candidates):
+        if sulfur in linked or partner in linked:
+            contacts.append((min(sulfur, partner), max(sulfur, partner), distance,
+                             covalent_cutoff(elements[sulfur], elements[partner])))
             continue
-        atoms.bonds.add_bond(sulfur, carbon, BondType.SINGLE)
-        linked.update((sulfur, carbon))
-        applied.append((min(sulfur, carbon), max(sulfur, carbon)))
+        atoms.bonds.add_bond(sulfur, partner, BondType.SINGLE)
+        linked.update((sulfur, partner))
+        applied.append((min(sulfur, partner), max(sulfur, partner)))
         logger.add(
-            f"Undeclared crosslink applied: {identity.label(sulfur)} - {identity.label(carbon)}, "
+            f"Undeclared crosslink applied: {identity.label(sulfur)} - {identity.label(partner)}, "
             f"{distance:.2f} A",
             level="WARNING",
             stage=stage,
@@ -501,6 +517,37 @@ def _max_bond_count(element: str, charge: int, neighbour_elements: list[str]) ->
     return None
 
 
+# bond order per BondType for the radical check; ANY, AROMATIC and
+# COORDINATION have none (an atom with such a bond is not checked), and
+# neither has a bond inside a His ring: the bond list keeps the CCD Kekule
+# form (ND1=CE1) for every tautomer, which a neutral HID contradicts
+_BOND_ORDERS = {
+    BondType.SINGLE: 1,
+    BondType.DOUBLE: 2,
+    BondType.TRIPLE: 3,
+    BondType.QUADRUPLE: 4,
+    BondType.AROMATIC_SINGLE: 1,
+    BondType.AROMATIC_DOUBLE: 2,
+    BondType.AROMATIC_TRIPLE: 3,
+}
+
+
+def _min_valence(element: str, charge: int) -> int | None:
+    """Smallest sum of bond orders (H included) an atom of this element and
+    formal charge has without radical electrons; None for an element that is
+    not checked."""
+
+    if element == "C":
+        return 4 - abs(charge)
+    if element in ("N", "P"):
+        return 3 + charge
+    if element in ("O", "S", "SE"):
+        return 2 + charge
+    if element in ("F", "CL", "BR", "I"):
+        return 1 + charge
+    return None
+
+
 def valence_problems(atoms: Any) -> list[dict[str, Any]]:
     """Valence problems of a hydrogenated structure with bonds and a charge
     annotation, in atom-index order:
@@ -508,6 +555,11 @@ def valence_problems(atoms: Any) -> list[dict[str, Any]]:
     - ``{"atom": i, "problem": "bond_count", "bond_count": n, "max_bond_count": m}``:
       a heavy non-metal atom with more bonds (hydrogens included, bonds to
       metals not counted) than its element and formal charge allow;
+    - ``{"atom": i, "problem": "radical", "valence": v, "min_valence": m}``:
+      a heavy non-metal atom bonded to at least one non-metal whose bond
+      orders (hydrogens included, bonds to metals not counted) sum to less
+      than its element and formal charge need; atoms with a bond of unknown
+      order (His ring bonds included) are not checked;
     - ``{"atom": h, "problem": "hydrogen_contact", "partner": j, "distance": d}``:
       an H closer than HYDROGEN_CONTACT_DISTANCE to a heavy atom it is not
       bonded to.
@@ -523,15 +575,29 @@ def valence_problems(atoms: Any) -> list[dict[str, Any]]:
     is_metal = np.array([element in METAL_CLASS for element in elements], dtype=bool)
     is_hydrogen = np.isin(elements, list(HYDROGEN_ELEMENTS))
     neighbour_elements: list[list[str]] = [[] for _ in range(n_atoms)]
+    valences = np.zeros(n_atoms, dtype=int)
+    unknown_order = np.zeros(n_atoms, dtype=bool)
+    histidine_ring = np.isin(_upper(atoms.res_name), list(HISTIDINE_RESIDUE_NAMES)) & np.isin(
+        _upper(atoms.atom_name), list(RING_ATOM_NAMES)
+    )
+    residues = _residue_positions(atoms)
     bonded = set()
     if atoms.bonds is not None:
-        for atom_1, atom_2 in atoms.bonds.as_array()[:, :2]:
+        for atom_1, atom_2, bond_type in atoms.bonds.as_array():
             atom_1, atom_2 = int(atom_1), int(atom_2)
             bonded.add((min(atom_1, atom_2), max(atom_1, atom_2)))
             if is_metal[atom_1] or is_metal[atom_2]:
                 continue
             neighbour_elements[atom_1].append(elements[atom_2])
             neighbour_elements[atom_2].append(elements[atom_1])
+            order = _BOND_ORDERS.get(BondType(int(bond_type)))
+            if order is None or (
+                histidine_ring[atom_1] and histidine_ring[atom_2]
+                and residues[atom_1] == residues[atom_2]
+            ):
+                unknown_order[[atom_1, atom_2]] = True
+            else:
+                valences[[atom_1, atom_2]] += order
 
     problems: list[dict[str, Any]] = []
     for index in range(n_atoms):
@@ -544,6 +610,19 @@ def valence_problems(atoms: Any) -> list[dict[str, Any]]:
                 "problem": "bond_count",
                 "bond_count": len(neighbour_elements[index]),
                 "max_bond_count": maximum,
+            })
+        minimum = _min_valence(elements[index], int(charges[index]))
+        if (
+            minimum is not None
+            and neighbour_elements[index]
+            and not unknown_order[index]
+            and valences[index] < minimum
+        ):
+            problems.append({
+                "atom": index,
+                "problem": "radical",
+                "valence": int(valences[index]),
+                "min_valence": minimum,
             })
 
     heavy = ~is_hydrogen & ~is_metal
@@ -580,6 +659,13 @@ def log_valence_problems(problems: list[dict[str, Any]], identity: Any, stage: s
                 level="WARNING",
                 stage=stage,
             )
+        elif problem["problem"] == "radical":
+            logger.add(
+                f"Radical after hydrogenation: {identity.label(atom)} has bond orders summing to "
+                f"{problem['valence']}, at least {problem['min_valence']} expected for its charge",
+                level="WARNING",
+                stage=stage,
+            )
         else:
             logger.add(
                 f"Hydrogen too close to a non-bonded atom after hydrogenation: "
@@ -592,5 +678,6 @@ def log_valence_problems(problems: list[dict[str, Any]], identity: Any, stage: s
         "Valence check after hydrogenation",
         stage=stage,
         bond_count_problem_count=sum(1 for p in problems if p["problem"] == "bond_count"),
+        radical_problem_count=sum(1 for p in problems if p["problem"] == "radical"),
         hydrogen_contact_problem_count=sum(1 for p in problems if p["problem"] == "hydrogen_contact"),
     )

@@ -568,10 +568,18 @@ class HydrideService:
                 selected_pairs.append((atom_1, atom_2))
                 used_sulfur_indices.update((atom_1, atom_2))
 
-        for _, atom_1, atom_2 in sorted(distance_pairs):
+        for distance, atom_1, atom_2 in sorted(distance_pairs):
             if atom_1 not in used_sulfur_indices and atom_2 not in used_sulfur_indices:
                 selected_pairs.append((atom_1, atom_2))
                 used_sulfur_indices.update((atom_1, atom_2))
+                # neither declared nor bonded: found by distance only (issue #20)
+                identity = _Identity(structure, short_to_original or {}, self.output_path)
+                logger.add(
+                    f"Undeclared disulfide applied: {identity.label(atom_1)} - "
+                    f"{identity.label(atom_2)}, {distance:.2f} A",
+                    level="WARNING",
+                    distance=round(distance, 3),
+                )
 
         if not selected_pairs:
             return disulfide_mask

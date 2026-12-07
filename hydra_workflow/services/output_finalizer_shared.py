@@ -5,6 +5,7 @@ from collections.abc import Iterable
 from typing import Any
 
 import numpy as np
+import biotite.structure.io.pdbx as pdbx
 
 from hydra_workflow.services.charge_sources import NO_SOURCE
 from hydra_workflow.services.input_metadata import HYDROGEN_ELEMENTS, normalize_ins_code
@@ -257,3 +258,26 @@ def match_occupancies(
         hydrogen_without_parent_count=hydrogens_without_parent,
     )
     return values
+
+
+def append_category_rows(category: Any, rows: list[dict[str, tuple[str, Any]]]) -> Any:
+    """New CIFCategory with ``rows`` (column -> (value, MaskValue)) after
+    the rows of ``category``. Existing values and masks are kept."""
+
+    extended = pdbx.CIFCategory()
+    for name in category.keys():
+        column = category[name]
+        values = np.concatenate([
+            column.data.array.astype(str),
+            np.array([row[name][0] for row in rows], dtype=str),
+        ])
+        existing_mask = (
+            column.mask.array if column.mask is not None
+            else np.full(category.row_count, pdbx.MaskValue.PRESENT, dtype=np.uint8)
+        )
+        mask = np.concatenate([
+            existing_mask.astype(np.uint8),
+            np.array([row[name][1] for row in rows], dtype=np.uint8),
+        ])
+        extended[name] = pdbx.CIFColumn(pdbx.CIFData(values), mask)
+    return extended
