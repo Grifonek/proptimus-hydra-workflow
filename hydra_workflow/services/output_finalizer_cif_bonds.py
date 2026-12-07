@@ -41,6 +41,23 @@ _HISTIDINE_RING_BONDS = frozenset(
         ("CG", "ND1"), ("CG", "CD2"), ("ND1", "CE1"), ("CD2", "NE2"), ("CE1", "NE2"),
     )
 )
+# comp_id -> its intra-residue metal-ligand bonds written as metalc rows of
+# _struct_conn instead of SING in _chem_comp_bond (issue #21): the CCD
+# Kekule form of HEM fits the porphyrinate charges of the cofactor table
+# (NA/NC -1, NB=C4B and ND=C1D 0) only without the four covalent N-Fe bonds
+_COORDINATION_BONDS = {
+    "HEM": frozenset(frozenset(("FE", n)) for n in ("NA", "NB", "NC", "ND")),
+}
+# the columns biotite's _set_inter_residue_bonds writes, for a _struct_conn
+# made from coordination rows alone
+_NEW_STRUCT_CONN_COLUMNS = (
+    "id", "conn_type_id", "pdbx_value_order",
+    "ptnr1_label_asym_id", "ptnr2_label_asym_id",
+    "ptnr1_label_comp_id", "ptnr2_label_comp_id",
+    "ptnr1_label_seq_id", "ptnr2_label_seq_id",
+    "ptnr1_label_atom_id", "ptnr2_label_atom_id",
+    "pdbx_ptnr1_PDB_ins_code", "pdbx_ptnr2_PDB_ins_code",
+)
 
 
 def bonded_atoms(block: Any, bonds: list[BondEntry]) -> Any:
@@ -93,10 +110,13 @@ def write_bonds(
     """_chem_comp_bond from the final bonds; _struct_conn from the
     input rows whose partners exist (with _struct_conn_type) plus a row for
     every other final inter-residue bond (issue #20), or, if no input row is
-    left, from the final inter-residue bonds."""
+    left, from the final inter-residue bonds. The bonds of
+    _COORDINATION_BONDS are written as metalc rows of _struct_conn
+    (issue #21)."""
 
     atom_site = block["atom_site"]
     if atoms is not None:
+        atoms = _mark_coordination_bonds(atoms, atom_site)
         chem_comp_bond = _chem_comp_bond(atoms, atom_site)
         if chem_comp_bond is not None:
             block["chem_comp_bond"] = chem_comp_bond
@@ -129,6 +149,10 @@ def write_bonds(
         logger.add(
             "No input struct_conn rows, inter-residue bonds written from the final bond list",
             row_count=struct_conn.row_count if struct_conn is not None else 0,
+        )
+        # biotite writes inter-residue bonds only
+        struct_conn, _ = _add_missing_struct_conn_rows(
+            struct_conn, None, atom_site, atoms, coordination_only=True
         )
     else:
         # no bond information: keep the file's struct_conn as written
@@ -246,12 +270,46 @@ def _check_chem_comp_atom_complete(
         )
 
 
+def _mark_coordination_bonds(atoms: Any, atom_site: Any) -> Any:
+    """atoms, or a copy whose intra-residue bonds listed in
+    _COORDINATION_BONDS for their comp_id have the type COORDINATION
+    (logged)"""
+
+    comp_ids, atom_ids = _component_atom_ids(atoms, atom_site)
+    bond_array = atoms.bonds.as_array()
+    residue_starts = struc.get_residue_starts_for(
+        atoms, bond_array[:, :2].flatten()
+    ).reshape(-1, 2)
+    marked = np.zeros(len(bond_array), dtype=bool)
+    for row, ((atom_1, atom_2, _), (start_1, start_2)) in enumerate(
+        zip(bond_array, residue_starts)
+    ):
+        pairs = _COORDINATION_BONDS.get(str(comp_ids[atom_1]))
+        marked[row] = (
+            pairs is not None
+            and start_1 == start_2
+            and frozenset((str(atom_ids[atom_1]), str(atom_ids[atom_2]))) in pairs
+        )
+    if not marked.any():
+        return atoms
+    bond_array[marked, 2] = struc.BondType.COORDINATION
+    atoms = atoms.copy()
+    atoms.bonds = struc.BondList(atoms.array_length(), bond_array)
+    logger.add(
+        "Porphyrin N-Fe bonds written as metalc rows of struct_conn, not in chem_comp_bond",
+        bond_count=int(marked.sum()),
+        comp_ids=sorted({str(comp_ids[atom]) for atom in bond_array[marked, 0]}),
+    )
+    return atoms
+
+
 def _chem_comp_bond(atoms: Any, atom_site: Any) -> Any | None:
     """Union of the intra-residue bonds over all instances of each comp_id,
     one row per (comp_id, atom pair). Orders and aromatic flags map from
-    BondType as in biotite's set_structure; ANY (and COORDINATION, which
-    chem_comp_bond cannot express) is written as '?'. The His ring bonds
-    are written as AROM (_aromatic_histidine_rings)."""
+    BondType as in biotite's set_structure; ANY is written as '?'.
+    COORDINATION bonds, which chem_comp_bond cannot express, are left to
+    _struct_conn. The His ring bonds are written as AROM
+    (_aromatic_histidine_rings)."""
 
     comp_ids, atom_ids = _component_atom_ids(atoms, atom_site)
     bond_array = atoms.bonds.as_array()
@@ -262,7 +320,7 @@ def _chem_comp_bond(atoms: Any, atom_site: Any) -> Any | None:
     rows: dict[tuple[str, frozenset[str]], tuple[str, str, str, int]] = {}
     conflicting: set[tuple[str, frozenset[str]]] = set()
     for (atom_1, atom_2, bond_type), (start_1, start_2) in zip(bond_array, residue_starts):
-        if start_1 != start_2:
+        if start_1 != start_2 or bond_type == struc.BondType.COORDINATION:
             continue
         comp_id = str(comp_ids[atom_1])
         name_1, name_2 = str(atom_ids[atom_1]), str(atom_ids[atom_2])
@@ -356,34 +414,46 @@ def _existing_struct_conn_rows(struct_conn: Any, atom_site: Any) -> Any | None:
 
 
 def _add_missing_struct_conn_rows(
-    struct_conn: Any, struct_conn_type: Any | None, atom_site: Any, atoms: Any
-) -> tuple[Any, Any | None]:
+    struct_conn: Any | None,
+    struct_conn_type: Any | None,
+    atom_site: Any,
+    atoms: Any,
+    coordination_only: bool = False,
+) -> tuple[Any | None, Any | None]:
     """(struct_conn, struct_conn_type) with one row more per final
-    inter-residue bond that no struct_conn row declares (the bonds the PDB
-    result has as CONECT records: crosslinks found by distance, diselenides,
-    issue #20). Peptide / phosphodiester links between adjacent canonical
-    residues get no row, as in biotite's writer. conn_type_id: disulf for
-    S-S, otherwise biotite's type for the bond (covale; metalc for a
-    coordination bond); a conn_type_id new to struct_conn_type gets a row
-    there. Unchanged when no bond is missing."""
+    inter-residue bond and per intra-residue coordination bond
+    (_COORDINATION_BONDS, issue #21) that no struct_conn row declares (the
+    inter-residue ones are the bonds the PDB result has as CONECT records:
+    crosslinks found by distance, diselenides, issue #20); coordination_only:
+    the intra-residue coordination bonds alone. Peptide / phosphodiester
+    links between adjacent canonical residues get no row, as in biotite's
+    writer. conn_type_id: disulf for S-S, otherwise biotite's type for the
+    bond (covale; metalc for a coordination bond); a conn_type_id new to
+    struct_conn_type gets a row there. struct_conn None: a new category with
+    the columns of biotite's writer. Unchanged when no bond is missing."""
 
     bond_array = atoms.bonds.as_array()
     residue_starts = struc.get_residue_starts_for(
         atoms, bond_array[:, :2].flatten()
     ).reshape(-1, 2)
-    bond_array = bond_array[residue_starts[:, 0] != residue_starts[:, 1]]
+    inter_residue = residue_starts[:, 0] != residue_starts[:, 1]
+    intra_coordination = ~inter_residue & (bond_array[:, 2] == struc.BondType.COORDINATION)
+    intra_pairs = {frozenset(map(int, pair)) for pair in bond_array[intra_coordination, :2]}
+    bond_array = bond_array[
+        intra_coordination if coordination_only else inter_residue | intra_coordination
+    ]
     bond_array = bond_array[~_filter_canonical_links(atoms, bond_array)]
     if len(bond_array) == 0:
         return struct_conn, struct_conn_type
 
     # atom_site rows of the two partners of every struct_conn row (-1: not found)
-    partner_rows = []
-    for partner in (1, 2):
+    partner_rows: list[list[int]] = [[], []]
+    for partner in (1, 2) if struct_conn is not None else ():
         partners, use_auth = struct_conn_partners(struct_conn, partner)
         index: dict[tuple[str, str, str, str, str], int] = {}
         for row, identity in enumerate(atom_site_identities(atom_site, use_auth)):
             index.setdefault(identity, row)
-        partner_rows.append([index.get(identity, -1) for identity in partners])
+        partner_rows[partner - 1] = [index.get(identity, -1) for identity in partners]
     declared = {frozenset(pair) for pair in zip(*partner_rows)}
 
     elements = np.char.upper(atoms.element.astype(str))
@@ -402,7 +472,13 @@ def _add_missing_struct_conn_rows(
     if not missing:
         return struct_conn, struct_conn_type
 
-    row_ids = struct_conn["id"].as_array(str) if "id" in struct_conn else np.array([], dtype=str)
+    columns = (
+        list(struct_conn.keys()) if struct_conn is not None else list(_NEW_STRUCT_CONN_COLUMNS)
+    )
+    row_ids = (
+        struct_conn["id"].as_array(str) if struct_conn is not None and "id" in struct_conn
+        else np.array([], dtype=str)
+    )
     rows = []
     for atom_1, atom_2, bond_type, conn_type in missing:
         row_id = _next_struct_conn_id(row_ids, conn_type)
@@ -422,10 +498,15 @@ def _add_missing_struct_conn_rows(
             for column, source in _STRUCT_CONN_PARTNER_COLUMNS.items():
                 values[column.format(n=partner)] = _atom_site_value(atom_site, source, atom)
         rows.append({
-            name: values.get(name, ("", pdbx.MaskValue.MISSING)) for name in struct_conn.keys()
+            name: values.get(name, ("", pdbx.MaskValue.MISSING)) for name in columns
         })
+        kind = (
+            "Intra-residue coordination bond added to struct_conn"
+            if frozenset((atom_1, atom_2)) in intra_pairs
+            else "Inter-residue bond missing from the input struct_conn added"
+        )
         logger.add(
-            f"Inter-residue bond missing from the input struct_conn added as {row_id}: "
+            f"{kind} as {row_id}: "
             f"{_atom_site_label(atom_site, atom_1)} - {_atom_site_label(atom_site, atom_2)}, "
             f"{distance:.2f} A",
             level="INFO",
@@ -433,7 +514,15 @@ def _add_missing_struct_conn_rows(
             distance=round(distance, 3),
         )
 
-    struct_conn = append_category_rows(struct_conn, rows)
+    if struct_conn is not None:
+        struct_conn = append_category_rows(struct_conn, rows)
+    else:
+        struct_conn = pdbx.CIFCategory()
+        for name in columns:
+            struct_conn[name] = pdbx.CIFColumn(
+                pdbx.CIFData(np.array([row[name][0] for row in rows], dtype=str)),
+                np.array([row[name][1] for row in rows], dtype=np.uint8),
+            )
     if struct_conn_type is not None and "id" in struct_conn_type:
         known_types = set(struct_conn_type["id"].as_array(str))
         new_types = sorted({conn_type for *_, conn_type in missing} - known_types)
@@ -447,8 +536,11 @@ def _add_missing_struct_conn_rows(
                 for conn_type in new_types
             ])
     logger.add(
-        "Inter-residue bonds missing from the input struct_conn added",
+        "Bonds missing from struct_conn added",
         added_row_count=len(rows),
+        intra_residue_coordination_row_count=sum(
+            frozenset((atom_1, atom_2)) in intra_pairs for atom_1, atom_2, *_ in missing
+        ),
     )
     return struct_conn, struct_conn_type
 
