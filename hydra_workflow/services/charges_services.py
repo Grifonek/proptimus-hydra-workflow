@@ -8,6 +8,7 @@ from dimorphite_dl import protonate_smiles
 from rdkit import Chem
 from rdkit.Chem import rdFMCS
 
+from hydra_workflow.services.ccd_records import ccd_records
 from hydra_workflow.services.ligand_bonds import biotite_knows_residue
 from hydra_workflow.services.logger_services import logger
 
@@ -302,49 +303,14 @@ class ChargesService:
 
         return matches[0]
 
-    def __ccd_records(self, ccd_file: Any, ligands_list: set[str]) -> Any:
-        """Records of the CCD file whose first line (normalised name) is in
-        ligands_list, in file order, scanned line by line.
-
-        Each record is exactly what ``ccd_file.read().split("$$$$\\n")`` gives
-        (text between separators, without the separator), without holding the
-        whole file in memory.
-        """
-
-        parts: list[str] | None = None
-        record_start = True
-        for line in ccd_file:
-            # "$$$$\n" can only end a line; it ends the record, the text before it belongs to it
-            record_end = line.endswith("$$$$\n")
-            text = line[:-5] if record_end else line
-            if record_start:
-                record_start = False
-                wanted = self.__normalize_name(text.partition("\n")[0]) in ligands_list
-                parts = [] if wanted else None
-            if parts is not None:
-                parts.append(text)
-            if record_end:
-                if parts is not None:
-                    yield "".join(parts)
-                parts = None
-                record_start = True
-
-        # the text after the last separator is a record too (empty when the file ends with one)
-        if record_start:
-            if self.__normalize_name("") in ligands_list:
-                yield ""
-        elif parts is not None:
-            yield "".join(parts)
-
     def __sdf_bond_mols(self, ccd_path: str, ligands: set[str]) -> dict[str, Chem.Mol | None]:
         """SDF bond molecules (sdf_bond_mol) of the ligands, read from the CCD file"""
 
         mols: dict[str, Chem.Mol | None] = {}
-        with open(ccd_path, "r", encoding="utf-8") as ccd_file:
-            for record in self.__ccd_records(ccd_file, ligands):
-                name = self.__normalize_name(record.partition("\n")[0])
-                if name in ligands and name not in mols:
-                    mols[name] = sdf_bond_mol(record)
+        for record in ccd_records(ccd_path, ligands):
+            name = self.__normalize_name(record.partition("\n")[0])
+            if name in ligands and name not in mols:
+                mols[name] = sdf_bond_mol(record)
         return mols
 
     def __assign_remaining_ligands_from_ccd_and_dimo(
@@ -361,233 +327,232 @@ class ChargesService:
         # SDF records of the scanned ligands, for their bonds (issue #6)
         sdf_records: dict[str, str] = {}
 
-        with open(ccd_path, "r", encoding="utf-8") as ccd_file:
-            for CCD_mol_sdf in self.__ccd_records(ccd_file, ligands_list):
-                mol_name = self.__normalize_name(CCD_mol_sdf.partition("\n")[0])
+        for CCD_mol_sdf in ccd_records(ccd_path, ligands_list):
+            mol_name = self.__normalize_name(CCD_mol_sdf.partition("\n")[0])
 
-                if mol_name not in ligands_list:
-                    continue
-                sdf_records[mol_name] = CCD_mol_sdf
+            if mol_name not in ligands_list:
+                continue
+            sdf_records[mol_name] = CCD_mol_sdf
 
-                supplier = Chem.SDMolSupplier()
-                supplier.SetData(CCD_mol_sdf)
-                ccd_mol = next(supplier)
+            supplier = Chem.SDMolSupplier()
+            supplier.SetData(CCD_mol_sdf)
+            ccd_mol = next(supplier)
 
-                # unloadable molecule or unknown residue (UNX/UNL): left neutral
-                if ccd_mol is None or mol_name in {"UNX", "UNL"}:
-                    logger.add(
-                        "CCD molecule could not be loaded or is unknown residue",
-                        level="INFO",
-                        molecule_name=mol_name,
-                    )
-                    results[mol_name] = {
-                        "ligand": None,
-                        "source_tool": "CCD",
-                        "message": "The molecule cannot be loaded by RDKit and therefore the residue is left neutral.",
-                        # bonds only (issue #6), for residues missing from biotite's CCD
-                        "sdf_mol": None if mol_name in {"UNX", "UNL"} else sdf_bond_mol(CCD_mol_sdf),
-                    }
-                    continue
+            # unloadable molecule or unknown residue (UNX/UNL): left neutral
+            if ccd_mol is None or mol_name in {"UNX", "UNL"}:
+                logger.add(
+                    "CCD molecule could not be loaded or is unknown residue",
+                    level="INFO",
+                    molecule_name=mol_name,
+                )
+                results[mol_name] = {
+                    "ligand": None,
+                    "source_tool": "CCD",
+                    "message": "The molecule cannot be loaded by RDKit and therefore the residue is left neutral.",
+                    # bonds only (issue #6), for residues missing from biotite's CCD
+                    "sdf_mol": None if mol_name in {"UNX", "UNL"} else sdf_bond_mol(CCD_mol_sdf),
+                }
+                continue
 
-                ccd_mol = Chem.RemoveAllHs(ccd_mol)
-                smiles_ccd = Chem.MolToSmiles(ccd_mol)
-                canonical_smiles_ccd = self.__canonical_smiles_no_h(ccd_mol)
+            ccd_mol = Chem.RemoveAllHs(ccd_mol)
+            smiles_ccd = Chem.MolToSmiles(ccd_mol)
+            canonical_smiles_ccd = self.__canonical_smiles_no_h(ccd_mol)
 
-                # a single Dimorphite-DL variant over pH 0-14 means the CCD charges are used
-                try:
-                    broad_pH_variants = protonate_smiles(
-                        smiles_ccd,
-                        ph_min=0,
-                        ph_max=14,
-                        max_variants=self.max_variants,
-                    )
-                except Exception as exc:
-                    logger.add_exception(
-                        exc,
-                        message=f"Dimorphite-DL broad pH probe failed for {mol_name}; continuing with requested pH",
-                        molecule_name=mol_name,
-                    )
-                    broad_pH_variants = None
-                if broad_pH_variants is not None and len(broad_pH_variants) == 1:
-                    results[mol_name] = {
-                        "ligand": ccd_mol,
-                        "formal_charges": [
-                            atom.GetFormalCharge() for atom in ccd_mol.GetAtoms()
-                        ],
-                        "source_tool": "CCD",
-                        # an expected outcome (INFO below), not a warning for each instance
-                        "message": None,
-                    }
-                    logger.add(
-                        "Ligand has a unique Dimorphite-DL state over pH 0-14; using CCD charges",
-                        level="INFO",
-                        molecule_name=mol_name,
-                        pH_range=[0, 14],
-                    )
-                    continue
-
-                dimo_protonated_variants = protonate_smiles(
+            # a single Dimorphite-DL variant over pH 0-14 means the CCD charges are used
+            try:
+                broad_pH_variants = protonate_smiles(
                     smiles_ccd,
-                    ph_min=pH,
-                    ph_max=pH,
-                    precision=0.0,
+                    ph_min=0,
+                    ph_max=14,
                     max_variants=self.max_variants,
                 )
-
-                if not dimo_protonated_variants:
-                    logger.add(
-                        "Dimorphite-DL returned no protonation variants",
-                        level="INFO",
-                        molecule_name=mol_name,
-                    )
-                    results[mol_name] = {
-                        "ligand": ccd_mol,
-                        "source_tool": "CCD",
-                        "message": "Dimorphite-DL returned no protonation variants; formal charges are taken from CCD only.",
-                    }
-                    continue
-
-                selected_variant_smiles = None
-                selected_variant_mol = None
-                fallback_candidates = list()
-
-                ccd_total_charge, ccd_charged_atoms_count = self.__charge_stats(ccd_mol)
-
-                # special case: keep CCD charged state when a single neutral variant is returned from Dimorphite
-                if len(dimo_protonated_variants) == 1:
-                    single_variant_mol = Chem.MolFromSmiles(dimo_protonated_variants[0])
-                    if single_variant_mol is not None:
-                        single_variant_mol = Chem.RemoveAllHs(single_variant_mol)
-                        single_total_charge, single_charged_atoms_count = self.__charge_stats(
-                            single_variant_mol
-                        )
-
-                        single_variant_has_zero_total_charge = single_total_charge == 0
-                        single_variant_has_no_charged_atoms = single_charged_atoms_count == 0
-                        ccd_has_any_charge = (
-                            ccd_total_charge != 0 or ccd_charged_atoms_count > 0
-                        )
-                        if (
-                            single_variant_has_zero_total_charge
-                            and single_variant_has_no_charged_atoms
-                            and ccd_has_any_charge
-                        ):
-                            selected_variant_smiles = smiles_ccd
-                            selected_variant_mol = ccd_mol
-
-                # iterate over variants only if the special case above did not select one
-                if selected_variant_smiles is None:
-                    for variant_smiles in dimo_protonated_variants:
-                        variant_mol = Chem.MolFromSmiles(variant_smiles)
-                        if variant_mol is None:
-                            continue
-
-                        variant_mol = Chem.RemoveAllHs(variant_mol)
-                        variant_canonical_smiles = self.__canonical_smiles_no_h(variant_mol)
-                        variant_total_charge, variant_charged_atoms_count = self.__charge_stats(
-                            variant_mol
-                        )
-
-                        # if CCD mol is same as one of generated variants, keep CCD mol
-                        if variant_canonical_smiles == canonical_smiles_ccd:
-                            selected_variant_smiles = variant_smiles
-                            selected_variant_mol = variant_mol
-                            break
-
-                        fallback_candidates.append(
-                            (
-                                variant_smiles,
-                                variant_mol,
-                                variant_total_charge,
-                                variant_charged_atoms_count,
-                            )
-                        )
-
-                # if there is no match between CCD mol and one of generated variants
-                # pick lowest total charge, then fewest charged atoms
-                if selected_variant_smiles is None:
-                    if not fallback_candidates:
-                        logger.add(
-                            "All protonation variants failed to parse",
-                            level="INFO",
-                            molecule_name=mol_name,
-                        )
-                        results[mol_name] = {
-                            "ligand": ccd_mol,
-                            "source_tool": "CCD",
-                            "message": "All Dimorphite-DL variants failed to parse; formal charges are taken from CCD only.",
-                        }
-                        continue
-
-                    selected_variant_smiles, selected_variant_mol, _, _ = min(
-                        fallback_candidates,
-                        key=lambda x: (abs(x[2]), x[3]),
-                    )
-
-                protonated_smiles = selected_variant_smiles
-                dim_mol = selected_variant_mol
-
-                # mapping original molecule and molecule processed by Dimorphite-DL
-                params = rdFMCS.MCSParameters()
-                params.AtomTyper = rdFMCS.AtomCompare.CompareElements
-                params.BondTyper = rdFMCS.BondCompare.CompareOrder
-                params.BondCompareParameters.RingMatchesRingOnly = True
-                params.BondCompareParameters.CompleteRingsOnly = True
-                params.AtomCompareParameters.MatchFormalCharge = False
-                params.Timeout = 60
-                mcs = rdFMCS.FindMCS([ccd_mol, dim_mol], params)
-                atom_indices_map = [
-                    x[1]
-                    for x in sorted(
-                        zip(
-                            dim_mol.GetSubstructMatch(mcs.queryMol),
-                            ccd_mol.GetSubstructMatch(mcs.queryMol),
-                        )
-                    )
-                ]
-
-                if len(dim_mol.GetAtoms()) != len(atom_indices_map):
-                    logger.add(
-                        "Formal charge mapping from Dimorphite-DL to CCD failed",
-                        level="INFO",
-                        molecule_name=mol_name,
-                        dim_atom_count=len(dim_mol.GetAtoms()),
-                        mapped_atom_count=len(atom_indices_map),
-                    )
-                    results[mol_name] = {
-                        "ligand": ccd_mol,
-                        "protonated_ligand": protonated_smiles,
-                        "source_tool": "CCD",
-                        "message": "Mapping of formal charges from Dimorphite-DL to CCD failed and therefore formal charges are taken from CCD only.",
-                    }
-                    continue
-
-                dim_formal_charges = list(
-                    atom.GetFormalCharge()
-                    for _, atom in sorted(zip(atom_indices_map, dim_mol.GetAtoms()))
+            except Exception as exc:
+                logger.add_exception(
+                    exc,
+                    message=f"Dimorphite-DL broad pH probe failed for {mol_name}; continuing with requested pH",
+                    molecule_name=mol_name,
                 )
-
-                for ccd_atom, dim_formal_charge in zip(ccd_mol.GetAtoms(), dim_formal_charges):
-                    ccd_atom.SetProp("ChargedByDimorphite", "0")
-
-                    if ccd_atom.GetFormalCharge() == 0 and dim_formal_charge != 0:
-                        bonded_atoms = list(ccd_atom.GetNeighbors())
-                        bonded_atoms_over_two_bonds = list()
-
-                        for bonded_atom in bonded_atoms:
-                            bonded_atoms_over_two_bonds.extend(bonded_atom.GetNeighbors())
-
-                        # charged regardless of the charges of neighbouring atoms
-                        ccd_atom.SetProp("ChargedByDimorphite", "1")
-                        ccd_atom.SetFormalCharge(dim_formal_charge)
-
+                broad_pH_variants = None
+            if broad_pH_variants is not None and len(broad_pH_variants) == 1:
                 results[mol_name] = {
                     "ligand": ccd_mol,
-                    "formal_charges": dim_formal_charges,
-                    "protonated_ligand": protonated_smiles,
-                    "source_tool": "Dimorphite-DL",
+                    "formal_charges": [
+                        atom.GetFormalCharge() for atom in ccd_mol.GetAtoms()
+                    ],
+                    "source_tool": "CCD",
+                    # an expected outcome (INFO below), not a warning for each instance
                     "message": None,
                 }
+                logger.add(
+                    "Ligand has a unique Dimorphite-DL state over pH 0-14; using CCD charges",
+                    level="INFO",
+                    molecule_name=mol_name,
+                    pH_range=[0, 14],
+                )
+                continue
+
+            dimo_protonated_variants = protonate_smiles(
+                smiles_ccd,
+                ph_min=pH,
+                ph_max=pH,
+                precision=0.0,
+                max_variants=self.max_variants,
+            )
+
+            if not dimo_protonated_variants:
+                logger.add(
+                    "Dimorphite-DL returned no protonation variants",
+                    level="INFO",
+                    molecule_name=mol_name,
+                )
+                results[mol_name] = {
+                    "ligand": ccd_mol,
+                    "source_tool": "CCD",
+                    "message": "Dimorphite-DL returned no protonation variants; formal charges are taken from CCD only.",
+                }
+                continue
+
+            selected_variant_smiles = None
+            selected_variant_mol = None
+            fallback_candidates = list()
+
+            ccd_total_charge, ccd_charged_atoms_count = self.__charge_stats(ccd_mol)
+
+            # special case: keep CCD charged state when a single neutral variant is returned from Dimorphite
+            if len(dimo_protonated_variants) == 1:
+                single_variant_mol = Chem.MolFromSmiles(dimo_protonated_variants[0])
+                if single_variant_mol is not None:
+                    single_variant_mol = Chem.RemoveAllHs(single_variant_mol)
+                    single_total_charge, single_charged_atoms_count = self.__charge_stats(
+                        single_variant_mol
+                    )
+
+                    single_variant_has_zero_total_charge = single_total_charge == 0
+                    single_variant_has_no_charged_atoms = single_charged_atoms_count == 0
+                    ccd_has_any_charge = (
+                        ccd_total_charge != 0 or ccd_charged_atoms_count > 0
+                    )
+                    if (
+                        single_variant_has_zero_total_charge
+                        and single_variant_has_no_charged_atoms
+                        and ccd_has_any_charge
+                    ):
+                        selected_variant_smiles = smiles_ccd
+                        selected_variant_mol = ccd_mol
+
+            # iterate over variants only if the special case above did not select one
+            if selected_variant_smiles is None:
+                for variant_smiles in dimo_protonated_variants:
+                    variant_mol = Chem.MolFromSmiles(variant_smiles)
+                    if variant_mol is None:
+                        continue
+
+                    variant_mol = Chem.RemoveAllHs(variant_mol)
+                    variant_canonical_smiles = self.__canonical_smiles_no_h(variant_mol)
+                    variant_total_charge, variant_charged_atoms_count = self.__charge_stats(
+                        variant_mol
+                    )
+
+                    # if CCD mol is same as one of generated variants, keep CCD mol
+                    if variant_canonical_smiles == canonical_smiles_ccd:
+                        selected_variant_smiles = variant_smiles
+                        selected_variant_mol = variant_mol
+                        break
+
+                    fallback_candidates.append(
+                        (
+                            variant_smiles,
+                            variant_mol,
+                            variant_total_charge,
+                            variant_charged_atoms_count,
+                        )
+                    )
+
+            # if there is no match between CCD mol and one of generated variants
+            # pick lowest total charge, then fewest charged atoms
+            if selected_variant_smiles is None:
+                if not fallback_candidates:
+                    logger.add(
+                        "All protonation variants failed to parse",
+                        level="INFO",
+                        molecule_name=mol_name,
+                    )
+                    results[mol_name] = {
+                        "ligand": ccd_mol,
+                        "source_tool": "CCD",
+                        "message": "All Dimorphite-DL variants failed to parse; formal charges are taken from CCD only.",
+                    }
+                    continue
+
+                selected_variant_smiles, selected_variant_mol, _, _ = min(
+                    fallback_candidates,
+                    key=lambda x: (abs(x[2]), x[3]),
+                )
+
+            protonated_smiles = selected_variant_smiles
+            dim_mol = selected_variant_mol
+
+            # mapping original molecule and molecule processed by Dimorphite-DL
+            params = rdFMCS.MCSParameters()
+            params.AtomTyper = rdFMCS.AtomCompare.CompareElements
+            params.BondTyper = rdFMCS.BondCompare.CompareOrder
+            params.BondCompareParameters.RingMatchesRingOnly = True
+            params.BondCompareParameters.CompleteRingsOnly = True
+            params.AtomCompareParameters.MatchFormalCharge = False
+            params.Timeout = 60
+            mcs = rdFMCS.FindMCS([ccd_mol, dim_mol], params)
+            atom_indices_map = [
+                x[1]
+                for x in sorted(
+                    zip(
+                        dim_mol.GetSubstructMatch(mcs.queryMol),
+                        ccd_mol.GetSubstructMatch(mcs.queryMol),
+                    )
+                )
+            ]
+
+            if len(dim_mol.GetAtoms()) != len(atom_indices_map):
+                logger.add(
+                    "Formal charge mapping from Dimorphite-DL to CCD failed",
+                    level="INFO",
+                    molecule_name=mol_name,
+                    dim_atom_count=len(dim_mol.GetAtoms()),
+                    mapped_atom_count=len(atom_indices_map),
+                )
+                results[mol_name] = {
+                    "ligand": ccd_mol,
+                    "protonated_ligand": protonated_smiles,
+                    "source_tool": "CCD",
+                    "message": "Mapping of formal charges from Dimorphite-DL to CCD failed and therefore formal charges are taken from CCD only.",
+                }
+                continue
+
+            dim_formal_charges = list(
+                atom.GetFormalCharge()
+                for _, atom in sorted(zip(atom_indices_map, dim_mol.GetAtoms()))
+            )
+
+            for ccd_atom, dim_formal_charge in zip(ccd_mol.GetAtoms(), dim_formal_charges):
+                ccd_atom.SetProp("ChargedByDimorphite", "0")
+
+                if ccd_atom.GetFormalCharge() == 0 and dim_formal_charge != 0:
+                    bonded_atoms = list(ccd_atom.GetNeighbors())
+                    bonded_atoms_over_two_bonds = list()
+
+                    for bonded_atom in bonded_atoms:
+                        bonded_atoms_over_two_bonds.extend(bonded_atom.GetNeighbors())
+
+                    # charged regardless of the charges of neighbouring atoms
+                    ccd_atom.SetProp("ChargedByDimorphite", "1")
+                    ccd_atom.SetFormalCharge(dim_formal_charge)
+
+            results[mol_name] = {
+                "ligand": ccd_mol,
+                "formal_charges": dim_formal_charges,
+                "protonated_ligand": protonated_smiles,
+                "source_tool": "Dimorphite-DL",
+                "message": None,
+            }
 
         # the ligand's SDF molecule as the file gives its bonds: the Hydride ligand stage
         # takes the bonds of residues missing from biotite's CCD from it (issue #6)

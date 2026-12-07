@@ -97,7 +97,9 @@ grep -c '^    debump=False,$\|^    opt=False,$\|^        ("ffcharge", "charge")$
 The pipeline reads the wwPDB Chemical Component Dictionary `components-pub.sdf` (about 160 MB, not in
 git). Its path comes from `--ccd-path` or the environment variable `HYDRA_CCD_PATH`; nothing is read
 relative to the working directory. The usual place for development is `CCD/components-pub.sdf` in this
-repository's root (gitignored; `test_structures/run_workflow.sh` uses it by default).
+repository's root (gitignored; `test_structures/run_workflow.sh` uses it by default). A run indexes the
+file once in memory (record offsets by component code, `hydra_workflow/services/ccd_records.py`) and
+reads only the records of its ligands; it writes no cache or index file.
 
 Use the pinned snapshot from the app project's GitLab Generic Package Registry (package `ccd`, version
 `2025.11.14`; the app's CI downloads it the same way, see `.gitlab-ci.yml` in `proptimus-hydra`), with a
