@@ -5,24 +5,6 @@ run	check	key	reason
 1A6M/1A6M_cif	valence	A/HEM 154/NB AtomValenceException	HEM: CCD charges on the porphyrin N (NA/NC -1)
 1A6M/1A6M_cif	valence	A/HEM 154/NC AtomValenceException	HEM: CCD charges on the porphyrin N (NA/NC -1)
 1A6M/1A6M_cif	valence	A/HEM 154/ND AtomValenceException	HEM: CCD charges on the porphyrin N (NA/NC -1)
-1AAY/1AAY_cif	charge_h	B/DA 1/H5' H-bonds:2	DNA 5'-terminal O5'/H5'
-1AAY/1AAY_cif	charge_h	B/DT 11/H5' H-bonds:2	DNA 5'-terminal O5'/H5'
-1AAY/1AAY_cif	charge_h	B/DT 5/H5' H-bonds:2	DNA 5'-terminal O5'/H5'
-1AAY/1AAY_cif	charge_h	C/DA 52/H5' H-bonds:2	DNA 5'-terminal O5'/H5'
-1AAY/1AAY_cif	charge_h	C/DA 58/H5' H-bonds:2	DNA 5'-terminal O5'/H5'
-1AAY/1AAY_cif	charge_h	C/DT 51/H5' H-bonds:2	DNA 5'-terminal O5'/H5'
-1AAY/1AAY_cif	valence	B/DA 1/C5' AtomValenceException	DNA 5'-terminal O5'/H5'
-1AAY/1AAY_cif	valence	B/DA 1/H5' AtomValenceException	DNA 5'-terminal O5'/H5'
-1AAY/1AAY_cif	valence	B/DT 11/H5' AtomValenceException	DNA 5'-terminal O5'/H5'
-1AAY/1AAY_cif	valence	B/DT 11/O5' AtomValenceException	DNA 5'-terminal O5'/H5'
-1AAY/1AAY_cif	valence	B/DT 5/H5' AtomValenceException	DNA 5'-terminal O5'/H5'
-1AAY/1AAY_cif	valence	B/DT 5/O5' AtomValenceException	DNA 5'-terminal O5'/H5'
-1AAY/1AAY_cif	valence	C/DA 52/H5' AtomValenceException	DNA 5'-terminal O5'/H5'
-1AAY/1AAY_cif	valence	C/DA 52/O5' AtomValenceException	DNA 5'-terminal O5'/H5'
-1AAY/1AAY_cif	valence	C/DA 58/H5' AtomValenceException	DNA 5'-terminal O5'/H5'
-1AAY/1AAY_cif	valence	C/DA 58/O5' AtomValenceException	DNA 5'-terminal O5'/H5'
-1AAY/1AAY_cif	valence	C/DT 51/C5' AtomValenceException	DNA 5'-terminal O5'/H5'
-1AAY/1AAY_cif	valence	C/DT 51/H5' AtomValenceException	DNA 5'-terminal O5'/H5'
 1ALK/1ALK_cif	clash_h	A/GLU 341/HE2 A/GLU 341/OE1	carboxylic H placed towards the other O
 1ALK/1ALK_cif	clash_h	B/ASP 153/OD2 B/HOH 454/H1	water H placed onto a neighbouring protein O
 1ALK/1ALK_cif	clash_h	B/GLU 341/HE2 B/GLU 341/OE1	carboxylic H placed towards the other O
@@ -425,15 +407,6 @@ run	check	key	reason
 5TKI/5TKI_cif	clash_h	A/HOH 404/O A/TYR 206/HH	H placed into a short contact of input heavy atoms
 5TKI/5TKI_cif	clash_h	B/ASP 74/OD2 B/HOH 403/H2	water H placed onto a neighbouring protein O
 5TKI/5TKI_cif	clash_h	B/HOH 563/O B/HOH 573/H1	water H placed onto a neighbouring water
-6D54/6D54_cif	charge_h	A/DG 1/H5' H-bonds:2	DNA 5'-terminal O5'/H5'
-6D54/6D54_cif	charge_h	A/DG 3/H5' H-bonds:2	DNA 5'-terminal O5'/H5'
-6D54/6D54_cif	charge_h	A/DG 4/H5' H-bonds:2	DNA 5'-terminal O5'/H5'
-6D54/6D54_cif	valence	A/DG 1/C5' AtomValenceException	DNA 5'-terminal O5'/H5'
-6D54/6D54_cif	valence	A/DG 1/H5' AtomValenceException	DNA 5'-terminal O5'/H5'
-6D54/6D54_cif	valence	A/DG 3/H5' AtomValenceException	DNA 5'-terminal O5'/H5'
-6D54/6D54_cif	valence	A/DG 3/O5' AtomValenceException	DNA 5'-terminal O5'/H5'
-6D54/6D54_cif	valence	A/DG 4/H5' AtomValenceException	DNA 5'-terminal O5'/H5'
-6D54/6D54_cif	valence	A/DG 4/O5' AtomValenceException	DNA 5'-terminal O5'/H5'
 6KK8/6KK8_cif	clash_h	B/ARG 242/HH11 B/ARG 242/HH21	PDBFixer-added side chain / terminus not relaxed
 6KK8/6KK8_cif	clash_h	B/ARG 242/HH12 B/ARG 242/NE	PDBFixer-added side chain / terminus not relaxed
 6KK8/6KK8_cif	clash_h	B/GLU 203/OE1 B/LYS 206/HE3	PDBFixer-added side chain / terminus not relaxed
