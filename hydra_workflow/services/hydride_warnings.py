@@ -20,10 +20,14 @@ A "Missing fragment" warning for an atom that carries no hydrogen anyway (a
 metal, or an atom whose valence its charge and bonds already fill, e.g. the
 amidate N of a metal-site rule) gives no entry, only a DEBUG event: Hydride
 leaves the atom without hydrogens, which is right for it.
+
+The wrapper also gives Hydride its hydrogen names: the standard library, with
+HO5' for a 5'-terminal hydroxyl (see _HydrogenNamesWithHO5).
 """
 
 from __future__ import annotations
 
+import itertools
 import re
 import warnings
 from contextlib import redirect_stderr
@@ -46,17 +50,44 @@ _TOO_MANY_BONDS = re.compile(
 )
 
 
+class _HydrogenNamesWithHO5:
+    """Hydride's standard hydrogen names, except the hydroxyl H on O5' (a
+    5'-terminal nucleotide without P): HO5' (CCD/PDB name) instead of Hydride's
+    guess H5'. The CCD nucleotides carry the 5' phosphate, so Hydride's library
+    has no entry for their O5'; the guess H5' then collides with the C5'
+    hydrogens (H5', H5'') and pushes them to H5'' and H5''1. Applies to any
+    residue whose O5' the library does not know (Hydride would guess H5')."""
+
+    def __init__(self, library: Any) -> None:
+        self._library = library
+
+    def generate_hydrogen_names(self, heavy_res_name: str, heavy_atom_name: str) -> Any:
+        names = self._library.generate_hydrogen_names(heavy_res_name, heavy_atom_name)
+        first = next(names)
+        if heavy_atom_name == "O5'" and first == "H5'":
+            yield "HO5'"
+            for number in itertools.count(1):
+                yield f"HO5'{number}"
+        else:
+            yield first
+            yield from names
+
+
 def add_hydrogen_with_warnings(
     atoms: Any, mask: np.ndarray, log_path: str | Path, fragment_library: Any = None
 ) -> tuple[Any, list[str]]:
     """hydride.add_hydrogen(atoms, mask=mask) -> (hydrogenated atoms, warning messages).
     The warnings (and anything else Hydride writes to stderr) also go to log_path.
-    fragment_library: None for Hydride's standard library."""
+    fragment_library: None for Hydride's standard library. Hydrogen names: Hydride's
+    standard library with HO5' for the 5'-terminal hydroxyl (_HydrogenNamesWithHO5)."""
 
+    name_library = _HydrogenNamesWithHO5(hydride.AtomNameLibrary.standard_library())
     with open(log_path, "w", encoding="utf-8") as log_file:
         with redirect_stderr(log_file), warnings.catch_warnings(record=True) as caught:
             warnings.simplefilter("always")
-            protein_h, _ = hydride.add_hydrogen(atoms, mask=mask, fragment_library=fragment_library)
+            protein_h, _ = hydride.add_hydrogen(
+                atoms, mask=mask, fragment_library=fragment_library, name_library=name_library
+            )
         for warning in caught:
             log_file.write(
                 warnings.formatwarning(

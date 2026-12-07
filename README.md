@@ -299,7 +299,8 @@ The protein step (`ProteinService` in `hydra_workflow/services/protein_services.
 - Nucleic-acid phosphates (`DA DC DG DT DU A C G U DI I`, both paths; MoleculeKit gives
   nucleotides no charges): a phosphodiester (P linked to the O3' of the previous residue) gets OP2 -1;
   a 5'-terminal phosphate (with OP3) gets OP2 -1, and OP3 -1 at pH >= 6.5 (pKa2). Hydride then puts no
-  H on OP1/OP2 (and OP3).
+  H on OP1/OP2 (and OP3). A 5'-terminal hydroxyl (no P) gets its H named `HO5'` (CCD name; the C5'
+  hydrogens stay `H5'`, `H5''`), for any residue whose O5' Hydride's name library does not know.
 - Log: an INFO event per residue (`log_type: "residue"`, `assignment_tool`, `partial_charge_sum`,
   `kdtree_formal_charge` = the residue's formal charge) and a WARNING when that charge differs from the
   rounded MoleculeKit partial-charge sum.
@@ -674,7 +675,7 @@ change nothing) and the audit (`metal_sites.json` equals `formal_charges.npy`). 
 `ALL GATES PASSED` and exits 0 when all three pass.
 
 Inputs with metal sites (each folder `<PDB ID>/`): 19 X-ray structures (mmCIF and PDB format; 1AAY
-mmCIF only, its PDB result cannot be written because Hydride names a DNA hydrogen `H5''1`) and 21
+mmCIF only) and 21
 neutron structures (mmCIF), the validation sets of the metal-site rules (`docs/metal_rules`); a
 structure that repeats the protein and the rules of another input is not included. The
 neutron inputs are the deposited mmCIF files without their H/D atoms (the workflow adds all hydrogens
