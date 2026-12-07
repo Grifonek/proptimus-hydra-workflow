@@ -1,10 +1,6 @@
 # Known violations of test_structures/check_invariants.py: run<TAB>check<TAB>key<TAB>reason, one per finding.
 # Only the user accepts a line or changes a reason; UNREVIEWED fails the check. See README, "Regression check".
 run	check	key	reason
-1A6M/1A6M_cif	valence	A/HEM 154/NA AtomValenceException	HEM: CCD charges on the porphyrin N (NA/NC -1)
-1A6M/1A6M_cif	valence	A/HEM 154/NB AtomValenceException	HEM: CCD charges on the porphyrin N (NA/NC -1)
-1A6M/1A6M_cif	valence	A/HEM 154/NC AtomValenceException	HEM: CCD charges on the porphyrin N (NA/NC -1)
-1A6M/1A6M_cif	valence	A/HEM 154/ND AtomValenceException	HEM: CCD charges on the porphyrin N (NA/NC -1)
 1ALK/1ALK_cif	clash_h	A/GLU 341/HE2 A/GLU 341/OE1	carboxylic H placed towards the other O
 1ALK/1ALK_cif	clash_h	B/ASP 153/OD2 B/HOH 454/H1	water H placed onto a neighbouring protein O
 1ALK/1ALK_cif	clash_h	B/GLU 341/HE2 B/GLU 341/OE1	carboxylic H placed towards the other O
@@ -389,10 +385,6 @@ run	check	key	reason
 5JPR/5JPR_cif	clash_h	A/DOD 659/O A/DOD 707/H1	water H placed onto a neighbouring water
 5JPR/5JPR_cif	clash_h	A/DOD 706/H1 A/DOD 750/O	water H placed onto a neighbouring water
 5JPR/5JPR_cif	clash_h	A/DOD 781/H2 A/DOD 784/O	water H placed onto a neighbouring water
-5JPR/5JPR_cif	valence	A/HEM 301/NA AtomValenceException	HEM: CCD charges on the porphyrin N (NA/NC -1)
-5JPR/5JPR_cif	valence	A/HEM 301/NB AtomValenceException	HEM: CCD charges on the porphyrin N (NA/NC -1)
-5JPR/5JPR_cif	valence	A/HEM 301/NC AtomValenceException	HEM: CCD charges on the porphyrin N (NA/NC -1)
-5JPR/5JPR_cif	valence	A/HEM 301/ND AtomValenceException	HEM: CCD charges on the porphyrin N (NA/NC -1)
 5MNZ/5MNZ_cif	clash_h	A/ALA 132/O A/DOD 401/H1	water H placed onto a neighbouring protein O
 5MNZ/5MNZ_cif	clash_h	A/ASP 153/OD1 A/DOD 402/H2	water H placed onto a neighbouring protein O
 5MNZ/5MNZ_cif	clash_heavy	A/DOD 484/O A/LYS 188A/NZ	PDBFixer-added side chain / terminus not relaxed
