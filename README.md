@@ -33,8 +33,10 @@ scripts/build_ligand_table_pdf.py         renders the curated table as a PDF
 scripts/hh_contacts.py                    H...H contact rate against the neutron models
 scripts/check_cif_valence.py              RDKit valence check of the CIF results
 scripts/check_metal_rules.py              checks of the metal-site rules (P11 sensitivity, idempotence, audit)
+scripts/check_ligand_bond_sources.py      do biotite's CCD and the pinned CCD SDF give the same ligand bonds
 docs/metal_rules/            PDF of the metal-site rules, its sources and validation
-test_structures/             regression check (inputs/, run_workflow.sh, compare.sh)
+test_structures/             regression check (inputs/, run_workflow.sh, compare.sh, check_invariants.py,
+                             check_ligand_paths.py)
 compare_two_structures.py, run_pdb_cif_comparison.py, comparison/   dev tools
 diagrams/                    step diagrams
 pyproject.toml               package metadata, exact dependency pins
@@ -350,14 +352,14 @@ still read by a recompute. It does not change the result.
 
 `hydra_workflow/data/cofactor_charges_v1.json` (issue #6) holds literature-sourced atom charges of
 common cofactors and modified residues: FAD, FMN, NAD, NAI, NAP, NDP, HEM, HEC, SF4, F3S, FES, KCX,
-SEC and TPQ. It is a JSON object keyed by CCD code; each entry has `name`, `state` (the chemical state
-it describes, at physiological pH), `atom_charges` (CCD atom name -> non-zero integer charge; other
+SEC, TPQ, PLP and LLP. It is a JSON object keyed by CCD code; each entry has `name`, `state` (the
+chemical state it describes, at physiological pH), `atom_charges` (CCD atom name -> non-zero integer charge; other
 atoms 0; a metal's oxidation state is its charge here), `total_charge`, `sources` (DOIs as `doi:...`,
 else author/title text or a reference key such as `lide2003`) and `note`.
 
 - Precedence in the ligand step: cofactor table, then the curated ligand table, then CCD, then
   Dimorphite-DL. Charges are assigned by atom name on the residue instance. Polymer residues (KCX, SEC,
-  TPQ) list only side-chain atoms; their backbone N/C at peptide links are set neutral by the
+  TPQ, LLP) list only side-chain atoms; their backbone N/C at peptide links are set neutral by the
   inter-residue correction, so a C-terminal one gets no OXT -1 / N +1 from the table. That correction
   also sets a table charge to 0 on an atom bonded to another residue's non-metal atom (e.g. the SE of
   a diselenide-linked Sec); bonds to metals (KCX O-Ni, SF4 Fe-SG) keep the table charges.
@@ -370,6 +372,10 @@ else author/title text or a reference key such as `lide2003`) and `note`.
   table atoms missing from the instance, with the expected `total_charge` and the instance's total; a
   WARNING when the run's pH is outside 6.0-8.5 (the table state assumes neutral pH; the charges are
   applied anyway); and for HEM/HEC a WARNING that the heme Fe is taken as Fe(II).
+- PLP is the zwitterion of free PLP at pH 7.2 (phosphate dianion, 3-phenolate, pyridinium N1; total
+  -2) and LLP, the Lys-PLP internal aldimine, adds the protonated Schiff base NZ (+1; total -1). The
+  Schiff base pKa depends on the enzyme, so some LLP instances are really neutral imines; the entry's
+  note says so.
 - Metal charges from the table drive no metal-site rule: metals of multi-atom components keep an
   unknown oxidation state (rule `D1`).
 
@@ -395,6 +401,19 @@ all, so the ligand step writes them to `hydride/ligand_bonds.json`, only when so
 the order of `formal_charges.npy`). The final Hydride step of a run and of a recompute sets these
 bonds right after loading the source structure and keeps the `no_hydrogens` atoms out of Hydride's
 mask. Without the file (older runs) nothing changes.
+
+Charges come from the pinned SDF and bonds from biotite's CCD for residues biotite knows, so the two
+must describe the same molecule. `python scripts/check_ligand_bond_sources.py [INPUT_OR_DIR ...]`
+(default `test_structures/inputs`; `HYDRA_CCD_PATH` as for a run) compares, for every residue code
+the ligand step handles in the inputs, the heavy atoms, bonded pairs and bond orders of biotite's
+CCD (aromatic bonds as their Kekulé order) with the pinned SDF record. It prints `same`,
+`DIFFERENT` (with the differences), `biotite only`, `SDF only`, `in neither`, `biotite: no bonds` or
+`SDF unreadable` per code and `BOND SOURCES AGREE` (exit 0) when no code differs. For the regression
+inputs of issue #23, biotite 1.2.0 and the pinned `components-pub.sdf` agree for all 58 codes, so bonds and charges come from the
+same molecule definition and biotite's bonds are kept. Run it again after a change of the biotite
+pin, of the CCD file or of `inputs/`. The run itself keeps biotite's bonds for a code biotite knows
+and only warns when the bonded pairs differ (not when only orders differ), so a code reported
+`DIFFERENT` needs a code change that takes its bonds from the pinned SDF.
 
 Input hydrogens (H, D) of a ligand-step residue, e.g. of an NMR structure, are ignored when the
 residue is matched to the hydrogen-free structure, so such residues are charged and hydrogenated like
@@ -676,7 +695,9 @@ python test_structures/check_invariants.py     # checks after/ against known_vio
 ```
 
 The check passes when `compare.sh` prints `IDENTICAL` and `check_invariants.py` prints
-`INVARIANTS PASSED`.
+`INVARIANTS PASSED`. After a change of the ligand step (`charges_services.py`, the ligand part of
+`hydride_services.py`, `ligand_bonds.py`, the cofactor table), also run
+`python test_structures/check_ligand_paths.py` (seconds; see [Ligand-step paths](#ligand-step-paths)).
 
 `run_workflow.sh [OUT]` runs `python -m hydra_workflow run` on every `.pdb` and `.cif` in `inputs/` with
 the web app's parameters (radius 12.0, pH 7.2, PDBFixer on, no hydrogen optimisation, auxiliary files
@@ -720,6 +741,27 @@ compared:
 
 When a change in results is intended, review the differences, then make the new output the baseline
 (replace `baseline/` with `after/`).
+
+### Ligand-step paths
+
+No regression input has a ligand missing from biotite's CCD, a ligand with no bond information, an
+atom with the charge source `Unassigned` or PLP. `python test_structures/check_ligand_paths.py [OUT]`
+(default: a temporary directory, removed; `HYDRA_CCD_PATH` as for `run_workflow.sh`) builds one
+input from `inputs/1IRO/1IRO.pdb` with three HETATM residues added far from the protein, runs
+`python -m hydra_workflow run` on it in an empty working directory with the regression parameters and
+checks:
+
+- `ZI0` (in the pinned SDF, not in biotite 1.2.0's CCD): `hydride/ligand_bonds.json` holds every bond
+  between its heavy atoms with the SDF's order, its charges come from `CCD`/`Dimorphite-DL`, and the
+  result has the SDF's H count corrected by its formal charge, every H next to a ZI0 heavy atom;
+- `XAB` (in neither CCD, three atoms): the WARNING `Ligand XAB has no bond information ... no
+  hydrogens added`, its atoms in `no_hydrogens`, no H on it, charge 0, the source `Unassigned` on
+  every atom and the WARNING residue event with `assignment_tool: "Unassigned"`;
+- `PLP`: charged from the cofactor table (total -2), the CCD's H count corrected by its charge, one H
+  on N1 and none on O3.
+
+It prints `ok`/`FAIL` per check and `LIGAND PATHS PASSED` (exit 0), else exit 1; exit 2 when the CCD
+file is missing or the codes no longer fit (ZI0 in biotite's CCD after a biotite update, XAB in a CCD).
 
 ### Chemical invariants
 
