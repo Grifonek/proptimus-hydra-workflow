@@ -15,6 +15,11 @@ Entry schema (one per warned atom and stage)::
 
 An entry that cannot be resolved to one atom keeps what the message gives:
 ``chain_id``, ``residue_number`` and ``insertion_code`` are then None.
+
+A "Missing fragment" warning for an atom that carries no hydrogen anyway (a
+metal, or an atom whose valence its charge and bonds already fill, e.g. the
+amidate N of a metal-site rule) gives no entry, only a DEBUG event: Hydride
+leaves the atom without hydrogens, which is right for it.
 """
 
 from __future__ import annotations
@@ -31,6 +36,7 @@ from biotite.structure import BondType
 
 from hydra_workflow.services.input_metadata import load_residue_lookup, normalize_ins_code, residue_map_path
 from hydra_workflow.services.logger_services import logger, original_residue_fields
+from hydra_workflow.services.metal_protonation.data import METAL_CLASS
 
 
 _MISSING_FRAGMENT = re.compile(r"Missing fragment for atom '(?P<atom>.*)' at position (?P<index>\d+)$")
@@ -67,6 +73,42 @@ def _heavy_bonds(atoms: Any) -> tuple[np.ndarray, np.ndarray]:
     elements = np.char.upper(np.asarray(atoms.element, dtype=str))
     is_heavy = (indices != -1) & (elements[indices] != "H")
     return np.where(is_heavy, indices, -1), np.where(is_heavy, types, -1)
+
+
+# valence of the elements whose hydrogen count follows from charge and bonds, and
+# the bond order of the bond types that count (coordination bonds do not)
+_VALENCE = {"O": 2, "N": 3, "S": 2, "SE": 2}
+_BOND_ORDER = {
+    BondType.SINGLE: 1, BondType.AROMATIC_SINGLE: 1,
+    BondType.DOUBLE: 2, BondType.AROMATIC_DOUBLE: 2,
+    BondType.TRIPLE: 3, BondType.AROMATIC_TRIPLE: 3,
+    BondType.COORDINATION: 0,
+}
+
+
+def _carries_no_hydrogen(
+    atoms: Any, index: int, heavy_indices: np.ndarray, heavy_types: np.ndarray
+) -> bool:
+    """True if the atom must have no hydrogen: a metal, or an O/N/S/Se whose
+    valence (plus its formal charge) is filled by its bonds to non-metal heavy
+    atoms. False when that is not known (other elements, undefined bond types)."""
+
+    element = str(atoms.element[index]).upper()
+    if element in METAL_CLASS:
+        return True
+    if element not in _VALENCE:
+        return False
+    bond_orders = 0
+    for partner, bond_type in zip(heavy_indices[index], heavy_types[index]):
+        if partner == -1 or str(atoms.element[partner]).upper() in METAL_CLASS:
+            continue
+        order = _BOND_ORDER.get(BondType(int(bond_type)))
+        if order is None:
+            return False
+        bond_orders += order
+    if "charge" not in atoms.get_annotation_categories():
+        return False
+    return _VALENCE[element] + int(round(float(atoms.charge[index]))) - bond_orders == 0
 
 
 def _candidates_by_name(
@@ -133,6 +175,15 @@ def map_hydride_warnings(
         atoms, in_scope & ~has_undefined & ((heavy_indices != -1).sum(axis=1) > 4)
     )
 
+    def identity(index: int) -> tuple[str, int, str]:
+        return original_identity(
+            str(atoms.chain_id[index]),
+            int(atoms.res_id[index]),
+            normalize_ins_code(atoms.ins_code[index]),
+            short_to_original,
+            residue_lookup,
+        )
+
     expected = {"undefined": sum(map(len, undefined.values())), "too_many": sum(map(len, too_many.values()))}
     warned = {"undefined": 0, "too_many": 0}
 
@@ -146,6 +197,17 @@ def map_hydride_warnings(
             candidate = int(match["index"])
             if candidate < atoms.array_length() and str(atoms.atom_name[candidate]) == atom_name:
                 index = candidate
+                if _carries_no_hydrogen(atoms, index, heavy_indices, heavy_types):
+                    chain_id, residue_number, insertion_code = identity(index)
+                    logger.add(
+                        f"Hydride has no fragment for atom {atom_name}, which carries no hydrogen ({stage} stage)",
+                        level="DEBUG",
+                        stage=stage,
+                        **original_residue_fields(
+                            str(atoms.res_name[index]), chain_id, residue_number, insertion_code
+                        ),
+                    )
+                    continue
         elif match := _UNDEFINED_BOND.match(message) or _TOO_MANY_BONDS.match(message):
             kind = "undefined" if match.re is _UNDEFINED_BOND else "too_many"
             warned[kind] += 1
@@ -172,13 +234,7 @@ def map_hydride_warnings(
                 }
             )
             continue
-        chain_id, residue_number, insertion_code = original_identity(
-            str(atoms.chain_id[index]),
-            int(atoms.res_id[index]),
-            normalize_ins_code(atoms.ins_code[index]),
-            short_to_original,
-            residue_lookup,
-        )
+        chain_id, residue_number, insertion_code = identity(index)
         entries.append(
             {
                 "stage": stage,

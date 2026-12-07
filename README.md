@@ -234,6 +234,10 @@ failed:    {"status": "failed", "error", "error_detail", "traceback", "benchmark
 
 `formal_charges` are the charges written to the result, in source structure order (like
 `formal_charges/formal_charges.npy`); `benchmark` is the content of `analysis/benchmark.json`.
+`hydride_warnings` lists the atoms Hydride warned about (one entry per atom and stage, schema in
+`hydra_workflow/services/hydride_warnings.py`; each also logged as a WARNING). A "Missing fragment"
+warning for an atom that must carry no hydrogen (a metal, or an O/N/S/Se whose valence its formal charge
+and bonds already fill, e.g. the amidate N of metal-site rule P7) gives no entry, only a DEBUG event.
 
 Exit codes:
 
@@ -287,9 +291,7 @@ The protein step (`ProteinService` in `hydra_workflow/services/protein_services.
   input), Tyr OH -1 without HH (TYM, which MoleculeKit still names TYR), His as HID/HIE/HIP
   (HID = ND1 +1 / NE2 -1, HIE = 0 / 0, HIP = ND1 +1 / NE2 0; the final Hydride step puts the H on ND1
   for HID), N-terminus N +1 (H1-H3; Pro H2, H3), C-terminus OXT -1 unless MoleculeKit protonated it.
-  The switch `PROTEIN_STATE_SOURCE` in that module selects this source (`"moleculekit"`, default) or
-  the previous heuristic that infers the states from where hydrogens ended up (`"h_geometry"`).
-- Nucleic-acid phosphates (`DA DC DG DT DU A C G U DI I`, both paths, either source; MoleculeKit gives
+- Nucleic-acid phosphates (`DA DC DG DT DU A C G U DI I`, both paths; MoleculeKit gives
   nucleotides no charges): a phosphodiester (P linked to the O3' of the previous residue) gets OP2 -1;
   a 5'-terminal phosphate (with OP3) gets OP2 -1, and OP3 -1 at pH >= 6.5 (pKa2). Hydride then puts no
   H on OP1/OP2 (and OP3).
