@@ -11,6 +11,7 @@ from hydra_workflow.services.input_metadata import (
     load_atom_b_factors,
     load_atom_occupancies,
     load_crystal_records,
+    load_pdb_records,
     load_preserved_categories,
     load_residue_lookup,
 )
@@ -35,6 +36,8 @@ class OutputFinalizer:
     Step order: formal charges -> residue numbering/labels
     restore -> B-factors -> occupancy -> bonds (with _chem_comp_atom) -> residue schemes
     -> metadata categories -> atom ids -> anisotropic data (needs the final ids).
+    A PDB result gets its ANISOU and TER records before the atom ids, then the
+    LINK records (with metal CONECT records, which need the final ids) and END.
     B-factors, occupancies and anisotropic data are matched by the original atom identity. The charges and
     bonds are matched by atom keys in the internal residue numbering, so the
     keys are read before the original numbers are restored.
@@ -51,6 +54,7 @@ class OutputFinalizer:
         cryst1_path: str | Path | None = None,
         atom_charge_sources: Iterable[tuple[AtomKey, int]] | None = None,
         atom_anisotrop_path: str | Path | None = None,
+        pdb_records_path: str | Path | None = None,
     ) -> str:
         """
         Post-process the final result file in place and return its path.
@@ -80,12 +84,22 @@ class OutputFinalizer:
         into a PDB result before the first MODEL/ATOM/HETATM record, replacing
         any CRYST1/SCALEn there. CIF results ignore it.
 
+        pdb_records_path: input_metadata/pdb_records.pdb of the run (PDB input
+        only). When it exists, a PDB result gets its LINK records whose two
+        partner atoms exist (verbatim, before CRYST1), CONECT records for those
+        of them with a metal partner and the same symmetry operator on both
+        sides, and a TER record after the last atom of each residue a saved
+        TER record names. A TER record takes the serial after its atom, so the
+        atom serials after it are one higher. CIF results ignore it. Every PDB
+        result ends with an END record.
+
         bonds: final bond list as returned by the hydride step
         ("final_bonds"). A CIF result gets _chem_comp_bond (union of the
         intra-residue bonds per comp_id) from it, a _chem_comp_atom (union of
         the atom_site atoms per comp_id), and, when the input has no
         struct_conn, a struct_conn of the inter-residue bonds. Both formats
-        use it for the hydrogen B-factors; PDB CONECT records stay as written.
+        use it for the hydrogen B-factors; PDB CONECT records stay as written
+        (remapped to the final serials), plus the metal ones of pdb_records_path.
 
         atom_b_factors_path: input_metadata/atom_b_factors.json of the run.
         When it exists, heavy atoms get their input B-factor, matched by the
@@ -154,6 +168,7 @@ class OutputFinalizer:
                     anisotrop[2] if anisotrop is not None else None,
                     list(bonds) if bonds is not None else None,
                     occupancy_lookup,
+                    *(load_pdb_records(pdb_records_path) if pdb_records_path else ([], [])),
                 )
             else:
                 raise ValueError(f"Unsupported result file format: {path.name}")

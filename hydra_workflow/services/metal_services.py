@@ -44,6 +44,10 @@ from hydra_workflow.services.input_metadata import (
     load_atom_occupancies,
     load_residue_lookup,
     normalize_ins_code,
+    PDB_LINK_NAMES,
+    PDB_LINK_RECORD,
+    pdb_link_partners,
+    pdb_records_path,
     preserved_blocks_path,
     residue_map_path,
     struct_conn_partners,
@@ -547,15 +551,48 @@ def _swap_struct_conn_atoms(path: Path, key_pairs: list[tuple[tuple, tuple]]) ->
     return changed
 
 
+def _swap_link_atoms(path: Path, key_pairs: list[tuple[tuple, tuple]]) -> bool:
+    """Exchange atom names of flipped atoms in the saved PDB LINK records"""
+
+    if not path.is_file():
+        return False
+    partner_names: dict[tuple, str] = {}
+    for key_a, key_b in key_pairs:
+        partner_names[key_a] = key_b[4]
+        partner_names[key_b] = key_a[4]
+    lines = path.read_text(encoding="utf-8").splitlines(keepends=True)
+    changed = False
+    for i, line in enumerate(lines):
+        if line[:6] != PDB_LINK_RECORD:
+            continue
+        original = line.rstrip("\r\n")
+        text = original.ljust(80)
+        for name_field, atom in zip(PDB_LINK_NAMES, pdb_link_partners(text)):
+            if atom is None or atom not in partner_names:
+                continue
+            new = partner_names[atom]
+            # same alignment as the old name: column 13 or 14
+            new = (" " + new if text[name_field].startswith(" ") and len(new) < 4 else new).ljust(4)
+            text = text[:name_field.start] + new + text[name_field.stop:]
+            changed = True
+        lines[i] = text[:max(len(original), PDB_LINK_NAMES[1].stop)] + line[len(original):]
+    if changed:
+        path.write_text("".join(lines), encoding="utf-8")
+    return changed
+
+
 def _swap_input_metadata(output_dir: Path, key_pairs: list[tuple[tuple, tuple]]) -> None:
-    """Make the input B-factors, anisotropic data and _struct_conn rows follow
-    the positions of flipped atoms (restored on the result by the OutputFinalizer)"""
+    """Make the input B-factors, anisotropic data, _struct_conn rows and PDB
+    LINK records follow the positions of flipped atoms (restored on the result
+    by the OutputFinalizer)"""
 
     for path in (atom_b_factors_path(output_dir), atom_anisotrop_path(output_dir)):
         if _swap_keyed_entries(Path(path), key_pairs):
             logger.add("Input per-atom data of flipped atoms exchanged", path=str(path))
     if _swap_struct_conn_atoms(Path(preserved_blocks_path(output_dir)), key_pairs):
         logger.add("struct_conn rows of flipped atoms updated", path=str(preserved_blocks_path(output_dir)))
+    if _swap_link_atoms(Path(pdb_records_path(output_dir)), key_pairs):
+        logger.add("LINK records of flipped atoms updated", path=str(pdb_records_path(output_dir)))
 
 
 # --------- hydrogens at metal sites (rules H1, H2), final Hydride step ---------

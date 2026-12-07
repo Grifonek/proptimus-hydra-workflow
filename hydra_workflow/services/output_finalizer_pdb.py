@@ -1,6 +1,7 @@
 """PDB result finalization: formal charges, occupancy, residue identity
-restore, B-factors, atom serials and CONECT, the input ANISOU records and the
-input CRYST1 and SCALEn records.
+restore, B-factors, the input ANISOU records, TER records, atom serials and
+CONECT, the input LINK records (with CONECT for metal coordination), the input
+CRYST1 and SCALEn records and the END record.
 Only fixed columns of the records are rewritten.
 Called by services.output_finalizer.OutputFinalizer."""
 
@@ -10,8 +11,17 @@ from typing import Any
 import biotite.structure.io.pdb as pdb
 from biotite.structure.io.pdb.hybrid36 import decode_hybrid36, encode_hybrid36
 
-from hydra_workflow.services.input_metadata import CRYSTAL_RECORDS, PDB_ANISOU_VALUES
+from hydra_workflow.services.input_metadata import (
+    CRYSTAL_RECORDS,
+    PDB_ANISOU_VALUES,
+    PDB_LINK_NAMES,
+    PDB_LINK_RECORD,
+    PDB_TER_RECORD,
+    PDB_RESIDUE_FIELDS,
+    pdb_link_same_copy,
+)
 from hydra_workflow.services.logger_services import logger
+from hydra_workflow.services.metal_protonation.data import METAL_CLASS
 from hydra_workflow.services.output_finalizer_shared import (
     AtomKey,
     BFactorLookup,
@@ -41,6 +51,13 @@ _CHAIN_ID = slice(21, 22)
 _RES_SEQ = slice(22, 26)
 _INS_CODE = slice(26, 27)
 _CONECT_FIELDS = range(6, 31, 5)
+_ELEMENT = slice(76, 78)
+# header records the LINK records follow, coordinate section records they precede
+_HEADER_BEFORE_LINK = ("HEADER", "OBSLTE", "TITLE", "SPLIT", "CAVEAT", "COMPND", "SOURCE",
+                "KEYWDS", "EXPDTA", "NUMMDL", "MDLTYP", "AUTHOR", "REVDAT", "SPRSDE",
+                "JRNL", "REMARK", "DBREF", "DBREF1", "DBREF2", "SEQADV", "SEQRES",
+                "MODRES", "HET", "HETNAM", "HETSYN", "FORMUL", "HELIX", "SHEET",
+                "SSBOND")
 
 
 def finalize_pdb(
@@ -53,6 +70,8 @@ def finalize_pdb(
     anisotrop_lookup: dict[AtomKey, str] | None = None,
     bonds: list[BondEntry] | None = None,
     occupancy_lookup: OccupancyLookup | None = None,
+    link_records: list[str] | None = None,
+    ter_records: list[str] | None = None,
 ) -> list[int] | None:
     """Returns the charge source code per atom of the first model when
     source_lookup is given, else None. crystal_records: the input's CRYST1 and
@@ -60,7 +79,10 @@ def finalize_pdb(
     columns 29-70 per original atom key. bonds: the final bond list, used for
     the hydrogen B-factors and occupancies. occupancy_lookup: input occupancy
     per original atom key; None (no atom_b_factors.json or a version 1 file
-    of an older run) writes 1.00, as HYDRA did before the occupancy was captured."""
+    of an older run) writes 1.00, as HYDRA did before the occupancy was captured.
+    link_records, ter_records: the input's LINK and TER lines
+    (input_metadata/pdb_records.pdb); None or [] writes no LINK and metal
+    CONECT, or no TER records. END is always written."""
 
     pdb_file = pdb.PDBFile.read(str(path))
     lines = pdb_file.lines
@@ -98,15 +120,184 @@ def finalize_pdb(
         _set_occupancies_pdb(lines, models, residue_lookup, occupancy_lookup, bonds)
     else:
         _set_full_occupancy_pdb(lines)
-    _renumber_serials_pdb(lines)
     if anisotrop_lookup is not None:
-        # after the serial renumbering; inserts lines, so after every indexed step
+        # inserts lines, so after every step that uses the line indices of models
         _insert_anisou_pdb(lines, models, residue_lookup, anisotrop_lookup)
+    if ter_records:
+        # matched by the original identity the restore wrote; before the
+        # renumbering, as a TER record takes a serial
+        _insert_ter_pdb(lines, ter_records)
+    _renumber_serials_pdb(lines)
+    if link_records:
+        # needs the final serials for the CONECT records
+        _set_link_records_pdb(lines, link_records)
     if crystal_records:
         _set_crystal_records_pdb(lines, crystal_records)
+    lines[:] = [line for line in lines if line[:6].strip() != "END"]
+    lines.append("END".ljust(80))
 
     pdb_file.write(str(path))
     return charge_sources
+
+
+def _residue_fields(line: str) -> tuple[str, str, str, str]:
+    """resName, chainID, resSeq and iCode of an ATOM/HETATM/TER record, as written"""
+
+    text = line.ljust(80)[PDB_RESIDUE_FIELDS]
+    return text[0:3].strip(), text[4].strip(), text[5:9].strip(), text[9].strip()
+
+
+def _atom_fields(line: str) -> tuple[str, str, str, str, str]:
+    """chainID, resSeq, iCode, resName and atom name of an ATOM/HETATM record, as written"""
+
+    res_name, chain, res_seq, ins_code = _residue_fields(line)
+    return chain, res_seq, ins_code, res_name, line[12:16].strip()
+
+
+def _insert_ter_pdb(lines: list[str], ter_records: list[str]) -> None:
+    """A TER record (residue fields of the atom before it, serial set by the
+    renumbering) after the last ATOM/HETATM record, and its ANISOU record, of
+    each residue an input TER record names, in every model. The residue is
+    matched by the original identity the restore wrote."""
+
+    wanted = {_residue_fields(line) for line in ter_records}
+    # (model, residue) -> index of the last line of the residue
+    last_line: dict[tuple[int, tuple[str, str, str, str]], int] = {}
+    model = 0
+    residue = None
+    for i, line in enumerate(lines):
+        record = line[:6].strip()
+        if record == "MODEL":
+            model += 1
+            residue = None
+        elif record in ("ATOM", "HETATM"):
+            residue = _residue_fields(line)
+            if residue in wanted:
+                last_line[(model, residue)] = i
+        elif record == "ANISOU" and residue in wanted:
+            last_line[(model, residue)] = i
+        else:
+            residue = None
+
+    for i in sorted(last_line.values(), reverse=True):
+        atom = next(lines[j] for j in range(i, -1, -1) if lines[j][:6] in ("ATOM  ", "HETATM"))
+        lines.insert(i + 1, (PDB_TER_RECORD + " " * 11 + atom.ljust(80)[PDB_RESIDUE_FIELDS]).ljust(80))
+    found = {residue for _, residue in last_line}
+    logger.add(
+        "TER records written",
+        record_count=len(last_line),
+        unmatched_input_ter_count=len(wanted - found),
+    )
+
+
+def _set_link_records_pdb(lines: list[str], link_records: list[str]) -> None:
+    """The input LINK records whose two partner atoms are in model 1 of the
+    result, verbatim and in their order, after the header records (before
+    CRYST1 and the coordinates); for those with a metal partner and the same
+    symmetry operator on both sides, CONECT records between the two atoms,
+    unless they are already bonded. Partners are matched by the original
+    identity the restore wrote; any LINK record already in the file is removed."""
+
+    serials: dict[tuple[str, str, str, str, str], int | None] = {}
+    elements: dict[int, str] = {}
+    for line in lines:
+        record = line[:6].strip()
+        if record == "ENDMDL":
+            break
+        if record not in ("ATOM", "HETATM"):
+            continue
+        key = _atom_fields(line)
+        serial = _decode_serial(line[_SERIAL])
+        # an identity on two atoms cannot be linked
+        serials[key] = None if key in serials else serial
+        if serial is not None:
+            elements[serial] = line.ljust(80)[_ELEMENT].strip().upper()
+
+    kept: list[str] = []
+    metal_pairs: list[tuple[int, int]] = []
+    for line in link_records:
+        atom_1, atom_2 = (serials.get(key) for key in _link_partner_fields(line))
+        if atom_1 is None or atom_2 is None:
+            continue
+        kept.append(line)
+        if pdb_link_same_copy(line) and (
+            elements.get(atom_1) in METAL_CLASS or elements.get(atom_2) in METAL_CLASS
+        ):
+            metal_pairs.append((atom_1, atom_2))
+
+    lines[:] = [line for line in lines if line[:6] != PDB_LINK_RECORD]
+    position = next(
+        (i for i, line in enumerate(lines) if line[:6].strip() not in _HEADER_BEFORE_LINK),
+        len(lines),
+    )
+    lines[position:position] = kept
+    added = _add_conect_pairs_pdb(lines, metal_pairs)
+    logger.add(
+        "Input LINK records written",
+        record_count=len(kept),
+        dropped_record_count=len(link_records) - len(kept),
+        metal_conect_bond_count=added,
+    )
+
+
+def _link_partner_fields(line: str) -> list[tuple[str, str, str, str, str]]:
+    """chainID, resSeq, iCode, resName and atom name of both partners of a LINK
+    record, as written (the layout of _atom_fields)"""
+
+    line = line.ljust(80)
+    return [
+        (
+            line[name.start + 9].strip(),
+            line[name.start + 10:name.start + 14].strip(),
+            line[name.start + 14].strip(),
+            line[name.start + 5:name.start + 8].strip(),
+            line[name].strip(),
+        )
+        for name in PDB_LINK_NAMES
+    ]
+
+
+def _add_conect_pairs_pdb(lines: list[str], pairs: list[tuple[int, int]]) -> int:
+    """Add atom serial pairs to the CONECT records, both directions, unless
+    already there. The CONECT records are rewritten only when a pair is
+    added: per atom in serial order, its partners in their order (new ones
+    last), at most four per record. Returns the number of added pairs."""
+
+    partners: dict[int, list[int]] = {}
+    for line in lines:
+        if line[:6] != "CONECT":
+            continue
+        fields = [_decode_serial(line.ljust(31)[start:start + 5]) for start in _CONECT_FIELDS]
+        if fields[0] is None:
+            continue
+        partners.setdefault(fields[0], []).extend(f for f in fields[1:] if f is not None)
+
+    added = 0
+    for a, b in pairs:
+        if b in partners.get(a, []) and a in partners.get(b, []):
+            continue
+        for center, partner in ((a, b), (b, a)):
+            if partner not in partners.setdefault(center, []):
+                partners[center].append(partner)
+        added += 1
+    if not added:
+        return 0
+
+    position = next(
+        (i for i, line in enumerate(lines) if line[:6] in ("CONECT", "MASTER")),
+        len(lines),
+    )
+    records = []
+    for center in sorted(partners):
+        bonded = partners[center]
+        for start in range(0, len(bonded), 4):
+            records.append(
+                "CONECT" + _serial_text(center)
+                + "".join(_serial_text(p) for p in bonded[start:start + 4])
+            )
+    lines[:] = [line for line in lines if line[:6] != "CONECT"]
+    lines[position:position] = records
+    return added
 
 
 def _set_crystal_records_pdb(lines: list[str], records: list[str]) -> None:
@@ -369,7 +560,8 @@ def _insert_anisou_pdb(
 
 
 def _renumber_serials_pdb(lines: list[str]) -> None:
-    # renumber atom serials 1..N in file order (restarting per model)
+    # renumber atom and TER serials 1..N in file order (restarting per model);
+    # an ANISOU record gets the serial of its atom
     old_to_new: dict[int, int] = {}
     ambiguous: set[int] = set()
     in_first_model = True
@@ -388,9 +580,13 @@ def _renumber_serials_pdb(lines: list[str]) -> None:
                     ambiguous.add(old)
                 old_to_new[old] = serial
             lines[i] = _replace_field(line, _SERIAL, serial)
-        elif record == "TER" and line[_SERIAL].strip():
-            # the old TER serial would collide with the new atom serials
-            lines[i] = _replace_field(line, _SERIAL, None)
+        elif record == "ANISOU":
+            # the serial of the atom record before it
+            lines[i] = _replace_field(line, _SERIAL, serial)
+        elif record == "TER":
+            # a TER record takes the serial after the last atom of its chain
+            serial += 1
+            lines[i] = _replace_field(line, _SERIAL, serial)
 
     # CONECT records reference atom serials, remap them to the new ones
     for i, line in enumerate(lines):
@@ -428,6 +624,10 @@ def _set_full_occupancy_pdb(lines: list[str]) -> None:
 def _decode_serial(text: str) -> int | None:
     text = text.strip()
     return decode_hybrid36(text) if text else None
+
+
+def _serial_text(value: int) -> str:
+    return encode_hybrid36(value, 5).rjust(5)
 
 
 def _replace_field(line: str, field: slice, value: int | None) -> str:
