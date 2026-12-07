@@ -471,18 +471,24 @@ in `hydra_workflow/services/interresidue_bonds.py` before Hydride runs (issue #7
 - Declared links (`input_metadata/covalent_links.json`) are mapped by original identity to the atoms
   and added as single bonds, subject to the cutoff; a declared link that is too long or whose atom is
   missing is skipped with a WARNING.
-- Crosslinks by distance: Cys SG or Sec SE within r_cov + r_cov(C) + 0.2 Å (C–S 2.01 Å) of a C atom of
-  another non-water residue, not declared and not bonded, is bonded (e.g. the Cys–Tyr thioether of
-  1GOF). Every other undeclared inter-residue contact between non-metal heavy atoms closer than the
-  cutoff is only logged as a WARNING in `run_log.json` (whole-structure step), never bonded.
+- Crosslinks by distance: Cys SG or Sec SE within r_cov + r_cov(partner) + 0.2 Å of a C atom of
+  another non-water residue (C–S 2.01 Å, e.g. the Cys–Tyr thioether of 1GOF) or of the SG / SE of
+  another Cys or Sec (S–Se 2.45 Å, Se–Se 2.60 Å, e.g. the diselenides of 3U5S), not declared and not
+  bonded, is bonded and logged as a WARNING; two Cys sulfurs are left to the disulfide step (see
+  Disulfides below). Every other undeclared inter-residue contact between non-metal heavy atoms closer
+  than the cutoff is only logged as a WARNING in `run_log.json` (whole-structure step), never bonded.
 - At a declared link or an applied crosslink both atoms get formal charge 0, and a link C with exactly
   one terminal O bonded by a single bond (and at most three heavy neighbours) gets a C=O double bond
   with the O at charge 0 (a peptide carbonyl O named `OXT` by the depositor). The charge sources do
   not change.
 - Valence check: after the final Hydride run and the polar-hydrogen steps, every heavy non-metal atom
   with more bonds (hydrogens included, bonds to metals not counted) than its element and formal
-  charge allow, and every H closer than 1.0 Å to a heavy atom it is not bonded to, is logged as a
-  WARNING in `run_log.json` with a summary count. It never fails a run and changes no output.
+  charge allow, every C, N, O, P, S, Se or halogen atom whose bond orders (hydrogens included) sum to
+  less than its formal charge needs (a radical: C 4 − |q|, N and P 3 + q, O, S and Se 2 + q, halogens
+  1 + q; atoms with a bond of unknown order, His ring atoms (one Kekulé form for every tautomer) and
+  atoms without a bond to a non-metal are not checked), and every H closer than 1.0 Å to a heavy atom
+  it is not bonded to, is logged as a WARNING in `run_log.json` with a summary count. It never fails a
+  run and changes no output.
 
 ## Polar hydrogens
 
@@ -527,13 +533,20 @@ hydrogen names included, orders from the workflow's bond list). The five ring bo
 as `AROM` (flag `Y`): one `HIS` component serves every tautomer, and the CCD Kekulé form (ND1=CE1)
 contradicts a neutral HID (H on ND1, ND1 0 / NE2 0). `_struct_conn` (with `_struct_conn_type`)
 holds the input's rows whose two partner atoms exist in the result, copied verbatim, also saved in
-`preserved_blocks.cif`. Without input `_struct_conn` rows, it lists the workflow's inter-residue bonds
-instead. PDB results keep their CONECT records.
+`preserved_blocks.cif`, followed by a row for every other inter-residue bond of the workflow's bond list
+(a crosslink found by distance, an undeclared diselenide; peptide and phosphodiester links between
+adjacent canonical residues excepted, as in a PDB result's CONECT records): `conn_type_id` `disulf` for
+S–S, `metalc` for a coordination bond, otherwise `covale`, id `<conn_type_id><n>` after the input's ids,
+partner fields from `_atom_site`, symmetry `1_555`, `pdbx_dist_value` and `pdbx_value_order`, every
+other column `?`; a `conn_type_id` new to the input's `_struct_conn_type` gets a row there. Each added
+row is logged. Without input `_struct_conn` rows, it lists the
+workflow's inter-residue bonds instead. PDB results keep their CONECT records.
 
 Disulfides: the disulfide bonds the input declares (`_struct_conn` rows of type `disulf`, PDB `SSBOND`
 records) are saved at the start in `input_metadata/disulfides.json` (kept and inherited like the
 residue map). The final Hydride step gives their sulfurs no hydrogen, whatever the S-S distance up to
-3.5 Å; without a declaration, two cysteine sulfurs at most 2.7 Å apart count as a disulfide.
+3.5 Å; without a declaration, two cysteine sulfurs at most 2.7 Å apart count as a disulfide (logged as a
+WARNING when not already bonded).
 
 Covalent links: the other covalent bonds the input declares (`_struct_conn` rows of type `covale`,
 `covale_base`, `covale_phosphate` and `covale_sugar` of the chosen conformer, PDB `LINK` records without

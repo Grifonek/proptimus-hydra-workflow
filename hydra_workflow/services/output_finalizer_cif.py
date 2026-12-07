@@ -28,6 +28,7 @@ from hydra_workflow.services.output_finalizer_shared import (
     BondEntry,
     OccupancyLookup,
     ResidueLookup,
+    append_category_rows,
     atom_key,
     heavy_parents,
     match_b_factors,
@@ -625,7 +626,7 @@ def _chem_comp(input_chem_comp: Any, comp_ids: list[str]) -> Any:
 
     chem_comp = take_category_rows(input_chem_comp, keep)
     if added_rows:
-        chem_comp = _append_rows(chem_comp, added_rows)
+        chem_comp = append_category_rows(chem_comp, added_rows)
     logger.add(
         "_chem_comp fitted to the result comp_ids",
         level="WARNING" if not_in_ccd else "INFO",
@@ -649,7 +650,7 @@ def _atom_type(input_atom_type: Any, symbols: list[str]) -> Any:
     added = [symbol for symbol in symbols if symbol.upper() not in known]
     atom_type = input_atom_type
     if added:
-        atom_type = _append_rows(
+        atom_type = append_category_rows(
             take_category_rows(
                 input_atom_type, np.ones(input_atom_type.row_count, dtype=bool)
             ),
@@ -668,29 +669,6 @@ def _atom_type(input_atom_type: Any, symbols: list[str]) -> Any:
         added_symbols=added,
     )
     return atom_type
-
-
-def _append_rows(category: Any, rows: list[dict[str, tuple[str, Any]]]) -> Any:
-    """New CIFCategory with ``rows`` (column -> (value, MaskValue)) after
-    the rows of ``category``. Existing values and masks are kept."""
-
-    extended = pdbx.CIFCategory()
-    for name in category.keys():
-        column = category[name]
-        values = np.concatenate([
-            column.data.array.astype(str),
-            np.array([row[name][0] for row in rows], dtype=str),
-        ])
-        existing_mask = (
-            column.mask.array if column.mask is not None
-            else np.full(category.row_count, pdbx.MaskValue.PRESENT, dtype=np.uint8)
-        )
-        mask = np.concatenate([
-            existing_mask.astype(np.uint8),
-            np.array([row[name][1] for row in rows], dtype=np.uint8),
-        ])
-        extended[name] = pdbx.CIFColumn(pdbx.CIFData(values), mask)
-    return extended
 
 
 def _ordered_block(block: Any) -> Any:

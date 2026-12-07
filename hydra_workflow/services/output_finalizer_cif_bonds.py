@@ -8,9 +8,13 @@ import numpy as np
 import biotite.structure as struc
 import biotite.structure.io.pdbx as pdbx
 # private helpers of biotite==1.2.0 (pinned): the BondType -> chem_comp_bond
-# order mapping and the struct_conn writer that pdbx.set_structure uses
+# and struct_conn mappings, the struct_conn writer that pdbx.set_structure
+# uses and its filter of the canonical polymer links
 from biotite.structure.io.pdbx.convert import (
     COMP_BOND_TYPE_TO_ORDER,
+    PDBX_BOND_TYPE_TO_ORDER,
+    PDBX_BOND_TYPE_TO_TYPE_ID,
+    _filter_canonical_links,
     _set_inter_residue_bonds,
 )
 
@@ -21,7 +25,12 @@ from hydra_workflow.services.input_metadata import (
     take_category_rows,
 )
 from hydra_workflow.services.logger_services import logger, original_residue_fields
-from hydra_workflow.services.output_finalizer_shared import AtomKey, BondEntry, atom_key
+from hydra_workflow.services.output_finalizer_shared import (
+    AtomKey,
+    BondEntry,
+    append_category_rows,
+    atom_key,
+)
 
 
 # copied struct_conn types whose partners are checked for hydrogens
@@ -82,8 +91,9 @@ def write_bonds(
     bond_categories: dict[str, Any],
 ) -> None:
     """_chem_comp_bond from the final bonds; _struct_conn from the
-    input rows whose partners exist (with _struct_conn_type), or, if no
-    input row is left, from the final inter-residue bonds."""
+    input rows whose partners exist (with _struct_conn_type) plus a row for
+    every other final inter-residue bond (issue #20), or, if no input row is
+    left, from the final inter-residue bonds."""
 
     atom_site = block["atom_site"]
     if atoms is not None:
@@ -105,10 +115,14 @@ def write_bonds(
         if input_struct_conn is not None else None
     )
     if struct_conn is not None:
+        struct_conn_type = bond_categories.get("struct_conn_type")
         if atoms is not None:
+            struct_conn, struct_conn_type = _add_missing_struct_conn_rows(
+                struct_conn, struct_conn_type, atom_site, atoms
+            )
             _warn_hydrogens_at_copied_bonds(struct_conn, atom_site, atoms)
-        if "struct_conn_type" in bond_categories:
-            block["struct_conn_type"] = bond_categories["struct_conn_type"]
+        if struct_conn_type is not None:
+            block["struct_conn_type"] = struct_conn_type
     elif atoms is not None:
         # labels already restored, biotite reads the partner fields per row
         struct_conn = _set_inter_residue_bonds(atoms, atom_site)
@@ -339,6 +353,158 @@ def _existing_struct_conn_rows(struct_conn: Any, atom_site: Any) -> Any | None:
         dropped_row_count=int((~keep).sum()),
     )
     return take_category_rows(struct_conn, keep) if keep.any() else None
+
+
+def _add_missing_struct_conn_rows(
+    struct_conn: Any, struct_conn_type: Any | None, atom_site: Any, atoms: Any
+) -> tuple[Any, Any | None]:
+    """(struct_conn, struct_conn_type) with one row more per final
+    inter-residue bond that no struct_conn row declares (the bonds the PDB
+    result has as CONECT records: crosslinks found by distance, diselenides,
+    issue #20). Peptide / phosphodiester links between adjacent canonical
+    residues get no row, as in biotite's writer. conn_type_id: disulf for
+    S-S, otherwise biotite's type for the bond (covale; metalc for a
+    coordination bond); a conn_type_id new to struct_conn_type gets a row
+    there. Unchanged when no bond is missing."""
+
+    bond_array = atoms.bonds.as_array()
+    residue_starts = struc.get_residue_starts_for(
+        atoms, bond_array[:, :2].flatten()
+    ).reshape(-1, 2)
+    bond_array = bond_array[residue_starts[:, 0] != residue_starts[:, 1]]
+    bond_array = bond_array[~_filter_canonical_links(atoms, bond_array)]
+    if len(bond_array) == 0:
+        return struct_conn, struct_conn_type
+
+    # atom_site rows of the two partners of every struct_conn row (-1: not found)
+    partner_rows = []
+    for partner in (1, 2):
+        partners, use_auth = struct_conn_partners(struct_conn, partner)
+        index: dict[tuple[str, str, str, str, str], int] = {}
+        for row, identity in enumerate(atom_site_identities(atom_site, use_auth)):
+            index.setdefault(identity, row)
+        partner_rows.append([index.get(identity, -1) for identity in partners])
+    declared = {frozenset(pair) for pair in zip(*partner_rows)}
+
+    elements = np.char.upper(atoms.element.astype(str))
+    missing = []
+    for atom_1, atom_2, bond_type in sorted(
+        (int(min(i, j)), int(max(i, j)), int(t)) for i, j, t in bond_array
+    ):
+        if frozenset((atom_1, atom_2)) in declared:
+            continue
+        bond_type = struc.BondType(bond_type)
+        conn_type = (
+            "disulf" if elements[atom_1] == elements[atom_2] == "S"
+            else PDBX_BOND_TYPE_TO_TYPE_ID[bond_type]
+        )
+        missing.append((atom_1, atom_2, bond_type, conn_type))
+    if not missing:
+        return struct_conn, struct_conn_type
+
+    row_ids = struct_conn["id"].as_array(str) if "id" in struct_conn else np.array([], dtype=str)
+    rows = []
+    for atom_1, atom_2, bond_type, conn_type in missing:
+        row_id = _next_struct_conn_id(row_ids, conn_type)
+        row_ids = np.append(row_ids, row_id)
+        distance = float(np.linalg.norm(atoms.coord[atom_1] - atoms.coord[atom_2]))
+        order = PDBX_BOND_TYPE_TO_ORDER.get(bond_type, "")
+        values: dict[str, tuple[str, Any]] = {
+            "id": (row_id, pdbx.MaskValue.PRESENT),
+            "conn_type_id": (conn_type, pdbx.MaskValue.PRESENT),
+            "pdbx_dist_value": (f"{distance:.3f}", pdbx.MaskValue.PRESENT),
+            "pdbx_value_order": (
+                (order, pdbx.MaskValue.PRESENT) if order else ("", pdbx.MaskValue.MISSING)
+            ),
+        }
+        for partner, atom in ((1, atom_1), (2, atom_2)):
+            values[f"ptnr{partner}_symmetry"] = ("1_555", pdbx.MaskValue.PRESENT)
+            for column, source in _STRUCT_CONN_PARTNER_COLUMNS.items():
+                values[column.format(n=partner)] = _atom_site_value(atom_site, source, atom)
+        rows.append({
+            name: values.get(name, ("", pdbx.MaskValue.MISSING)) for name in struct_conn.keys()
+        })
+        logger.add(
+            f"Inter-residue bond missing from the input struct_conn added as {row_id}: "
+            f"{_atom_site_label(atom_site, atom_1)} - {_atom_site_label(atom_site, atom_2)}, "
+            f"{distance:.2f} A",
+            level="INFO",
+            conn_type_id=conn_type,
+            distance=round(distance, 3),
+        )
+
+    struct_conn = append_category_rows(struct_conn, rows)
+    if struct_conn_type is not None and "id" in struct_conn_type:
+        known_types = set(struct_conn_type["id"].as_array(str))
+        new_types = sorted({conn_type for *_, conn_type in missing} - known_types)
+        if new_types:
+            struct_conn_type = append_category_rows(struct_conn_type, [
+                {
+                    name: (conn_type, pdbx.MaskValue.PRESENT) if name == "id"
+                    else ("", pdbx.MaskValue.MISSING)
+                    for name in struct_conn_type.keys()
+                }
+                for conn_type in new_types
+            ])
+    logger.add(
+        "Inter-residue bonds missing from the input struct_conn added",
+        added_row_count=len(rows),
+    )
+    return struct_conn, struct_conn_type
+
+
+# struct_conn partner column ({n}: 1 or 2) -> atom_site column it is copied from
+_STRUCT_CONN_PARTNER_COLUMNS = {
+    "ptnr{n}_label_asym_id": "label_asym_id",
+    "ptnr{n}_label_comp_id": "label_comp_id",
+    "ptnr{n}_label_seq_id": "label_seq_id",
+    "ptnr{n}_label_atom_id": "label_atom_id",
+    "pdbx_ptnr{n}_label_alt_id": "label_alt_id",
+    "pdbx_ptnr{n}_PDB_ins_code": "pdbx_PDB_ins_code",
+    "ptnr{n}_auth_asym_id": "auth_asym_id",
+    "ptnr{n}_auth_comp_id": "auth_comp_id",
+    "ptnr{n}_auth_seq_id": "auth_seq_id",
+}
+
+
+def _next_struct_conn_id(row_ids: np.ndarray, conn_type: str) -> str:
+    """conn_type followed by 1 + the highest number of the ids of that form"""
+
+    numbers = [
+        int(row_id[len(conn_type):])
+        for row_id in row_ids
+        if row_id.startswith(conn_type) and row_id[len(conn_type):].isdigit()
+    ]
+    return f"{conn_type}{max(numbers, default=0) + 1}"
+
+
+def _atom_site_value(atom_site: Any, name: str, row: int) -> tuple[str, Any]:
+    """(value, MaskValue) of an atom_site cell; missing ('?') without the column"""
+
+    if name not in atom_site:
+        return "", pdbx.MaskValue.MISSING
+    column = atom_site[name]
+    mask = (
+        column.mask.array[row] if column.mask is not None else pdbx.MaskValue.PRESENT
+    )
+    return str(column.data.array[row]), mask
+
+
+def _atom_site_label(atom_site: Any, row: int) -> str:
+    """chain/comp_id seq_id ins_code/atom_id of an atom_site row, author fields first"""
+
+    def value(*names: str) -> str:
+        for name in names:
+            text, mask = _atom_site_value(atom_site, name, row)
+            if mask == pdbx.MaskValue.PRESENT:
+                return text
+        return ""
+
+    return (
+        f"{value('auth_asym_id', 'label_asym_id')}/{value('label_comp_id', 'auth_comp_id')} "
+        f"{value('auth_seq_id', 'label_seq_id')}{value('pdbx_PDB_ins_code')}/"
+        f"{value('label_atom_id', 'auth_atom_id')}"
+    )
 
 
 def _warn_hydrogens_at_copied_bonds(struct_conn: Any, atom_site: Any, atoms: Any) -> None:
