@@ -167,7 +167,10 @@ or unlabelled alternatives, see [Alternate locations and occupancy](#alternate-l
 structure that does not fit one whole-structure run), `analysis/run_log.json` and
 `analysis/benchmark.json`, and the Hydride logs `hydride_ligands.log` and `hydride_whole_structure.log`.
 With `--optimize-hydrogens` the result is `hydrogen_optimization/final/MAIN_RESULT_optimized.<ext>`
-instead.
+instead. The optimisation moves only hydrogens: for every heavy atom with H within 3 Å it cuts a
+fragment around it (C-C cuts capped with H by obabel), passes the fragment's total formal charge to xtb
+(`--chrg`) and relaxes the H with GFN-FF, all other atoms constrained; the `rf` engine is tried first
+and `lbfgs` only when `rf` fails. See [Hydrogen optimisation check](#hydrogen-optimisation-check).
 
 `--delete-auxiliary-files` keeps the result and its `charge_sources.json`, the source structure, the
 `formal_charges/` files `formal_charges.npy`, `formal_charges.json`, `after_system_prepare.pdb`,
@@ -773,6 +776,19 @@ parent are excluded. It also prints the pooled rate of all other runs of the tre
 `GATE PASSED` (exit 0) when the pooled run rate is at most 3x the deposited rate. It is not part of
 the regression check: impossible H···H pairs (< 1.0 Å) fail there through `check_invariants.py`,
 while this rate gate stays a dev tool.
+
+### Hydrogen optimisation check
+
+`python scripts/check_hydrogen_optimisation.py INPUT OUT` runs `run --optimize-hydrogens` on one
+structure into `OUT/run` (from an empty working directory) with every xtb call recorded by a wrapper
+first on `PATH`, and prints (and writes to `OUT/report.json`) the runtime of the run and of the
+`optimise_hydrogens` step, the xtb calls per engine and how many failed, the `--chrg` values, how many
+H moved and how far, and the warnings of the step. It needs `obabel` and `xtb` on `PATH` (see
+[Installation](#installation)). `--fake-xtb ok` replaces xtb by a stub that returns the fragment
+unchanged and `--fake-xtb fail-rf` one where every `rf` call fails: both check the call order,
+`--chrg` and the runtime around xtb without xtb installed. `--package-root DIR` runs the package from
+`DIR`, e.g. an older version from `git archive <rev> hydra_workflow | tar -x -C DIR`, for a before/after
+comparison. It is not part of the regression check, which runs without the optimisation.
 
 ### Valence check of the CIF results
 

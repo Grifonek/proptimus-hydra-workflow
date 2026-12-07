@@ -5,10 +5,16 @@ import os
 from Bio.PDB import Select, PDBIO, MMCIFIO, MMCIFParser, Superimposer, NeighborSearch, PDBParser
 from os import path
 from math import dist
+import numpy as np
 from rdkit import Chem
 import tqdm
 from datetime import datetime
 from typing import Any
+
+from hydra_workflow.services.output_finalizer_shared import atom_key
+
+# xtb optimisation engines, tried in this order; the next one only when the previous one gave no xtbopt.pdb
+XTB_ENGINES = ("rf", "lbfgs")
 
 
 class AtomSelector(Select):
@@ -32,7 +38,8 @@ class HydrogenOptimisationService:
                  output_mmCIF_file: str | None = None,
                  data_dir: str | None = None,
                  delete_auxiliary_files: bool = True,
-                 output_path: str | None = None) -> None:
+                 output_path: str | None = None,
+                 atom_charges: list[tuple[tuple[Any, ...], float]] | None = None) -> None:
         """
         :param input_mmCIF_file: PDB file containing the structure which should be prepared
         :param logger: loger of workflow to unify outputs
@@ -41,6 +48,9 @@ class HydrogenOptimisationService:
         :param delete_auxiliary_files: auxiliary files created during the preraparation will be deleted
         :param output_path: workflow-mode output directory; when provided the
             service can be used through optimise_hydrogens(structure_path)
+        :param atom_charges: formal charges of the input structure as
+            ((chain_id, res_id, ins_code, res_name, atom_name), charge); the
+            total charge of each optimised fragment is passed to xtb (--chrg)
         """
         self.logger = logger or __import__("hydra_workflow.services.logger_services", fromlist=["logger"]).logger
         self.workflow_output_path = Path(output_path) if output_path else None
@@ -48,6 +58,7 @@ class HydrogenOptimisationService:
         self.output_mmCIF_file = output_mmCIF_file
         self.data_dir = data_dir
         self.delete_auxiliary_files = delete_auxiliary_files
+        self.atom_charges = atom_charges
 
         if self.data_dir:
             Path(self.data_dir).mkdir(parents=True, exist_ok=True)
@@ -76,6 +87,46 @@ class HydrogenOptimisationService:
             if stdout_handle is not None:
                 stdout_handle.close()
 
+    def _try_atom_command(
+        self,
+        command: list[str],
+        substructure_data_dir: str,
+        stdout_path: str | Path | None = None,
+    ) -> Exception | None:
+        """Run obabel/xtb for one atom; the error if the command failed, else None.
+        A command that cannot be started (FileNotFoundError) ends the whole step."""
+
+        try:
+            self._run_command(command, cwd=substructure_data_dir, stdout_path=stdout_path)
+        except FileNotFoundError:
+            raise
+        except (subprocess.CalledProcessError, OSError) as exc:
+            return exc
+        return None
+
+    def _atom_command_failed(
+        self,
+        command: list[str],
+        error: str,
+        central_atom: Any,
+        bonded_hydrogens: list[Any],
+        substructure_data_dir: str,
+    ) -> None:
+        """The atom's bonded hydrogens are marked as not optimised and its
+        substructure folder is cleaned up as usual, so the run goes on with the next atom."""
+
+        self.logger.add(
+            "External command failed in hydrogen optimisation",
+            level="WARNING",
+            command=command[0],
+            atom_serial_number=central_atom.serial_number,
+            error=error,
+        )
+        for hydrogen in bonded_hydrogens:
+            hydrogen.optimised = False
+        if self.delete_auxiliary_files:
+            shutil.rmtree(substructure_data_dir, ignore_errors=True)
+
     def _run_atom_command(
         self,
         command: list[str],
@@ -84,29 +135,18 @@ class HydrogenOptimisationService:
         substructure_data_dir: str,
         stdout_path: str | Path | None = None,
     ) -> bool:
-        """Run obabel/xtb for one atom. On failure the atom's bonded hydrogens are
-        marked as not optimised, its substructure folder is cleaned up as usual
-        and False is returned, so the run goes on with the next atom. A command
-        that cannot be started (FileNotFoundError) still ends the whole step."""
+        """Run obabel/xtb for one atom; False (after _atom_command_failed) when it failed."""
 
-        try:
-            self._run_command(command, cwd=substructure_data_dir, stdout_path=stdout_path)
-        except FileNotFoundError:
-            raise
-        except (subprocess.CalledProcessError, OSError) as exc:
-            self.logger.add(
-                "External command failed in hydrogen optimisation",
-                level="WARNING",
-                command=command[0],
-                atom_serial_number=central_atom.serial_number,
-                error=f"{type(exc).__name__}: {exc}",
-            )
-            for hydrogen in bonded_hydrogens:
-                hydrogen.optimised = False
-            if self.delete_auxiliary_files:
-                shutil.rmtree(substructure_data_dir, ignore_errors=True)
-            return False
-        return True
+        error = self._try_atom_command(command, substructure_data_dir, stdout_path=stdout_path)
+        if error is None:
+            return True
+        self._atom_command_failed(command, self._describe_error(error), central_atom, bonded_hydrogens,
+                                  substructure_data_dir)
+        return False
+
+    @staticmethod
+    def _describe_error(error: Exception) -> str:
+        return f"{type(error).__name__}: {error}"
 
     @staticmethod
     def _xtb_environment() -> dict[str, str]:
@@ -152,6 +192,8 @@ class HydrogenOptimisationService:
         self.io = io
         self.structure = io.structure[0]
         self.selector = AtomSelector()
+        self._build_neighbor_search()
+        self._formal_charge_by_full_id = self._load_formal_charges()
         self.logger.print("ok")
 
         self.logger.print("Optimisation of hydrogens... ", end="", silence=True)
@@ -192,7 +234,77 @@ class HydrogenOptimisationService:
         self.io.save(f"{self.data_dir}/{self.output_mmCIF_file}")
         self.logger.print("ok")
 
-    def optimise_hydrogens(self, structure_path: str) -> dict[str, object]:
+    def _build_neighbor_search(self) -> None:
+        """One KD-tree per structure. Only hydrogen coordinates change during the run;
+        _search widens the query by the largest hydrogen shift and filters by the
+        current coordinates, so it finds the same atoms as a tree rebuilt for every atom."""
+
+        atoms = list(self.structure.get_atoms())
+        self.kdtree = NeighborSearch(atoms)
+        self._tree_coords = {atom.full_id: np.array(atom.coord, dtype="d") for atom in atoms}
+        self._max_shift = 0.0
+
+    def _search(self, center: Any, radius: float) -> list[Any]:
+        """Atoms within radius of center at their current coordinates."""
+
+        candidates = self.kdtree.search(center=center, radius=radius + self._max_shift, level="A")
+        if self._max_shift == 0.0:
+            return candidates
+        center = np.asarray(center, dtype="d")
+        radius_sq = radius * radius
+        found = []
+        for atom in candidates:
+            delta = np.asarray(atom.coord, dtype="d") - center
+            if delta[0] * delta[0] + delta[1] * delta[1] + delta[2] * delta[2] <= radius_sq:
+                found.append(atom)
+        return found
+
+    def _move_atom(self, atom: Any, coord: Any) -> None:
+        atom.coord = coord
+        shift = float(np.linalg.norm(np.asarray(coord, dtype="d") - self._tree_coords[atom.full_id]))
+        # a small margin keeps float32 rounding of the coordinates on the safe side
+        self._max_shift = max(self._max_shift, shift + 1e-3)
+
+    def _load_formal_charges(self) -> dict[tuple[Any, ...], float]:
+        """Formal charge of every atom of the structure (0 for atoms without one)."""
+
+        if self.atom_charges is None:
+            self.logger.add_warning(
+                "Formal charges not given to the hydrogen optimisation, every fragment is optimised as neutral"
+            )
+            return {}
+        charges = {}
+        for key, charge in self.atom_charges:
+            normalized = atom_key(*key)
+            if normalized is not None:
+                charges[normalized] = float(charge)
+        charge_by_full_id = {}
+        missing = 0
+        for atom in self.structure.get_atoms():
+            residue = atom.get_parent()
+            key = atom_key(residue.get_parent().id, residue.id[1], residue.id[2],
+                           residue.resname, atom.get_id())
+            if key in charges:
+                charge_by_full_id[atom.full_id] = charges[key]
+            elif atom.element != "H":
+                missing += 1
+        if missing:
+            self.logger.add_warning(
+                "Heavy atoms without a formal charge in the hydrogen optimisation are taken as neutral",
+                atoms=missing,
+            )
+        return charge_by_full_id
+
+    def _fragment_charge(self, atoms: list[Any]) -> int:
+        """Total formal charge of a fragment; the hydrogens obabel adds to cut C-C bonds are neutral."""
+
+        return int(round(sum(self._formal_charge_by_full_id.get(atom.full_id, 0.0) for atom in atoms)))
+
+    def optimise_hydrogens(
+        self,
+        structure_path: str,
+        atom_charges: list[tuple[tuple[Any, ...], float]] | None = None,
+    ) -> dict[str, object]:
         """Optimise the hydrogens; only hydrogen_optimization/final/<stem>_optimized<suffix> is kept.
 
         The per-atom substructure folders (several GB for a large protein) are
@@ -244,6 +356,7 @@ class HydrogenOptimisationService:
             output_mmCIF_file=output_file,
             data_dir=str(data_dir),
             delete_auxiliary_files=True,  # each substructure folder right after its atom
+            atom_charges=atom_charges,
         )
         try:
             legacy.optimise()
@@ -279,26 +392,27 @@ class HydrogenOptimisationService:
             "optimized_file": str(final_output_path),
         }
 
+    def _closest_atom(self, coord: Any, radius: float) -> Any:
+        """The atom nearest to coord (written to a substructure PDB, so rounded) within radius."""
+
+        center = np.asarray(coord, dtype="d")
+        return min(self._search(center=center, radius=radius),
+                   key=lambda atom: float(np.sum((np.asarray(atom.coord, dtype="d") - center) ** 2)))
+
     def optimise_atom(self, central_atom: Any) -> None:
 
         # creation of substructure
-        self.kdtree = NeighborSearch(list(self.structure.get_atoms()))
         substructure_data_dir = f"{self.data_dir}/sub_{central_atom.serial_number}"
         Path(substructure_data_dir).mkdir(parents=True, exist_ok=True)
-        bonded_hydrogens = [atom for atom in self.kdtree.search(center=central_atom.coord,
-                                                                radius=3,
-                                                                level="A") if atom.element == "H"]
+        bonded_hydrogens = [atom for atom in self._search(center=central_atom.coord,
+                                                          radius=3) if atom.element == "H"]
         if not bonded_hydrogens:
             return
         bonded_hydrogens_full_ids = (set(atom.full_id for atom in bonded_hydrogens))
 
         # create and save min_radius and max_radius substructures by biopython
-        atoms_in_6A = self.kdtree.search(center=central_atom.coord,
-                                         radius=6,
-                                         level="A")
-        atoms_in_12A = self.kdtree.search(center=central_atom.coord,
-                                          radius=12,
-                                          level="A")
+        atoms_in_6A = self._search(center=central_atom.coord, radius=6)
+        atoms_in_12A = self._search(center=central_atom.coord, radius=12)
         self.selector.full_ids = set([atom.full_id for atom in atoms_in_6A])
         self.io.save(file=f"{substructure_data_dir}/atoms_in_6A.pdb",
                      select=self.selector,
@@ -362,9 +476,7 @@ class HydrogenOptimisationService:
         # create substructure in Biopython library
         # we prefer to use kdtree because serial_id may be discontinuous in some pdbs files
         # for example, a structure with PDB code 107d and its serial numbers 218 and 445
-        substructure_atoms = [self.kdtree.search(center=coord,
-                                                 radius=0.1,
-                                                 level="A")[0] for coord in substructure_coord_dict.keys()]
+        substructure_atoms = [self._closest_atom(coord, radius=0.1) for coord in substructure_coord_dict.keys()]
         self.selector.full_ids = set([atom.full_id for atom in substructure_atoms])
         self.io.save(file=f"{substructure_data_dir}/substructure.pdb",
                      select=self.selector,
@@ -405,42 +517,47 @@ class HydrogenOptimisationService:
                     added_hydrogen_indices.append(str(added_hydrogen_indices_counter)) # added hydrogens should be also constrained
                     added_hydrogen_indices_counter += 1
 
-        # optimise substructure by xtb
+        # optimise substructure by xtb: rf first, L-ANCOPT (lbfgs) only when rf gives no result
         xtb_settings_template = """$constrain
         atoms: xxx
         force constant=10
         $end
         $opt
-        engine=rf
+        engine=yyy
         $end
         """
-        substructure_settings = xtb_settings_template.replace("xxx", ", ".join(constrained_atom_indices + added_hydrogen_indices))
-        with open(f"{substructure_data_dir}/xtb_settings.inp", "w") as xtb_settings_file:
-            xtb_settings_file.write(substructure_settings)
-        # second try by L-ANCOPT
-        xtb_output_path = Path(substructure_data_dir) / "xtb_output.txt"
-        if not path.isfile(f"{substructure_data_dir}/xtbopt.pdb"):
-            substructure_settings = open(f"{substructure_data_dir}/xtb_settings.inp", "r").read().replace("rf","lbfgs")
+        constrained_atoms = ", ".join(constrained_atom_indices + added_hydrogen_indices)
+        xtb_command = [
+            "xtb",
+            "repaired_substructure.pdb",
+            "--gfnff",
+            "--chrg",
+            str(self._fragment_charge(substructure_atoms)),
+            "--input",
+            "xtb_settings.inp",
+            "--opt",
+            "--gbsa",
+            "water",
+            "--verbose",
+        ]
+        xtb_optimised_path = Path(substructure_data_dir) / "xtbopt.pdb"
+        xtb_errors = []
+        for engine in XTB_ENGINES:
             with open(f"{substructure_data_dir}/xtb_settings.inp", "w") as xtb_settings_file:
-                xtb_settings_file.write(substructure_settings)
-            if not self._run_atom_command(
-                [
-                    "xtb",
-                    "repaired_substructure.pdb",
-                    "--gfnff",
-                    "--input",
-                    "xtb_settings.inp",
-                    "--opt",
-                    "--gbsa",
-                    "water",
-                    "--verbose",
-                ],
-                central_atom,
-                bonded_hydrogens,
-                substructure_data_dir,
-                stdout_path=xtb_output_path,
-            ):
-                return
+                xtb_settings_file.write(xtb_settings_template.replace("xxx", constrained_atoms).replace("yyy", engine))
+            # nothing of an earlier attempt may be read by this one
+            for leftover in ("xtbopt.pdb", "xtbrestart", "gfnff_topo"):
+                (Path(substructure_data_dir) / leftover).unlink(missing_ok=True)
+            xtb_error = self._try_atom_command(xtb_command, substructure_data_dir,
+                                               stdout_path=Path(substructure_data_dir) / f"xtb_output_{engine}.txt")
+            if xtb_error is None and xtb_optimised_path.is_file():
+                break
+            if xtb_error is not None:
+                xtb_errors.append(f"{engine}: {self._describe_error(xtb_error)}")
+        if not xtb_optimised_path.is_file() and xtb_errors:
+            self._atom_command_failed(xtb_command, "; ".join(xtb_errors), central_atom, bonded_hydrogens,
+                                      substructure_data_dir)
+            return
 
         if path.isfile(f"{substructure_data_dir}/xtbopt.pdb"):
             optimised_substructure = PDBParser(QUIET=True).get_structure(id="structure",
@@ -457,7 +574,8 @@ class HydrogenOptimisationService:
             sup.apply(optimised_substructure.get_atoms())
             for atom in optimised_substructure.get_atoms():
                 if atom.full_id in bonded_hydrogens_full_ids:
-                    self.structure[atom.get_parent().get_parent().id][atom.get_parent().id][atom.name].coord = atom.coord
+                    self._move_atom(self.structure[atom.get_parent().get_parent().id][atom.get_parent().id][atom.name],
+                                    atom.coord)
         else:
             for hydrogen in bonded_hydrogens:
                 hydrogen.optimised = False
