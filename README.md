@@ -534,18 +534,20 @@ as `AROM` (flag `Y`): one `HIS` component serves every tautomer, and the CCD Kek
 contradicts a neutral HID (H on ND1, ND1 0 / NE2 0). The four N–Fe bonds of HEM are not in
 `_chem_comp_bond` but in `_struct_conn` as `metalc` rows (partners in the same residue): the CCD Kekulé
 form of HEM (NB=C4B, ND=C1D) fits the porphyrinate charges of the cofactor table (NA, NC −1) only
-without covalent N–Fe bonds. `_struct_conn` (with `_struct_conn_type`)
+without covalent N–Fe bonds. Likewise the Fe–S bonds of the iron–sulfur clusters SF4, F3S and FES are
+`metalc` rows of `_struct_conn`, not in `_chem_comp_bond`: the cofactor table's ionic charges (S −2,
+Fe +2/+3) fit only without covalent Fe–S bonds. `_struct_conn` (with `_struct_conn_type`)
 holds the input's rows whose two partner atoms exist in the result, copied verbatim, also saved in
 `preserved_blocks.cif`, followed by a row for every other inter-residue bond of the workflow's bond list
 (a crosslink found by distance, an undeclared diselenide; peptide and phosphodiester links between
-adjacent canonical residues excepted, as in a PDB result's CONECT records) and for every HEM N–Fe bond
-the input does not declare: `conn_type_id` `disulf` for
+adjacent canonical residues excepted, as in a PDB result's CONECT records) and for every HEM N–Fe or
+Fe–S cluster bond the input does not declare: `conn_type_id` `disulf` for
 S–S, `metalc` for a coordination bond, otherwise `covale`, id `<conn_type_id><n>` after the input's ids,
 partner fields from `_atom_site`, symmetry `1_555`, `pdbx_dist_value` and `pdbx_value_order`, every
 other column `?`; a `conn_type_id` new to the input's `_struct_conn_type` gets a row there. Each added
 row is logged. Without input `_struct_conn` rows, it lists the
-workflow's inter-residue bonds and the HEM N–Fe bonds instead (biotite's columns: id, type, order and
-the label fields of the partners). PDB results keep their CONECT records.
+workflow's inter-residue bonds and the HEM N–Fe and Fe–S cluster bonds instead (biotite's columns: id,
+type, order and the label fields of the partners). PDB results keep their CONECT records.
 
 Disulfides: the disulfide bonds the input declares (`_struct_conn` rows of type `disulf`, PDB `SSBOND`
 records) are saved at the start in `input_metadata/disulfides.json` (kept and inherited like the
