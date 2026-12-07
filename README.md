@@ -201,7 +201,9 @@ water's own O; heavy atoms never move. A water without such a partner keeps Hydr
 recompute still completes (issue #10). The web app copies only the files it lists as recompute inputs:
 `run/formal_charges/after_system_prepare_optimised.pdb` must be listed there (optional entry), and so
 must `hydride/ligand_bonds.json` (optional entry; the SDF bonds and no-hydrogen atoms of ligands, see
-[Ligand bonds](#ligand-bonds)). Without it a recompute behaves as before.
+[Ligand bonds](#ligand-bonds)). Without it a recompute behaves as before. Likewise
+`input_metadata/pdb_records.pdb` (optional, inherited; PDB jobs since issue #25): without it a recompute of a
+PDB job writes no `LINK`, metal `CONECT` or `TER` records.
 
 ```bash
 hydra-workflow recompute --output-dir out/1h2o-edit --request request.json --parent-dir out/1h2o
@@ -313,7 +315,7 @@ From PDBFixer on, PDB and mmCIF inputs take one code path in mmCIF (issue #8): r
 metadata are saved, a PDB input is converted with gemmi to `input_metadata/<input stem>.internal.cif`
 (atom order, author chain IDs, residue numbers, insertion codes and names kept; LINK/SSBOND as
 `_struct_conn`, CRYST1 as `_cell`/`_symmetry`). A CIF input is used as it is. The input metadata
-(residue map, B-factors, occupancies, ANISOU, CRYST1/SCALE, disulfides, covalent links) are still read from the input-format
+(residue map, B-factors, occupancies, ANISOU, CRYST1/SCALE, LINK/TER, disulfides, covalent links) are still read from the input-format
 copy, and the result keeps the input's format.
 
 The pipeline makes no network access. PDBFixer gets no templates for nonstandard residues and
@@ -437,7 +439,7 @@ The rules, their sources and their validation are documented in
   protein step made it a thiolate.
 - Side-chain flips: an Asn/Gln amide or His ring whose N or C atom faces a metal is flipped (rule
   `P11`): the atoms of each pair exchange positions in the source structure of the final Hydride step,
-  and the input B-factors, anisotropic data and `_struct_conn` rows saved in `input_metadata/` follow
+  and the input B-factors, anisotropic data, `_struct_conn` rows and PDB `LINK` records saved in `input_metadata/` follow
   the positions, so the result keeps the heavy-atom positions of the input. Neutron structures are not
   flipped. Nothing else is flipped.
 - Low-occupancy ions (rule `D6`): a metal ion with an input occupancy below 0.20
@@ -566,7 +568,9 @@ partner fields from `_atom_site`, symmetry `1_555`, `pdbx_dist_value` and `pdbx_
 other column `?`; a `conn_type_id` new to the input's `_struct_conn_type` gets a row there. Each added
 row is logged. Without input `_struct_conn` rows, it lists the
 workflow's inter-residue bonds and the HEM N–Fe and Fe–S cluster bonds instead (biotite's columns: id,
-type, order and the label fields of the partners). PDB results keep their CONECT records.
+type, order and the label fields of the partners). PDB results keep their CONECT records (remapped to
+the final atom serials) and get the input's `LINK` records with `CONECT` for metal coordination, see
+[Output: numbering and preserved input data](#output-numbering-and-preserved-input-data).
 
 Disulfides: the disulfide bonds the input declares (`_struct_conn` rows of type `disulf`, PDB `SSBOND`
 records) are saved at the start in `input_metadata/disulfides.json` (kept and inherited like the
@@ -614,6 +618,29 @@ well. A PDB result gets the input's `CRYST1` and `SCALE1`–`SCALE3` records ver
 in `input_metadata/cryst1.pdb` (kept and inherited like the residue map; the file of a run made before
 issue #24 holds only `CRYST1`, so a recompute of such a run writes no `SCALE`); no other header record
 is added.
+
+PDB chain ends, links and END: the input's `LINK` records and the `TER` records of its model 1 are saved
+at the start in `input_metadata/pdb_records.pdb` (verbatim, in file order; a `TER` without residue
+fields gets those of the atom record before it; written only when there are any, kept and inherited like
+the residue map; a side-chain flip at a metal site renames the flipped atoms in its `LINK` records, as in
+`_struct_conn`). A PDB result gets:
+
+- the `LINK` records whose two partner atoms exist in the result (matched by original identity),
+  verbatim, before `CRYST1`. The source is what the input declares; coordination the metal step finds by
+  distance (`formal_charges/metal_sites.json`) adds no `LINK`. A CIF result keeps the input's `metalc`
+  rows of `_struct_conn` the same way.
+- `CONECT` records for each such `LINK` with a metal partner whose two partners have the same symmetry
+  operator (coordination within the model), unless the two atoms are already bonded. Covalent `LINK`
+  bonds are already in the CONECT records written from the workflow's bond list. With such an addition the
+  `CONECT` block is rewritten in atom serial order, the new partners after the old ones of an atom.
+- a `TER` record after the last atom of each residue a saved `TER` names (the last residue of a polymer
+  chain), with that atom's residue fields. As the PDB format defines it, a `TER` record takes the next
+  serial number, so every atom after it has a serial one higher per `TER` before it; `CONECT` and `ANISOU`
+  use the final serials, and `charge_sources.json` (file order, not serials) is not affected.
+- an `END` record as the last line.
+
+A recompute of a run without `pdb_records.pdb` (made before issue #25) writes no `LINK`, metal `CONECT`
+or `TER`, only `END`.
 
 Residue schemes: a CIF result gets the input's `_pdbx_poly_seq_scheme`, `_pdbx_nonpoly_scheme` and
 `_pdbx_branch_scheme` (glycans; saved in `preserved_blocks.cif`), matched to the result's residues by

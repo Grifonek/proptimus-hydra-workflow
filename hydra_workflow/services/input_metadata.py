@@ -48,6 +48,14 @@ each, in this order), only when the input has any of them. The
 OutputFinalizer copies them into the PDB result. A file of an older run holds
 the CRYST1 line only.
 
+For PDB input, ``<run>/input_metadata/pdb_records.pdb`` holds the input's
+``LINK`` records verbatim and the ``TER`` records of model 1 (one line each,
+in file order; a ``TER`` without residue fields gets those of the atom record
+before it), only when the input has any of them. The OutputFinalizer writes
+the ``LINK`` records whose partners exist in the PDB result, ``CONECT``
+records for those with a metal partner, and a ``TER`` after each residue a
+saved ``TER`` names.
+
 ``<run>/input_metadata/disulfides.json`` holds the disulfide bonds the input
 declares (CIF ``_struct_conn`` rows of type ``disulf``, PDB ``SSBOND``
 records) as pairs of original residue identities, only when there are any.
@@ -89,6 +97,7 @@ INPUT_METADATA_DIRNAME = "input_metadata"
 RESIDUE_MAP_FILENAME = "residue_map.json"
 PRESERVED_BLOCKS_FILENAME = "preserved_blocks.cif"
 CRYST1_FILENAME = "cryst1.pdb"
+PDB_RECORDS_FILENAME = "pdb_records.pdb"
 DISULFIDES_FILENAME = "disulfides.json"
 COVALENT_LINKS_FILENAME = "covalent_links.json"
 COVALENT_LINKS_VERSION = 1
@@ -140,6 +149,10 @@ def atom_anisotrop_path(output_dir: str | Path) -> Path:
 
 def cryst1_path(output_dir: str | Path) -> Path:
     return Path(output_dir) / INPUT_METADATA_DIRNAME / CRYST1_FILENAME
+
+
+def pdb_records_path(output_dir: str | Path) -> Path:
+    return Path(output_dir) / INPUT_METADATA_DIRNAME / PDB_RECORDS_FILENAME
 
 
 def disulfides_path(output_dir: str | Path) -> Path:
@@ -253,6 +266,75 @@ def load_crystal_records(path: str | Path) -> list[str]:
     ]
 
 
+PDB_LINK_RECORD = "LINK  "
+PDB_TER_RECORD = "TER   "
+# resName, chainID, resSeq and iCode of an ATOM/HETATM/TER record
+PDB_RESIDUE_FIELDS = slice(17, 27)
+
+
+def save_pdb_records(structure_path: str | Path, output_dir: str | Path) -> Path | None:
+    """Copy the LINK records and the TER records of model 1 of a PDB input to
+    pdb_records.pdb, in file order. LINK records verbatim; a TER record verbatim
+    when it names its residue, else with the residue fields (columns 18-27) of
+    the atom record before it. Returns its path, or None when the input has
+    neither (no file is written)."""
+
+    records: list[str] = []
+    previous_atom: str | None = None
+    with open(structure_path, encoding="utf-8", errors="replace") as handle:
+        in_model_1 = True
+        for raw in handle:
+            line = raw.rstrip("\r\n")
+            record = line[:6]
+            if record == PDB_LINK_RECORD:
+                records.append(line)
+            elif record == "ENDMDL":
+                in_model_1 = False
+            elif not in_model_1:
+                continue
+            elif record in ("ATOM  ", "HETATM"):
+                previous_atom = line
+            elif record.rstrip() == "TER":
+                line = line.ljust(80)
+                if not line[PDB_RESIDUE_FIELDS].strip():
+                    if previous_atom is None:
+                        continue
+                    line = (
+                        line[:PDB_RESIDUE_FIELDS.start]
+                        + previous_atom.ljust(80)[PDB_RESIDUE_FIELDS]
+                        + line[PDB_RESIDUE_FIELDS.stop:]
+                    )
+                records.append(PDB_TER_RECORD + line[6:])
+    if not records:
+        logger.add("Input has no LINK or TER records, the result gets none")
+        return None
+    path = pdb_records_path(output_dir)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text("".join(f"{line}\n" for line in records), encoding="utf-8")
+    logger.add(
+        "Input LINK and TER records preserved",
+        link_count=sum(1 for line in records if line[:6] == PDB_LINK_RECORD),
+        ter_count=sum(1 for line in records if line[:6] == PDB_TER_RECORD),
+        pdb_records_path=str(path),
+    )
+    return path
+
+
+def load_pdb_records(path: str | Path) -> tuple[list[str], list[str]]:
+    """The LINK lines and the TER lines of pdb_records.pdb (without line
+    breaks), each in file order; both [] when the file does not exist (runs
+    made before it existed)."""
+
+    path = Path(path)
+    if not path.is_file():
+        return [], []
+    lines = [line.rstrip("\r") for line in path.read_text(encoding="utf-8").split("\n")]
+    return (
+        [line for line in lines if line[:6] == PDB_LINK_RECORD],
+        [line for line in lines if line[:6] == PDB_TER_RECORD],
+    )
+
+
 ResidueIdentity = tuple[str, int, str]
 
 
@@ -336,17 +418,35 @@ def is_non_metal_element(element: str | None) -> bool:
     return element in COVALENT_RADII and element not in METAL_CLASS
 
 
-def _pdb_link_atoms(line: str) -> tuple[AtomIdentity | None, AtomIdentity | None]:
-    """Original atom identities of both partners of a PDB LINK record; None for
-    both when the partners are in different symmetry copies."""
+# atom name fields of the two partners of a PDB LINK record
+PDB_LINK_NAMES = (slice(12, 16), slice(42, 46))
+
+
+def pdb_link_partners(line: str) -> tuple[AtomIdentity | None, AtomIdentity | None]:
+    """Original atom identities of both partners of a PDB LINK record (None for
+    a partner without a valid identity), whatever their symmetry operators."""
 
     line = line.rstrip("\r\n").ljust(80)
-    if line[59:65].strip() != line[66:72].strip():
-        return None, None
     return (
         _atom_identity_or_none(line[21], line[22:26], line[26], line[17:20], line[12:16]),
         _atom_identity_or_none(line[51], line[52:56], line[56], line[47:50], line[42:46]),
     )
+
+
+def pdb_link_same_copy(line: str) -> bool:
+    """Whether both partners of a PDB LINK record have the same symmetry operator"""
+
+    line = line.rstrip("\r\n").ljust(80)
+    return line[59:65].strip() == line[66:72].strip()
+
+
+def _pdb_link_atoms(line: str) -> tuple[AtomIdentity | None, AtomIdentity | None]:
+    """Original atom identities of both partners of a PDB LINK record; None for
+    both when the partners are in different symmetry copies."""
+
+    if not pdb_link_same_copy(line):
+        return None, None
+    return pdb_link_partners(line)
 
 
 def save_covalent_links(structure_path: str | Path, suffix: str, output_dir: str | Path) -> Path | None:

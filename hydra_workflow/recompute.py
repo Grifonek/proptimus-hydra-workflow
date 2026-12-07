@@ -37,6 +37,7 @@ from hydra_workflow.services.input_metadata import (
     atom_anisotrop_path,
     atom_b_factors_path,
     cryst1_path,
+    pdb_records_path,
     preserved_blocks_path,
     residue_map_path,
 )
@@ -339,6 +340,7 @@ def recompute(
                 atom_b_factors_path=atom_b_factors_path(output_dir),
                 cryst1_path=cryst1_path(output_dir),
                 atom_anisotrop_path=atom_anisotrop_path(output_dir),
+                pdb_records_path=pdb_records_path(output_dir),
             )
         )
 

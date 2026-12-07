@@ -34,11 +34,13 @@ from hydra_workflow.services.input_metadata import (
     covalent_links_path,
     cryst1_path,
     disulfides_path,
+    pdb_records_path,
     preserved_blocks_path,
     residue_map_path,
     save_covalent_links,
     save_cryst1,
     save_disulfides,
+    save_pdb_records,
     save_preserved_blocks,
 )
 
@@ -144,6 +146,8 @@ class MainRunner:
         else:
             # CRYST1 and SCALEn records, copied to the PDB result by the OutputFinalizer
             save_cryst1(structure_path, self.output_dir)
+            # LINK and TER records, written to the PDB result by the OutputFinalizer
+            save_pdb_records(structure_path, self.output_dir)
         # per-atom input B-factors and occupancies, restored by the OutputFinalizer
         capture_atom_b_factors(structure_path, suffix, self.output_dir)
         # per-atom input anisotropic data, copied by the OutputFinalizer
@@ -312,6 +316,7 @@ class MainRunner:
             atom_b_factors_path=atom_b_factors_path(self.output_dir),
             cryst1_path=cryst1_path(self.output_dir),
             atom_anisotrop_path=atom_anisotrop_path(self.output_dir),
+            pdb_records_path=pdb_records_path(self.output_dir),
         )
 
     @timed_step("validate_result_cif")
@@ -639,6 +644,7 @@ class MainRunner:
                         atom_b_factors_path(self.output_dir),
                         atom_anisotrop_path(self.output_dir),
                         cryst1_path(self.output_dir),
+                        pdb_records_path(self.output_dir),
                         disulfides_path(self.output_dir),
                         covalent_links_path(self.output_dir),
                         benchmark_path,
