@@ -284,14 +284,21 @@ class MainRunner:
         )
 
     @timed_step("optimise_hydrogens")
-    def optimise_hydrogens(self, structure_path: str) -> dict[str, object]:
-        return self.hydrogen_optimisation_service.optimise_hydrogens(structure_path=structure_path)
+    def optimise_hydrogens(
+        self,
+        structure_path: str,
+        atom_charges: list[tuple[tuple[Any, ...], float]] | None = None,
+    ) -> dict[str, object]:
+        return self.hydrogen_optimisation_service.optimise_hydrogens(
+            structure_path=structure_path,
+            atom_charges=atom_charges,
+        )
 
     @timed_step("finalize_output")
     def finalize_output(
         self,
         result_path: str,
-        atom_charges: list[object] | None = None,
+        atom_charges: list[tuple[tuple[Any, ...], float]] | None = None,
         bonds: list[object] | None = None,
         atom_charge_sources: list[object] | None = None,
     ) -> str:
@@ -533,7 +540,10 @@ class MainRunner:
 
             # --------- optional Hs optimalisation ---------
             if hydrogens_optimization_enabled:
-                optimization_result = self.optimise_hydrogens(structure_path=final_result_path)
+                optimization_result = self.optimise_hydrogens(
+                    structure_path=final_result_path,
+                    atom_charges=result_protein["final_atom_charges"],
+                )
                 if isinstance(optimization_result, dict):
                     optimized_result_path = optimization_result.get("result_path")
                     if optimized_result_path:
