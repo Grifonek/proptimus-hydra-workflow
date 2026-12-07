@@ -142,7 +142,7 @@ class MainRunner:
             # chosen conformer, everything else verbatim from the input
             save_preserved_blocks(input_path, self.output_dir, struct_conn_path=structure_path)
         else:
-            # CRYST1 record, copied to the PDB result by the OutputFinalizer
+            # CRYST1 and SCALEn records, copied to the PDB result by the OutputFinalizer
             save_cryst1(structure_path, self.output_dir)
         # per-atom input B-factors and occupancies, restored by the OutputFinalizer
         capture_atom_b_factors(structure_path, suffix, self.output_dir)

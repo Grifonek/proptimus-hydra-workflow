@@ -49,7 +49,7 @@ _FITTED_CATEGORIES = ("chem_comp", "atom_type")
 _CIF_CATEGORY_ORDER = (
     "entry", "struct", "cell", "symmetry",
     *ENTITY_CATEGORIES,
-    "chem_comp", "atom_type", "atom_site", "atom_site_anisotrop",
+    "chem_comp", "atom_sites", "atom_type", "atom_site", "atom_site_anisotrop",
 )
 
 
@@ -397,12 +397,13 @@ def _check_label_consistency(block: Any) -> None:
 
 # --------- residue schemes ---------
 def _write_schemes_cif(block: Any, scheme_categories: dict[str, Any]) -> None:
-    """The input's _pdbx_poly_seq_scheme and _pdbx_nonpoly_scheme
-    (only when present), reconciled with the result's atom_site by author
-    identity (pdb_strand_id, pdb_seq_num, pdb_ins_code, mon_id).
+    """The input's _pdbx_poly_seq_scheme, _pdbx_nonpoly_scheme and
+    _pdbx_branch_scheme (only when present), reconciled with the result's
+    atom_site by author identity (see _scheme_keys).
     poly_seq_scheme: a matched row the input did not model gets its author
-    fields filled, an unmatched row the input modelled gets '?'. nonpoly_scheme:
-    unmatched rows are dropped. Result residues without a row are logged only."""
+    fields filled, an unmatched row the input modelled gets '?'. nonpoly_scheme
+    and branch_scheme: unmatched rows are dropped. Result residues without a
+    row are logged only."""
 
     if not scheme_categories:
         logger.add("Input has no residue scheme categories, the result gets none")
@@ -428,7 +429,7 @@ def _write_schemes_cif(block: Any, scheme_categories: dict[str, Any]) -> None:
     covered: set[tuple[str, str, str, str]] = set()
 
     for name, category in scheme_categories.items():
-        keys = _scheme_keys(category)
+        keys = _scheme_keys(category, name)
         covered.update(keys)
         matched = np.array([key in present for key in keys], dtype=bool)
         if name == "pdbx_poly_seq_scheme":
@@ -439,7 +440,7 @@ def _write_schemes_cif(block: Any, scheme_categories: dict[str, Any]) -> None:
             )
         else:
             logger.add(
-                "Input _pdbx_nonpoly_scheme reconciled with the result",
+                f"Input _{name} reconciled with the result",
                 input_row_count=category.row_count,
                 copied_row_count=int(matched.sum()),
                 dropped_row_count=int((~matched).sum()),
@@ -447,7 +448,7 @@ def _write_schemes_cif(block: Any, scheme_categories: dict[str, Any]) -> None:
             for key, m in zip(keys, matched):
                 if not m:
                     logger.add_warning(
-                        "Input _pdbx_nonpoly_scheme row dropped: the residue is not in the result",
+                        f"Input _{name} row dropped: the residue is not in the result",
                         **_scheme_residue_fields(key),
                     )
             if not matched.any():
@@ -469,10 +470,15 @@ def _scheme_residue_fields(key: tuple[str, str, str, str]) -> dict[str, object]:
     return original_residue_fields(comp, chain, seq, ins)
 
 
-def _scheme_keys(category: Any) -> list[tuple[str, str, str, str]]:
+def _scheme_keys(
+    category: Any, name: str = "pdbx_poly_seq_scheme"
+) -> list[tuple[str, str, str, str]]:
     """(pdb_strand_id, pdb_seq_num, pdb_ins_code, mon_id) per scheme row,
     comparable to the (auth_asym_id, auth_seq_id, pdbx_PDB_ins_code,
-    auth_comp_id) of atom_site."""
+    auth_comp_id) of atom_site. _pdbx_branch_scheme has no strand id and no
+    insertion code: its atom_site author identity is (pdb_asym_id,
+    pdb_seq_num, '', pdb_mon_id); its auth_* columns are the legacy PDB
+    format numbering, not atom_site's."""
 
     def column(name: str) -> np.ndarray:
         return (
@@ -480,11 +486,15 @@ def _scheme_keys(category: Any) -> list[tuple[str, str, str, str]]:
             else np.full(category.row_count, ".")
         )
 
+    if name == "pdbx_branch_scheme":
+        chains = column("pdb_asym_id")
+        comps = column("pdb_mon_id" if "pdb_mon_id" in category else "mon_id")
+    else:
+        chains, comps = column("pdb_strand_id"), column("mon_id")
     return [
         (str(chain).strip(), str(seq).strip(), normalize_ins_code(ins), str(comp).strip())
         for chain, seq, ins, comp in zip(
-            column("pdb_strand_id"), column("pdb_seq_num"),
-            column("pdb_ins_code"), column("mon_id"),
+            chains, column("pdb_seq_num"), column("pdb_ins_code"), comps,
         )
     ]
 
@@ -562,13 +572,18 @@ def _write_metadata_cif(
                 )
                 if comp_id not in comp_ids
             )
-        # so are the mon_ids of the sequence, also residues without atoms in the model
-        for category in ("entity_poly_seq", "pdbx_poly_seq_scheme"):
-            if category in block:
+        # so are the mon_ids of the sequence, also residues without atoms in the model,
+        # and the comp_ids of the branched entities
+        for category, column in (
+            ("entity_poly_seq", "mon_id"),
+            ("pdbx_poly_seq_scheme", "mon_id"),
+            ("pdbx_entity_branch_list", "comp_id"),
+        ):
+            if category in block and column in block[category]:
                 comp_ids.extend(
                     comp_id for comp_id in dict.fromkeys(
                         str(comp_id).strip()
-                        for comp_id in block[category]["mon_id"].as_array(str)
+                        for comp_id in block[category][column].as_array(str)
                     )
                     if comp_id not in comp_ids
                 )

@@ -10,7 +10,7 @@ from hydra_workflow.services.input_metadata import (
     load_atom_anisotrop,
     load_atom_b_factors,
     load_atom_occupancies,
-    load_cryst1,
+    load_crystal_records,
     load_preserved_categories,
     load_residue_lookup,
 )
@@ -69,16 +69,16 @@ class OutputFinalizer:
         (CIF input only). When it exists, its entity categories are copied
         into a CIF result, and its struct_conn rows whose partner atoms
         exist replace the result's struct_conn, with struct_conn_type.
-        Its _entry, _struct, _cell and _symmetry are copied verbatim, its
+        Its _entry, _struct, _cell, _symmetry and _atom_sites are copied verbatim, its
         _chem_comp and _atom_type are fitted to the comp_ids and elements of
         the result, and the result's data block gets the input's name.
-        Its _pdbx_poly_seq_scheme and _pdbx_nonpoly_scheme are reconciled
+        Its _pdbx_poly_seq_scheme, _pdbx_nonpoly_scheme and _pdbx_branch_scheme are reconciled
         with the result's atom_site. PDB results ignore it.
 
         cryst1_path: input_metadata/cryst1.pdb of the run (PDB input only).
-        When it exists, its CRYST1 line is written verbatim into a PDB result
-        before the first MODEL/ATOM/HETATM record, replacing any CRYST1 there.
-        CIF results ignore it.
+        When it exists, its CRYST1 and SCALE1-SCALE3 lines are written verbatim
+        into a PDB result before the first MODEL/ATOM/HETATM record, replacing
+        any CRYST1/SCALEn there. CIF results ignore it.
 
         bonds: final bond list as returned by the hydride step
         ("final_bonds"). A CIF result gets _chem_comp_bond (union of the
@@ -149,7 +149,7 @@ class OutputFinalizer:
                     charge_lookup,
                     residue_lookup,
                     b_factor_lookup,
-                    load_cryst1(cryst1_path) if cryst1_path else None,
+                    load_crystal_records(cryst1_path) if cryst1_path else [],
                     source_lookup,
                     anisotrop[2] if anisotrop is not None else None,
                     list(bonds) if bonds is not None else None,
