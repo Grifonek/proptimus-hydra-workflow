@@ -11,8 +11,8 @@ written by histidine_optimisation). Order in HydrideService.add_hs_with_hydride:
 2. rule H1 at metal sites (metal_services.place_metal_site_hydrogens);
 3. relax_polar_network: hydride.relax_hydrogen with the transferred H and the H1 donors
    frozen; transferred H that still clash are freed for a second relax; then the waters
-   turned to their lowest-energy orientation around all other H (water_orientation.orient_waters,
-   issue #32; Hydride's relax never moves a water H); H...H contacts still under
+   turned to their lowest-energy orientation against all neighbouring atoms
+   (water_orientation.orient_waters, issue #32; Hydride's relax never moves a water H); H...H contacts still under
    CLASH_DISTANCE are reported as one WARNING. Heavy atoms never move.
 """
 
@@ -226,8 +226,10 @@ def relax_polar_network(
     except Exception as exc:
         logger.add_exception(exc, message="Hydrogen relax failed; keeping the unrelaxed hydrogens")
 
-    # waters last, around every other H (Hydride's relax never moves a water H)
-    if partial is not None and water_mask is not None and np.any(water_mask):
+    # waters last, against every other atom (Hydride's relax never moves a water H)
+    if partial is None and water_mask is not None and np.any(water_mask):
+        logger.add("Water orientation skipped: no partial charges; keeping the water hydrogens")
+    elif partial is not None and water_mask is not None and np.any(water_mask):
         coords = atoms.coord.copy()
         try:
             orient_waters(atoms, partial, np.asarray(water_mask, dtype=bool), parents, metal_donors)

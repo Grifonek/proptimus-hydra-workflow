@@ -590,14 +590,16 @@ stages; heavy atoms never move:
    only about terminal heavy-atom bonds and never moves a water H, so after the relax every water
    (one O, two H, no bond to another heavy atom, not a metal-bound donor) is turned as a rigid body
    about its O, its O-H lengths and H-O-H angle kept, to the orientation of the lowest energy in
-   Hydride's own potential, around all other hydrogens (Coulomb with the partial charges of the
+   Hydride's own potential, against all neighbouring atoms (Coulomb with the partial charges of the
    relax plus the UFF Lennard-Jones term with Hydride's H-bond radii, 10 Å cutoff). Candidates are
    pairs of directions of a fixed grid of 1500 directions on the sphere at the water's own angle
-   (within 4°); the 20 best by their grid energy (float32) are rebuilt with the exact geometry and scored again, and a water moves only when that lowers
-   its energy by more than 0.01 kcal/mol. Waters are visited in atom order, in sweeps, until none
-   moves (at most 20 sweeps); a water is visited again only when a water within the cutoff moved.
-   Deterministic. The count of oriented and moved waters is an INFO event of `run_log.json`; if
-   the step fails, the error is logged and the water hydrogens of stage 1 are kept.
+   (within 4°); the 20 best by their grid energy (float32) are rebuilt with the exact geometry and
+   scored again, and a water moves only when that lowers its energy by more than 0.01 kcal/mol.
+   Waters are visited in atom order, in sweeps, until none moves (at most 20 sweeps); a water is
+   visited again only when a water within the cutoff moved. Deterministic on one machine (the
+   ranking uses BLAS, whose rounding may differ between CPUs). The count of oriented and moved
+   waters is an INFO event of `run_log.json`; if the step fails, or the partial charges failed,
+   this is logged and the water hydrogens of stage 1 are kept.
 
 H...H contacts still under 1.5 Å after these stages are reported in one WARNING of
 `analysis/run_log.json` with the original residue identities; nothing is removed.
