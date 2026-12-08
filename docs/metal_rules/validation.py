@@ -226,8 +226,11 @@ class Result:
             if d is None or m is None:
                 continue
             counts[contact["donor"]] = len(hs)
+            # a symmetry copy of the metal (rule D7) is at its metal_position
+            metal = (np.asarray(contact["metal_position"]) if "metal_position" in contact
+                     else self.atoms.coord[m])
             for h in hs:
-                v1 = self.atoms.coord[m] - self.atoms.coord[d]
+                v1 = metal - self.atoms.coord[d]
                 v2 = self.atoms.coord[h] - self.atoms.coord[d]
                 cos = np.dot(v1, v2) / np.linalg.norm(v1) / np.linalg.norm(v2)
                 if np.degrees(np.arccos(np.clip(cos, -1, 1))) < POINTING_ANGLE:

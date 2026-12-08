@@ -332,8 +332,9 @@ p$K_\mathrm{a}$ predictor does not see the metal), the N-terminal amine of the h
 \paragraph{Tuned parameters.}\label{sec:tuned} These neutron entries were used while the rules
 were developed, and some parameters or decisions were fixed after looking at them: the
 minimum X--D--M angle of \R{D3} (\minangle°), the distance tolerance of \R{D2} (\tol~Å), the
-bridge tolerance of \R{W2} (\bridgetol~Å; water of xylose isomerase whose second Ni--O
-distance is far above its reference distance, \sbib{3KCO}), the minimum metal occupancy of
+bridge tolerance of \R{W2} (\bridgetol~Å; introduced for a water of xylose isomerase,
+\sbib{3KCO}, whose two Ni are now one ion in two alternative positions, so the water bridges
+nothing; see the re-evaluation below), the minimum metal occupancy of
 \R{D6} (\minmetalocc) and the omission of a bridging-alkoxide rule (the glucose O2 bridging
 two Ni ions in the same structure carries a D atom; its hydrogen cannot avoid both metals and
 is reported by \R{H2}). The thresholds are not validated on external data; no other suitable
@@ -347,6 +348,18 @@ contact (or a contact rejected by \R{D3}) within \thranglemargin° of the \R{D3}
 the distance limit are not recorded by the workflow, and a donor whose only contacts \R{D3}
 rejects is not compared, so donors just outside either threshold are not part of the comparison
 at all.
+
+\paragraph{Re-evaluation of the bridge tolerance.} After the 3KCO water stopped being a case of
+\R{W2}, the bridge tolerance was re-evaluated (issue \#29) by applying the rules to every
+structure of the regression set with 0, 0.25, 0.5 and 0.75~Å (\path{scripts/scan_bridge_tolerance.py}) (0.75~Å, the distance tolerance
+of \R{D2}, removes the limit). Waters bound to two or more free d/p-block ions occur only in
+arginase \sbib{1RLA}, one per subunit (Mn--O 2.36/2.42, 2.51/2.55 and 2.38/2.22~Å, 0.03 to
+0.36~Å above $d_\mathrm{ref}$); none of the neutron entries has such a water, so the value
+cannot be tested against observed hydrogens. With 0.5 and 0.75~Å the charges of all
+structures are identical; with 0.25~Å the water of subunit B, with 0~Å all three, become
+waters instead of the metal-bridging hydroxide described for this enzyme \bib{kanyo1996}.
+The value \bridgetol~Å is kept as the smallest of these that leaves the bridging hydroxide in
+all three subunits; it remains a choice made on the same structures, not a fitted parameter.
 
 {\small
 \input{generated/neutron.tex}
@@ -406,8 +419,8 @@ count differs for \valnoncoorddiffer{} of them (row ``changed, not coordinating'
 Table~\ref{tab:cat}). The differences are dominated by histidine tautomers, cysteine
 thiolates (the protein charge step never deprotonates Cys) and the backbone nitrogens of
 nickel superoxide dismutase (1T6U); without the rules, hydrogens point at the metal mostly
-from histidine and backbone N. With the rules no hydrogen points at a metal of the asymmetric
-unit; metals of symmetry copies are not considered (Section~\ref{sec:limits}). Thermolysin
+from histidine and backbone N. With the rules no hydrogen points at a metal, including the
+metals of symmetry copies (\R{D7}). Thermolysin
 (8TLN) of the original selection is not included, because the protein charge step of the
 workflow fails on it, nor are three Cu,Zn superoxide dismutases (1CBJ, 1Q0E, 2C9V), which
 repeat the rules of 2SOD.
@@ -448,10 +461,13 @@ although they coordinate no metal.}
 \item \textbf{Scope}: only metal-coordinating groups are changed; everything else keeps the
   charges of the earlier steps (His tautomers not bound to metals, amines and heteroaromatic
   bases of ligands).
-\item \textbf{Crystal symmetry}: symmetry-related ligands are not generated, so the
-  coordination sphere of metals on special positions or at crystal contacts is incomplete,
-  and a hydrogen may point at the metal of a symmetry copy (6D54: water DOD236 is 2.14~Å
-  from the Mg of a symmetry copy; 6L46: Glu53 of a symmetry copy is 1.96~Å from Cu403).
+\item \textbf{Crystal symmetry}: contacts with symmetry copies of the metals are found by
+  \R{D7} (6D54: water DOD236 2.14~Å from the Mg of a symmetry copy; 6L46: Glu53 of a symmetry
+  copy 1.96~Å from Cu403, His294 of the neighbouring subunit 1.96~Å from Cu402). Only the metal
+  step and the hydrogens at metal sites (\R{H1}, \R{H2}) use them: side-chain flips (\R{P11})
+  are detected within the model, and the earlier steps of the workflow (protein charges,
+  hydrogen placement) see the model only. The unit cell is taken as deposited; a model with a
+  1~Å cell (NMR, electron microscopy) has no symmetry.
 \item \textbf{Alternate locations and occupancy}: the workflow keeps one conformer per
   alternate-location group; a metal with an occupancy of at least \minmetalocc{} is treated as
   present (\R{D6}).

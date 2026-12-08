@@ -33,6 +33,7 @@ scripts/build_ligand_table_pdf.py         renders the curated table as a PDF
 scripts/hh_contacts.py                    H...H contact rate against the neutron models
 scripts/check_cif_valence.py              RDKit valence check of the CIF results
 scripts/check_metal_rules.py              checks of the metal-site rules (P11 sensitivity, idempotence, audit)
+scripts/scan_bridge_tolerance.py          W2 decisions of an output tree with other BRIDGE_TOLERANCE values
 scripts/check_ligand_bond_sources.py      do biotite's CCD and the pinned CCD SDF give the same ligand bonds
 scripts/compare_chunked_path.py           chunked vs whole-structure systemPrepare path on the same structures
 docs/metal_rules/            PDF of the metal-site rules, its sources and validation
@@ -491,7 +492,7 @@ The rules, their sources and their validation are documented in
   the other outcome (log and `warnings` of `metal_sites.json`). No decision changes.
 - Log: an INFO event per changed charge, a WARNING per flip and per decision to review (e.g. a
   hydrogen that still points at a metal, `H2`), with the original residue identity. The full audit
-  trail (metals, contacts with distances, rejected contacts, rule applications, flips, His states,
+  trail (metals, contacts with distances and symmetry operators, rejected contacts, rule applications, flips, His states,
   warnings) is `formal_charges/metal_sites.json` (schema in `services/metal_services.py`), written
   only for structures with metals and not kept by `--delete-auxiliary-files`. Structures without
   metals are not changed. Its version 2 (issue #13) and the INFO events give the charges as
@@ -501,8 +502,16 @@ The rules, their sources and their validation are documented in
 - Oxo-acids (rule `L2`, phosphate, sulfate, ...): only the O-H oxygens bound to a metal lose their
   hydrogen; the other O-H keep the state of the earlier steps. A ring N with a heavy-atom substituent
   outside the ring (e.g. a His-Tyr crosslink) never gets the hydrogen of `P2`/`L12`.
-- Crystal symmetry: metals and ligands of symmetry copies are not considered, so a hydrogen may point
-  at the metal of a symmetry copy (e.g. 6D54 DOD236, 6L46 Cu403).
+- Crystal symmetry (rule `D7`, issue #29): for a crystal structure the contacts are also searched
+  between the atoms of the model and the symmetry copies of the metals (all space-group operations
+  and lattice translations; unit cell and space group from `input_metadata/cryst1.pdb` of a PDB input
+  or `_cell`/`_symmetry` in `input_metadata/preserved_blocks.cif` of a CIF input; a 1 x 1 x 1 A cell
+  means no symmetry). Such a donor is treated like any other (charges, `H1`, `H2`), e.g. 6D54 DOD236
+  (Mg of a symmetry copy), 6L46 Glu53 (Cu403) and His294 (Cu402). In `metal_sites.json` such a contact
+  has `symmetry` (operator mapping the metal of the model to the copy, e.g. `-y+1/2,x-1/2,z-1/4`) and
+  `metal_position` (position of the copy); a rejected one has `symmetry`. An image closer than 2.8 A to
+  a metal of the model (special position) is not a second metal. Side-chain flips (`P11`) and the
+  steps before the metal step (protein charges, Hydride) still see the model only.
 
 ## Inter-residue bonds
 

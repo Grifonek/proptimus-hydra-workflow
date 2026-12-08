@@ -16,6 +16,7 @@ from .core import (
     atom_label,
     find_metal_contacts,
     flip_side_chains,
+    metal_contacts,
 )
 from .hydrogens import (
     check_metal_site_hydrogens,
@@ -25,10 +26,14 @@ from .hydrogens import (
 )
 from .references import REFERENCES, cite
 from .rules import RULES
+from .symmetry import CrystalSymmetry, load_crystal_symmetry
 
 __all__ = [
     "assign_metal_site_charges",
     "find_metal_contacts",
+    "metal_contacts",
+    "CrystalSymmetry",
+    "load_crystal_symmetry",
     "flip_side_chains",
     "atom_label",
     "check_metal_site_hydrogens",

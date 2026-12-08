@@ -33,6 +33,7 @@ from .data import (
     GROUP_PKA,
     MIN_METAL_OCCUPANCY,
     PKW,
+    SYMMETRY_SAME_ION_DISTANCE,
     ZN_THIOL_MARKER,
     MetalClass,
 )
@@ -123,11 +124,12 @@ _RULE_LIST = [
         "between the donor's bonds).",
         "Inter-bond angles at the donor atom are well defined in "
         "small-molecule complexes (Harding 1999). In the X-ray and neutron "
-        "structures examined the accepted contacts have X-D-M >= 78 deg "
-        "(bidentate carboxylates and phosphates; 81 deg within the current "
-        "validation sets), the rejected ones <= 70 deg, e.g. the hydroxamate N "
-        "of SAHA 2.5 A from the zinc (50 deg); the threshold has a margin of "
-        "only 3 deg on the accepted side.",
+        "structures examined the accepted contacts have X-D-M >= 75 deg "
+        "(bidentate carboxylates and phosphates; 76 deg within the current "
+        "validation sets, Glu53 OE1 of a symmetry copy at Cu403 of 6L46, D7; "
+        "81 deg without the symmetry contacts), the rejected ones <= 70 deg, "
+        "e.g. the hydroxamate N of SAHA 2.5 A from the zinc (50 deg); the "
+        "threshold has a margin of only 1 deg on the accepted side.",
         ("harding1999",), "derived"),
     Rule(
         "D4", "D", "Metals inside multi-atom components",
@@ -167,6 +169,30 @@ _RULE_LIST = [
         "Alternative conformers of ions are resolved before, by the altloc step "
         "of the workflow (highest occupancy).",
         (), "derived"),
+    Rule(
+        "D7", "D", "Crystal symmetry",
+        "Crystal structure: the input has a unit cell (CRYST1, _cell; not the "
+        "1 x 1 x 1 A cell of NMR and electron-microscopy models) and a space "
+        "group.",
+        "Contacts (D2, D3, D5) are also searched between the atoms of the model "
+        "and the symmetry copies of the metals: the images of every metal under "
+        "all space-group operations combined with the lattice translations "
+        "that bring them near the model. A donor of the model bound to a copy "
+        "of a metal is treated by the rules P, W, L and H like any other donor; "
+        "a donor of a symmetry copy bound to a metal of the model is the same "
+        "pair seen from the other side, so the donor of the model is changed. "
+        "An image closer than "
+        f"{SYMMETRY_SAME_ION_DISTANCE:.1f} A to a metal atom of the model is "
+        "that ion itself (special position) or an alternative position of it "
+        "and is not used. Side-chain flips (P11) are detected within the model "
+        "only.",
+        "The model of a crystal structure is one asymmetric unit; metals at "
+        "crystal contacts or on symmetry axes are coordinated partly by atoms "
+        "of the neighbouring copies (6D54: water DOD236 2.14 A from the Mg of a "
+        "symmetry copy; 6L46: Glu53 of a symmetry copy 1.96 A from Cu403, His294 "
+        "NE2 of the neighbouring subunit of the trimer 1.96 A from Cu402). "
+        "The operations and the cell are applied with GEMMI.",
+        ("wojdyr2022",), "derived"),
     # ------------------------------------------------------------------ P ---
     Rule(
         "P1", "P", "Cysteine thiolate",
@@ -356,8 +382,12 @@ _RULE_LIST = [
         "of arginase is a hydroxide; bridging hydroxides are common in "
         "binuclear metallohydrolases, although enzymes differ in whether the "
         "nucleophile is terminal or bridging. The 0.5 A limit was introduced "
-        "after the neutron comparison: the water of xylose isomerase (3KCO) "
-        "with Ni-O distances of 1.88 and 2.72 A carries two D atoms.",
+        "after the neutron comparison for a water of xylose isomerase (3KCO) "
+        "that carries two D atoms; its two Ni are now one ion in two "
+        "alternative positions. Re-evaluated with 0, 0.25, 0.5 and 0.75 A: "
+        "only the waters between the Mn ions of arginase (1RLA, 0.03-0.36 A "
+        "above d_ref) depend on it; 0.5 is the smallest value that keeps "
+        "their bridging hydroxide in all three subunits.",
         ("kanyo1996", "christianson1999", "wilcox1996", "kovalevsky2010"),
         "derived"),
     Rule(

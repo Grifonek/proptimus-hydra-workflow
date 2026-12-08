@@ -15,6 +15,10 @@ documented in docs/metal_rules/metal_protonation_rules.pdf.
 - Metal ions with an input occupancy below MIN_METAL_OCCUPANCY (from
   input_metadata/atom_b_factors.json, version 2) are not metal centres (rule
   D6), in both functions; with a version 1 file every ion is used.
+- Crystal structures (rule D7): the unit cell and space group of the input
+  (input_metadata/cryst1.pdb or preserved_blocks.cif) add contacts of the
+  donors of the model with symmetry copies of the metals, in both functions;
+  metal_sites.json marks them with the operator.
 - place_metal_site_hydrogens: called by HydrideService.add_hs_with_hydride (run
   and recompute) after the hydrogens have been added; turns the hydrogens of
   metal-bound donors away from the metal (rule H1) and reports the ones that
@@ -41,6 +45,7 @@ from hydra_workflow.services.hydride_warnings import original_identity
 from hydra_workflow.services.input_metadata import (
     atom_anisotrop_path,
     atom_b_factors_path,
+    cryst1_path,
     load_atom_occupancies,
     load_residue_lookup,
     normalize_ins_code,
@@ -57,12 +62,14 @@ from hydra_workflow.services.metal_protonation import (
     RULES,
     assign_metal_site_charges,
     check_metal_site_hydrogens,
-    find_metal_contacts,
+    load_crystal_symmetry,
     metal_aware_partial_charges,
+    metal_contacts,
     orient_metal_site_hydrogens,
 )
 from hydra_workflow.services.metal_protonation.core import HYDROGEN_ELEMENTS
 from hydra_workflow.services.metal_protonation.data import METAL_CLASS
+from hydra_workflow.services.metal_protonation.symmetry import CrystalSymmetry
 
 METAL_SITES_FILENAME = "metal_sites.json"
 METAL_SITES_VERSION = 2
@@ -98,6 +105,22 @@ def is_neutron_structure(structure_path: str | Path) -> bool:
         logger.add_exception(exc, message="Experimental method of the input could not be read")
         return False
     return any("NEUTRON" in str(method).upper() for method in methods)
+
+
+def crystal_symmetry(output_dir: str | Path) -> CrystalSymmetry | None:
+    """CrystalSymmetry of the input (rule D7) from input_metadata/cryst1.pdb (PDB
+    input) or preserved_blocks.cif (CIF input); None for a structure without a
+    crystal cell or space group, or when the cell cannot be read (logged)."""
+
+    try:
+        symmetry = load_crystal_symmetry(cryst1_path(output_dir), preserved_blocks_path(output_dir))
+    except Exception as exc:
+        logger.add_exception(exc, message="Unit cell of the input could not be read; "
+                                          "symmetry copies of metals not considered")
+        return None
+    if symmetry is not None:
+        logger.add("Symmetry copies of metals considered", crystal_symmetry=repr(symmetry))
+    return symmetry
 
 
 class _Identity:
@@ -151,6 +174,10 @@ class _Identity:
     def label(self, i: int) -> str:
         """chain/RES number[ins]/ATOM, e.g. A/HIS 94/NE2"""
         return f"{self.residue_label(i)}/{self.atoms.atom_name[i]}"
+
+    def metal_label(self, i: int, symmetry: str | None) -> str:
+        """label of a metal; of a symmetry copy (rule D7) with its operator"""
+        return self.label(i) if symmetry is None else f"{self.label(i)} [{symmetry}]"
 
     def residue_label(self, i: int) -> str:
         chain, number, ins_code = self.residue(i)
@@ -220,6 +247,7 @@ class MetalService:
                 apply_flips=not neutron,
                 label=identity.label,
                 occupancy=identity.metal_occupancy(self.output_dir),
+                symmetry=crystal_symmetry(self.output_dir),
             )
 
             old = np.rint(charges[heavy_indices]).astype(int)
@@ -299,6 +327,17 @@ def _log_result(
 ) -> None:
     """INFO per changed charge (final value as written), WARNING per decision to review"""
 
+    for contact in result.contacts:
+        if contact.symmetry is None:
+            continue
+        logger.add(
+            f"Metal site, rule {RULES['D7'].id} ({RULES['D7'].title}): donor bound to a symmetry copy "
+            f"of a metal ({contact.distance:.2f} A)",
+            level="INFO",
+            rule="D7",
+            metals=[identity.metal_label(contact.metal, contact.symmetry)],
+            **identity.fields(contact.donor),
+        )
     final: dict[int, Any] = {}
     for application in result.applications:
         final[application.atom] = application
@@ -342,8 +381,9 @@ def _write_audit(
          "metals": [{"atom": "A/ZN 301/ZN", "atom_index": 2310, "element": "ZN",
                      "metal_class": "d/p-block", "oxidation_state": 2, "free_ion": true}],
          "contacts": [{"metal", "donor", "donor_index", "distance", "reference_distance",
-                       "reference_source", "donor_type", "min_angle"}],
-         "rejected_contacts": [{"metal", "donor", "distance", "reason"}],
+                       "reference_source", "donor_type", "min_angle"
+                       [, "symmetry", "metal_position"]}],
+         "rejected_contacts": [{"metal", "donor", "distance", "reason" [, "symmetry"]}],
          "applications": [{"rule", "rule_title", "atom", "atom_index", "metals",
                            "old_charge", "new_charge", "message"}],
          "flips": [{"residue", "residue_name", "pairs", "metal", "reason", "applied"}],
@@ -355,13 +395,27 @@ def _write_audit(
     order of formal_charges.npy). old_charge/new_charge are the charges as
     formal_charges.npy holds them: a neutral His ring N is 0 (version 1 wrote
     HID as ND1 +1 / NE2 -1); his_states gives the state the rules P2/P3 set
-    (HID, HIE, HIS- or "HIS (substituted N)")."""
+    (HID, HIE, HIS- or "HIS (substituted N)").
+
+    A contact with a symmetry copy of the metal (rule D7) has "symmetry", the
+    operator that maps the metal of the model ("metal") to the copy, e.g.
+    "-y+1/2,x-1/2,z-1/4", and "metal_position", the Cartesian position of the
+    copy; a rejected one has "symmetry". Contacts within the model have
+    neither key."""
 
     def index(i: int) -> int:
         return int(heavy_indices[i])
 
     def rounded(value: float | None) -> float | None:
         return None if value is None or not np.isfinite(value) else round(float(value), 3)
+
+    def symmetry_fields(symmetry: str | None, position: Any = None) -> dict[str, object]:
+        if symmetry is None:
+            return {}
+        fields: dict[str, object] = {"symmetry": symmetry}
+        if position is not None:
+            fields["metal_position"] = [round(float(x), 3) for x in position]
+        return fields
 
     payload = {
         "version": METAL_SITES_VERSION,
@@ -388,6 +442,7 @@ def _write_audit(
                 "reference_source": contact.reference_source,
                 "donor_type": contact.donor_type.value,
                 "min_angle": rounded(contact.min_angle),
+                **symmetry_fields(contact.symmetry, contact.metal_position),
             }
             for contact in result.contacts
         ],
@@ -397,8 +452,9 @@ def _write_audit(
                 "donor": identity.label(donor),
                 "distance": rounded(distance),
                 "reason": reason,
+                **symmetry_fields(symmetry),
             }
-            for metal, donor, distance, reason in result.rejected_contacts
+            for metal, donor, distance, reason, symmetry in result.rejected_contacts
         ],
         "applications": [
             {
@@ -611,10 +667,14 @@ def place_metal_site_hydrogens(
         return []
     charges = np.asarray(atoms.charge, dtype=float)
     identity = _Identity(atoms, short_to_original or {}, output_dir)
-    # ions below MIN_METAL_OCCUPANCY are not metal centres (rule D6)
-    pairs = find_metal_contacts(atoms, charges, identity.metal_occupancy(output_dir))
-    if len(pairs) == 0:
+    # ions below MIN_METAL_OCCUPANCY are not metal centres (rule D6); symmetry copies (D7)
+    contacts = metal_contacts(
+        atoms, charges, identity.metal_occupancy(output_dir), crystal_symmetry(output_dir)
+    )
+    if not contacts:
         return []
+    pairs = np.array([(c.metal, c.donor) for c in contacts], dtype=int).reshape(-1, 2)
+    positions = [c.metal_position for c in contacts]  # None within the model
     try:
         partial = metal_aware_partial_charges(atoms, charges)
     except Exception as exc:
@@ -623,18 +683,22 @@ def place_metal_site_hydrogens(
         )
         partial = np.where(np.isin(elements, list(METAL_CLASS)), np.rint(charges), 0.0)
 
-    oriented, unconstrained = orient_metal_site_hydrogens(atoms, pairs, partial)
-    violations = check_metal_site_hydrogens(atoms, pairs)
+    oriented, unconstrained = orient_metal_site_hydrogens(
+        atoms, pairs, partial, metal_positions=positions
+    )
+    violations = check_metal_site_hydrogens(atoms, pairs, metal_positions=positions)
 
-    metals_of: dict[int, list[int]] = {}
-    for metal, donor in pairs:
-        metals_of.setdefault(int(donor), []).append(int(metal))
+    metals_of: dict[int, list[str]] = {}
+    for contact in contacts:
+        metals_of.setdefault(int(contact.donor), []).append(
+            identity.metal_label(contact.metal, contact.symmetry)
+        )
     for donor in unconstrained:
         logger.add_warning(
             "Metal site, rule H1 (Hydrogens at metal-bound donors): no orientation keeps "
             "every hydrogen at M-D-H >= 100 deg; the one with the largest smallest angle is used",
             rule="H1",
-            metals=[identity.label(m) for m in metals_of.get(donor, [])],
+            metals=metals_of.get(donor, []),
             **identity.fields(donor),
         )
     for metal, donor, hydrogen, angle in violations:

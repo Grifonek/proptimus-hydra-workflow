@@ -3,7 +3,8 @@ Checks of the metal-site rules on an output tree of ``test_structures/run_workfl
 
 For every ``<ID>/<run>/`` of the tree with ``formal_charges/metal_sites.json``, the source structure
 of the final Hydride step (``hydride/protein_w_hs_on_ligands.*``, flips of rule P11 already applied)
-is read as the metal step reads it (heavy atoms, bonds, input occupancy of the metals), and:
+is read as the metal step reads it (heavy atoms, bonds, input occupancy of the metals, crystal symmetry
+of rule D7), and:
 
 1. P11 sensitivity (mmCIF runs of X-ray structures, one run per structure): each His bound to a
    d/p-block metal through ND1 or NE2 and each Asn/Gln bound through OD1/OE1 (accepted contacts,
@@ -44,6 +45,7 @@ from hydra_workflow.services.metal_protonation.data import METAL_CLASS, MetalCla
 from hydra_workflow.services.metal_services import (  # noqa: E402
     METAL_SITES_FILENAME,
     _Identity,
+    crystal_symmetry,
     load_short_to_original,
 )
 
@@ -75,11 +77,13 @@ class Run:
         )
         self.label = identity.label
         self.occupancy = identity.metal_occupancy(run_dir)
+        self.symmetry = crystal_symmetry(run_dir)
         self.heavy_charges = np.rint(self.charges[self.heavy_indices]).astype(int)
 
     def apply(self, atoms, charges):
         return assign_metal_site_charges(
-            atoms, charges, PH, apply_flips=True, label=self.label, occupancy=self.occupancy
+            atoms, charges, PH, apply_flips=True, label=self.label, occupancy=self.occupancy,
+            symmetry=self.symmetry,
         )
 
 

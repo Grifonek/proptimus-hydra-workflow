@@ -901,7 +901,7 @@
   "metals": [
    "CU"
   ],
-  "contacts": 11,
+  "contacts": 15,
   "noncoord_changed": 0,
   "skipped": {},
   "donors": [
@@ -929,7 +929,7 @@
     "donor": "A/DOD 520/O",
     "coordinating": true,
     "category": "water",
-    "key": "('DOD', 520, 'O', (('CU', (('HIS', 100, 'NE2'), ('HIS', 134, 'NE2'))),))",
+    "key": "('DOD', 520, 'O', (('CU', (('HIS', 100, 'NE2'), ('HIS', 134, 'NE2'), ('HIS', 294, 'NE2'))),))",
     "metals": [
      "CU"
     ],
@@ -948,10 +948,33 @@
     "threshold_margins": []
    },
    {
+    "donor": "A/DOD 584/O",
+    "coordinating": true,
+    "category": "water",
+    "key": "('DOD', 584, 'O', (('CU', (('GLU', 53, 'OE1'), ('GLU', 53, 'OE2'), ('HIS', 42, 'NE2'), ('HIS', 83, 'ND1'))),))",
+    "metals": [
+     "CU"
+    ],
+    "rules": [
+     "W1"
+    ],
+    "observed": 2,
+    "occupancies": [
+     1.0,
+     1.0
+    ],
+    "ambiguous": false,
+    "class": "observed",
+    "predicted": 2,
+    "naive": 2,
+    "threshold_sensitive": false,
+    "threshold_margins": []
+   },
+   {
     "donor": "A/DOD 771/O",
     "coordinating": true,
     "category": "water",
-    "key": "('DOD', 771, 'O', (('CU', (('HIS', 42, 'NE2'), ('HIS', 83, 'ND1'))),))",
+    "key": "('DOD', 771, 'O', (('CU', (('GLU', 53, 'OE1'), ('GLU', 53, 'OE2'), ('HIS', 42, 'NE2'), ('HIS', 83, 'ND1'))),))",
     "metals": [
      "CU"
     ],
@@ -974,7 +997,7 @@
     "donor": "A/DOD 781/O",
     "coordinating": true,
     "category": "water",
-    "key": "('DOD', 781, 'O', (('CU', (('HIS', 100, 'NE2'), ('HIS', 134, 'NE2'))),))",
+    "key": "('DOD', 781, 'O', (('CU', (('HIS', 100, 'NE2'), ('HIS', 134, 'NE2'), ('HIS', 294, 'NE2'))),))",
     "metals": [
      "CU"
     ],
@@ -994,10 +1017,53 @@
     "threshold_margins": []
    },
    {
+    "donor": "A/GLU 53/OE1",
+    "coordinating": true,
+    "category": "carboxylate O",
+    "key": "('GLU', 53, 'OE1', (('CU', (('GLU', 53, 'OE1'), ('GLU', 53, 'OE2'), ('HIS', 42, 'NE2'), ('HIS', 83, 'ND1'))),))",
+    "metals": [
+     "CU"
+    ],
+    "rules": [
+     "P4"
+    ],
+    "observed": 0,
+    "occupancies": [],
+    "ambiguous": false,
+    "class": "zero, uninformative",
+    "predicted": 0,
+    "naive": 0,
+    "threshold_sensitive": true,
+    "threshold_margins": [
+     "D3 angle 76 deg (A/CU 403/CU)",
+     "D2 distance 2.61 A (A/CU 403/CU)"
+    ]
+   },
+   {
+    "donor": "A/GLU 53/OE2",
+    "coordinating": true,
+    "category": "carboxylate O",
+    "key": "('GLU', 53, 'OE2', (('CU', (('GLU', 53, 'OE1'), ('GLU', 53, 'OE2'), ('HIS', 42, 'NE2'), ('HIS', 83, 'ND1'))),))",
+    "metals": [
+     "CU"
+    ],
+    "rules": [
+     "P4"
+    ],
+    "observed": 0,
+    "occupancies": [],
+    "ambiguous": false,
+    "class": "zero, uninformative",
+    "predicted": 0,
+    "naive": 0,
+    "threshold_sensitive": false,
+    "threshold_margins": []
+   },
+   {
     "donor": "A/HIS 100/NE2",
     "coordinating": true,
     "category": "His N",
-    "key": "('HIS', 100, 'NE2', (('CU', (('HIS', 100, 'NE2'), ('HIS', 134, 'NE2'))),))",
+    "key": "('HIS', 100, 'NE2', (('CU', (('HIS', 100, 'NE2'), ('HIS', 134, 'NE2'), ('HIS', 294, 'NE2'))),))",
     "metals": [
      "CU"
     ],
@@ -1017,7 +1083,7 @@
     "donor": "A/HIS 134/NE2",
     "coordinating": true,
     "category": "His N",
-    "key": "('HIS', 134, 'NE2', (('CU', (('HIS', 100, 'NE2'), ('HIS', 134, 'NE2'))),))",
+    "key": "('HIS', 134, 'NE2', (('CU', (('HIS', 100, 'NE2'), ('HIS', 134, 'NE2'), ('HIS', 294, 'NE2'))),))",
     "metals": [
      "CU"
     ],
@@ -1054,10 +1120,30 @@
     "threshold_margins": []
    },
    {
+    "donor": "A/HIS 294/NE2",
+    "coordinating": true,
+    "category": "His N",
+    "key": "('HIS', 294, 'NE2', (('CU', (('HIS', 100, 'NE2'), ('HIS', 134, 'NE2'), ('HIS', 294, 'NE2'))),))",
+    "metals": [
+     "CU"
+    ],
+    "rules": [
+     "P2"
+    ],
+    "observed": 0,
+    "occupancies": [],
+    "ambiguous": false,
+    "class": "zero, informative",
+    "predicted": 0,
+    "naive": 0,
+    "threshold_sensitive": false,
+    "threshold_margins": []
+   },
+   {
     "donor": "A/HIS 42/NE2",
     "coordinating": true,
     "category": "His N",
-    "key": "('HIS', 42, 'NE2', (('CU', (('HIS', 42, 'NE2'), ('HIS', 83, 'ND1'))),))",
+    "key": "('HIS', 42, 'NE2', (('CU', (('GLU', 53, 'OE1'), ('GLU', 53, 'OE2'), ('HIS', 42, 'NE2'), ('HIS', 83, 'ND1'))),))",
     "metals": [
      "CU"
     ],
@@ -1077,7 +1163,7 @@
     "donor": "A/HIS 83/ND1",
     "coordinating": true,
     "category": "His N",
-    "key": "('HIS', 83, 'ND1', (('CU', (('HIS', 42, 'NE2'), ('HIS', 83, 'ND1'))),))",
+    "key": "('HIS', 83, 'ND1', (('CU', (('GLU', 53, 'OE1'), ('GLU', 53, 'OE2'), ('HIS', 42, 'NE2'), ('HIS', 83, 'ND1'))),))",
     "metals": [
      "CU"
     ],
@@ -3167,7 +3253,7 @@
   "metals": [
    "MG"
   ],
-  "contacts": 11,
+  "contacts": 12,
   "noncoord_changed": 0,
   "skipped": {},
   "donors": [
@@ -3357,6 +3443,29 @@
     "coordinating": true,
     "category": "water",
     "key": "('DOD', 235, 'O', (('MG', ()),))",
+    "metals": [
+     "MG"
+    ],
+    "rules": [
+     "W1"
+    ],
+    "observed": 2,
+    "occupancies": [
+     1.0,
+     1.0
+    ],
+    "ambiguous": false,
+    "class": "observed",
+    "predicted": 2,
+    "naive": 2,
+    "threshold_sensitive": false,
+    "threshold_margins": []
+   },
+   {
+    "donor": "A/DOD 236/O",
+    "coordinating": true,
+    "category": "water",
+    "key": "('DOD', 236, 'O', (('MG', ()),))",
     "metals": [
      "MG"
     ],
