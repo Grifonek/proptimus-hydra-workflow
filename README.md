@@ -34,6 +34,7 @@ scripts/hh_contacts.py                    H...H contact rate against the neutron
 scripts/check_cif_valence.py              RDKit valence check of the CIF results
 scripts/check_metal_rules.py              checks of the metal-site rules (P11 sensitivity, idempotence, audit)
 scripts/check_ligand_bond_sources.py      do biotite's CCD and the pinned CCD SDF give the same ligand bonds
+scripts/compare_chunked_path.py           chunked vs whole-structure systemPrepare path on the same structures
 docs/metal_rules/            PDF of the metal-site rules, its sources and validation
 test_structures/             regression check (inputs/, run_workflow.sh, compare.sh, check_invariants.py,
                              check_ligand_paths.py)
@@ -291,6 +292,28 @@ The protein step (`ProteinService` in `hydra_workflow/services/protein_services.
   ID in the chain column and the full chain ID in SEGID (the readers take the chain ID from SEGID when
   it is set); residue numbers above 9999 are cut to 4 digits there (one WARNING per chain), and those
   residues keep Hydride's hydrogens.
+- Chunked vs whole (issue #27, `scripts/compare_chunked_path.py`, see
+  [Chunked vs whole-structure path](#chunked-vs-whole-structure-path)): with one chain per chunk at
+  12 Å, 12 runs (1A6M, 6L9C, 2SOD cif/pdb, 1K4C, 1T6U, 7KML cif/pdb, 3Q3L, 4AZU, 1RLA, 1ALK) give the
+  same per-atom formal charges and the same residue states of the result (residue name, H names,
+  charge) as the whole-structure path; 9 of them are identical in every compared respect. The
+  differences are context-shell effects at chain interfaces:
+  - 1T6U: in 11 of its 12 chains, systemPrepare (PROPKA/pdb2pqr) swaps which of the two Ni-bound Cys
+    (2 and 6, 3.5-4 Å from the next chain) is deprotonated; the metal-site rules then set the charges
+    of both, so the result is the same. 108 waters (86 within 5 Å of another chain, all within 11 Å)
+    and 12 other H groups (e.g. Ser 56 HG of chain B 1.6 Å, the NH3+ of Lys 44 of chain E 1.5 Å) are
+    oriented differently.
+  - 7KML: one Tyr HH of the `opt=True` run moves 0.33 Å. Hydride's hill-climbing relax of the final
+    step is global, so such a change also turns other rotatable H elsewhere by one 10° step
+    (0.16-0.18 Å: methyl, NH3+, NAG CH2 and Ser OH groups, up to 26 Å from another chain).
+
+  A wider context removes them: at 20 Å 7KML is identical and 1T6U keeps 61 water orientations and 4
+  H groups (no state difference); at 100 Å (every chain in every chunk) both are identical, so the
+  chunk mechanics (chain remap, merge, SEGID) add no difference. The price is time: the protein step
+  of 1T6U took 81 s at 12 Å, 129 s at 20 Å and 400 s at 100 Å (39 s whole); of 7KML 98, 129 and
+  1574 s (113 s whole), measured with other runs in parallel. Water H1/H2 come out of pdb2pqr in
+  either order; the script counts residues with the same H positions under permuted names, but does
+  not report them as differences.
 - The former per-residue method (`systemPrepare` on the 12 Å neighbourhood of each amino acid) is kept,
   unused, as `__assign_charges_to_cif`.
 
@@ -905,6 +928,27 @@ prints `GATE PASSED` (exit 0) when no His fails in either reading; other residue
 gated (His by `label_comp_id`); exit 2 on a wrong call or a tree without CIF results. It is not part
 of the regression check: the per-atom valence of every residue is checked there by
 `check_invariants.py`, while this His-only gate stays a dev tool.
+
+### Chunked vs whole-structure path
+
+`python scripts/compare_chunked_path.py --out DIR INPUT ...` runs each input twice with the
+regression's parameters, the normal way and with the chunked protein path forced, and compares per-atom
+formal charges (`formal_charges/formal_charges.npy`), the states systemPrepare chose
+(`after_system_prepare.pdb` and `after_system_prepare_optimised.pdb`: residue name and H names, which
+a later step such as the metal-site rules can hide), residue states of the result (residue name, H
+names, total charge) and H positions (`--tolerance`, default 0.01 Å; H matched by position within a
+residue, so a permutation of names is counted but not reported). Every difference names the residue and
+its distance to the nearest heavy atom of another chain. `--chunk-chains N` (default 1) sets the core
+chains per chunk, `--cutoff-radius R` (default 12.0) the context shell of the chunked runs, `--whole-dir
+TREE` takes the whole-structure runs from a `run_workflow.sh` tree instead of running them; runs whose
+output has `main_results/` are reused, not rerun. Prints `CHUNKED == WHOLE` (exit 0) or `CHUNKED !=
+WHOLE` (exit 1, also when a run fails or writes to its working directory); exit 2 on a wrong call or
+without `HYDRA_CCD_PATH`. Keep `DIR` outside the repository. Results: see
+[Output: protein formal charges](#output-protein-formal-charges).
+
+The chunked path is forced by the environment variable `HYDRA_SYSTEM_PREPARE_CHUNK_CHAINS=N` (testing
+only, not a CLI option; the web app never sets it): every structure, also one that fits one
+whole-structure run, is prepared in chunks of at most N core chains (a WARNING in the run log says so).
 
 ### Comparing two results
 

@@ -19,8 +19,14 @@ prepared in chunks of whole chains:
 The prepared core residues of all chunks are merged into one molecule with the original
 chain IDs. write_prepared_molecule writes it as PDB with the full chain ID in SEGID;
 prepared_chain_ids reads it back.
+
+For testing only (issue #27), the environment variable FORCE_CHUNKS_ENV set to a positive
+integer N sends every structure through the chunked path, with at most N core chains per
+chunk, so it can be compared with the whole-structure path on the same structure
+(scripts/compare_chunked_path.py). It is not a CLI option and the web app never sets it.
 """
 
+import os
 import time
 from dataclasses import dataclass
 from pathlib import Path
@@ -38,6 +44,23 @@ MAX_CHUNK_CHAINS = 62
 MAX_CHUNK_ATOMS = 99_999
 # largest residue number of a PDB file; MoleculeKit's writer keeps the last 4 digits
 MAX_PDB_RESID = 9999
+# test-only switch (module docstring): force the chunked path, at most N core chains a chunk
+FORCE_CHUNKS_ENV = "HYDRA_SYSTEM_PREPARE_CHUNK_CHAINS"
+
+
+def forced_chunk_chains() -> int | None:
+    """N of FORCE_CHUNKS_ENV, or None when it is unset or empty (the normal path)."""
+
+    value = os.environ.get(FORCE_CHUNKS_ENV, "").strip()
+    if not value:
+        return None
+    try:
+        chains = int(value)
+    except ValueError:
+        chains = 0
+    if chains < 1:
+        raise ValueError(f"{FORCE_CHUNKS_ENV} must be a positive integer, got {value!r}")
+    return chains
 
 
 @dataclass
@@ -79,8 +102,12 @@ def _residue_indices(molecule: Molecule, chains: np.ndarray) -> np.ndarray:
     return indices
 
 
-def plan_chunks(molecule: Molecule, cutoff_radius: float) -> list[Chunk]:
+def plan_chunks(
+    molecule: Molecule, cutoff_radius: float, max_core_chains: int | None = None
+) -> list[Chunk]:
     """Chain chunks of ``molecule`` for systemPrepare (module docstring).
+
+    max_core_chains: at most this many core chains a chunk (FORCE_CHUNKS_ENV, testing).
 
     Raises ValueError when a single chain with its context shell exceeds the limits.
     """
@@ -136,7 +163,8 @@ def plan_chunks(molecule: Molecule, cutoff_radius: float) -> list[Chunk]:
     def fits(core: list[str]) -> bool:
         _, context_chains, core_atoms, context_atoms = selection(core)
         return (
-            len(core) + len(context_chains) <= MAX_CHUNK_CHAINS
+            (max_core_chains is None or len(core) <= max_core_chains)
+            and len(core) + len(context_chains) <= MAX_CHUNK_CHAINS
             and core_atoms + context_atoms <= MAX_CHUNK_ATOMS
         )
 
