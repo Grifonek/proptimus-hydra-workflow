@@ -135,7 +135,6 @@ run	check	key	reason
 1T6U/1T6U_cif	clash_h	D/HOH 1428/O D/HOH 2687/H1	water H placed onto a neighbouring water
 1T6U/1T6U_cif	clash_h	D/HOH 2184/H2 D/HOH 2804/O	water H placed onto a neighbouring water
 1T6U/1T6U_cif	clash_h	D/HOH 2184/O D/HOH 2564/H2	water H placed onto a neighbouring water
-1T6U/1T6U_cif	clash_h	E/GLU 26/OE2 E/HOH 1718/H1	water H placed onto a neighbouring protein O
 1T6U/1T6U_cif	clash_h	E/HOH 1711/H1 E/HOH 1931/O	water H placed onto a neighbouring water
 1T6U/1T6U_cif	clash_h	E/HOH 2539/O E/HOH 2816/H1	water H placed onto a neighbouring water
 1T6U/1T6U_cif	clash_h	F/GLY 7/O F/HOH 2824/H2	water H placed onto a neighbouring protein O
@@ -164,7 +163,6 @@ run	check	key	reason
 1T6U/1T6U_pdb	clash_h	D/HOH 1428/O D/HOH 2687/H1	water H placed onto a neighbouring water
 1T6U/1T6U_pdb	clash_h	D/HOH 2184/H2 D/HOH 2804/O	water H placed onto a neighbouring water
 1T6U/1T6U_pdb	clash_h	D/HOH 2184/O D/HOH 2564/H2	water H placed onto a neighbouring water
-1T6U/1T6U_pdb	clash_h	E/GLU 26/OE2 E/HOH 1718/H1	water H placed onto a neighbouring protein O
 1T6U/1T6U_pdb	clash_h	E/HOH 1711/H1 E/HOH 1931/O	water H placed onto a neighbouring water
 1T6U/1T6U_pdb	clash_h	E/HOH 2539/O E/HOH 2816/H1	water H placed onto a neighbouring water
 1T6U/1T6U_pdb	clash_h	F/GLY 7/O F/HOH 2824/H2	water H placed onto a neighbouring protein O
@@ -389,7 +387,6 @@ run	check	key	reason
 5MNZ/5MNZ_cif	clash_h	A/ASP 153/OD1 A/DOD 402/H2	water H placed onto a neighbouring protein O
 5MNZ/5MNZ_cif	clash_heavy	A/DOD 484/O A/LYS 188A/NZ	PDBFixer-added side chain / terminus not relaxed
 5TKI/5TKI_cif	clash_h	A/HOH 401/H1 A/HOH 589/O	water H placed onto a neighbouring water
-5TKI/5TKI_cif	clash_h	A/HOH 402/H2 A/SER 102/O	water H placed onto a neighbouring protein O
 5TKI/5TKI_cif	clash_h	A/HOH 404/O A/TYR 206/HH	H placed into a short contact of input heavy atoms
 5TKI/5TKI_cif	clash_h	B/ASP 74/OD2 B/HOH 403/H2	water H placed onto a neighbouring protein O
 5TKI/5TKI_cif	clash_h	B/HOH 563/O B/HOH 573/H1	water H placed onto a neighbouring water
@@ -421,11 +418,9 @@ run	check	key	reason
 6L9C/6L9C_cif	clash_h	X/GLN 294/HE22 X/TYR 296/HE2	H placed into a short contact of input heavy atoms
 6L9C/6L9C_cif	clash_h	X/GLU 103/OE2 X/HOH 813/H1	water H placed onto a neighbouring protein O
 6L9C/6L9C_cif	clash_h	X/GLU 109/OE1 X/HOH 808/H2	water H placed onto a neighbouring protein O
-6L9C/6L9C_cif	clash_h	X/GLU 164/OE2 X/HOH 802/H2	water H placed onto a neighbouring protein O
 6L9C/6L9C_cif	clash_h	X/GLU 312/OE1 X/HOH 810/H2	water H placed onto a neighbouring protein O
 6L9C/6L9C_cif	clash_h	X/GLU 482/OE2 X/HOH 812/H2	water H placed onto a neighbouring protein O
 6L9C/6L9C_cif	clash_h	X/GLU 508/OE2 X/HOH 807/H1	water H placed onto a neighbouring protein O
-6L9C/6L9C_cif	clash_h	X/GLU 614/OE2 X/HOH 804/H2	water H placed onto a neighbouring protein O
 6L9C/6L9C_cif	clash_h	X/HOH 1010/H2 X/HOH 1526/O	water H placed onto a neighbouring water
 6L9C/6L9C_cif	clash_h	X/HOH 1023/H1 X/HOH 1454/O	water H placed onto a neighbouring water
 6L9C/6L9C_cif	clash_h	X/HOH 1042/H1 X/HOH 1268/O	water H placed onto a neighbouring water

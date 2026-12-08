@@ -23,18 +23,22 @@ Checks (the check id is the second column of the TSV):
   where the run logged a microheterogeneity choice). Logged removals are counted, never failed.
 - ``clash_heavy`` (CIF and PDB results): two heavy atoms closer than 2.2 A.
 - ``clash_h`` (CIF and PDB results): H...heavy closer than 1.3 A, H...H closer than 1.0 A.
+- ``clash_conformer`` (CIF and PDB results): a clash (thresholds of clash_heavy / clash_h) of two
+  atoms from the input that the conformer selection put together: one has an altloc label and the
+  other none or another letter (the unlabelled atom may belong to a conformer that was removed).
 
 Clashes exclude bonded and 1-3 pairs (``_chem_comp_bond`` / ``_struct_conn``; for PDB results the
 templates of biotite's CCD via ``connect_via_residue_names`` plus CONECT, never bonds inferred from
 distances; peptide and phosphodiester links between residues consecutive in label_seq_id, or in
 the residue order of a PDB chain, also across a numbering skip) and every pair with a metal. An atom is from the input if an atom of model 1 of the input
-(any altloc) lies within 0.002 A of it; a pair of two atoms from the input is an input clash, which
-is counted per run and never fails. PDB residues whose atoms get no template bonds are counted as
+(any altloc) lies within 0.002 A of it; a pair of two atoms from the input without altloc labels or
+with the same label (one conformer of the deposited model) is an input clash, which is counted per run
+and never fails; any other pair of two input atoms is a clash_conformer finding. PDB residues whose atoms get no template bonds are counted as
 unchecked; pairs inside one of them are skipped.
 
 Before the checks a self-test mutates a real CIF result in memory (Lys NZ charge set to 0, a Ser HG
-deleted, a heavy atom moved 1.0 A from a non-bonded neighbour, a residue dropped) and fails unless
-each check reports its mutation.
+deleted, a heavy atom moved 1.0 A from a non-bonded neighbour, the same pair as an input pair of an
+altloc atom and an unlabelled one, a residue dropped) and fails unless each check reports its mutation.
 
 known_violations.tsv: ``run<TAB>check<TAB>key<TAB>reason`` per finding, a header line, ``#`` comments.
 A finding passes only if its (run, check, key) is listed with a reason other than UNREVIEWED; listed
@@ -84,7 +88,7 @@ H_H_CLASH = 1.0  # A, H...H
 SAME_ATOM = 0.002  # A, an output atom this close to an input atom is from the input
 MAX_CHARGE = 3
 
-CHECKS = ("valence", "charge_h", "residue_set", "clash_heavy", "clash_h")
+CHECKS = ("valence", "charge_h", "residue_set", "clash_heavy", "clash_h", "clash_conformer")
 DROPPED_BOND_TYPES = [struc.BondType.COORDINATION, struc.BondType.ANY]
 AROMATIC_TO_KEKULE = {
     struc.BondType.AROMATIC_SINGLE: struc.BondType.SINGLE,
@@ -125,6 +129,7 @@ class Finding:
 class Input:
     names: dict  # position -> set of canonical residue names (all altlocs)
     tree: cKDTree
+    alt: np.ndarray  # altloc label per atom of the tree, "" without one
 
 
 @dataclass
@@ -173,7 +178,9 @@ def read_input(path: Path) -> Input:
     for chain, number, ins, name in zip(atoms.chain_id, atoms.res_id, atoms.ins_code,
                                         atoms.res_name):
         names[position(chain, number, ins)].add(canonical(str(name)))
-    return Input(names=dict(names), tree=cKDTree(atoms.coord))
+    alt = np.array([str(a).strip() for a in atoms.altloc_id], dtype=object)
+    alt[np.isin(alt, [".", "?"])] = ""
+    return Input(names=dict(names), tree=cKDTree(atoms.coord), alt=alt)
 
 
 _LINK_KIND: dict = {}
@@ -412,8 +419,14 @@ def unchecked_residues(run: Run) -> set[int]:
     return found
 
 
+def input_labels(run: Run, i: int) -> set[str]:
+    """Altloc labels ("" for none) of the input atoms at the place of result atom i"""
+    return {str(run.input.alt[k]) for k in run.input.tree.query_ball_point(run.atoms.coord[i],
+                                                                           SAME_ATOM)}
+
+
 def clashes(run: Run) -> tuple[list[Finding], int]:
-    """(clash_heavy and clash_h findings, number of input clashes)"""
+    """(clash_heavy, clash_h and clash_conformer findings, number of input clashes)"""
     atoms = run.atoms
     el = elements(atoms)
     hydrogen = el == "H"
@@ -442,9 +455,13 @@ def clashes(run: Run) -> tuple[list[Finding], int]:
         if d >= limit:
             continue
         if from_input[i] and from_input[j]:
-            input_clashes += 1
-            continue
-        check = "clash_heavy" if n_h == 0 else "clash_h"
+            # the depositors' geometry: both without a label (one conformation) or the same letter
+            if input_labels(run, i) & input_labels(run, j):
+                input_clashes += 1
+                continue
+            check = "clash_conformer"
+        else:
+            check = "clash_heavy" if n_h == 0 else "clash_h"
         findings.append(Finding(run.name, check, pair_key(atoms, i, j), f"{d:.2f} A"))
     return findings, input_clashes
 
@@ -512,6 +529,17 @@ def self_test(runs) -> list[str]:
     if pair_key(atoms, nz, other) not in {
             f.key for f in clashes(replace(run, atoms=mutated))[0] if f.check == "clash_heavy"}:
         failed.append("clash_heavy (heavy atom moved to 1.0 A)")
+
+    # the same pair as an input pair: NZ in altloc A, its partner unlabelled
+    alt = np.full(atoms.array_length(), "", dtype=object)
+    as_input = replace(run.input, tree=cKDTree(mutated.coord), alt=alt)
+    deposited = clashes(replace(run, atoms=mutated, input=as_input))[0]
+    alt = alt.copy()
+    alt[nz] = "A"
+    selected = clashes(replace(run, atoms=mutated, input=replace(as_input, alt=alt)))[0]
+    if any(f.key == pair_key(atoms, nz, other) for f in deposited) or pair_key(atoms, nz, other) \
+            not in {f.key for f in selected if f.check == "clash_conformer"}:
+        failed.append("clash_conformer (input pair of an altloc and an unlabelled atom)")
 
     stop = struc.get_residue_starts(atoms, add_exclusive_stop=True)
     stop = int(stop[np.searchsorted(stop, ser) + 1])
@@ -588,7 +616,7 @@ def main(argv=None) -> int:
                 print(f"SELF-TEST FAILED: {which}")
             print("\nINVARIANTS FAILED")
             return 1
-        print("self-test passed (4/4)\n")
+        print("self-test passed (5/5)\n")
 
         findings = []
         print("run\tinput clashes\tlogged removals\tunchecked residues\tunchecked atoms\tfindings")

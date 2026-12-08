@@ -19,9 +19,15 @@ Rules (heavy atoms, i.e. not H/D, of model 1):
   of the other with a different letter; groups are the connected components.
   The score of a letter is the sum over the group's positions of the mean
   occupancy of that letter's atoms at the position (0 when absent). The
-  highest score wins, a tie (TIE_TOLERANCE) goes to the alphabetically first
-  letter. Atoms without an altloc and atoms of the chosen letter are kept,
-  every other altloc atom is removed (a position without the chosen letter
+  highest score wins; a tie (TIE_TOLERANCE) goes to the letter with the
+  fewest unlabelled clashes over the group's positions, then to the
+  alphabetically first letter. An unlabelled clash is a heavy atom of a
+  letter closer than CLASH_DISTANCE to a heavy atom without an altloc of
+  another position; pairs with a metal atom, pairs bonded by an input
+  _struct_conn / LINK row, S-S pairs (disulfides, which a PDB input lists in
+  SSBOND, not LINK) and pairs of two polymer residues next to each other in
+  a chain (file order) are not clashes. Atoms without an altloc and atoms of
+  the chosen letter are kept, every other altloc atom is removed (a position without the chosen letter
   loses all its altloc atoms). At a microheterogeneous position, atoms
   without an altloc whose comp_id is not the chosen one are removed too.
 - Unlabelled alternatives, applied after the conformer choice on the kept
@@ -36,6 +42,12 @@ Rules (heavy atoms, i.e. not H/D, of model 1):
     win, between two candidates the one with the lower mean occupancy is
     removed (tie: the later one in file order). Pairs with a metal atom and
     pairs bonded by an input _struct_conn / LINK row are not clashes.
+  - Waters of another conformer, after the two rules above: a kept water
+    without altloc labels (any occupancy) with an unlabelled clash with a
+    kept atom of the chosen letter is removed when every position it clashes
+    with in the chosen letter has another letter that has its own copy (same
+    atom name) of every clashing atom and no clash with the water: the water
+    belongs to that other conformer.
 
 The decisions are logged to analysis/run_log.json: one INFO summary, one INFO
 per group of more than one position and per tie, one WARNING per position
@@ -62,6 +74,7 @@ from hydra_workflow.services.input_metadata import (
     take_category_rows,
 )
 from hydra_workflow.services.logger_services import logger, original_residue_fields
+from hydra_workflow.services.metal_protonation.core import WATER_NAMES
 from hydra_workflow.services.metal_protonation.data import METAL_CLASS
 
 
@@ -273,6 +286,8 @@ class _Selection:
     multi_group_count: int
     tie_count: int
     microheterogeneous_count: int
+    # (labelled atom, unlabelled atom, distance) of every unlabelled clash
+    unlabelled_clashes: list[tuple[int, int, float]]
 
     @property
     def removed_count(self) -> int:
@@ -303,6 +318,44 @@ def _residue_fields(atoms: _Atoms, i: int) -> dict[str, object]:
     return original_residue_fields(str(atoms.comp[i]), chain, number, ins)
 
 
+def _unlabelled_clashes(
+    atoms: _Atoms, heavy: np.ndarray, labelled: np.ndarray, positions: list[Position]
+) -> list[tuple[int, int, float]]:
+    """(labelled atom, unlabelled atom, distance) of the heavy atom pairs of
+    two positions closer than CLASH_DISTANCE (module docstring)."""
+
+    metal = np.array([e in METAL_CLASS for e in atoms.element], dtype=bool)
+    polymer_names = _polymer_names()
+    polymer = np.array(
+        [
+            bool(atoms.polymer_record[i]) or str(atoms.comp[i]) in polymer_names
+            for i in range(len(atoms))
+        ],
+        dtype=bool,
+    )
+    order = {position: k for k, position in enumerate(dict.fromkeys(positions))}
+    indices = np.flatnonzero(heavy & ~metal)
+    clashes = []
+    for a, b in _close_pairs(atoms.coord[indices], CLASH_DISTANCE):
+        i, j = int(indices[a]), int(indices[b])
+        if labelled[i] == labelled[j] or positions[i] == positions[j]:
+            continue
+        if (min(i, j), max(i, j)) in atoms.bonded:
+            continue
+        if atoms.element[i] == atoms.element[j] == "S":
+            continue
+        # neighbours in a polymer chain: the peptide / phosphodiester link
+        if (
+            polymer[i] and polymer[j] and positions[i][0] == positions[j][0]
+            and abs(order[positions[i]] - order[positions[j]]) <= 1
+        ):
+            continue
+        if labelled[j]:
+            i, j = j, i
+        clashes.append((i, j, float(np.linalg.norm(atoms.coord[i] - atoms.coord[j]))))
+    return clashes
+
+
 def _choose_conformers(atoms: _Atoms) -> _Selection:
     n = len(atoms)
     heavy = np.array([e not in HYDROGEN_ELEMENTS for e in atoms.element], dtype=bool)
@@ -312,7 +365,12 @@ def _choose_conformers(atoms: _Atoms) -> _Selection:
 
     alt_positions = list(dict.fromkeys(positions[i] for i in np.flatnonzero(labelled)))
     if not alt_positions:
-        return _Selection(keep, {}, 0, 0, 0, 0, 0)
+        return _Selection(keep, {}, 0, 0, 0, 0, 0, [])
+    unlabelled_clashes = _unlabelled_clashes(atoms, heavy, labelled, positions)
+    clash_counts: dict[tuple[Position, str], int] = {}
+    for i, _, _ in unlabelled_clashes:
+        key = (positions[i], str(atoms.alt[i]))
+        clash_counts[key] = clash_counts.get(key, 0) + 1
     position_index = {position: k for k, position in enumerate(alt_positions)}
 
     # groups: positions linked by altloc atoms of different letters (union-find)
@@ -355,15 +413,23 @@ def _choose_conformers(atoms: _Atoms) -> _Selection:
                 scores[letter] = scores.get(letter, 0.0) + float(np.mean(values))
         best = max(scores.values())
         candidates = sorted(letter for letter, score in scores.items() if abs(score - best) < TIE_TOLERANCE)
-        letter = candidates[0]
+        # a tie goes to the letter with the fewest clashes with unlabelled atoms
+        group_clashes = {
+            letter: sum(clash_counts.get((position, letter), 0) for position in group)
+            for letter in candidates
+        }
+        letter = min(candidates, key=lambda letter: (group_clashes[letter], letter))
         for position in group:
             chosen[position] = letter
         tie = len(candidates) > 1
+        by_clashes = tie and len(set(group_clashes.values())) > 1
         tie_count += tie
         multi_group_count += len(group) > 1
         if len(group) > 1 or tie:
+            clash_fields = {"letter_clash_counts": group_clashes} if by_clashes else {}
             logger.add(
-                "Altloc group: tie, alphabetically first letter chosen" if tie
+                "Altloc group: tie, letter with the fewest clashes with unlabelled atoms chosen" if by_clashes
+                else "Altloc group: tie, alphabetically first letter chosen" if tie
                 else "Altloc group: conformer of the highest occupancy chosen",
                 positions=[
                     {"chain_id": c, "residue_number": s, "insertion_code": ins,
@@ -371,6 +437,7 @@ def _choose_conformers(atoms: _Atoms) -> _Selection:
                     for c, s, ins in group
                 ],
                 letter_scores={key: round(value, 4) for key, value in sorted(scores.items())},
+                **clash_fields,
                 chosen_letter=letter,
             )
 
@@ -422,6 +489,7 @@ def _choose_conformers(atoms: _Atoms) -> _Selection:
         multi_group_count=multi_group_count,
         tie_count=tie_count,
         microheterogeneous_count=len(microheterogeneous),
+        unlabelled_clashes=unlabelled_clashes,
     )
 
 
@@ -554,9 +622,77 @@ def _remove_unlabelled_alternatives(atoms: _Atoms, keep: np.ndarray) -> None:
         keep[members[r]] = False
 
 
+def _remove_waters_of_other_conformers(atoms: _Atoms, selection: _Selection) -> None:
+    """Remove kept waters without altloc labels that clash with atoms of
+    the chosen letter but fit another letter of each such position (module
+    docstring). Changes selection.keep."""
+
+    keep = selection.keep
+    Water = tuple[Position, str]
+    # atom names of every letter of a position
+    names: dict[Position, dict[str, set[str]]] = {}
+    for i in np.flatnonzero([bool(a) for a in atoms.alt]):
+        names.setdefault(atoms.position(i), {}).setdefault(str(atoms.alt[i]), set()).add(
+            str(atoms.name[i])
+        )
+    # per water: {position: letters clashing with it}, the names of the chosen
+    # letter's clashing atoms per position, and the first clash with a kept atom
+    clashing: dict[Water, dict[Position, set[str]]] = {}
+    chosen_names: dict[Water, dict[Position, set[str]]] = {}
+    first_hit: dict[Water, tuple[int, float]] = {}
+    for i, j, distance in selection.unlabelled_clashes:
+        if str(atoms.comp[j]) not in WATER_NAMES or not keep[j]:
+            continue
+        water = (atoms.position(j), str(atoms.comp[j]))
+        position = atoms.position(i)
+        clashing.setdefault(water, {}).setdefault(position, set()).add(str(atoms.alt[i]))
+        if keep[i]:
+            chosen_names.setdefault(water, {}).setdefault(position, set()).add(str(atoms.name[i]))
+            first_hit.setdefault(water, (i, distance))
+    if not first_hit:
+        return
+
+    def fitting(water: Water, position: Position) -> list[str]:
+        """Other letters of the position with every clashing atom and no clash."""
+        return sorted(
+            letter for letter, letter_names in names[position].items()
+            if letter not in clashing[water][position]
+            and chosen_names[water][position] <= letter_names
+        )
+
+    members: dict[Water, list[int]] = {water: [] for water in first_hit}
+    for i in np.flatnonzero(keep):
+        water = (atoms.position(i), str(atoms.comp[i]))
+        if water in members:
+            members[water].append(int(i))
+
+    for water in sorted(first_hit, key=lambda w: first_hit[w][0]):
+        if not all(fitting(water, position) for position in chosen_names[water]):
+            continue
+        if any(atoms.alt[i] for i in members[water]):
+            continue
+        i, distance = first_hit[water]
+        heavy = [
+            k for k in members[water] if atoms.element[k] not in HYDROGEN_ELEMENTS
+        ] or members[water]
+        logger.add_warning(
+            "Unlabelled alternative removed: water clashes with the chosen conformer and fits another one",
+            **_residue_fields(atoms, members[water][0]),
+            altloc_letter=None,
+            occupancy=round(float(np.mean(atoms.occupancy[heavy])), 4),
+            distance=round(distance, 3),
+            **{"kept_" + key: value for key, value in _residue_fields(atoms, i).items()},
+            kept_altloc_letter=str(atoms.alt[i]),
+            kept_occupancy=round(float(atoms.occupancy[i]), 4),
+            fitting_letters=fitting(water, atoms.position(i)),
+        )
+        keep[members[water]] = False
+
+
 def _select(atoms: _Atoms) -> _Selection:
     selection = _choose_conformers(atoms)
     _remove_unlabelled_alternatives(atoms, selection.keep)
+    _remove_waters_of_other_conformers(atoms, selection)
     return selection
 
 
