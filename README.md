@@ -80,11 +80,18 @@ on them. Development tools (`pyflakes`) are in the `dev` extra: `uv pip install 
 
 The pipeline needs a patch of MoleculeKit 1.10.5: it turns off pdb2pqr's H-bond network optimisation
 and debumping (`opt=False`, `debump=False`) as defaults of `systemPrepare`, which the charge runs use,
-and maps the force-field charges. The states of histidines (HID, HIE, HIP) come from one extra
-whole-structure `systemPrepare` run on a copy with the optimisation on (`opt=True` is bound to the
-private `_pdb2pqr` for that call only, `hydra_workflow/services/histidine_optimisation.py`). From
-that run HYDRA takes the His states and the hydrogen positions of the groups pdb2pqr optimises (see
-[Polar hydrogens](#polar-hydrogens)), no heavy-atom coordinates and no side-chain flips. The patch itself is unchanged. Apply the patch once per virtual environment, after the install. The commands are for
+and maps the force-field charges. The states of histidines (HID, HIE, HIP) are set in
+`hydra_workflow/services/histidine_optimisation.py` (issue #31): HIP where PROPKA puts the pKa at or
+above the pH (charge run); otherwise a ring N carries H when an acceptor-only atom of an amino acid
+(backbone O, Asp/Glu carboxylate O, Asn OD1, Gln OE1, Met SD) lies within 3.0 Å, at most 35° off its
+exterior bisector: both ring N give HIP, ND1 alone (no donor-only atom facing it) HID, anything else
+HIE. A His with a ring N within 3.0 Å of a metal or a symmetry copy of one keeps pdb2pqr's state and
+is decided by the metal-site step. One extra whole-structure `systemPrepare` run on a copy with the
+optimisation on (`opt=True` is bound to the private `_pdb2pqr` for that call only) holds these His
+at their states (`force_protonation`, `no_opt`) and optimises the rest of the H-bond network around
+them. From that run HYDRA takes the hydrogen positions of the groups pdb2pqr optimises (see
+[Polar hydrogens](#polar-hydrogens)), no heavy-atom coordinates and no side-chain flips (pdb2pqr's
+Asn/Gln flips contradict the deuterium positions of the neutron structures). The patch itself is unchanged. Apply the patch once per virtual environment, after the install. The commands are for
 `.venv` of this repository; for the app's venv use
 `P=hydra-api-venv/lib/python3.12/site-packages/moleculekit/tools/preparation.py` from
 `proptimus-hydra/api/` (Windows: `<venv>\Lib\site-packages\...`, make the same edits by hand):
@@ -908,10 +915,10 @@ file, or no CIF result with a Lys NZ with three H and a Ser HG for the self-test
 
 A change that affects histidine states must also pass the His neutron benchmark:
 `python docs/metal_rules/his_benchmark.py test_structures/after` compares the His states of the CIF
-runs of the 21 neutron inputs with the deposited models and prints `GATE PASSED` (exit 0) when His
-agreement over all His is at least that of the naive "every His is HIE" and both HIE and HIP appear
-away from metals. It also prints the agreement for His more than 3.0 Å from a metal, which is not
-gated (below the naive baseline because of HIP).
+runs of the 21 neutron inputs with the deposited models and prints `GATE PASSED` (exit 0) when the
+His agreement, over all His and over the His more than 3.0 Å from a metal, is at least that of the
+naive "every His is HIE", the agreement within 3.0 Å of a metal is at least 97.7 %, and both HIE and
+HIP appear away from metals. It also prints the HIP recall, which is not gated.
 
 ## Dev tools
 

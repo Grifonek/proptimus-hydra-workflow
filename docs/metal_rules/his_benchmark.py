@@ -8,9 +8,10 @@ result of the CIF run (``<ID>/<ID>_cif/main_results/MAIN_RESULT.*``) and with th
 naive "every His is HIE". His with an ambiguous occupancy (0.35-0.65) or without H/D
 on both ring N are skipped. "Near a metal": a ring N within 3.0 A of a metal atom.
 
-Gate (issue #2): overall His agreement at least the naive baseline, and both HIE and
-HIP predicted away from metals. The agreement away from metals is printed but not
-gated: it is below the naive baseline because of HIP (pKa from propka), a follow-up.
+Gate (issues #2, #31): the His agreement, overall and away from metals, at least the
+naive baseline; near metals at least NEAR_METAL_MIN; both HIE and HIP predicted away
+from metals. The HIP recall is printed but not gated (at pH 7.2 PROPKA puts few of the
+neutron HIP above the pH; see metal_protonation_rules.tex).
 
 Usage (from the repository root, environment of the workflow active)::
 
@@ -41,6 +42,8 @@ METALS = {
 }
 HIS = ("HIS", "HID", "HIE", "HIP")
 METAL_CUTOFF = 3.0
+#: near-metal His agreement of the metal rules before issue #31; must not get worse
+NEAR_METAL_MIN = 0.977
 
 
 def _state(nd1: bool, ne2: bool) -> str | None:
@@ -137,14 +140,20 @@ def benchmark(tree: str) -> bool:
     for p in ("HID", "HIE", "HIP", None):
         print(f"{str(p):<16}" + "".join(f"{table[(p, o)]:>6}" for o in ("HID", "HIE", "HIP")))
     ok = True
-    for label, selection, gated in (
-        ("all His", rows, True),
-        (f"His > {METAL_CUTOFF} A from metal (not gated)", [r for r in rows if not r[2]], False),
+    for label, selection in (
+        ("all His", rows),
+        (f"His > {METAL_CUTOFF} A from metal", [r for r in rows if not r[2]]),
     ):
         n, hydra, naive = score(selection)
         print(f"{label}: n={n}  HYDRA {hydra} ({100 * hydra / n:.1f} %)  naive all-HIE {naive} ({100 * naive / n:.1f} %)")
-        if gated:
-            ok &= hydra >= naive
+        ok &= hydra >= naive
+    n, hydra, _ = score([r for r in rows if r[2]])
+    if n:
+        print(f"His <= {METAL_CUTOFF} A from metal: n={n}  HYDRA {hydra} ({100 * hydra / n:.1f} %)  "
+              f"gate >= {100 * NEAR_METAL_MIN:.1f} %")
+        ok &= hydra / n >= NEAR_METAL_MIN
+    hip = [r for r in rows if r[0] == "HIP"]
+    print(f"HIP recall (not gated): {sum(p == 'HIP' for _, p, _ in hip)}/{len(hip)}")
     away = Counter(p for _, p, near in rows if not near)
     print(f"HYDRA states away from metals: {dict(away)}")
     ok &= away["HIE"] > 0 and away["HIP"] > 0
