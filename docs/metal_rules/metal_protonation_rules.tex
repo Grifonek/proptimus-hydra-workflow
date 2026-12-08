@@ -380,12 +380,23 @@ Tyr neutral). At pH \webph{}, over \pipenA{} informative groups, the workflow re
 \pipeallHA\,\% vs.\ \pipeallNA\,\% on \pipeallnA{} groups). Near a metal (a titratable heavy
 atom within \pipenear~Å) the workflow is right for \pipenearHA\,\% of \pipenearnA{} groups and
 the baseline for \pipenearNA\,\% (difference \pipeneardiffA{}, \pipeneardiffloA{} to
-\pipeneardiffhiA{}). Away from metals the workflow is \emph{not} better than the baseline:
-\pipefarHA\,\% vs.\ \pipefarNA\,\% (difference \pipefardiffA{}, \pipefardiffloA{} to
-\pipefardiffhiA{}); for histidines away from metals \pipehisfarHA\,\% vs.\ \pipehisfarNA\,\%
-(\pipehisfardiffA{}, \pipehisfardiffloA{} to \pipehisfardiffhiA{}; $n=\pipehisfarnA$), because
-the protein charge step assigns the HIE/HID/HIP states of histidines not bound to metals, which
-the rules do not change.
+\pipeneardiffhiA{}). Away from metals the workflow is \pipefarHA\,\% vs.\ \pipefarNA\,\%
+(difference \pipefardiffA{}, \pipefardiffloA{} to \pipefardiffhiA{}); for histidines away from
+metals \pipehisfarHA\,\% vs.\ \pipehisfarNA\,\% (\pipehisfardiffA{}, \pipehisfardiffloA{} to
+\pipehisfardiffhiA{}; $n=\pipehisfarnA$). These histidines are not decided by the metal-site
+rules but by the protein charge step (issue \#31): HIP where PROPKA puts the pK$_a$ at or above
+the pH; otherwise a ring N carries H when an acceptor-only atom of an amino acid (backbone O,
+Asp/Glu carboxylate O, Asn OD1, Gln OE1, Met SD) lies within 3.0~Å of it, at most $35^\circ$ off
+its exterior bisector (both ring N: HIP; ND1 alone, without a donor-only atom facing it: HID;
+otherwise HIE). The tautomer chosen by pdb2pqr's H-bond optimisation, used before, was worse than
+the naive baseline (37.7\,\% vs.\ 51.5\,\%, difference $-$13.8 points, $-$24.2 to $-$2.3):
+histidines the optimiser leaves undecided default to HID, and it accepts N$\cdots$acceptor
+contacts up to about 4.3~Å. The HIP recall stays low (7 of 46 neutron HIP in the His benchmark,
+5 before): at pH \webph{} PROPKA puts few of them above the pH, and the pK$_a$ separates the
+neutron HIP from the neutral His poorly (a threshold of 6.3 at pH 7.2 would find 18 of 46 but
+also make about as many neutral His HIP; it is not used). Asn/Gln side-chain flips of the pdb2pqr optimisation are not
+applied: all 37 amide flips it proposes in these entries that the deposited deuterium positions
+decide contradict them.
 
 The web application runs at pH \webph{}, whereas the crystals grew at their own pH. In setting
 B each entry was run at its recorded crystal growth pH (\texttt{\_exptl\_crystal\_grow.pH};

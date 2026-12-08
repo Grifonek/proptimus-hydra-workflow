@@ -1,5 +1,5 @@
 {
- "commit": "e33e2de45ee584513637f87526e0aea476333cd5 (hydra_workflow/ modified)",
+ "commit": "188dda4c54b1123fa61ebc076b5529cea19a6b72 (hydra_workflow/ modified)",
  "comparator": "the same commit with the metal-site step bypassed (python_without_rules)",
  "bootstrap": {
   "resamples": 10000,
@@ -135,28 +135,28 @@
  "noncoord_all": 1,
  "with_uninformative": {
   "n": 232,
-  "b": 32,
+  "b": 33,
   "c": 2,
-  "both_right": 194,
+  "both_right": 193,
   "both_wrong": 4,
   "correct_with": 226,
-  "correct_without": 196,
+  "correct_without": 195,
   "acc_with": 97.41,
-  "acc_without": 84.48,
-  "diff": 12.93,
-  "mcnemar_p": 6.938353180885315e-08,
+  "acc_without": 84.05,
+  "diff": 13.36,
+  "mcnemar_p": 3.6729034036397934e-08,
   "bootstrap": {
    "a": [
     94.59,
     99.3
    ],
    "b": [
-    74.0,
-    92.53
+    73.51,
+    92.13
    ],
    "diff": [
-    4.86,
-    23.56
+    5.24,
+    24.04
    ]
   }
  },

@@ -139,28 +139,28 @@
   "A": {
    "total": {
     "n": 1129,
-    "b": 53,
-    "c": 47,
-    "both_right": 918,
-    "both_wrong": 111,
-    "correct_with": 971,
+    "b": 43,
+    "c": 8,
+    "both_right": 957,
+    "both_wrong": 121,
+    "correct_with": 1000,
     "correct_without": 965,
-    "acc_with": 86.01,
+    "acc_with": 88.57,
     "acc_without": 85.47,
-    "diff": 0.53,
-    "mcnemar_p": 0.6172994135892521,
+    "diff": 3.1,
+    "mcnemar_p": 6.867117736675254e-07,
     "bootstrap": {
      "a": [
-      80.91,
-      89.45
+      82.99,
+      92.15
      ],
      "b": [
       79.35,
       89.39
      ],
      "diff": [
-      -1.01,
-      2.47
+      1.65,
+      4.8
      ]
     }
    },
@@ -193,28 +193,28 @@
    },
    "far": {
     "n": 1086,
-    "b": 26,
-    "c": 46,
-    "both_right": 903,
-    "both_wrong": 111,
-    "correct_with": 929,
+    "b": 16,
+    "c": 7,
+    "both_right": 942,
+    "both_wrong": 121,
+    "correct_with": 958,
     "correct_without": 949,
-    "acc_with": 85.54,
+    "acc_with": 88.21,
     "acc_without": 87.38,
-    "diff": -1.84,
-    "mcnemar_p": 0.02446090732832437,
+    "diff": 0.83,
+    "mcnemar_p": 0.0931396484375,
     "bootstrap": {
      "a": [
-      80.23,
-      89.08
+      82.39,
+      91.91
      ],
      "b": [
       81.12,
       91.45
      ],
      "diff": [
-      -2.95,
-      -0.41
+      0.1,
+      1.72
      ]
     }
    },
@@ -222,28 +222,28 @@
     "His": {
      "all": {
       "n": 176,
-      "b": 49,
-      "c": 43,
-      "both_right": 41,
-      "both_wrong": 43,
-      "correct_with": 90,
+      "b": 39,
+      "c": 5,
+      "both_right": 79,
+      "both_wrong": 53,
+      "correct_with": 118,
       "correct_without": 84,
-      "acc_with": 51.14,
+      "acc_with": 67.05,
       "acc_without": 47.73,
-      "diff": 3.41,
-      "mcnemar_p": 0.6024122776961508,
+      "diff": 19.32,
+      "mcnemar_p": 1.4051624930289108e-07,
       "bootstrap": {
        "a": [
-        38.93,
-        60.98
+        54.94,
+        75.62
        ],
        "b": [
         35.51,
         56.84
        ],
        "diff": [
-        -7.88,
-        14.67
+        11.48,
+        25.78
        ]
       }
      },
@@ -276,28 +276,28 @@
      },
      "far": {
       "n": 138,
-      "b": 24,
-      "c": 43,
-      "both_right": 28,
-      "both_wrong": 43,
-      "correct_with": 52,
+      "b": 14,
+      "c": 5,
+      "both_right": 66,
+      "both_wrong": 53,
+      "correct_with": 80,
       "correct_without": 71,
-      "acc_with": 37.68,
+      "acc_with": 57.97,
       "acc_without": 51.45,
-      "diff": -13.77,
-      "mcnemar_p": 0.027119992403126333,
+      "diff": 6.52,
+      "mcnemar_p": 0.063568115234375,
       "bootstrap": {
        "a": [
-        26.88,
-        46.2
+        44.57,
+        67.57
        ],
        "b": [
         36.36,
         64.0
        ],
        "diff": [
-        -24.24,
-        -2.3
+        0.0,
+        13.39
        ]
       }
      }
@@ -602,26 +602,26 @@
      "all": {
       "n": 269,
       "b": 0,
-      "c": 1,
-      "both_right": 240,
+      "c": 0,
+      "both_right": 241,
       "both_wrong": 28,
-      "correct_with": 240,
+      "correct_with": 241,
       "correct_without": 241,
-      "acc_with": 89.22,
+      "acc_with": 89.59,
       "acc_without": 89.59,
-      "diff": -0.37,
+      "diff": 0.0,
       "mcnemar_p": 1.0,
       "bootstrap": {
        "a": [
-        75.63,
-        97.44
+        75.93,
+        97.83
        ],
        "b": [
         75.93,
         97.83
        ],
        "diff": [
-        -1.01,
+        0.0,
         0.0
        ]
       }
@@ -638,26 +638,26 @@
      "far": {
       "n": 269,
       "b": 0,
-      "c": 1,
-      "both_right": 240,
+      "c": 0,
+      "both_right": 241,
       "both_wrong": 28,
-      "correct_with": 240,
+      "correct_with": 241,
       "correct_without": 241,
-      "acc_with": 89.22,
+      "acc_with": 89.59,
       "acc_without": 89.59,
-      "diff": -0.37,
+      "diff": 0.0,
       "mcnemar_p": 1.0,
       "bootstrap": {
        "a": [
-        75.63,
-        97.44
+        75.93,
+        97.83
        ],
        "b": [
         75.93,
         97.83
        ],
        "diff": [
-        -1.01,
+        0.0,
         0.0
        ]
       }
@@ -780,28 +780,28 @@
   "B": {
    "total": {
     "n": 1129,
-    "b": 61,
-    "c": 44,
-    "both_right": 921,
-    "both_wrong": 103,
-    "correct_with": 982,
+    "b": 52,
+    "c": 7,
+    "both_right": 958,
+    "both_wrong": 112,
+    "correct_with": 1010,
     "correct_without": 965,
-    "acc_with": 86.98,
+    "acc_with": 89.46,
     "acc_without": 85.47,
-    "diff": 1.51,
-    "mcnemar_p": 0.11799998150585843,
+    "diff": 3.99,
+    "mcnemar_p": 1.3589917802203644e-09,
     "bootstrap": {
      "a": [
-      81.69,
-      90.6
+      83.72,
+      93.14
      ],
      "b": [
       79.35,
       89.39
      ],
      "diff": [
-      -0.34,
-      3.81
+      2.35,
+      5.82
      ]
     }
    },
@@ -834,28 +834,28 @@
    },
    "far": {
     "n": 1086,
-    "b": 34,
-    "c": 43,
-    "both_right": 906,
-    "both_wrong": 103,
-    "correct_with": 940,
+    "b": 25,
+    "c": 6,
+    "both_right": 943,
+    "both_wrong": 112,
+    "correct_with": 968,
     "correct_without": 949,
-    "acc_with": 86.56,
+    "acc_with": 89.13,
     "acc_without": 87.38,
-    "diff": -0.83,
-    "mcnemar_p": 0.36203179773966154,
+    "diff": 1.75,
+    "mcnemar_p": 0.0008779102936387062,
     "bootstrap": {
      "a": [
-      81.11,
-      90.27
+      83.24,
+      92.91
      ],
      "b": [
       81.12,
       91.45
      ],
      "diff": [
-      -2.23,
-      1.07
+      0.78,
+      2.9
      ]
     }
    },
@@ -863,28 +863,28 @@
     "His": {
      "all": {
       "n": 176,
-      "b": 53,
-      "c": 42,
-      "both_right": 42,
-      "both_wrong": 39,
-      "correct_with": 95,
+      "b": 44,
+      "c": 6,
+      "both_right": 78,
+      "both_wrong": 48,
+      "correct_with": 122,
       "correct_without": 84,
-      "acc_with": 53.98,
+      "acc_with": 69.32,
       "acc_without": 47.73,
-      "diff": 6.25,
-      "mcnemar_p": 0.30488519070227554,
+      "diff": 21.59,
+      "mcnemar_p": 3.243740565039843e-08,
       "bootstrap": {
        "a": [
-        40.43,
-        65.15
+        56.36,
+        78.57
        ],
        "b": [
         35.51,
         56.84
        ],
        "diff": [
-        -5.39,
-        18.31
+        14.62,
+        28.67
        ]
       }
      },
@@ -917,28 +917,28 @@
      },
      "far": {
       "n": 138,
-      "b": 28,
-      "c": 42,
-      "both_right": 29,
-      "both_wrong": 39,
-      "correct_with": 57,
+      "b": 19,
+      "c": 6,
+      "both_right": 65,
+      "both_wrong": 48,
+      "correct_with": 84,
       "correct_without": 71,
-      "acc_with": 41.3,
+      "acc_with": 60.87,
       "acc_without": 51.45,
-      "diff": -10.14,
-      "mcnemar_p": 0.11960933562988493,
+      "diff": 9.42,
+      "mcnemar_p": 0.01463329792022705,
       "bootstrap": {
        "a": [
-        28.91,
-        52.45
+        46.28,
+        71.43
        ],
        "b": [
         36.36,
         64.0
        ],
        "diff": [
-        -21.15,
-        1.64
+        3.73,
+        15.62
        ]
       }
      }
@@ -1243,26 +1243,26 @@
      "all": {
       "n": 269,
       "b": 0,
-      "c": 1,
-      "both_right": 240,
+      "c": 0,
+      "both_right": 241,
       "both_wrong": 28,
-      "correct_with": 240,
+      "correct_with": 241,
       "correct_without": 241,
-      "acc_with": 89.22,
+      "acc_with": 89.59,
       "acc_without": 89.59,
-      "diff": -0.37,
+      "diff": 0.0,
       "mcnemar_p": 1.0,
       "bootstrap": {
        "a": [
-        75.63,
-        97.44
+        75.93,
+        97.83
        ],
        "b": [
         75.93,
         97.83
        ],
        "diff": [
-        -1.01,
+        0.0,
         0.0
        ]
       }
@@ -1279,26 +1279,26 @@
      "far": {
       "n": 269,
       "b": 0,
-      "c": 1,
-      "both_right": 240,
+      "c": 0,
+      "both_right": 241,
       "both_wrong": 28,
-      "correct_with": 240,
+      "correct_with": 241,
       "correct_without": 241,
-      "acc_with": 89.22,
+      "acc_with": 89.59,
       "acc_without": 89.59,
-      "diff": -0.37,
+      "diff": 0.0,
       "mcnemar_p": 1.0,
       "bootstrap": {
        "a": [
-        75.63,
-        97.44
+        75.93,
+        97.83
        ],
        "b": [
         75.93,
         97.83
        ],
        "diff": [
-        -1.01,
+        0.0,
         0.0
        ]
       }
@@ -1423,28 +1423,28 @@
   "A": {
    "total": {
     "n": 2169,
-    "b": 70,
-    "c": 61,
-    "both_right": 1870,
-    "both_wrong": 168,
-    "correct_with": 1940,
+    "b": 60,
+    "c": 23,
+    "both_right": 1908,
+    "both_wrong": 178,
+    "correct_with": 1968,
     "correct_without": 1931,
-    "acc_with": 89.44,
+    "acc_with": 90.73,
     "acc_without": 89.03,
-    "diff": 0.41,
-    "mcnemar_p": 0.48472021812853044,
+    "diff": 1.71,
+    "mcnemar_p": 5.973595638605142e-05,
     "bootstrap": {
      "a": [
-      85.54,
-      92.01
+      86.61,
+      93.33
      ],
      "b": [
       84.54,
       92.3
      ],
      "diff": [
-      -0.77,
-      1.58
+      0.31,
+      3.31
      ]
     }
    },
@@ -1477,28 +1477,28 @@
    },
    "far": {
     "n": 2055,
-    "b": 26,
-    "c": 60,
-    "both_right": 1802,
-    "both_wrong": 167,
-    "correct_with": 1828,
+    "b": 16,
+    "c": 22,
+    "both_right": 1840,
+    "both_wrong": 177,
+    "correct_with": 1856,
     "correct_without": 1862,
-    "acc_with": 88.95,
+    "acc_with": 90.32,
     "acc_without": 90.61,
-    "diff": -1.65,
-    "mcnemar_p": 0.00031699928227764087,
+    "diff": -0.29,
+    "mcnemar_p": 0.417692190836533,
     "bootstrap": {
      "a": [
-      84.81,
-      91.73
+      85.93,
+      93.12
      ],
      "b": [
       86.0,
       93.61
      ],
      "diff": [
-      -2.42,
-      -0.72
+      -0.8,
+      0.26
      ]
     }
    },
@@ -1506,28 +1506,28 @@
     "His": {
      "all": {
       "n": 184,
-      "b": 49,
-      "c": 43,
-      "both_right": 41,
-      "both_wrong": 51,
-      "correct_with": 90,
+      "b": 39,
+      "c": 5,
+      "both_right": 79,
+      "both_wrong": 61,
+      "correct_with": 118,
       "correct_without": 84,
-      "acc_with": 48.91,
+      "acc_with": 64.13,
       "acc_without": 45.65,
-      "diff": 3.26,
-      "mcnemar_p": 0.6024122776961508,
+      "diff": 18.48,
+      "mcnemar_p": 1.4051624930289108e-07,
       "bootstrap": {
        "a": [
-        36.81,
-        58.38
+        51.44,
+        73.1
        ],
        "b": [
         33.33,
         55.02
        ],
        "diff": [
-        -7.56,
-        13.83
+        10.95,
+        24.59
        ]
       }
      },
@@ -1560,28 +1560,28 @@
      },
      "far": {
       "n": 145,
-      "b": 24,
-      "c": 43,
-      "both_right": 28,
-      "both_wrong": 50,
-      "correct_with": 52,
+      "b": 14,
+      "c": 5,
+      "both_right": 66,
+      "both_wrong": 60,
+      "correct_with": 80,
       "correct_without": 71,
-      "acc_with": 35.86,
+      "acc_with": 55.17,
       "acc_without": 48.97,
-      "diff": -13.1,
-      "mcnemar_p": 0.027119992403126333,
+      "diff": 6.21,
+      "mcnemar_p": 0.063568115234375,
       "bootstrap": {
        "a": [
-        25.22,
-        44.1
+        41.12,
+        65.17
        ],
        "b": [
         33.67,
         61.32
        ],
        "diff": [
-        -23.19,
-        -2.13
+        0.0,
+        12.78
        ]
       }
      }
@@ -1590,27 +1590,27 @@
      "all": {
       "n": 961,
       "b": 2,
-      "c": 14,
-      "both_right": 933,
+      "c": 15,
+      "both_right": 932,
       "both_wrong": 12,
-      "correct_with": 935,
+      "correct_with": 934,
       "correct_without": 947,
-      "acc_with": 97.29,
+      "acc_with": 97.19,
       "acc_without": 98.54,
-      "diff": -1.25,
-      "mcnemar_p": 0.004180908203125,
+      "diff": -1.35,
+      "mcnemar_p": 0.002349853515625,
       "bootstrap": {
        "a": [
-        95.68,
-        98.56
+        95.62,
+        98.49
        ],
        "b": [
         97.15,
         99.57
        ],
        "diff": [
-        -2.19,
-        -0.17
+        -2.31,
+        -0.19
        ]
       }
      },
@@ -1644,27 +1644,27 @@
      "far": {
       "n": 908,
       "b": 2,
-      "c": 14,
-      "both_right": 880,
+      "c": 15,
+      "both_right": 879,
       "both_wrong": 12,
-      "correct_with": 882,
+      "correct_with": 881,
       "correct_without": 894,
-      "acc_with": 97.14,
+      "acc_with": 97.03,
       "acc_without": 98.46,
-      "diff": -1.32,
-      "mcnemar_p": 0.004180908203125,
+      "diff": -1.43,
+      "mcnemar_p": 0.002349853515625,
       "bootstrap": {
        "a": [
-        95.47,
-        98.48
+        95.41,
+        98.41
        ],
        "b": [
         96.99,
         99.54
        ],
        "diff": [
-        -2.31,
-        -0.17
+        -2.45,
+        -0.2
        ]
       }
      }
@@ -1904,26 +1904,26 @@
      "all": {
       "n": 271,
       "b": 0,
-      "c": 1,
-      "both_right": 240,
+      "c": 0,
+      "both_right": 241,
       "both_wrong": 30,
-      "correct_with": 240,
+      "correct_with": 241,
       "correct_without": 241,
-      "acc_with": 88.56,
+      "acc_with": 88.93,
       "acc_without": 88.93,
-      "diff": -0.37,
+      "diff": 0.0,
       "mcnemar_p": 1.0,
       "bootstrap": {
        "a": [
-        74.38,
-        97.16
+        74.67,
+        97.58
        ],
        "b": [
         74.67,
         97.58
        ],
        "diff": [
-        -1.01,
+        0.0,
         0.0
        ]
       }
@@ -1940,26 +1940,26 @@
      "far": {
       "n": 271,
       "b": 0,
-      "c": 1,
-      "both_right": 240,
+      "c": 0,
+      "both_right": 241,
       "both_wrong": 30,
-      "correct_with": 240,
+      "correct_with": 241,
       "correct_without": 241,
-      "acc_with": 88.56,
+      "acc_with": 88.93,
       "acc_without": 88.93,
-      "diff": -0.37,
+      "diff": 0.0,
       "mcnemar_p": 1.0,
       "bootstrap": {
        "a": [
-        74.38,
-        97.16
+        74.67,
+        97.58
        ],
        "b": [
         74.67,
         97.58
        ],
        "diff": [
-        -1.01,
+        0.0,
         0.0
        ]
       }
@@ -2118,28 +2118,28 @@
   "B": {
    "total": {
     "n": 2169,
-    "b": 78,
-    "c": 74,
-    "both_right": 1857,
-    "both_wrong": 160,
-    "correct_with": 1935,
+    "b": 69,
+    "c": 37,
+    "both_right": 1894,
+    "both_wrong": 169,
+    "correct_with": 1963,
     "correct_without": 1931,
-    "acc_with": 89.21,
+    "acc_with": 90.5,
     "acc_without": 89.03,
-    "diff": 0.18,
-    "mcnemar_p": 0.8078463096035285,
+    "diff": 1.48,
+    "mcnemar_p": 0.002440008379349039,
     "bootstrap": {
      "a": [
-      85.51,
-      91.79
+      86.46,
+      93.13
      ],
      "b": [
       84.54,
       92.3
      ],
      "diff": [
-      -1.65,
-      1.88
+      -0.46,
+      3.53
      ]
     }
    },
@@ -2172,28 +2172,28 @@
    },
    "far": {
     "n": 2055,
-    "b": 34,
-    "c": 73,
-    "both_right": 1789,
-    "both_wrong": 159,
-    "correct_with": 1823,
+    "b": 25,
+    "c": 36,
+    "both_right": 1826,
+    "both_wrong": 168,
+    "correct_with": 1851,
     "correct_without": 1862,
-    "acc_with": 88.71,
+    "acc_with": 90.07,
     "acc_without": 90.61,
-    "diff": -1.9,
-    "mcnemar_p": 0.00020637467419230582,
+    "diff": -0.54,
+    "mcnemar_p": 0.20003136851310313,
     "bootstrap": {
      "a": [
-      84.76,
-      91.51
+      85.8,
+      92.9
      ],
      "b": [
       86.0,
       93.61
      ],
      "diff": [
-      -3.21,
-      -0.41
+      -1.72,
+      0.71
      ]
     }
    },
@@ -2201,28 +2201,28 @@
     "His": {
      "all": {
       "n": 184,
-      "b": 53,
-      "c": 42,
-      "both_right": 42,
-      "both_wrong": 47,
-      "correct_with": 95,
+      "b": 44,
+      "c": 6,
+      "both_right": 78,
+      "both_wrong": 56,
+      "correct_with": 122,
       "correct_without": 84,
-      "acc_with": 51.63,
+      "acc_with": 66.3,
       "acc_without": 45.65,
-      "diff": 5.98,
-      "mcnemar_p": 0.30488519070227554,
+      "diff": 20.65,
+      "mcnemar_p": 3.243740565039843e-08,
       "bootstrap": {
        "a": [
-        38.29,
-        62.35
+        52.9,
+        75.84
        ],
        "b": [
         33.33,
         55.02
        ],
        "diff": [
-        -5.19,
-        17.12
+        13.98,
+        27.2
        ]
       }
      },
@@ -2255,28 +2255,28 @@
      },
      "far": {
       "n": 145,
-      "b": 28,
-      "c": 42,
-      "both_right": 29,
-      "both_wrong": 46,
-      "correct_with": 57,
+      "b": 19,
+      "c": 6,
+      "both_right": 65,
+      "both_wrong": 55,
+      "correct_with": 84,
       "correct_without": 71,
-      "acc_with": 39.31,
+      "acc_with": 57.93,
       "acc_without": 48.97,
-      "diff": -9.66,
-      "mcnemar_p": 0.11960933562988493,
+      "diff": 8.97,
+      "mcnemar_p": 0.01463329792022705,
       "bootstrap": {
        "a": [
-        27.27,
-        50.0
+        42.86,
+        68.72
        ],
        "b": [
         33.67,
         61.32
        ],
        "diff": [
-        -20.12,
-        1.54
+        3.53,
+        14.91
        ]
       }
      }
@@ -2599,26 +2599,26 @@
      "all": {
       "n": 271,
       "b": 0,
-      "c": 1,
-      "both_right": 240,
+      "c": 0,
+      "both_right": 241,
       "both_wrong": 30,
-      "correct_with": 240,
+      "correct_with": 241,
       "correct_without": 241,
-      "acc_with": 88.56,
+      "acc_with": 88.93,
       "acc_without": 88.93,
-      "diff": -0.37,
+      "diff": 0.0,
       "mcnemar_p": 1.0,
       "bootstrap": {
        "a": [
-        74.38,
-        97.16
+        74.67,
+        97.58
        ],
        "b": [
         74.67,
         97.58
        ],
        "diff": [
-        -1.01,
+        0.0,
         0.0
        ]
       }
@@ -2635,26 +2635,26 @@
      "far": {
       "n": 271,
       "b": 0,
-      "c": 1,
-      "both_right": 240,
+      "c": 0,
+      "both_right": 241,
       "both_wrong": 30,
-      "correct_with": 240,
+      "correct_with": 241,
       "correct_without": 241,
-      "acc_with": 88.56,
+      "acc_with": 88.93,
       "acc_without": 88.93,
-      "diff": -0.37,
+      "diff": 0.0,
       "mcnemar_p": 1.0,
       "bootstrap": {
        "a": [
-        74.38,
-        97.16
+        74.67,
+        97.58
        ],
        "b": [
         74.67,
         97.58
        ],
        "diff": [
-        -1.01,
+        0.0,
         0.0
        ]
       }
@@ -2908,8 +2908,8 @@
     "informative": true,
     "predicted": {
      "A": [
-      true,
-      false
+      false,
+      true
      ],
      "B": [
       true,
@@ -3450,12 +3450,12 @@
     "informative": true,
     "predicted": {
      "A": [
-      true,
-      false
+      false,
+      true
      ],
      "B": [
-      true,
-      false
+      false,
+      true
      ]
     },
     "naive": [
@@ -3714,12 +3714,12 @@
     "informative": true,
     "predicted": {
      "A": [
-      true,
-      false
+      false,
+      true
      ],
      "B": [
-      true,
-      false
+      false,
+      true
      ]
     },
     "naive": [
@@ -4748,12 +4748,12 @@
     "informative": true,
     "predicted": {
      "A": [
-      true,
-      false
+      false,
+      true
      ],
      "B": [
-      true,
-      false
+      false,
+      true
      ]
     },
     "naive": [
@@ -5386,12 +5386,12 @@
     "informative": true,
     "predicted": {
      "A": [
-      true,
-      false
+      false,
+      true
      ],
      "B": [
-      true,
-      false
+      false,
+      true
      ]
     },
     "naive": [
@@ -5518,12 +5518,12 @@
     "informative": true,
     "predicted": {
      "A": [
-      true,
-      false
+      false,
+      true
      ],
      "B": [
-      true,
-      false
+      false,
+      true
      ]
     },
     "naive": [
@@ -5614,12 +5614,12 @@
     "informative": true,
     "predicted": {
      "A": [
-      true,
-      false
+      false,
+      true
      ],
      "B": [
-      true,
-      false
+      false,
+      true
      ]
     },
     "naive": [
@@ -5986,12 +5986,12 @@
     "informative": true,
     "predicted": {
      "A": [
-      true,
-      false
+      false,
+      true
      ],
      "B": [
-      true,
-      false
+      false,
+      true
      ]
     },
     "naive": [
@@ -6106,12 +6106,12 @@
     "informative": true,
     "predicted": {
      "A": [
-      true,
-      false
+      false,
+      true
      ],
      "B": [
-      true,
-      false
+      false,
+      true
      ]
     },
     "naive": [
@@ -6948,12 +6948,12 @@
     "informative": true,
     "predicted": {
      "A": [
-      true,
-      false
+      false,
+      true
      ],
      "B": [
-      true,
-      false
+      false,
+      true
      ]
     },
     "naive": [
@@ -7092,12 +7092,12 @@
     "informative": true,
     "predicted": {
      "A": [
-      true,
-      false
+      false,
+      true
      ],
      "B": [
-      true,
-      false
+      false,
+      true
      ]
     },
     "naive": [
@@ -7274,8 +7274,8 @@
     "informative": true,
     "predicted": {
      "A": [
-      true,
-      false
+      false,
+      true
      ],
      "B": [
       true,
@@ -7718,12 +7718,12 @@
     "informative": true,
     "predicted": {
      "A": [
-      true,
-      false
+      false,
+      true
      ],
      "B": [
-      true,
-      false
+      false,
+      true
      ]
     },
     "naive": [
@@ -8222,8 +8222,8 @@
     "informative": true,
     "predicted": {
      "A": [
-      true,
-      false
+      false,
+      true
      ],
      "B": [
       true,
@@ -8728,12 +8728,12 @@
     "informative": true,
     "predicted": {
      "A": [
-      true,
-      false
+      false,
+      true
      ],
      "B": [
-      true,
-      false
+      false,
+      true
      ]
     },
     "naive": [
@@ -9292,12 +9292,12 @@
     "informative": true,
     "predicted": {
      "A": [
-      true,
-      false
+      false,
+      true
      ],
      "B": [
-      true,
-      false
+      false,
+      true
      ]
     },
     "naive": [
@@ -10826,8 +10826,8 @@
     "observed": 5,
     "informative": true,
     "predicted": {
-     "A": 4,
-     "B": 4
+     "A": 5,
+     "B": 5
     },
     "naive": 5
    },
@@ -11094,12 +11094,12 @@
     "informative": true,
     "predicted": {
      "A": [
-      true,
-      false
+      false,
+      true
      ],
      "B": [
-      true,
-      false
+      false,
+      true
      ]
     },
     "naive": [
@@ -11118,12 +11118,12 @@
     "informative": true,
     "predicted": {
      "A": [
-      true,
-      false
+      false,
+      true
      ],
      "B": [
-      true,
-      false
+      false,
+      true
      ]
     },
     "naive": [
@@ -11624,12 +11624,12 @@
     "informative": true,
     "predicted": {
      "A": [
-      true,
-      false
+      false,
+      true
      ],
      "B": [
-      true,
-      false
+      false,
+      true
      ]
     },
     "naive": [
@@ -11708,12 +11708,12 @@
     "informative": true,
     "predicted": {
      "A": [
-      true,
-      false
+      false,
+      true
      ],
      "B": [
-      true,
-      false
+      false,
+      true
      ]
     },
     "naive": [
@@ -11864,12 +11864,12 @@
     "informative": true,
     "predicted": {
      "A": [
-      true,
-      false
+      false,
+      true
      ],
      "B": [
-      true,
-      false
+      false,
+      true
      ]
     },
     "naive": [
@@ -12092,12 +12092,12 @@
     "informative": true,
     "predicted": {
      "A": [
-      true,
-      false
+      false,
+      true
      ],
      "B": [
-      true,
-      false
+      false,
+      true
      ]
     },
     "naive": [
@@ -12488,12 +12488,12 @@
     "informative": true,
     "predicted": {
      "A": [
-      true,
-      false
+      false,
+      true
      ],
      "B": [
-      true,
-      false
+      false,
+      true
      ]
     },
     "naive": [
@@ -12572,12 +12572,12 @@
     "informative": false,
     "predicted": {
      "A": [
-      true,
-      false
+      false,
+      true
      ],
      "B": [
-      true,
-      false
+      false,
+      true
      ]
     },
     "naive": [
@@ -12716,12 +12716,12 @@
     "informative": true,
     "predicted": {
      "A": [
-      true,
-      false
+      false,
+      true
      ],
      "B": [
-      true,
-      false
+      false,
+      true
      ]
     },
     "naive": [
@@ -12944,12 +12944,12 @@
     "informative": true,
     "predicted": {
      "A": [
-      true,
-      false
+      false,
+      true
      ],
      "B": [
-      true,
-      false
+      false,
+      true
      ]
     },
     "naive": [
@@ -13342,12 +13342,12 @@
     "informative": true,
     "predicted": {
      "A": [
-      true,
-      false
+      false,
+      true
      ],
      "B": [
-      true,
-      false
+      false,
+      true
      ]
     },
     "naive": [
@@ -13426,12 +13426,12 @@
     "informative": true,
     "predicted": {
      "A": [
-      true,
-      false
+      false,
+      true
      ],
      "B": [
-      true,
-      false
+      false,
+      true
      ]
     },
     "naive": [
@@ -13582,12 +13582,12 @@
     "informative": true,
     "predicted": {
      "A": [
-      true,
-      false
+      false,
+      true
      ],
      "B": [
-      true,
-      false
+      false,
+      true
      ]
     },
     "naive": [
@@ -13810,12 +13810,12 @@
     "informative": true,
     "predicted": {
      "A": [
-      true,
-      false
+      false,
+      true
      ],
      "B": [
-      true,
-      false
+      false,
+      true
      ]
     },
     "naive": [
@@ -14206,12 +14206,12 @@
     "informative": true,
     "predicted": {
      "A": [
-      true,
-      false
+      false,
+      true
      ],
      "B": [
-      true,
-      false
+      false,
+      true
      ]
     },
     "naive": [
@@ -14290,12 +14290,12 @@
     "informative": true,
     "predicted": {
      "A": [
-      true,
-      false
+      false,
+      true
      ],
      "B": [
-      true,
-      false
+      false,
+      true
      ]
     },
     "naive": [
@@ -14446,12 +14446,12 @@
     "informative": true,
     "predicted": {
      "A": [
-      true,
-      false
+      false,
+      true
      ],
      "B": [
-      true,
-      false
+      false,
+      true
      ]
     },
     "naive": [
@@ -14674,12 +14674,12 @@
     "informative": true,
     "predicted": {
      "A": [
-      true,
-      false
+      false,
+      true
      ],
      "B": [
-      true,
-      false
+      false,
+      true
      ]
     },
     "naive": [
@@ -15348,12 +15348,12 @@
     "informative": true,
     "predicted": {
      "A": [
-      true,
-      false
+      false,
+      true
      ],
      "B": [
-      true,
-      false
+      false,
+      true
      ]
     },
     "naive": [
@@ -15408,12 +15408,12 @@
     "informative": true,
     "predicted": {
      "A": [
-      true,
-      false
+      false,
+      true
      ],
      "B": [
-      true,
-      false
+      false,
+      true
      ]
     },
     "naive": [
@@ -15456,12 +15456,12 @@
     "informative": true,
     "predicted": {
      "A": [
-      true,
-      false
+      false,
+      true
      ],
      "B": [
-      true,
-      false
+      false,
+      true
      ]
     },
     "naive": [
@@ -15888,12 +15888,12 @@
     "informative": true,
     "predicted": {
      "A": [
-      true,
-      false
+      false,
+      true
      ],
      "B": [
-      true,
-      false
+      false,
+      true
      ]
     },
     "naive": [
@@ -16392,12 +16392,12 @@
     "informative": true,
     "predicted": {
      "A": [
-      true,
-      false
+      false,
+      true
      ],
      "B": [
-      true,
-      false
+      false,
+      true
      ]
     },
     "naive": [
@@ -16500,12 +16500,12 @@
     "informative": true,
     "predicted": {
      "A": [
-      true,
-      false
+      false,
+      true
      ],
      "B": [
-      true,
-      false
+      false,
+      true
      ]
     },
     "naive": [
@@ -16856,8 +16856,8 @@
     "observed": 1,
     "informative": true,
     "predicted": {
-     "A": 6,
-     "B": 6
+     "A": 5,
+     "B": 5
     },
     "naive": 5
    },
@@ -16944,12 +16944,12 @@
     "informative": true,
     "predicted": {
      "A": [
-      true,
-      false
+      false,
+      true
      ],
      "B": [
-      true,
-      false
+      false,
+      true
      ]
     },
     "naive": [
@@ -17114,12 +17114,12 @@
     "informative": true,
     "predicted": {
      "A": [
-      true,
-      false
+      false,
+      true
      ],
      "B": [
-      true,
-      false
+      false,
+      true
      ]
     },
     "naive": [
@@ -17894,12 +17894,12 @@
     "informative": true,
     "predicted": {
      "A": [
-      true,
-      false
+      false,
+      true
      ],
      "B": [
-      true,
-      false
+      false,
+      true
      ]
     },
     "naive": [
@@ -18074,12 +18074,12 @@
     "informative": true,
     "predicted": {
      "A": [
-      true,
-      false
+      false,
+      true
      ],
      "B": [
-      true,
-      false
+      false,
+      true
      ]
     },
     "naive": [
@@ -18712,12 +18712,12 @@
     "informative": true,
     "predicted": {
      "A": [
-      true,
-      false
+      false,
+      true
      ],
      "B": [
-      true,
-      false
+      false,
+      true
      ]
     },
     "naive": [
@@ -18856,12 +18856,12 @@
     "informative": true,
     "predicted": {
      "A": [
-      true,
-      false
+      false,
+      true
      ],
      "B": [
-      true,
-      false
+      false,
+      true
      ]
     },
     "naive": [
@@ -18964,12 +18964,12 @@
     "informative": true,
     "predicted": {
      "A": [
-      true,
-      false
+      false,
+      true
      ],
      "B": [
-      true,
-      false
+      false,
+      true
      ]
     },
     "naive": [
@@ -19264,12 +19264,12 @@
     "informative": true,
     "predicted": {
      "A": [
-      true,
-      false
+      false,
+      true
      ],
      "B": [
-      true,
-      false
+      false,
+      true
      ]
     },
     "naive": [
@@ -19386,12 +19386,12 @@
     "informative": true,
     "predicted": {
      "A": [
-      true,
-      false
+      false,
+      true
      ],
      "B": [
-      true,
-      false
+      false,
+      true
      ]
     },
     "naive": [
@@ -19458,8 +19458,8 @@
     "informative": true,
     "predicted": {
      "A": [
-      true,
-      false
+      false,
+      true
      ],
      "B": [
       true,
@@ -20214,8 +20214,8 @@
     "informative": true,
     "predicted": {
      "A": [
-      true,
-      false
+      false,
+      true
      ],
      "B": [
       true,
@@ -20670,8 +20670,8 @@
     "informative": true,
     "predicted": {
      "A": [
-      true,
-      false
+      false,
+      true
      ],
      "B": [
       true,
@@ -21368,12 +21368,12 @@
     "informative": true,
     "predicted": {
      "A": [
-      true,
-      false
+      false,
+      true
      ],
      "B": [
-      true,
-      false
+      false,
+      true
      ]
     },
     "naive": [
@@ -22681,12 +22681,12 @@
     "informative": true,
     "predicted": {
      "A": [
-      true,
-      false
+      false,
+      true
      ],
      "B": [
-      true,
-      false
+      false,
+      true
      ]
     },
     "naive": [
@@ -22821,7 +22821,7 @@
     "observed": 0,
     "informative": false,
     "predicted": {
-     "A": 0,
+     "A": 1,
      "B": 1
     },
     "naive": 0
@@ -23221,12 +23221,12 @@
     "informative": true,
     "predicted": {
      "A": [
-      true,
-      false
+      false,
+      true
      ],
      "B": [
-      true,
-      false
+      false,
+      true
      ]
     },
     "naive": [
@@ -23449,12 +23449,12 @@
     "informative": true,
     "predicted": {
      "A": [
-      true,
-      false
+      false,
+      true
      ],
      "B": [
-      true,
-      false
+      false,
+      true
      ]
     },
     "naive": [
@@ -23965,12 +23965,12 @@
     "informative": true,
     "predicted": {
      "A": [
-      true,
-      false
+      false,
+      true
      ],
      "B": [
-      true,
-      false
+      false,
+      true
      ]
     },
     "naive": [
@@ -24733,12 +24733,12 @@
     "informative": true,
     "predicted": {
      "A": [
-      true,
-      false
+      false,
+      true
      ],
      "B": [
-      true,
-      false
+      false,
+      true
      ]
     },
     "naive": [
@@ -24973,12 +24973,12 @@
     "informative": true,
     "predicted": {
      "A": [
-      true,
-      false
+      false,
+      true
      ],
      "B": [
-      true,
-      false
+      false,
+      true
      ]
     },
     "naive": [
@@ -25537,12 +25537,12 @@
     "informative": true,
     "predicted": {
      "A": [
-      true,
-      false
+      false,
+      true
      ],
      "B": [
-      true,
-      false
+      false,
+      true
      ]
     },
     "naive": [
@@ -25741,12 +25741,12 @@
     "informative": true,
     "predicted": {
      "A": [
-      true,
-      false
+      false,
+      true
      ],
      "B": [
-      true,
-      false
+      false,
+      true
      ]
     },
     "naive": [
@@ -26293,12 +26293,12 @@
     "informative": true,
     "predicted": {
      "A": [
-      true,
-      false
+      false,
+      true
      ],
      "B": [
-      true,
-      false
+      false,
+      true
      ]
     },
     "naive": [
@@ -26485,12 +26485,12 @@
     "informative": true,
     "predicted": {
      "A": [
-      true,
-      false
+      false,
+      true
      ],
      "B": [
-      true,
-      false
+      false,
+      true
      ]
     },
     "naive": [
@@ -27037,12 +27037,12 @@
     "informative": true,
     "predicted": {
      "A": [
-      true,
-      false
+      false,
+      true
      ],
      "B": [
-      true,
-      false
+      false,
+      true
      ]
     },
     "naive": [
@@ -27411,12 +27411,12 @@
     "informative": true,
     "predicted": {
      "A": [
-      true,
-      false
+      false,
+      true
      ],
      "B": [
-      true,
-      false
+      false,
+      true
      ]
     },
     "naive": [
@@ -28387,12 +28387,12 @@
     "informative": true,
     "predicted": {
      "A": [
-      true,
-      false
+      false,
+      true
      ],
      "B": [
-      true,
-      false
+      false,
+      true
      ]
     },
     "naive": [
@@ -28507,12 +28507,12 @@
     "informative": true,
     "predicted": {
      "A": [
-      true,
-      false
+      false,
+      true
      ],
      "B": [
-      true,
-      false
+      false,
+      true
      ]
     },
     "naive": [
@@ -28891,12 +28891,12 @@
     "informative": true,
     "predicted": {
      "A": [
-      true,
-      false
+      false,
+      true
      ],
      "B": [
-      true,
-      false
+      false,
+      true
      ]
     },
     "naive": [
@@ -29360,11 +29360,11 @@
     "predicted": {
      "A": [
       true,
-      false
+      true
      ],
      "B": [
       true,
-      false
+      true
      ]
     },
     "naive": [
@@ -29647,12 +29647,12 @@
     "informative": true,
     "predicted": {
      "A": [
-      true,
-      false
+      false,
+      true
      ],
      "B": [
-      true,
-      false
+      false,
+      true
      ]
     },
     "naive": [
@@ -29911,12 +29911,12 @@
     "informative": true,
     "predicted": {
      "A": [
-      true,
-      false
+      false,
+      true
      ],
      "B": [
-      true,
-      false
+      false,
+      true
      ]
     },
     "naive": [
@@ -30080,11 +30080,11 @@
     "predicted": {
      "A": [
       true,
-      false
+      true
      ],
      "B": [
       true,
-      false
+      true
      ]
     },
     "naive": [
@@ -30223,12 +30223,12 @@
     "informative": true,
     "predicted": {
      "A": [
-      true,
-      false
+      false,
+      true
      ],
      "B": [
-      true,
-      false
+      false,
+      true
      ]
     },
     "naive": [
@@ -30367,12 +30367,12 @@
     "informative": true,
     "predicted": {
      "A": [
-      true,
-      false
+      false,
+      true
      ],
      "B": [
-      true,
-      false
+      false,
+      true
      ]
     },
     "naive": [
@@ -30439,12 +30439,12 @@
     "informative": true,
     "predicted": {
      "A": [
-      true,
-      false
+      false,
+      true
      ],
      "B": [
-      true,
-      false
+      false,
+      true
      ]
     },
     "naive": [
@@ -30619,12 +30619,12 @@
     "informative": true,
     "predicted": {
      "A": [
-      true,
-      false
+      false,
+      true
      ],
      "B": [
-      true,
-      false
+      false,
+      true
      ]
     },
     "naive": [

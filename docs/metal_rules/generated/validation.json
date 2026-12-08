@@ -269,25 +269,19 @@
    "L11",
    "P2"
   ],
-  "naive_differ": 1,
-  "naive_differ_unique": 1,
-  "naive_pointing": 1,
-  "naive_pointing_unique": 1,
+  "naive_differ": 0,
+  "naive_differ_unique": 0,
+  "naive_pointing": 0,
+  "naive_pointing_unique": 0,
   "rules_pointing": 0,
   "flips": 0,
   "warnings": 0,
   "noncoord_changed": 0,
   "noncoord_differ": 0,
   "noncoord_differ_unique": 0,
-  "differ_by_category": {
-   "His N": 1
-  },
-  "differ_by_category_unique": {
-   "His N": 1
-  },
-  "pointing_by_category": {
-   "His N": 1
-  }
+  "differ_by_category": {},
+  "differ_by_category_unique": {},
+  "pointing_by_category": {}
  },
  {
   "pdb": "1T6U",

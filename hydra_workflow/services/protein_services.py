@@ -71,6 +71,7 @@ from hydra_workflow.services.hydride_services import build_short_chain_id_map
 from hydra_workflow.services.pdb_alignment import align_biopython_pdb_records
 from hydra_workflow.services.input_normalization import INPUT_SUFFIXES
 from hydra_workflow.services.internal_format import pdb_to_internal_cif
+from hydra_workflow.services.metal_services import crystal_symmetry
 from hydra_workflow.services.histidine_optimisation import (
     OPTIMISED_STRUCTURE_FILENAME,
     apply_optimised_histidine_states,
@@ -2250,6 +2251,7 @@ class ProteinService:
                 output_path=optimised_path,
                 chunks=self.system_prepare_chunks,
                 chunk_dir=f"{res_dir}/chunks",
+                symmetry=crystal_symmetry(self.output_dir),
             )
             if Path(optimised_path).is_file():
                 self.optimised_structure_path = optimised_path
