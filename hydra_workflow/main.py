@@ -129,6 +129,7 @@ class MainRunner:
         return self.protein_services.fix_structure(
             structure_path=structure_path,
             suffix=suffix,
+            ccd_path=self.ccd_path,
         )
 
     @timed_step("capture_input_metadata")
