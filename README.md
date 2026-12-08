@@ -318,13 +318,21 @@ metadata are saved, a PDB input is converted with gemmi to `input_metadata/<inpu
 (residue map, B-factors, occupancies, ANISOU, CRYST1/SCALE, LINK/TER, disulfides, covalent links) are still read from the input-format
 copy, and the result keeps the input's format.
 
-The pipeline makes no network access. PDBFixer gets no templates for nonstandard residues and
-ligands, so their missing atoms are not added (standard residues are completed as before); ligand
-charges of incomplete instances come from the per-instance mapping to the CCD. Duplicate atom names in
-a residue keep the first atom, with one WARNING per residue. The former PDB-only PDBFixer steps (RCSB
-template download, Biopython re-save with record realignment, Biopython + biotite round trip) and an
-offline template builder from biotite's bundled CCD are kept, unused, in
-`hydra_workflow/services/pdbfixer_optional.py`, whose docstrings say how to switch them back on.
+The pipeline makes no network access. PDBFixer completes standard residues from its own templates
+and nonstandard residues and ligands from templates built offline from the pinned CCD (issue #26,
+`hydra_workflow/services/ccd_templates.py`): coordinates (CCD ideal coordinates), elements and bonds
+from the record of `HYDRA_CCD_PATH`, atom names and leaving-atom flags from biotite's bundled CCD, used
+only when both describe the same atoms and bonds (otherwise a WARNING and no template). Deuterium is a
+hydrogen there, so no D is added to DOD. Leaving atoms (OXT, the O1 of a sugar) are not added at an atom
+the input links to another residue (declared links of `input_metadata/covalent_links.json`, the same for
+PDB LINK and CIF `_struct_conn`, and the bonds PDBFixer's topology has), and a leaving atom present at a
+linked atom stands for the missing non-leaving atom of the same element there (2JT9 ABU/ACA, whose
+carbonyl O is named OXT, get no second O). Added atoms get occupancy 0 and B-factor 0 like every atom
+PDBFixer adds. Ligand charges of incomplete instances that PDBFixer still cannot complete come from the
+per-instance mapping to the CCD. Duplicate atom names in a residue keep the first atom, with one WARNING
+per residue. The former PDB-only PDBFixer steps (Biopython re-save with record realignment, Biopython +
+biotite round trip) are kept, unused, in `hydra_workflow/services/pdbfixer_optional.py`, whose
+docstrings say how to switch them back on.
 
 ## Output: formal charge sources
 

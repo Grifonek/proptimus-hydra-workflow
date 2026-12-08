@@ -85,6 +85,14 @@ from hydra_workflow.services.residue_names import (
     rename_heavy_water_for_system_prepare,
     standard_residue_name,
 )
+from hydra_workflow.services.ccd_templates import (
+    drop_leaving_atoms_of_linked_atoms,
+    drop_unused_templates,
+    linked_atoms_of_declared_links,
+    linked_atoms_of_topology,
+    place_added_atoms_locally,
+    register_ccd_templates,
+)
 from hydra_workflow.services.pdbfixer_helpers import (
     drop_oxt_of_linked_residues,
     fix_added_oxt_geometry,
@@ -95,8 +103,10 @@ from hydra_workflow.services.pdbfixer_helpers import (
 from hydra_workflow.services.input_metadata import (
     RESIDUE_MAP_VERSION,
     build_residue_map,
+    covalent_links_path,
     disulfides_path,
     internal_residue_ids,
+    load_covalent_links,
     load_disulfides,
     load_residue_lookup,
     normalize_ins_code,
@@ -577,6 +587,20 @@ class ProteinService:
         )
 
         return str(prepared_path)
+
+    def __drop_leaving_atoms_of_linked_atoms(self, fixer: PDBFixer) -> None:
+        """Do not let PDBFixer add leaving atoms at atoms bonded to another residue, by
+        the input's declared links (covalent_links.json) or PDBFixer's topology."""
+
+        linked = linked_atoms_of_declared_links(
+            fixer, load_covalent_links(covalent_links_path(self.output_dir))
+        ) | linked_atoms_of_topology(fixer)
+        for residue, atom_names in drop_leaving_atoms_of_linked_atoms(fixer, linked):
+            logger.add(
+                f"Atom(s) {' '.join(atom_names)} not added by PDBFixer: leaving atoms at a "
+                "linked atom, or present under a leaving atom's name",
+                **_openmm_residue_fields(residue),
+            )
 
     def __drop_oxt_of_linked_residues(self, fixer: PDBFixer) -> None:
         """Do not let PDBFixer add OXT to residues whose C is bonded to another residue."""
@@ -2197,15 +2221,16 @@ class ProteinService:
             )
             raise
 
-    def fix_structure(self, structure_path: str, suffix: str) -> str:
+    def fix_structure(self, structure_path: str, suffix: str, ccd_path: str) -> str:
         """Run a structure through PDBFixer, always as mmCIF (issue #8).
 
-        PDBFixer (https://github.com/openmm/pdbfixer) fills in missing heavy atoms of
-        standard residues. A PDB file is converted to the internal mmCIF first
-        (services/internal_format.py; the pipeline does that before this step), so PDB
-        and CIF take the same branch. No templates are registered for nonstandard
-        residues and nothing is downloaded: their missing atoms are not added. The
-        former PDB-only steps are kept, unused, in services/pdbfixer_optional.py.
+        PDBFixer (https://github.com/openmm/pdbfixer) fills in missing heavy atoms. A PDB
+        file is converted to the internal mmCIF first (services/internal_format.py; the
+        pipeline does that before this step), so PDB and CIF take the same branch.
+        Standard residues use PDBFixer's own templates; nonstandard residues get
+        templates built offline from the pinned CCD file ``ccd_path``
+        (services/ccd_templates.py, issue #26). Nothing is downloaded. The former
+        PDB-only steps are kept, unused, in services/pdbfixer_optional.py.
         """
 
         logger.add("Fixing input protein with PDBFixer")
@@ -2230,15 +2255,22 @@ class ProteinService:
             # OpenMM may take label_asym_id as the chain ID; keep author chain IDs in the output
             restore_author_chain_ids(fixer.topology, cif_for_pdbfixer)
             set_of_resnames = set([x.name for x in fixer.topology.residues()])
+            # templates of nonstandard residues from the pinned CCD (issue #26)
+            ccd_template_names = register_ccd_templates(fixer, ccd_path)
 
             # add heavy atoms
             fixer.missingResidues = {}
             fixer.findMissingAtoms()
+            self.__drop_leaving_atoms_of_linked_atoms(fixer)
             # Previous OXT workaround, kept for an easy revert; not needed now that
             # write_first_model_cif keeps ligands and waters in their own chains:
             # for residue in self.__find_unmarked_c_termini(fixer):
             #     fixer.missingTerminals[residue] = ["OXT"]
             self.__drop_oxt_of_linked_residues(fixer)
+            # CCD templates of residues that get no atoms are dropped, so the minimisation
+            # of added atoms stays as it was; missing fragments are placed from the CCD
+            # geometry around their attachment (services/ccd_templates.py)
+            place_added_atoms_locally(fixer, drop_unused_templates(fixer, ccd_template_names))
             _log_pdbfixer_additions(fixer)
             added_oxt = residues_with_missing_oxt(fixer)
             fixer.addMissingAtoms(seed=PDBFIXER_SEED)
