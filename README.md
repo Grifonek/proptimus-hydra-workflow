@@ -352,7 +352,13 @@ the input links to another residue (declared links of `input_metadata/covalent_l
 PDB LINK and CIF `_struct_conn`, and the bonds PDBFixer's topology has), and a leaving atom present at a
 linked atom stands for the missing non-leaving atom of the same element there (2JT9 ABU/ACA, whose
 carbonyl O is named OXT, get no second O). Added atoms get occupancy 0 and B-factor 0 like every atom
-PDBFixer adds. Ligand charges of incomplete instances that PDBFixer still cannot complete come from the
+PDBFixer adds. Side chains PDBFixer adds to standard amino acids are then checked against their
+environment, including the symmetry copies from the input's `_cell`/`_symmetry` (gemmi), and against
+ideal geometry (issue #30, `hydra_workflow/services/added_atom_relaxation.py`). A residue whose added
+atoms overlap another atom or are distorted gets them rebuilt with the template's bond lengths and
+angles and the side-chain rotamer of least overlap. Only added atoms move, and the search is
+deterministic; one INFO event per rebuilt residue gives the largest overlap before and after.
+Ligand charges of incomplete instances that PDBFixer still cannot complete come from the
 per-instance mapping to the CCD. Duplicate atom names in a residue keep the first atom, with one WARNING
 per residue. The former PDB-only PDBFixer steps (Biopython re-save with record realignment, Biopython +
 biotite round trip) are kept, unused, in `hydra_workflow/services/pdbfixer_optional.py`, whose
