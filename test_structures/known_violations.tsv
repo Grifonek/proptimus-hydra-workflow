@@ -7,68 +7,14 @@ run	check	key	reason
 1ATP/1ATP_cif	clash_h	E/ASN 326/HD22 E/HOH 605/O	H placed into a short contact of input heavy atoms
 1ATP/1ATP_pdb	clash_h	E/ARG 56/HH22 E/GLU 333/OE1	H placed into a short contact of input heavy atoms
 1ATP/1ATP_pdb	clash_h	E/ASN 326/HD22 E/HOH 605/O	H placed into a short contact of input heavy atoms
-1K4C/1K4C_cif	clash_h	A/ASN 61/OD1 A/LYS 63/HD3	PDBFixer-added side chain / terminus not relaxed
-1K4C/1K4C_cif	clash_h	A/ASP 219/H A/ASP 219/OD1	PDBFixer-added side chain / terminus not relaxed
-1K4C/1K4C_cif	clash_h	A/LYS 74/CB A/LYS 74/HE2	PDBFixer-added side chain / terminus not relaxed
-1K4C/1K4C_cif	clash_h	A/LYS 74/CE A/LYS 74/HB2	PDBFixer-added side chain / terminus not relaxed
-1K4C/1K4C_cif	clash_h	A/LYS 74/HB2 A/LYS 74/HE2	PDBFixer-added side chain / terminus not relaxed
-1K4C/1K4C_cif	clash_heavy	A/ASN 61/OD1 A/LYS 63/CD	PDBFixer-added side chain / terminus not relaxed
-1K4C/1K4C_cif	clash_heavy	A/ASP 219/CA A/ASP 219/OD1	PDBFixer-added side chain / terminus not relaxed
-1K4C/1K4C_cif	clash_heavy	A/ASP 219/CG A/ASP 219/N	PDBFixer-added side chain / terminus not relaxed
-1K4C/1K4C_cif	clash_heavy	A/ASP 219/N A/ASP 219/OD1	PDBFixer-added side chain / terminus not relaxed
-1K4C/1K4C_cif	clash_heavy	A/LYS 63/CB A/LYS 63/CE	PDBFixer-added side chain / terminus not relaxed
-1K4C/1K4C_cif	clash_heavy	A/LYS 74/CB A/LYS 74/CE	PDBFixer-added side chain / terminus not relaxed
-1K4C/1K4C_pdb	clash_h	A/ASN 61/OD1 A/LYS 63/HD3	PDBFixer-added side chain / terminus not relaxed
-1K4C/1K4C_pdb	clash_h	A/ASP 219/H A/ASP 219/OD1	PDBFixer-added side chain / terminus not relaxed
-1K4C/1K4C_pdb	clash_h	A/LYS 74/CB A/LYS 74/HE2	PDBFixer-added side chain / terminus not relaxed
-1K4C/1K4C_pdb	clash_h	A/LYS 74/CE A/LYS 74/HB2	PDBFixer-added side chain / terminus not relaxed
-1K4C/1K4C_pdb	clash_h	A/LYS 74/HB2 A/LYS 74/HE2	PDBFixer-added side chain / terminus not relaxed
-1K4C/1K4C_pdb	clash_heavy	A/ASN 61/OD1 A/LYS 63/CD	PDBFixer-added side chain / terminus not relaxed
-1K4C/1K4C_pdb	clash_heavy	A/ASP 219/CA A/ASP 219/OD1	PDBFixer-added side chain / terminus not relaxed
-1K4C/1K4C_pdb	clash_heavy	A/ASP 219/CG A/ASP 219/N	PDBFixer-added side chain / terminus not relaxed
-1K4C/1K4C_pdb	clash_heavy	A/ASP 219/N A/ASP 219/OD1	PDBFixer-added side chain / terminus not relaxed
-1K4C/1K4C_pdb	clash_heavy	A/LYS 63/CB A/LYS 63/CE	PDBFixer-added side chain / terminus not relaxed
-1K4C/1K4C_pdb	clash_heavy	A/LYS 74/CB A/LYS 74/CE	PDBFixer-added side chain / terminus not relaxed
-1T69/1T69_cif	clash_h	A/ASP 92/H A/ASP 92/OD1	PDBFixer-added side chain / terminus not relaxed
-1T69/1T69_cif	clash_h	A/VAL 377/HB A/VAL 377/OXT	PDBFixer-added side chain / terminus not relaxed
-1T69/1T69_cif	clash_h	A/VAL 377/HG12 A/VAL 377/O	PDBFixer-added side chain / terminus not relaxed
-1T69/1T69_cif	clash_h	A/VAL 377/HG13 A/VAL 377/O	PDBFixer-added side chain / terminus not relaxed
-1T69/1T69_cif	clash_heavy	A/ASP 92/N A/ASP 92/OD1	PDBFixer-added side chain / terminus not relaxed
-1T69/1T69_cif	clash_heavy	A/GLN 84/C A/GLU 106/OE2	PDBFixer-added side chain / terminus not relaxed
-1T69/1T69_cif	clash_heavy	A/GLN 84/CA A/GLU 106/OE2	PDBFixer-added side chain / terminus not relaxed
-1T69/1T69_cif	clash_heavy	A/GLN 84/O A/GLU 106/CD	PDBFixer-added side chain / terminus not relaxed
-1T69/1T69_cif	clash_heavy	A/GLN 84/O A/GLU 106/OE2	PDBFixer-added side chain / terminus not relaxed
-1T69/1T69_cif	clash_heavy	A/GLU 358/OE1 A/HIS 360/ND1	PDBFixer-added side chain / terminus not relaxed
-1T69/1T69_cif	clash_heavy	A/MET 27/CE A/TYR 111/CE2	PDBFixer-added side chain / terminus not relaxed
-1T69/1T69_cif	clash_heavy	A/MET 27/SD A/TYR 111/CD2	PDBFixer-added side chain / terminus not relaxed
-1T69/1T69_cif	clash_heavy	A/MET 27/SD A/TYR 111/CE2	PDBFixer-added side chain / terminus not relaxed
-1T69/1T69_cif	clash_heavy	A/SER 30/OG A/TYR 111/CE2	PDBFixer-added side chain / terminus not relaxed
-1T69/1T69_cif	clash_heavy	A/SER 30/OG A/TYR 111/CZ	PDBFixer-added side chain / terminus not relaxed
-1T69/1T69_cif	clash_heavy	A/VAL 377/C A/VAL 377/CG1	PDBFixer-added side chain / terminus not relaxed
-1T69/1T69_cif	clash_heavy	A/VAL 377/CB A/VAL 377/OXT	PDBFixer-added side chain / terminus not relaxed
-1T69/1T69_cif	clash_heavy	A/VAL 377/CG1 A/VAL 377/O	PDBFixer-added side chain / terminus not relaxed
-1T69/1T69_cif	clash_heavy	A/VAL 377/CG1 A/VAL 377/OXT	PDBFixer-added side chain / terminus not relaxed
-1T69/1T69_cif	clash_heavy	A/VAL 377/CG2 A/VAL 377/OXT	PDBFixer-added side chain / terminus not relaxed
-1T69/1T69_pdb	clash_h	A/ASP 92/H A/ASP 92/OD1	PDBFixer-added side chain / terminus not relaxed
-1T69/1T69_pdb	clash_h	A/VAL 377/HB A/VAL 377/OXT	PDBFixer-added side chain / terminus not relaxed
-1T69/1T69_pdb	clash_h	A/VAL 377/HG12 A/VAL 377/O	PDBFixer-added side chain / terminus not relaxed
-1T69/1T69_pdb	clash_h	A/VAL 377/HG13 A/VAL 377/O	PDBFixer-added side chain / terminus not relaxed
-1T69/1T69_pdb	clash_heavy	A/ASP 92/N A/ASP 92/OD1	PDBFixer-added side chain / terminus not relaxed
-1T69/1T69_pdb	clash_heavy	A/GLN 84/C A/GLU 106/OE2	PDBFixer-added side chain / terminus not relaxed
-1T69/1T69_pdb	clash_heavy	A/GLN 84/CA A/GLU 106/OE2	PDBFixer-added side chain / terminus not relaxed
-1T69/1T69_pdb	clash_heavy	A/GLN 84/O A/GLU 106/CD	PDBFixer-added side chain / terminus not relaxed
-1T69/1T69_pdb	clash_heavy	A/GLN 84/O A/GLU 106/OE2	PDBFixer-added side chain / terminus not relaxed
-1T69/1T69_pdb	clash_heavy	A/GLU 358/OE1 A/HIS 360/ND1	PDBFixer-added side chain / terminus not relaxed
-1T69/1T69_pdb	clash_heavy	A/MET 27/CE A/TYR 111/CE2	PDBFixer-added side chain / terminus not relaxed
-1T69/1T69_pdb	clash_heavy	A/MET 27/SD A/TYR 111/CD2	PDBFixer-added side chain / terminus not relaxed
-1T69/1T69_pdb	clash_heavy	A/MET 27/SD A/TYR 111/CE2	PDBFixer-added side chain / terminus not relaxed
-1T69/1T69_pdb	clash_heavy	A/SER 30/OG A/TYR 111/CE2	PDBFixer-added side chain / terminus not relaxed
-1T69/1T69_pdb	clash_heavy	A/SER 30/OG A/TYR 111/CZ	PDBFixer-added side chain / terminus not relaxed
-1T69/1T69_pdb	clash_heavy	A/VAL 377/C A/VAL 377/CG1	PDBFixer-added side chain / terminus not relaxed
-1T69/1T69_pdb	clash_heavy	A/VAL 377/CB A/VAL 377/OXT	PDBFixer-added side chain / terminus not relaxed
-1T69/1T69_pdb	clash_heavy	A/VAL 377/CG1 A/VAL 377/O	PDBFixer-added side chain / terminus not relaxed
-1T69/1T69_pdb	clash_heavy	A/VAL 377/CG1 A/VAL 377/OXT	PDBFixer-added side chain / terminus not relaxed
-1T69/1T69_pdb	clash_heavy	A/VAL 377/CG2 A/VAL 377/OXT	PDBFixer-added side chain / terminus not relaxed
+1T69/1T69_cif	clash_h	A/TYR 225/OH A/VAL 377/HB	PDBFixer-added side chain / terminus not relaxed
+1T69/1T69_cif	clash_heavy	A/TYR 225/OH A/VAL 377/CB	PDBFixer-added side chain / terminus not relaxed
+1T69/1T69_cif	clash_heavy	A/TYR 225/OH A/VAL 377/CG1	PDBFixer-added side chain / terminus not relaxed
+1T69/1T69_cif	clash_heavy	A/TYR 225/OH A/VAL 377/CG2	PDBFixer-added side chain / terminus not relaxed
+1T69/1T69_pdb	clash_h	A/TYR 225/OH A/VAL 377/HB	PDBFixer-added side chain / terminus not relaxed
+1T69/1T69_pdb	clash_heavy	A/TYR 225/OH A/VAL 377/CB	PDBFixer-added side chain / terminus not relaxed
+1T69/1T69_pdb	clash_heavy	A/TYR 225/OH A/VAL 377/CG1	PDBFixer-added side chain / terminus not relaxed
+1T69/1T69_pdb	clash_heavy	A/TYR 225/OH A/VAL 377/CG2	PDBFixer-added side chain / terminus not relaxed
 2SOD/2SOD_cif	clash_h	B/ARG 126/CB B/ARG 126/HH12	H placed into a short contact of input heavy atoms
 2SOD/2SOD_cif	clash_h	B/ARG 126/HB3 B/ARG 126/HH12	H placed into a short contact of input heavy atoms
 2SOD/2SOD_cif	clash_h	B/ASP 74/OD1 B/GLY 71/H	H placed into a short contact of input heavy atoms
@@ -112,61 +58,19 @@ run	check	key	reason
 2SOD/2SOD_pdb	clash_h	Y/ASP 25/HA Y/ASP 25/OD1	H placed into a short contact of input heavy atoms
 2SOD/2SOD_pdb	clash_h	Y/ASP 88/CG Y/ASP 88/H	H placed into a short contact of input heavy atoms
 2YZ4/2YZ4_cif	clash_h	A/ASN 162/HD22 A/ASN 162/O	H placed into a short contact of input heavy atoms
-3KCO/3KCO_cif	clash_h	A/HIS 96/HD1 A/VAL 98/H	H placed into a short contact of input heavy atoms
-3Q3L/3Q3L_cif	clash_h	A/LYS 127/HG2 A/LYS 127/HZ1	PDBFixer-added side chain / terminus not relaxed
-3Q3L/3Q3L_cif	clash_h	A/LYS 41/C A/LYS 41/HG2	PDBFixer-added side chain / terminus not relaxed
-3Q3L/3Q3L_cif	clash_h	D/LYS 149/CB D/LYS 149/HZ2	PDBFixer-added side chain / terminus not relaxed
-3Q3L/3Q3L_cif	clash_h	D/LYS 149/HB2 D/LYS 149/HZ2	PDBFixer-added side chain / terminus not relaxed
-3Q3L/3Q3L_cif	clash_h	D/LYS 149/HB3 D/LYS 149/HZ3	PDBFixer-added side chain / terminus not relaxed
-3Q3L/3Q3L_cif	clash_h	D/LYS 149/HB3 D/LYS 149/NZ	PDBFixer-added side chain / terminus not relaxed
-3Q3L/3Q3L_cif	clash_h	E/LYS 173/CD E/LYS 173/HZ2	PDBFixer-added side chain / terminus not relaxed
-3Q3L/3Q3L_cif	clash_h	E/LYS 173/CG E/LYS 173/HZ2	PDBFixer-added side chain / terminus not relaxed
-3Q3L/3Q3L_cif	clash_h	E/LYS 173/HD3 E/LYS 173/HZ1	PDBFixer-added side chain / terminus not relaxed
-3Q3L/3Q3L_cif	clash_h	E/LYS 173/HD3 E/LYS 173/NZ	PDBFixer-added side chain / terminus not relaxed
-3Q3L/3Q3L_cif	clash_h	E/LYS 173/HE3 E/TRP 63/CD1	PDBFixer-added side chain / terminus not relaxed
-3Q3L/3Q3L_cif	clash_h	E/LYS 173/HE3 E/TRP 63/HD1	PDBFixer-added side chain / terminus not relaxed
-3Q3L/3Q3L_cif	clash_heavy	A/LYS 127/CD A/LYS 127/N	PDBFixer-added side chain / terminus not relaxed
-3Q3L/3Q3L_cif	clash_heavy	A/LYS 127/CG A/LYS 127/NZ	PDBFixer-added side chain / terminus not relaxed
-3Q3L/3Q3L_cif	clash_heavy	A/LYS 41/C A/LYS 41/CG	PDBFixer-added side chain / terminus not relaxed
-3Q3L/3Q3L_cif	clash_heavy	A/LYS 41/CB A/LYS 41/CE	PDBFixer-added side chain / terminus not relaxed
-3Q3L/3Q3L_cif	clash_heavy	B/GLU 6/OE1 B/MET 1/CE	PDBFixer-added side chain / terminus not relaxed
-3Q3L/3Q3L_cif	clash_heavy	B/MET 1/CE D/MET 1/CE	PDBFixer-added side chain / terminus not relaxed
-3Q3L/3Q3L_cif	clash_heavy	D/LYS 149/CB D/LYS 149/CE	PDBFixer-added side chain / terminus not relaxed
-3Q3L/3Q3L_cif	clash_heavy	D/LYS 149/CB D/LYS 149/NZ	PDBFixer-added side chain / terminus not relaxed
-3Q3L/3Q3L_cif	clash_heavy	D/LYS 149/CG D/LYS 149/NZ	PDBFixer-added side chain / terminus not relaxed
-3Q3L/3Q3L_cif	clash_heavy	E/GLU 157/CB E/GLU 157/OE1	PDBFixer-added side chain / terminus not relaxed
-3Q3L/3Q3L_cif	clash_heavy	E/LYS 173/CE E/TRP 63/CD1	PDBFixer-added side chain / terminus not relaxed
-3Q3L/3Q3L_cif	clash_heavy	E/LYS 173/CG E/LYS 173/NZ	PDBFixer-added side chain / terminus not relaxed
 3Q3L/3Q3L_cif	clash_heavy	F/GLY 175/OXT F/PHE 174/O	PDBFixer-added side chain / terminus not relaxed
-3Q3L/3Q3L_cif	clash_heavy	F/LYS 146/CB F/LYS 146/CE	PDBFixer-added side chain / terminus not relaxed
-3Q3L/3Q3L_cif	clash_heavy	F/LYS 146/NZ F/SER 99/OG	PDBFixer-added side chain / terminus not relaxed
 3U5S/3u5s_cif	clash_h	A/GLN 131/HG2 A/HOH 25/O	H placed into a short contact of input heavy atoms
 3U5S/3u5s_cif	clash_h	A/GLU 144/HB3 A/HOH 229/O	H placed into a short contact of input heavy atoms
-3U5S/3u5s_cif	clash_heavy	A/ASP 98/OD2 A/LYS 86/NZ	PDBFixer-added side chain / terminus not relaxed
 3U5S/3u5s_pdb	clash_h	A/GLN 131/HG2 A/HOH 25/O	H placed into a short contact of input heavy atoms
 3U5S/3u5s_pdb	clash_h	A/GLU 144/HB3 A/HOH 229/O	H placed into a short contact of input heavy atoms
-3U5S/3u5s_pdb	clash_heavy	A/ASP 98/OD2 A/LYS 86/NZ	PDBFixer-added side chain / terminus not relaxed
-4aoc/4aoc_cif	clash_h	D/ARG 54/CD D/ARG 54/HB2	PDBFixer-added side chain / terminus not relaxed
-4aoc/4aoc_cif	clash_h	D/ARG 54/HB2 D/ARG 54/HD2	PDBFixer-added side chain / terminus not relaxed
-4aoc/4aoc_pdb	clash_h	D/ARG 54/CD D/ARG 54/HB2	PDBFixer-added side chain / terminus not relaxed
-4aoc/4aoc_pdb	clash_h	D/ARG 54/HB2 D/ARG 54/HD2	PDBFixer-added side chain / terminus not relaxed
-6KK8/6KK8_cif	clash_h	B/ARG 242/HH11 B/ARG 242/HH21	PDBFixer-added side chain / terminus not relaxed
-6KK8/6KK8_cif	clash_h	B/ARG 242/HH12 B/ARG 242/NE	PDBFixer-added side chain / terminus not relaxed
-6KK8/6KK8_cif	clash_h	B/GLU 203/OE1 B/LYS 206/HE3	PDBFixer-added side chain / terminus not relaxed
-6KK8/6KK8_cif	clash_heavy	B/ARG 242/CD B/ARG 242/NH1	PDBFixer-added side chain / terminus not relaxed
-6L9C/6L9C_cif	clash_h	X/ARG 449/CB X/ILE 582/HD12	PDBFixer-added side chain / terminus not relaxed
-6L9C/6L9C_cif	clash_h	X/ARG 449/CD X/ILE 497/HG23	PDBFixer-added side chain / terminus not relaxed
-6L9C/6L9C_cif	clash_h	X/ARG 449/CG X/ILE 582/HD12	PDBFixer-added side chain / terminus not relaxed
-6L9C/6L9C_cif	clash_h	X/ARG 449/HB3 X/ILE 582/HD13	PDBFixer-added side chain / terminus not relaxed
-6L9C/6L9C_cif	clash_h	X/ARG 449/HD2 X/ILE 497/CG2	PDBFixer-added side chain / terminus not relaxed
-6L9C/6L9C_cif	clash_h	X/ARG 449/HD2 X/ILE 497/HG23	PDBFixer-added side chain / terminus not relaxed
-6L9C/6L9C_cif	clash_h	X/ARG 449/HE X/ILE 497/CG1	PDBFixer-added side chain / terminus not relaxed
-6L9C/6L9C_cif	clash_h	X/ARG 449/HG2 X/ILE 582/HD11	PDBFixer-added side chain / terminus not relaxed
-6L9C/6L9C_cif	clash_h	X/ARG 449/NH1 X/VAL 584/HG22	PDBFixer-added side chain / terminus not relaxed
+6L9C/6L9C_cif	clash_h	X/ARG 449/CB X/ILE 582/HD13	PDBFixer-added side chain / terminus not relaxed
+6L9C/6L9C_cif	clash_h	X/ARG 449/CG X/ILE 582/HD13	PDBFixer-added side chain / terminus not relaxed
+6L9C/6L9C_cif	clash_h	X/ARG 449/HB2 X/ILE 582/CD1	PDBFixer-added side chain / terminus not relaxed
+6L9C/6L9C_cif	clash_h	X/ARG 449/HB2 X/ILE 582/HD12	PDBFixer-added side chain / terminus not relaxed
+6L9C/6L9C_cif	clash_h	X/ARG 449/HD3 X/ILE 577/O	PDBFixer-added side chain / terminus not relaxed
+6L9C/6L9C_cif	clash_h	X/ARG 449/HG3 X/ASN 448/O	PDBFixer-added side chain / terminus not relaxed
 6L9C/6L9C_cif	clash_h	X/GLN 294/HE22 X/TYR 296/HE2	H placed into a short contact of input heavy atoms
 6L9C/6L9C_cif	clash_heavy	X/ARG 449/CB X/ILE 582/CD1	PDBFixer-added side chain / terminus not relaxed
-6L9C/6L9C_cif	clash_heavy	X/ARG 449/CD X/ILE 497/CG2	PDBFixer-added side chain / terminus not relaxed
+6L9C/6L9C_cif	clash_heavy	X/ARG 449/CD X/ILE 577/O	PDBFixer-added side chain / terminus not relaxed
+6L9C/6L9C_cif	clash_heavy	X/ARG 449/CG X/ASN 448/O	PDBFixer-added side chain / terminus not relaxed
 6L9C/6L9C_cif	clash_heavy	X/ARG 449/CG X/ILE 582/CD1	PDBFixer-added side chain / terminus not relaxed
-6L9C/6L9C_cif	clash_heavy	X/ARG 449/NE X/ILE 497/CG1	PDBFixer-added side chain / terminus not relaxed
-6L9C/6L9C_cif	clash_heavy	X/ARG 449/NE X/ILE 497/CG2	PDBFixer-added side chain / terminus not relaxed
-6L9C/6L9C_cif	clash_heavy	X/ARG 449/NH1 X/VAL 584/CG2	PDBFixer-added side chain / terminus not relaxed
