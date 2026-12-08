@@ -699,9 +699,11 @@ copy).
 - A residue position is (author chain, `auth_seq_id`, insertion code). Positions whose heavy altloc
   atoms of different letters are closer than 2.2 Å form a group (e.g. peptide neighbours, a side chain
   and a water). Per group the letter with the highest sum, over the group's positions, of the mean
-  occupancy of its atoms wins; a tie goes to the alphabetically first letter. Atoms without an altloc
-  and atoms of the chosen letter are kept, all other altloc atoms are removed; a position that consists
-  only of altloc atoms of other letters disappears.
+  occupancy of its atoms wins; a tie goes to the letter with the fewest clashes (heavy atoms closer
+  than 2.2 Å, the same exclusions as below, plus neighbouring polymer residues of a chain) with heavy
+  atoms without an altloc of other positions, then to the alphabetically first letter. Atoms without
+  an altloc and atoms of the chosen letter are kept, all other altloc atoms are removed; a position
+  that consists only of altloc atoms of other letters disappears.
 - Microheterogeneity (two comp_ids at one position): choosing the letter chooses the component; the
   other component is removed entirely.
 - Unlabelled alternatives: a non-polymer residue (water, ion, ligand) without altloc labels and with
@@ -711,8 +713,12 @@ copy).
   input `_struct_conn` / `LINK` row are not clashes. Two single-atom metal ions without altloc labels
   closer than 2.8 Å whose occupancies sum to at most 1 are two positions of one ion: the one with the
   lower occupancy is removed.
+- Waters of another conformer, after that: a kept water without altloc labels (any occupancy) closer
+  than 2.2 Å to a kept heavy atom of the chosen letter is removed when every such position has another
+  letter whose atoms do not clash with it (e.g. a full-occupancy water modelled next to the minor
+  conformer).
 - Log (`analysis/run_log.json`): an INFO summary, an INFO per group of more than one position and per
-  tie (letter scores, chosen letter), an INFO per microheterogeneous position, a WARNING per position
+  tie (letter scores, clash counts when they decided the tie, chosen letter), an INFO per microheterogeneous position, a WARNING per position
   removed completely and per unlabelled alternative removed, with the original identity and occupancy.
 
 The input occupancy is written into the result (see Occupancy in
@@ -840,6 +846,7 @@ A byte-identical result keeps its errors too, so `check_invariants.py [TREE]` (d
 | `residue_set` | CIF, PDB | a residue position (author chain, number, insertion code) of model 1 of the input (all altlocs) missing from the result, unless the run logged its removal; a position of the result not in the input; a residue renamed other than within the His family or DOD → HOH (not compared where the run logged a microheterogeneity choice) |
 | `clash_heavy` | CIF, PDB | two heavy atoms closer than 2.2 Å |
 | `clash_h` | CIF, PDB | H···heavy closer than 1.3 Å, H···H closer than 1.0 Å |
+| `clash_conformer` | CIF, PDB | a clash (thresholds above) of two input atoms that the conformer selection put together: one has an altloc label in the input and the other none or another letter |
 
 The thresholds are loose on purpose: this is an impossibility check, not a clash score. Clashes
 exclude bonded pairs, 1–3 pairs (metal coordination bonds do not count) and every pair with a metal. Bonds of a CIF result come from
@@ -850,17 +857,20 @@ or by their order in a PDB chain, also across a numbering skip. Bonds are never 
 distances, which would hide exactly the short contacts the check is for; pairs inside a PDB residue
 whose atoms get no template bonds are skipped, and such residues are counted per run. The workflow
 never moves heavy atoms of the input, so an atom with an input atom (model 1, any altloc) within
-0.002 Å is "from the input": a clash of two such atoms is the depositors' geometry, counted per run
-as an input clash and never failed; a clash with an atom HYDRA added (PDBFixer, Hydride) is a
-violation. Removals the run logged in `analysis/run_log.json` ("Unlabelled alternative removed: …",
+0.002 Å is "from the input": a clash of two such atoms that are both without an altloc label, or
+that have the same letter, is the depositors' geometry, counted per run as an input clash and never
+failed; a clash of two input atoms of which one has an altloc label and the other none or another
+letter is a `clash_conformer` violation (the selection kept an atom next to an atom that may belong
+to a conformer it removed); a clash with an atom HYDRA added (PDBFixer, Hydride) is a violation. Removals the run logged in `analysis/run_log.json` ("Unlabelled alternative removed: …",
 "Residue exists only in alternate locations that were not chosen, it is removed") are counted per
 run, never failed.
 
 Before the checks a self-test takes the first CIF result of the tree with a Lys NZ with three H and a
 Ser HG and mutates it in memory: NZ charge set to 0 (`valence` must report NZ), HG deleted (`charge_h`
 must report OG), NZ moved to 1.0 Å from its nearest non-bonded heavy atom (`clash_heavy` must report
-the pair) and the Ser dropped (`residue_set` must report it missing). It prints
-`self-test passed (4/4)` or `SELF-TEST FAILED: <which>`. This is how the check shows on every run that
+the pair; taken as an input pair, `clash_conformer` must report it when NZ has altloc A and its
+partner none, and nothing when neither has a label) and the Ser dropped (`residue_set` must report it
+missing). It prints `self-test passed (5/5)` or `SELF-TEST FAILED: <which>`. This is how the check shows on every run that
 a structure with an impossible valence fails.
 
 Known violations are listed in `test_structures/known_violations.tsv` (tracked), one per finding:
