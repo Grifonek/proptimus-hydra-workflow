@@ -210,11 +210,13 @@ class MainRunner:
         structure_path: str,
         ligands_dict: dict[str, dict[str, object]],
         suffix: str,
+        pH: float,
     ) -> dict[str, object]:
         return self.hydride_services.add_hs_to_ligands_only_with_hydride(
             structure_path=structure_path,
             ligands_dict=ligands_dict,
             suffix=suffix,
+            pH=pH,
         )
 
     @timed_step("assign_formal_charges_to_protein")
@@ -487,6 +489,7 @@ class MainRunner:
                 structure_path=main_protein_path,
                 ligands_dict=charged_ligands_dict,
                 suffix=internal_suffix,
+                pH=pH,
             )
             self.has_water = bool(
                 prot_w_hydrogenated_ligs.get("has_water", False)

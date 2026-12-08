@@ -331,10 +331,25 @@ The protein step (`ProteinService` in `hydra_workflow/services/protein_services.
   input), Tyr OH -1 without HH (TYM, which MoleculeKit still names TYR), His as HID/HIE/HIP
   (HID = ND1 +1 / NE2 -1, HIE = 0 / 0, HIP = ND1 +1 / NE2 0; the final Hydride step puts the H on ND1
   for HID), N-terminus N +1 (H1-H3; Pro H2, H3), C-terminus OXT -1 unless MoleculeKit protonated it.
-- Nucleic-acid phosphates (`DA DC DG DT DU A C G U DI I`, both paths; MoleculeKit gives
-  nucleotides no charges): a phosphodiester (P linked to the O3' of the previous residue) gets OP2 -1;
-  a 5'-terminal phosphate (with OP3) gets OP2 -1, and OP3 -1 at pH >= 6.5 (pKa2). Hydride then puts no
-  H on OP1/OP2 (and OP3). A 5'-terminal hydroxyl (no P) gets its H named `HO5'` (CCD name; the C5'
+- Nucleic-acid phosphates (`hydra_workflow/services/nucleotide_phosphates.py`, issue #34; MoleculeKit
+  gives nucleotides no charges): every nucleotide, i.e. `DA DC DG DT DU A C G U DI I` and every residue
+  whose CCD link type is a DNA/RNA one (`DNA LINKING`, `RNA LINKING`, `L-DNA LINKING`, ...; from
+  biotite's bundled CCD, the pinned SDF has no types), so modified nucleotides (5MC, PSU, OMG, ...) too,
+  if that CCD gives the code the standard phosphate (P=OP1, P-OP2, P-O5', P-OP3 single) and the
+  residue has P, OP1, OP2 and O5'; phosphorothioates (PST, AS, SSU, ...) keep their ligand-step charges.
+  A 3'-terminal phosphate is no nucleotide's own P group (it is a separate residue, e.g. PO4, charged
+  by the ligand step), so the rule does not cover it.
+  A phosphodiester (P within 2.0 A of the O3' of the previous residue) gets OP2 -1, also when the residue
+  has an OP3 (left neutral, WARNING; e.g. a leaving atom PDBFixer added on top of that O3'); a
+  5'-terminal phosphate (not linked, with OP3) gets OP2 -1, and OP3 -1 at pH >= 6.5 (pKa2); a phosphate
+  without OP3 that is not linked gets no charge from the rule (WARNING; neutral in the protein step,
+  the CCD / Dimorphite-DL charges in the ligand step). Nucleotides in pdb2pqr's residue set are
+  charged in the protein step (both paths); the others (modified ones, `DU`, `DI`, `I`) in the ligand
+  step, before its Hydride run, where the rule sets the charges of P, OP1, OP2 and OP3 in place of the
+  CCD / Dimorphite-DL ones (for the free CCD molecule at pH <= 6 Dimorphite-DL charges OP3 of some codes,
+  a leaving atom in a chain). Their charge source is
+  `MoleculeKit`, as for standard nucleotides. Hydride then puts no H on OP1/OP2 (and OP3). A
+  5'-terminal hydroxyl (no P) gets its H named `HO5'` (CCD name; the C5'
   hydrogens stay `H5'`, `H5''`), for any residue whose O5' Hydride's name library does not know.
 - Log: an INFO event per residue (`log_type: "residue"`, `assignment_tool`, `partial_charge_sum`,
   `kdtree_formal_charge` = the residue's formal charge) and a WARNING when that charge differs from the
@@ -375,7 +390,7 @@ docstrings say how to switch them back on.
 
 Each run records which tool or data set gave every atom its formal charge
 (`hydra_workflow/services/charge_sources.py`): `MoleculeKit` (protein step, including the nucleic-acid
-phosphate rule), `Curated table`
+phosphate rule, also on the phosphates of modified nucleotides of the ligand step), `Curated table`
 (`hydra_workflow/data/ligand_protonation_table_v1.json`), `CCD` or `Dimorphite-DL` (ligands, per atom
 from the Dimorphite-DL mask), `Manual` (atoms whose charge a recompute changed), `Empirical rule`
 (atoms whose charge a metal-site rule changed), `Cofactor table` (heavy atoms of residues charged from
@@ -845,7 +860,9 @@ structure that repeats the protein and the rules of another input is not include
 neutron inputs are the deposited mmCIF files without their H/D atoms (the workflow adds all hydrogens
 and cannot read deuterium); the deposited files are in `docs/metal_rules/data/neutron/`. `6YFN/6YFN.cif`
 (the deposited mmCIF; X-ray, 101,490 heavy atoms, 90 two-character chains, only CA ions as ligands)
-covers the chunked protein charge path; it takes much longer than the other inputs.
+covers the chunked protein charge path; it takes much longer than the other inputs. `1EHZ` (tRNA-Phe,
+mmCIF and PDB, issue #34) covers RNA, modified nucleotides of the ligand step (PSU, 5MC, OMG, 2MG, H2U,
+M2G, 1MA, 7MG, OMC, 5MU, YYG) and a 5'-terminal phosphate (G1).
 
 A run is deterministic, so two runs of the same code give identical output: PDBFixer places the atoms
 it adds with a fixed random seed (`PDBFIXER_SEED` in `hydra_workflow/services/protein_services.py`).
