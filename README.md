@@ -566,7 +566,7 @@ in `hydra_workflow/services/interresidue_bonds.py` before Hydride runs (issue #7
 
 ## Polar hydrogens
 
-The final Hydride step (`services/polar_hydrogens.py`, run and recompute) places hydrogens in three
+The final Hydride step (`services/polar_hydrogens.py`, run and recompute) places hydrogens in four
 stages; heavy atoms never move:
 
 1. Transfer from MoleculeKit: Hydride places every hydrogen, then the hydrogens of the groups pdb2pqr
@@ -584,9 +584,23 @@ stages; heavy atoms never move:
    chunks of 10 iterations and stops at the first chunk that does not lower the energy (at most 1000
    iterations): Hydride's own stop, no hydrogen moves, never comes on some structures. Transferred
    hydrogens still closer than 1.5 Å to a hydrogen of another parent atom are then freed for a second
-   relax (metal-bound donors stay frozen). Contacts still under 1.5 Å are reported in one WARNING of
-   `analysis/run_log.json` with the original residue identities; nothing is removed. If the partial
-   charges or the relax fail, the error is logged and the unrelaxed hydrogens are kept.
+   relax (metal-bound donors stay frozen). If the partial charges or the relax fail, the error is
+   logged and the unrelaxed hydrogens are kept.
+4. Water orientation (`services/water_orientation.py`, issue #32): Hydride's relax rotates hydrogens
+   only about terminal heavy-atom bonds and never moves a water H, so after the relax every water
+   (one O, two H, no bond to another heavy atom, not a metal-bound donor) is turned as a rigid body
+   about its O, its O-H lengths and H-O-H angle kept, to the orientation of the lowest energy in
+   Hydride's own potential, around all other hydrogens (Coulomb with the partial charges of the
+   relax plus the UFF Lennard-Jones term with Hydride's H-bond radii, 10 Å cutoff). Candidates are
+   pairs of directions of a fixed grid of 1500 directions on the sphere at the water's own angle
+   (within 4°); the 20 best by their grid energy (float32) are rebuilt with the exact geometry and scored again, and a water moves only when that lowers
+   its energy by more than 0.01 kcal/mol. Waters are visited in atom order, in sweeps, until none
+   moves (at most 20 sweeps); a water is visited again only when a water within the cutoff moved.
+   Deterministic. The count of oriented and moved waters is an INFO event of `run_log.json`; if
+   the step fails, the error is logged and the water hydrogens of stage 1 are kept.
+
+H...H contacts still under 1.5 Å after these stages are reported in one WARNING of
+`analysis/run_log.json` with the original residue identities; nothing is removed.
 
 ## Output: numbering and preserved input data
 

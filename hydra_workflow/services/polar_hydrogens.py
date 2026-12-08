@@ -10,8 +10,10 @@ written by histidine_optimisation). Order in HydrideService.add_hs_with_hydride:
    same number of H on the same parent heavy atom (residue key + heavy-atom name);
 2. rule H1 at metal sites (metal_services.place_metal_site_hydrogens);
 3. relax_polar_network: hydride.relax_hydrogen with the transferred H and the H1 donors
-   frozen; transferred H that still clash are freed for a second relax; H...H contacts
-   still under CLASH_DISTANCE are reported as one WARNING. Heavy atoms never move.
+   frozen; transferred H that still clash are freed for a second relax; then the waters
+   turned to their lowest-energy orientation around all other H (water_orientation.orient_waters,
+   issue #32; Hydride's relax never moves a water H); H...H contacts still under
+   CLASH_DISTANCE are reported as one WARNING. Heavy atoms never move.
 """
 
 from __future__ import annotations
@@ -28,6 +30,7 @@ from hydra_workflow.services.logger_services import logger
 from hydra_workflow.services.metal_protonation import metal_aware_partial_charges
 from hydra_workflow.services.residue_names import standard_residue_name
 from hydra_workflow.services.system_prepare_chunks import prepared_chain_ids
+from hydra_workflow.services.water_orientation import orient_waters
 
 CLASH_DISTANCE = 1.5  # Angstrom, H...H contacts of different parent heavy atoms
 MOLECULEKIT_PARENT_DISTANCE = 1.3  # Angstrom, nearest heavy atom of an H in the MoleculeKit file
@@ -184,11 +187,13 @@ def relax_polar_network(
     transferred_hydrogens: np.ndarray,
     metal_donors: list[int] | np.ndarray,
     identity: Any,
+    water_mask: np.ndarray | None = None,
 ) -> None:
     """Relax every rotatable terminal group around the fixed network, in place.
 
     atoms carries the formal-charge annotation. identity (metal_services._Identity)
-    labels the remaining contacts with their original residue identities.
+    labels the remaining contacts with their original residue identities. water_mask:
+    atoms of water residues, oriented after the relax (metal donors keep their H).
     """
 
     parents = hydrogen_parents(atoms)
@@ -196,6 +201,7 @@ def relax_polar_network(
     metal_donors = np.asarray(metal_donors, dtype=int)
     transferred_parents = np.unique(parents[transferred_hydrogens[parents[transferred_hydrogens] >= 0]])
 
+    partial = None
     try:
         partial = metal_aware_partial_charges(atoms, np.asarray(atoms.charge, dtype=float))
         _relax(atoms, partial, np.union1d(transferred_parents, metal_donors).astype(int))
@@ -219,6 +225,15 @@ def relax_polar_network(
         )
     except Exception as exc:
         logger.add_exception(exc, message="Hydrogen relax failed; keeping the unrelaxed hydrogens")
+
+    # waters last, around every other H (Hydride's relax never moves a water H)
+    if partial is not None and water_mask is not None and np.any(water_mask):
+        coords = atoms.coord.copy()
+        try:
+            orient_waters(atoms, partial, np.asarray(water_mask, dtype=bool), parents, metal_donors)
+        except Exception as exc:
+            atoms.coord = coords
+            logger.add_exception(exc, message="Water orientation failed; keeping the water hydrogens")
 
     clashes = hydrogen_clashes(atoms, parents)
     if clashes:
