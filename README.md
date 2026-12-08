@@ -566,7 +566,7 @@ in `hydra_workflow/services/interresidue_bonds.py` before Hydride runs (issue #7
 
 ## Polar hydrogens
 
-The final Hydride step (`services/polar_hydrogens.py`, run and recompute) places hydrogens in four
+The final Hydride step (`services/polar_hydrogens.py`, run and recompute) places hydrogens in five
 stages; heavy atoms never move:
 
 1. Transfer from MoleculeKit: Hydride places every hydrogen, then the hydrogens of the groups pdb2pqr
@@ -574,8 +574,10 @@ stages; heavy atoms never move:
    (`formal_charges/after_system_prepare_optimised.pdb`): water/DOD (the two H, matched by residue,
    only when the two O are within 0.1 Å; the O stays),
    Ser/Thr/Tyr/Cys OH/SH, ASH/GLH and C-terminal COOH. A hydrogen is transferred only when both
-   structures have the same number of hydrogens on the same parent heavy atom (residue key and atom
-   name); otherwise Hydride's placement stays (e.g. a metal-site thiolate or a changed Asp). His, Asn
+   structures have the same number of hydrogens on the same parent heavy atom (residue key and the
+   parent's position within 0.01 Å, not its name: pdb2pqr swaps the names of the two carboxyl O when it
+   protonates the first one, issue #33); otherwise Hydride's placement stays (e.g. a metal-site
+   thiolate or a changed Asp). His, Asn
    and Gln flips of that run are not applied, and Lys/Arg/N-terminal hydrogens are not taken from it.
 2. Metal sites: rule `H1` (see [Output: metal sites](#output-metal-sites)).
 3. Relax: `hydride.relax_hydrogen` rotates every other rotatable terminal group (Lys and N-terminal
@@ -586,7 +588,18 @@ stages; heavy atoms never move:
    hydrogens still closer than 1.5 Å to a hydrogen of another parent atom are then freed for a second
    relax (metal-bound donors stay frozen). If the partial charges or the relax fail, the error is
    logged and the unrelaxed hydrogens are kept.
-4. Water orientation (`services/water_orientation.py`, issue #32): Hydride's relax rotates hydrogens
+4. Carboxyl H and short contacts (`services/rotatable_hydrogens.py`, issue #33): the H of a protonated
+   amino-acid carboxyl (ASH, GLH, C-terminal COOH) not transferred in stage 1 stays on the O the
+   template names (OD2, OE2, OXT) and is set in the plane of the group, syn (dihedral O=C-O-H 0°) or
+   anti (180°), whichever has the lower energy in Hydride's potential (syn on a tie). Then the single
+   H of an OH/SH group with one heavy neighbour (rotatable about that bond; metal-bound donors
+   excluded) that is closer than 1.3 Å to a heavy atom or 1.0 Å to a hydrogen (bonded and 1-3 pairs
+   and metals excluded; the `clash_h` thresholds of `check_invariants.py`) is turned about its bond,
+   in 10° steps, to the lowest-energy position free of such contacts (a carboxyl H first tries its
+   two positions in the plane); with none it stays. Bond
+   lengths and angles are kept. Counts are INFO events of `run_log.json`; if the step fails, this is
+   logged and the hydrogens before it are kept; without partial charges the stage is skipped (logged).
+5. Water orientation (`services/water_orientation.py`, issue #32): Hydride's relax rotates hydrogens
    only about terminal heavy-atom bonds and never moves a water H, so after the relax every water
    (one O, two H, no bond to another heavy atom, not a metal-bound donor) is turned as a rigid body
    about its O, its O-H lengths and H-O-H angle kept, to the orientation of the lowest energy in
@@ -601,8 +614,10 @@ stages; heavy atoms never move:
    waters is an INFO event of `run_log.json`; if the step fails, or the partial charges failed,
    this is logged and the water hydrogens of stage 1 are kept.
 
-H...H contacts still under 1.5 Å after these stages are reported in one WARNING of
-`analysis/run_log.json` with the original residue identities; nothing is removed.
+H...heavy-atom contacts still under 1.3 Å (bonded, 1-3 and metal pairs excluded; mostly riding
+hydrogens of input heavy atoms that are already too close) and H...H contacts still under 1.5 Å after
+these stages are reported in one WARNING each of `analysis/run_log.json` with the original residue
+identities; nothing is removed.
 
 ## Output: numbering and preserved input data
 

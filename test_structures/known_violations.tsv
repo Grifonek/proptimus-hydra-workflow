@@ -1,20 +1,12 @@
 # Known violations of test_structures/check_invariants.py: run<TAB>check<TAB>key<TAB>reason, one per finding.
 # Only the user accepts a line or changes a reason; UNREVIEWED fails the check. See README, "Regression check".
 run	check	key	reason
-1ALK/1ALK_cif	clash_h	A/GLU 341/HE2 A/GLU 341/OE1	carboxylic H placed towards the other O
 1ALK/1ALK_cif	clash_h	B/ASP 153/OD2 B/HOH 454/H1	water H placed onto a neighbouring protein O
-1ALK/1ALK_cif	clash_h	B/GLU 341/HE2 B/GLU 341/OE1	carboxylic H placed towards the other O
-1ALK/1ALK_cif	clash_h	B/GLU 57/HE2 B/GLU 57/OE1	carboxylic H placed towards the other O
-1ALK/1ALK_pdb	clash_h	A/GLU 341/HE2 A/GLU 341/OE1	carboxylic H placed towards the other O
 1ALK/1ALK_pdb	clash_h	B/ASP 153/OD2 B/HOH 454/H1	water H placed onto a neighbouring protein O
-1ALK/1ALK_pdb	clash_h	B/GLU 341/HE2 B/GLU 341/OE1	carboxylic H placed towards the other O
-1ALK/1ALK_pdb	clash_h	B/GLU 57/HE2 B/GLU 57/OE1	carboxylic H placed towards the other O
 1ATP/1ATP_cif	clash_h	E/ARG 56/HH22 E/GLU 333/OE1	H placed into a short contact of input heavy atoms
 1ATP/1ATP_cif	clash_h	E/ASN 326/HD22 E/HOH 605/O	H placed into a short contact of input heavy atoms
-1ATP/1ATP_cif	clash_h	I/PHE 10/O I/SER 13/HG	H placed into a short contact of input heavy atoms
 1ATP/1ATP_pdb	clash_h	E/ARG 56/HH22 E/GLU 333/OE1	H placed into a short contact of input heavy atoms
 1ATP/1ATP_pdb	clash_h	E/ASN 326/HD22 E/HOH 605/O	H placed into a short contact of input heavy atoms
-1ATP/1ATP_pdb	clash_h	I/PHE 10/O I/SER 13/HG	H placed into a short contact of input heavy atoms
 1K4C/1K4C_cif	clash_h	A/ASN 61/OD1 A/LYS 63/HD3	PDBFixer-added side chain / terminus not relaxed
 1K4C/1K4C_cif	clash_h	A/ASP 219/H A/ASP 219/OD1	PDBFixer-added side chain / terminus not relaxed
 1K4C/1K4C_cif	clash_h	A/LYS 74/CB A/LYS 74/HE2	PDBFixer-added side chain / terminus not relaxed
@@ -77,12 +69,6 @@ run	check	key	reason
 1T69/1T69_pdb	clash_heavy	A/VAL 377/CG1 A/VAL 377/O	PDBFixer-added side chain / terminus not relaxed
 1T69/1T69_pdb	clash_heavy	A/VAL 377/CG1 A/VAL 377/OXT	PDBFixer-added side chain / terminus not relaxed
 1T69/1T69_pdb	clash_heavy	A/VAL 377/CG2 A/VAL 377/OXT	PDBFixer-added side chain / terminus not relaxed
-1UZV/1uzv_cif	clash_h	C/GLU 86/HE2 C/GLU 86/OE1	carboxylic H placed towards the other O
-1UZV/1uzv_pdb	clash_h	C/GLU 86/HE2 C/GLU 86/OE1	carboxylic H placed towards the other O
-2KAU/2KAU_cif	clash_h	C/ASP 346/HD2 C/ASP 346/OD1	carboxylic H placed towards the other O
-2KAU/2KAU_cif	clash_h	C/GLU 345/HE2 C/GLU 345/OE1	carboxylic H placed towards the other O
-2KAU/2KAU_pdb	clash_h	C/ASP 346/HD2 C/ASP 346/OD1	carboxylic H placed towards the other O
-2KAU/2KAU_pdb	clash_h	C/GLU 345/HE2 C/GLU 345/OE1	carboxylic H placed towards the other O
 2SOD/2SOD_cif	clash_h	B/ARG 126/CB B/ARG 126/HH12	H placed into a short contact of input heavy atoms
 2SOD/2SOD_cif	clash_h	B/ARG 126/HB3 B/ARG 126/HH12	H placed into a short contact of input heavy atoms
 2SOD/2SOD_cif	clash_h	B/ASP 74/OD1 B/GLY 71/H	H placed into a short contact of input heavy atoms
@@ -103,7 +89,6 @@ run	check	key	reason
 2SOD/2SOD_cif	clash_h	Y/ASN 84/HD21 Y/ASP 122/H	H placed into a short contact of input heavy atoms
 2SOD/2SOD_cif	clash_h	Y/ASP 122/OD1 Y/HIS 44/HE2	H placed into a short contact of input heavy atoms
 2SOD/2SOD_cif	clash_h	Y/ASP 25/HA Y/ASP 25/OD1	H placed into a short contact of input heavy atoms
-2SOD/2SOD_cif	clash_h	Y/ASP 50/HD2 Y/ASP 50/OD1	carboxylic H placed towards the other O
 2SOD/2SOD_cif	clash_h	Y/ASP 88/CG Y/ASP 88/H	H placed into a short contact of input heavy atoms
 2SOD/2SOD_pdb	clash_h	B/ARG 126/CB B/ARG 126/HH12	H placed into a short contact of input heavy atoms
 2SOD/2SOD_pdb	clash_h	B/ARG 126/HB3 B/ARG 126/HH12	H placed into a short contact of input heavy atoms
@@ -125,15 +110,11 @@ run	check	key	reason
 2SOD/2SOD_pdb	clash_h	Y/ASN 84/HD21 Y/ASP 122/H	H placed into a short contact of input heavy atoms
 2SOD/2SOD_pdb	clash_h	Y/ASP 122/OD1 Y/HIS 44/HE2	H placed into a short contact of input heavy atoms
 2SOD/2SOD_pdb	clash_h	Y/ASP 25/HA Y/ASP 25/OD1	H placed into a short contact of input heavy atoms
-2SOD/2SOD_pdb	clash_h	Y/ASP 50/HD2 Y/ASP 50/OD1	carboxylic H placed towards the other O
 2SOD/2SOD_pdb	clash_h	Y/ASP 88/CG Y/ASP 88/H	H placed into a short contact of input heavy atoms
 2YZ4/2YZ4_cif	clash_h	A/ASN 162/HD22 A/ASN 162/O	H placed into a short contact of input heavy atoms
-3CWH/3CWH_cif	clash_h	A/GLU 221/HE2 A/GLU 221/OE1	carboxylic H placed towards the other O
 3KCO/3KCO_cif	clash_h	A/HIS 96/HD1 A/VAL 98/H	H placed into a short contact of input heavy atoms
 3Q3L/3Q3L_cif	clash_h	A/LYS 127/HG2 A/LYS 127/HZ1	PDBFixer-added side chain / terminus not relaxed
 3Q3L/3Q3L_cif	clash_h	A/LYS 41/C A/LYS 41/HG2	PDBFixer-added side chain / terminus not relaxed
-3Q3L/3Q3L_cif	clash_h	C/GLU 22/HE2 C/GLU 22/OE1	carboxylic H placed towards the other O
-3Q3L/3Q3L_cif	clash_h	D/GLU 22/HE2 D/GLU 22/OE1	carboxylic H placed towards the other O
 3Q3L/3Q3L_cif	clash_h	D/LYS 149/CB D/LYS 149/HZ2	PDBFixer-added side chain / terminus not relaxed
 3Q3L/3Q3L_cif	clash_h	D/LYS 149/HB2 D/LYS 149/HZ2	PDBFixer-added side chain / terminus not relaxed
 3Q3L/3Q3L_cif	clash_h	D/LYS 149/HB3 D/LYS 149/HZ3	PDBFixer-added side chain / terminus not relaxed
@@ -144,7 +125,6 @@ run	check	key	reason
 3Q3L/3Q3L_cif	clash_h	E/LYS 173/HD3 E/LYS 173/NZ	PDBFixer-added side chain / terminus not relaxed
 3Q3L/3Q3L_cif	clash_h	E/LYS 173/HE3 E/TRP 63/CD1	PDBFixer-added side chain / terminus not relaxed
 3Q3L/3Q3L_cif	clash_h	E/LYS 173/HE3 E/TRP 63/HD1	PDBFixer-added side chain / terminus not relaxed
-3Q3L/3Q3L_cif	clash_h	F/GLU 22/HE2 F/GLU 22/OE1	carboxylic H placed towards the other O
 3Q3L/3Q3L_cif	clash_heavy	A/LYS 127/CD A/LYS 127/N	PDBFixer-added side chain / terminus not relaxed
 3Q3L/3Q3L_cif	clash_heavy	A/LYS 127/CG A/LYS 127/NZ	PDBFixer-added side chain / terminus not relaxed
 3Q3L/3Q3L_cif	clash_heavy	A/LYS 41/C A/LYS 41/CG	PDBFixer-added side chain / terminus not relaxed
@@ -170,8 +150,6 @@ run	check	key	reason
 4aoc/4aoc_cif	clash_h	D/ARG 54/HB2 D/ARG 54/HD2	PDBFixer-added side chain / terminus not relaxed
 4aoc/4aoc_pdb	clash_h	D/ARG 54/CD D/ARG 54/HB2	PDBFixer-added side chain / terminus not relaxed
 4aoc/4aoc_pdb	clash_h	D/ARG 54/HB2 D/ARG 54/HD2	PDBFixer-added side chain / terminus not relaxed
-5CG5/5CG5_cif	clash_h	A/ASP 261/HD2 A/ASP 261/OD1	carboxylic H placed towards the other O
-5TKI/5TKI_cif	clash_h	A/HOH 404/O A/TYR 206/HH	H placed into a short contact of input heavy atoms
 6KK8/6KK8_cif	clash_h	B/ARG 242/HH11 B/ARG 242/HH21	PDBFixer-added side chain / terminus not relaxed
 6KK8/6KK8_cif	clash_h	B/ARG 242/HH12 B/ARG 242/NE	PDBFixer-added side chain / terminus not relaxed
 6KK8/6KK8_cif	clash_h	B/GLU 203/OE1 B/LYS 206/HE3	PDBFixer-added side chain / terminus not relaxed
@@ -192,22 +170,3 @@ run	check	key	reason
 6L9C/6L9C_cif	clash_heavy	X/ARG 449/NE X/ILE 497/CG1	PDBFixer-added side chain / terminus not relaxed
 6L9C/6L9C_cif	clash_heavy	X/ARG 449/NE X/ILE 497/CG2	PDBFixer-added side chain / terminus not relaxed
 6L9C/6L9C_cif	clash_heavy	X/ARG 449/NH1 X/VAL 584/CG2	PDBFixer-added side chain / terminus not relaxed
-6YFN/6YFN_cif	clash_h	AC/GLU 78/HE2 AC/GLU 78/OE1	carboxylic H placed towards the other O
-6YFN/6YFN_cif	clash_h	AJ/ASP 121/HD2 AJ/ASP 121/OD1	carboxylic H placed towards the other O
-6YFN/6YFN_cif	clash_h	AM/ASP 121/HD2 AM/ASP 121/OD1	carboxylic H placed towards the other O
-6YFN/6YFN_cif	clash_h	AS/ASP 121/HD2 AS/ASP 121/OD1	carboxylic H placed towards the other O
-6YFN/6YFN_cif	clash_h	AU/THR 106/HG1 CN/THR 106/OG1	H placed into a short contact of input heavy atoms
-6YFN/6YFN_cif	clash_h	BA/ASP 121/HD2 BA/ASP 121/OD1	carboxylic H placed towards the other O
-6YFN/6YFN_cif	clash_h	BA/GLU 78/HE2 BA/GLU 78/OE1	carboxylic H placed towards the other O
-6YFN/6YFN_cif	clash_h	BE/ASP 121/HD2 BE/ASP 121/OD1	carboxylic H placed towards the other O
-6YFN/6YFN_cif	clash_h	BE/GLU 78/HE2 BE/GLU 78/OE1	carboxylic H placed towards the other O
-6YFN/6YFN_cif	clash_h	BH/ASP 121/HD2 BH/ASP 121/OD1	carboxylic H placed towards the other O
-6YFN/6YFN_cif	clash_h	BK/ASP 121/HD2 BK/ASP 121/OD1	carboxylic H placed towards the other O
-6YFN/6YFN_cif	clash_h	BV/ASP 121/HD2 BV/ASP 121/OD1	carboxylic H placed towards the other O
-6YFN/6YFN_cif	clash_h	CB/ASP 121/HD2 CB/ASP 121/OD1	carboxylic H placed towards the other O
-6YFN/6YFN_cif	clash_h	CR/ASP 121/HD2 CR/ASP 121/OD1	carboxylic H placed towards the other O
-6YFN/6YFN_cif	clash_h	CU/ASP 121/HD2 CU/ASP 121/OD1	carboxylic H placed towards the other O
-6YFN/6YFN_cif	clash_h	CU/GLU 78/HE2 CU/GLU 78/OE1	carboxylic H placed towards the other O
-6YFN/6YFN_cif	clash_h	CW/ASP 121/HD2 CW/ASP 121/OD1	carboxylic H placed towards the other O
-8RK1/8RK1_cif	clash_h	A/ASP 206/OD2 A/TYR 268/HH	H placed into a short contact of input heavy atoms
-8W6X/8W6X_cif	clash_h	L/GLU 433/HE2 L/GLU 433/OE1	carboxylic H placed towards the other O

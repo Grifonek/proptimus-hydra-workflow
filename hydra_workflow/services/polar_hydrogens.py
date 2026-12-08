@@ -7,13 +7,17 @@ written by histidine_optimisation). Order in HydrideService.add_hs_with_hydride:
 1. water H (and O) from that run (HydrideService.apply_system_prepare_water_coordinates),
    then the OH/SH H of Ser/Thr/Tyr/Cys, ASH/GLH and C-terminal COOH
    (transfer_optimised_hydrogens): only H positions, only when both structures have the
-   same number of H on the same parent heavy atom (residue key + heavy-atom name);
+   same number of H on the same parent heavy atom (residue key + position, not name: pdb2pqr
+   swaps the names of the carboxyl O);
 2. rule H1 at metal sites (metal_services.place_metal_site_hydrogens);
 3. relax_polar_network: hydride.relax_hydrogen with the transferred H and the H1 donors
    frozen; transferred H that still clash are freed for a second relax; then the waters
    turned to their lowest-energy orientation against all neighbouring atoms
-   (water_orientation.orient_waters, issue #32; Hydride's relax never moves a water H); H...H contacts still under
-   CLASH_DISTANCE are reported as one WARNING. Heavy atoms never move.
+   (water_orientation.orient_waters, issue #32; Hydride's relax never moves a water H). Before
+   the waters, the carboxyl H not transferred are set syn or anti in the plane and rotatable H
+   are turned out of short contacts (rotatable_hydrogens, issue #33). H...heavy contacts under
+   SHORT_H_HEAVY and H...H contacts under CLASH_DISTANCE still left are reported as one WARNING
+   each. Heavy atoms never move.
 """
 
 from __future__ import annotations
@@ -29,11 +33,18 @@ from scipy.spatial import cKDTree
 from hydra_workflow.services.logger_services import logger
 from hydra_workflow.services.metal_protonation import metal_aware_partial_charges
 from hydra_workflow.services.residue_names import standard_residue_name
+from hydra_workflow.services.rotatable_hydrogens import (
+    SHORT_H_HEAVY,
+    clear_short_contacts,
+    place_carboxyl_hydrogens,
+    short_heavy_contacts,
+)
 from hydra_workflow.services.system_prepare_chunks import prepared_chain_ids
 from hydra_workflow.services.water_orientation import orient_waters
 
 CLASH_DISTANCE = 1.5  # Angstrom, H...H contacts of different parent heavy atoms
 MOLECULEKIT_PARENT_DISTANCE = 1.3  # Angstrom, nearest heavy atom of an H in the MoleculeKit file
+SAME_POSITION = 0.01  # Angstrom, a MoleculeKit heavy atom this close to ours is the same atom
 
 AMINO_ACIDS = frozenset({
     "ALA", "ARG", "ASN", "ASP", "CYS", "GLN", "GLU", "GLY", "HIS", "ILE",
@@ -85,9 +96,11 @@ def transfer_optimised_hydrogens(atoms: Any, optimised_structure_path: str | Pat
     else:
         mk_chains = np.asarray(molecule.chain, dtype=object)
 
-    # (residue key, heavy-atom name) -> H indices of the MoleculeKit result
+    # residue key -> {parent heavy atom: H indices} of the MoleculeKit result. The parent is
+    # matched to ours by position, not by name: pdb2pqr swaps the names of the two carboxyl O
+    # when it protonates the first one (OE1/OD1/O), so that its H stays on OE2/OD2/OXT (#33)
     mk_heavy = np.flatnonzero(~mk_is_h)
-    mk_hydrogens: dict[tuple[tuple[str, int, str], str], list[int]] = {}
+    mk_hydrogens: dict[tuple[str, int, str], dict[int, list[int]]] = {}
     if len(mk_heavy) and mk_is_h.any():
         tree = cKDTree(coords[mk_heavy])
         h_indices = np.flatnonzero(mk_is_h)
@@ -95,9 +108,9 @@ def transfer_optimised_hydrogens(atoms: Any, optimised_structure_path: str | Pat
         for h_index, distance, k in zip(h_indices, distances, nearest):
             if not np.isfinite(distance):
                 continue
-            parent = mk_heavy[k]
+            parent = int(mk_heavy[k])
             key = _residue_key(mk_chains[parent], molecule.resid[parent], insertion[parent])
-            mk_hydrogens.setdefault((key, str(molecule.name[parent]).strip()), []).append(int(h_index))
+            mk_hydrogens.setdefault(key, {}).setdefault(parent, []).append(int(h_index))
 
     parents = hydrogen_parents(atoms)
     elements = np.char.upper(np.char.strip(atoms.element.astype(str)))
@@ -113,7 +126,11 @@ def transfer_optimised_hydrogens(atoms: Any, optimised_structure_path: str | Pat
         if standard_residue_name(str(atoms.res_name[parent])) not in AMINO_ACIDS:
             continue
         key = _residue_key(atoms.chain_id[parent], atoms.res_id[parent], atoms.ins_code[parent])
-        mk_list = mk_hydrogens.get((key, str(atoms.atom_name[parent]).strip()))
+        mk_list = None
+        for mk_parent, mk_h in mk_hydrogens.get(key, {}).items():
+            if np.linalg.norm(coords[mk_parent] - atoms.coord[parent]) <= SAME_POSITION:
+                mk_list = mk_h
+                break
         if mk_list is None or len(mk_list) != len(h_list):
             skipped += 1
             continue
@@ -226,6 +243,22 @@ def relax_polar_network(
     except Exception as exc:
         logger.add_exception(exc, message="Hydrogen relax failed; keeping the unrelaxed hydrogens")
 
+    # carboxyl H in the plane, rotatable H out of short contacts (issue #33)
+    if partial is None:
+        logger.add("Carboxyl and short-contact H placement skipped: no partial charges")
+    else:
+        kept = np.union1d(transferred_hydrogens, np.flatnonzero(np.isin(parents, metal_donors)))
+        for step, args, failure in (
+            (place_carboxyl_hydrogens, (kept,), "Carboxyl H placement failed; keeping the relaxed hydrogens"),
+            (clear_short_contacts, (metal_donors,), "Short-contact H rotation failed; keeping the hydrogens"),
+        ):
+            coords = atoms.coord.copy()
+            try:
+                step(atoms, partial, parents, *args)
+            except Exception as exc:
+                atoms.coord = coords
+                logger.add_exception(exc, message=failure)
+
     # waters last, against every other atom (Hydride's relax never moves a water H)
     if partial is None and water_mask is not None and np.any(water_mask):
         logger.add("Water orientation skipped: no partial charges; keeping the water hydrogens")
@@ -236,6 +269,22 @@ def relax_polar_network(
         except Exception as exc:
             atoms.coord = coords
             logger.add_exception(exc, message="Water orientation failed; keeping the water hydrogens")
+
+    contacts = short_heavy_contacts(atoms, parents)
+    if contacts:
+        logger.add_warning(
+            f"{len(contacts)} H...heavy-atom contacts under {SHORT_H_HEAVY} A remain after the "
+            "hydrogen placement (mostly H between input heavy atoms that are already too close)",
+            contact_count=len(contacts),
+            contacts=[
+                {
+                    "hydrogen": identity.label(i),
+                    "heavy_atom": identity.label(j),
+                    "distance": round(distance, 2),
+                }
+                for i, j, distance in contacts
+            ],
+        )
 
     clashes = hydrogen_clashes(atoms, parents)
     if clashes:
