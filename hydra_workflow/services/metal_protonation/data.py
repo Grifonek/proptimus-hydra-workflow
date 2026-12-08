@@ -33,6 +33,7 @@ __all__ = [
     "ZN_THIOL_MARKER",
     "BRIDGE_TOLERANCE",
     "MIN_METAL_OCCUPANCY",
+    "SYMMETRY_SAME_ION_DISTANCE",
     "metal_class",
 ]
 
@@ -293,6 +294,13 @@ ZN_THIOL_MARKER = 0.3
 #: metal polarises it too weakly to make it a mu-hydroxide, so it stays a
 #: water (W1). Alternative positions of one ion (e.g. 3KCO Ni391/Ni392, 0.5 +
 #: 0.5 occupancy, 1.89 A apart) are reduced to one ion before (services/altlocs.py).
+#: Re-evaluated in issue #29 (0, 0.25, 0.5, 0.75 A on the regression set): only
+#: the arginase waters (1RLA, Mn-O 0.03-0.36 A above d_ref) depend on it, 0.5 and
+#: 0.75 give identical charges, 0.25 makes one of them a water; kept at 0.5.
 BRIDGE_TOLERANCE = 0.5
 #: Metal ions with an input occupancy below this are not metal centres (rule D6).
 MIN_METAL_OCCUPANCY = 0.20
+#: A symmetry image of a metal closer than this to a metal atom of the model is
+#: that ion itself (special position) or an alternative position of it, not a
+#: second metal (rule D7); the value of services/altlocs.ION_ALTERNATIVE_DISTANCE.
+SYMMETRY_SAME_ION_DISTANCE = 2.8

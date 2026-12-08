@@ -318,6 +318,11 @@ REFERENCES: dict[str, Reference] = {
         "access to atomic charges",
         "Tetrahedron", "36", "3219-3228",
         "10.1016/0040-4020(80)80168-2"),
+    "wojdyr2022": Reference(
+        "Wojdyr M", 2022,
+        "GEMMI: a library for structural biology",
+        "Journal of Open Source Software", "7", "4200",
+        "10.21105/joss.04200"),
     # --- Chemical Component Dictionary / PDBx ----------------------------------
     "westbrook2015": Reference(
         "Westbrook JD, Shao C, Feng Z, Zhuravleva M, Velankar S, Young J", 2015,

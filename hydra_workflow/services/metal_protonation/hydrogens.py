@@ -175,7 +175,7 @@ def _rotor_candidates(axis_atom, center, h_coord, step=5):
 
 def orient_metal_site_hydrogens(atoms, pairs, partial_charges,
                                 min_h_angle=DEFAULT_MIN_H_ANGLE,
-                                cutoff=8.0, sweeps=2):
+                                cutoff=8.0, sweeps=2, metal_positions=None):
     """Re-orient hydrogens of metal-coordinating donors (rule H1), in place.
 
     ``pairs`` are ``(metal, donor)`` indices into ``atoms``. For metal-bound
@@ -185,15 +185,22 @@ def orient_metal_site_hydrogens(atoms, pairs, partial_charges,
     with M-D-H >= ``min_h_angle`` for every coordinated metal are admissible;
     if none is, the candidate maximising the smallest M-D-H angle is chosen.
 
+    ``metal_positions`` (optional, one entry per pair): None for the metal
+    of the model, a Cartesian position for a symmetry copy of it (rule D7);
+    a copy enters the angle constraint and, with the partial charge of its
+    metal, the energy.
+
     Returns the number of oriented groups and the donor indices for which the
     angle constraint could not be met.
     """
     elements = np.char.upper(atoms.element.astype(str))
     bond_idx, bond_types = atoms.bonds.get_all_bonds()
     metal_mask = np.isin(elements, list(METAL_CLASS))
-    metals_of: dict[int, list[int]] = {}
-    for m, d in pairs:
-        metals_of.setdefault(int(d), []).append(int(m))
+    if metal_positions is None:
+        metal_positions = [None] * len(pairs)
+    metals_of: dict[int, list[tuple[int, np.ndarray | None]]] = {}
+    for (m, d), position in zip(pairs, metal_positions):
+        metals_of.setdefault(int(d), []).append((int(m), position))
     cell_list = struc.CellList(atoms, cell_size=cutoff)
     rep_radius = np.where(np.isin(elements, ["O", "N"]), 1.5,
                           np.where(elements == "H", 1.8, 2.2))
@@ -227,8 +234,12 @@ def orient_metal_site_hydrogens(atoms, pairs, partial_charges,
                 excluded.update(k for k, _ in bonded(j))
             env = np.array([j for j in cell_list.get_atoms(center, cutoff)
                             if j not in excluded], dtype=int)
+            # symmetry copies of metals (rule D7) are not in the model
+            copies = [(m, p) for m, p in metal_list if p is not None]
             # angle constraint
-            metal_coord = atoms.coord[metal_list]
+            metal_coord = (atoms.coord[[m for m, _ in metal_list]] if not copies else
+                           np.array([atoms.coord[m] if p is None else p
+                                     for m, p in metal_list], dtype=atoms.coord.dtype))
             v_h = cand - center                                    # (k, h, 3)
             v_m = metal_coord - center                             # (m, 3)
             cos = np.einsum("khi,mi->khm", v_h, v_m) / (
@@ -241,9 +252,14 @@ def orient_metal_site_hydrogens(atoms, pairs, partial_charges,
                 best = int(np.argmax(min_ang))
             else:
                 admissible = np.flatnonzero(ok)
-                energy = _group_energy(cand[admissible], atoms.coord[env],
-                                       partial_charges[hs], partial_charges[env],
-                                       rep_radius[env])
+                env_coord, env_q, env_rep = (atoms.coord[env], partial_charges[env],
+                                             rep_radius[env])
+                if copies:
+                    env_coord = np.concatenate([env_coord, [p for _, p in copies]])
+                    env_q = np.concatenate([env_q, [partial_charges[m] for m, _ in copies]])
+                    env_rep = np.concatenate([env_rep, [rep_radius[m] for m, _ in copies]])
+                energy = _group_energy(cand[admissible], env_coord,
+                                       partial_charges[hs], env_q, env_rep)
                 best = int(admissible[np.argmin(energy)])
             atoms.coord[hs] = cand[best]
             oriented += 1
@@ -274,20 +290,24 @@ def _conjugated(atom, bonded, elements):
               BondType.AROMATIC_SINGLE) for _, t in bonded(atom))
 
 
-def check_metal_site_hydrogens(atoms, pairs, max_angle=90.0):
+def check_metal_site_hydrogens(atoms, pairs, max_angle=90.0, metal_positions=None):
     """Hydrogens that point at a coordinated metal (rule H2).
 
-    Returns a list of ``(metal, donor, hydrogen, angle)`` with M-D-H angle
-    below ``max_angle`` degrees.
+    ``metal_positions`` as in :func:`orient_metal_site_hydrogens`. Returns a
+    list of ``(metal, donor, hydrogen, angle)`` with M-D-H angle below
+    ``max_angle`` degrees.
     """
     elements = np.char.upper(atoms.element.astype(str))
     bond_idx, _ = atoms.bonds.get_all_bonds()
+    if metal_positions is None:
+        metal_positions = [None] * len(pairs)
     violations = []
-    for m, d in pairs:
+    for (m, d), position in zip(pairs, metal_positions):
+        metal = atoms.coord[m] if position is None else position
         for h in bond_idx[d]:
             if h == -1 or elements[h] != "H":
                 continue
-            v1 = atoms.coord[m] - atoms.coord[d]
+            v1 = metal - atoms.coord[d]
             v2 = atoms.coord[h] - atoms.coord[d]
             ang = np.degrees(np.arccos(np.clip(
                 np.dot(v1, v2) / (np.linalg.norm(v1) * np.linalg.norm(v2)), -1, 1)))

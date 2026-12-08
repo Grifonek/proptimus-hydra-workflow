@@ -129,9 +129,9 @@
   "title": "Calmodulin (Ca EF-hands)",
   "resolution": 1.0,
   "metals": 5,
-  "contacts": 35,
-  "donors": 35,
-  "donors_unique": 35,
+  "contacts": 36,
+  "donors": 36,
+  "donors_unique": 36,
   "charge_changes": 0,
   "rules": [
    "P4",

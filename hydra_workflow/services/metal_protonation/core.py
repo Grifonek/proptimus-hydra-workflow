@@ -23,7 +23,7 @@ the coordinates of the atom pairs before the contacts are evaluated.
 from __future__ import annotations
 
 import functools
-from dataclasses import dataclass, replace
+from dataclasses import dataclass, field, replace
 
 import biotite.structure as struc
 import numpy as np
@@ -42,6 +42,7 @@ from .data import (
     PKW,
     PROXY_DISTANCES,
     REFERENCE_DISTANCES,
+    SYMMETRY_SAME_ION_DISTANCE,
     ZN_THIOL_MARKER,
     DonorType,
     MetalClass,
@@ -57,6 +58,7 @@ __all__ = [
     "MetalSiteResult",
     "assign_metal_site_charges",
     "find_metal_contacts",
+    "metal_contacts",
     "flip_side_chains",
     "atom_label",
     "WATER_NAMES",
@@ -106,7 +108,13 @@ class Metal:
 
 @dataclass(frozen=True)
 class Contact:
-    """A metal-donor pair that satisfies rules D2 and D3."""
+    """A metal-donor pair that satisfies rules D2 and D3.
+
+    ``symmetry``: None for a pair of the model; for a symmetry copy of the
+    metal (rule D7) the operator that maps the metal of the model to the
+    copy (e.g. ``-y+1/2,x-1/2,z-1/4``), and ``metal_position`` the
+    Cartesian position of the copy.
+    """
 
     metal: int
     donor: int
@@ -115,6 +123,12 @@ class Contact:
     reference_source: str
     donor_type: DonorType
     min_angle: float | None
+    symmetry: str | None = None
+    metal_position: np.ndarray | None = field(default=None, compare=False, repr=False)
+
+    def position(self, coord):
+        """Position of the metal (of its symmetry copy) in ``coord``'s frame"""
+        return coord[self.metal] if self.symmetry is None else self.metal_position
 
 
 @dataclass(frozen=True)
@@ -158,7 +172,8 @@ class MetalSiteResult:
     coord: np.ndarray            # coordinates after the applied flips
     metals: list[Metal]
     contacts: list[Contact]
-    rejected_contacts: list[tuple[int, int, float, str]]
+    # (metal, donor, distance, reason, symmetry operator or None)
+    rejected_contacts: list[tuple[int, int, float, str, str | None]]
     applications: list[RuleApplication]
     flips: list[FlipCandidate]
     his_states: dict[int, str]
@@ -368,7 +383,8 @@ def _max_reference_distance(metal_element):
 
 
 def _find_contacts(atoms, metals, topo, charges, residue_index, is_water,
-                   tolerance=DEFAULT_TOLERANCE, min_angle=DEFAULT_MIN_ANGLE):
+                   tolerance=DEFAULT_TOLERANCE, min_angle=DEFAULT_MIN_ANGLE,
+                   symmetry=None):
     elements = topo.elements
     candidate = np.isin(elements, list(DONOR_ELEMENTS))
     contacts, rejected = [], []
@@ -376,6 +392,30 @@ def _find_contacts(atoms, metals, topo, charges, residue_index, is_water,
         return contacts, rejected
     cell_list = struc.CellList(atoms, cell_size=4.0, selection=candidate)
     coord = atoms.coord
+
+    def evaluate(metal, d, position, operator):
+        m = metal.index
+        dtype = _donor_type(str(atoms.res_name[d]), str(atoms.atom_name[d]),
+                            elements[d], topo, d, charges, is_water[d])
+        ref = _reference_distance(metal.element, dtype, elements[d])
+        if ref is None:
+            rejected.append((m, d, float("nan"), "no reference distance", operator))
+            return
+        d_ref, source = ref
+        dist = float(np.linalg.norm(coord[d] - position))
+        if dist > d_ref + tolerance:
+            return
+        angles = [_angle(coord[x], coord[d], position)
+                  for x, _ in topo.neighbors(d)]
+        amin = min(angles) if angles else None
+        if amin is not None and amin < min_angle:
+            rejected.append((m, d, dist,
+                             f"direction: X-D-M angle {amin:.0f} deg < {min_angle:.0f}",
+                             operator))
+            return
+        contacts.append(Contact(m, d, dist, d_ref, source, dtype, amin, operator,
+                                None if operator is None else position))
+
     for metal in metals:
         m = metal.index
         radius = _max_reference_distance(metal.element) + tolerance
@@ -385,42 +425,69 @@ def _find_contacts(atoms, metals, topo, charges, residue_index, is_water,
             d = int(d)
             if residue_index[d] == residue_index[m]:
                 continue  # intra-component (rule D4)
-            dtype = _donor_type(str(atoms.res_name[d]), str(atoms.atom_name[d]),
-                                elements[d], topo, d, charges, is_water[d])
-            ref = _reference_distance(metal.element, dtype, elements[d])
-            if ref is None:
-                rejected.append((m, d, float("nan"), "no reference distance"))
-                continue
-            d_ref, source = ref
-            dist = float(np.linalg.norm(coord[d] - coord[m]))
-            if dist > d_ref + tolerance:
-                continue
-            angles = [_angle(coord[x], coord[d], coord[m])
-                      for x, _ in topo.neighbors(d)]
-            amin = min(angles) if angles else None
-            if amin is not None and amin < min_angle:
-                rejected.append((m, d, dist,
-                                 f"direction: X-D-M angle {amin:.0f} deg < {min_angle:.0f}"))
-                continue
-            contacts.append(Contact(m, d, dist, d_ref, source, dtype, amin))
-    contacts.sort(key=lambda c: (c.donor, c.metal))
+            evaluate(metal, d, coord[m], None)
+    if symmetry is not None:
+        _find_symmetry_contacts(atoms, metals, topo, cell_list, candidate, tolerance,
+                                symmetry, evaluate)
+    contacts.sort(key=lambda c: (c.donor, c.metal, c.symmetry is not None, c.symmetry or ""))
     return contacts, rejected
 
 
-def find_metal_contacts(atoms: struc.AtomArray, charges, occupancy=None) -> np.ndarray:
-    """Accepted metal-donor contacts (rules D1-D6) as ``(metal, donor)`` pairs.
+def _find_symmetry_contacts(atoms, metals, topo, cell_list, candidate, tolerance,
+                            symmetry, evaluate):
+    """Donors of the model near symmetry copies of the metals (rule D7).
+
+    An image closer than SYMMETRY_SAME_ION_DISTANCE to a metal atom of the
+    model is that ion itself (special position) or an alternative position of
+    it, not a second metal, and is skipped. Rule D4 does not apply: the
+    component of the donor is another copy than the one of the metal.
+    """
+    coord = atoms.coord
+    fractional = symmetry.fractional(coord[candidate])
+    low, high = fractional.min(axis=0), fractional.max(axis=0)
+    metal_coord = coord[topo.metal_mask]
+    for metal in metals:
+        radius = _max_reference_distance(metal.element) + tolerance
+        if radius <= tolerance:
+            continue
+        margin = symmetry.margin(radius)
+        for operator, image in symmetry.images(coord[metal.index], low - margin,
+                                                high + margin):
+            image = image.astype(coord.dtype)
+            if np.min(np.linalg.norm(metal_coord - image, axis=1)) < SYMMETRY_SAME_ION_DISTANCE:
+                continue
+            for d in cell_list.get_atoms(image, radius=radius):
+                evaluate(metal, int(d), image, operator)
+
+
+def metal_contacts(atoms: struc.AtomArray, charges, occupancy=None,
+                   symmetry=None) -> list[Contact]:
+    """Accepted metal-donor contacts (rules D1-D7).
 
     ``atoms`` may contain hydrogens (they are not donors); ``charges`` are the
     formal charges in ``atoms`` order. ``occupancy``: input occupancy per atom
     (default all 1.0); metals below MIN_METAL_OCCUPANCY are skipped (rule D6).
+    ``symmetry``: :class:`~.symmetry.CrystalSymmetry` of a crystal structure;
+    contacts with symmetry copies of the metals are added (rule D7).
     """
     charges = np.rint(np.asarray(charges, dtype=float)).astype(int)
     frame = _frame(atoms, charges, occupancy)
     if not frame.metals or atoms.bonds is None:
-        return np.zeros((0, 2), dtype=int)
+        return []
     topo = _Topology(atoms, atoms.bonds, frame.metal_mask)
     contacts, _ = _find_contacts(atoms, frame.metals, topo, charges,
-                                 frame.residue_index, frame.is_water)
+                                 frame.residue_index, frame.is_water,
+                                 symmetry=symmetry)
+    return contacts
+
+
+def find_metal_contacts(atoms: struc.AtomArray, charges, occupancy=None) -> np.ndarray:
+    """Accepted metal-donor contacts of the model (rules D1-D6) as ``(metal, donor)`` pairs.
+
+    Arguments as :func:`metal_contacts`; contacts with symmetry copies are
+    not included.
+    """
+    contacts = metal_contacts(atoms, charges, occupancy)
     return np.array([(c.metal, c.donor) for c in contacts], dtype=int).reshape(-1, 2)
 
 
@@ -527,7 +594,18 @@ class _State:
         self.geometric_alkoxides: list[int] = []
 
     def metals_of(self, donor):
-        return [self.metals[c.metal] for c in self.contacts_by_donor.get(donor, [])]
+        """Metals bound to ``donor``, each once (also when bound to several copies)"""
+        metals = {}
+        for c in self.contacts_by_donor.get(donor, []):
+            metals.setdefault(c.metal, self.metals[c.metal])
+        return list(metals.values())
+
+    def metal_positions(self, donor, metals=None):
+        """Positions of the metals (or their symmetry copies) bound to ``donor``;
+        ``metals``: only those of these metals"""
+        indices = None if metals is None else {m.index for m in metals}
+        return [c.position(self.atoms.coord) for c in self.contacts_by_donor.get(donor, [])
+                if indices is None or c.metal in indices]
 
     def set(self, rule, atom, new_charge, metals, message=""):
         old = int(self.charges[atom])
@@ -623,7 +701,7 @@ class _State:
         protonated = [o for o in oxygens if topo.n_hydrogens(o, self.charges) > 0]
         targets = [o for o in coordinated if o in protonated]
         if protonated and not targets and not only_coordinated:
-            metal_coord = np.array([self.atoms.coord[m.index] for m in metals])
+            metal_coord = np.array(self.metal_positions(donor))
             targets = [min(protonated, key=lambda o: np.min(np.linalg.norm(
                 metal_coord - self.atoms.coord[o], axis=1)))]
         for o in targets:
@@ -771,7 +849,8 @@ def _hydroxyl_rule(state, rule, donor, metals):
     if dp:
         carbon = state.topo.neighbors(donor)[0][0]
         coord = state.atoms.coord
-        c_o_m = max(_angle(coord[carbon], coord[donor], coord[m.index]) for m in dp)
+        c_o_m = max(_angle(coord[carbon], coord[donor], position)
+                    for position in state.metal_positions(donor, dp))
     geometric = c_o_m is not None and c_o_m > _MAX_C_O_M
     _warn_oxidation_state_dependency(
         state, rule, donor, metals,
@@ -969,10 +1048,11 @@ def _apply_his_rules(state, his_contacts):
 # ---------------------------------------------------------------------------
 def _apply_water_rule(state, donor, metals, ph):
     free = [m for m in metals if m.free_ion]
-    excess = {c.metal: c.distance - c.reference_distance
-              for c in state.contacts_by_donor.get(donor, [])}
-    bridged = [m for m in free if m.metal_class == MetalClass.DP_BLOCK
-               and excess.get(m.index, 0.0) <= BRIDGE_TOLERANCE]
+    # one entry per bound copy: a water between a metal and its symmetry copy bridges
+    bridged = [c for c in state.contacts_by_donor.get(donor, [])
+               if state.metals[c.metal].free_ion
+               and state.metals[c.metal].metal_class == MetalClass.DP_BLOCK
+               and c.distance - c.reference_distance <= BRIDGE_TOLERANCE]
     if len(bridged) >= 2:
         state.set_or_note("W2", donor, -1, metals, "bridging hydroxide")
         return
@@ -1215,6 +1295,7 @@ def assign_metal_site_charges(
     apply_flips: bool = True,
     label=None,
     occupancy=None,
+    symmetry=None,
 ) -> MetalSiteResult:
     """Formal charges consistent with metal coordination.
 
@@ -1241,6 +1322,11 @@ def assign_metal_site_charges(
         Input occupancy per atom (default all 1.0). Metals with an occupancy
         below MIN_METAL_OCCUPANCY are not metal centres (rule D6): they are
         not in ``metals``, no rule uses them and a warning is issued.
+    symmetry
+        :class:`~.symmetry.CrystalSymmetry` of a crystal structure (default
+        None: no symmetry). Donors bound to symmetry copies of the metals are
+        treated like the other donors (rule D7); flips (P11) are detected in
+        the model only.
 
     Returns
     -------
@@ -1286,7 +1372,8 @@ def assign_metal_site_charges(
     metals = frame.metals
     topo = _Topology(atoms, atoms.bonds, frame.metal_mask)
     contacts, rejected = _find_contacts(atoms, metals, topo, charges,
-                                        frame.residue_index, frame.is_water)
+                                        frame.residue_index, frame.is_water,
+                                        symmetry=symmetry)
     contacts_by_donor: dict[int, list[Contact]] = {}
     for c in contacts:
         contacts_by_donor.setdefault(c.donor, []).append(c)
