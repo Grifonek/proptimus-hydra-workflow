@@ -1881,6 +1881,7 @@ class HydrideService:
             np.asarray(transferred_hydrogens, dtype=int),
             metal_donors,
             _Identity(protein_h, short_to_original, self.output_path),
+            water_mask=np.isin(np.char.upper(np.char.strip(protein_h.res_name.astype(str))), list(WATER_RESIDUE_NAMES)),
         )
 
         # impossible valences and H clashes left after hydrogenation: warnings only
