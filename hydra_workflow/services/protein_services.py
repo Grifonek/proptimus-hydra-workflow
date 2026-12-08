@@ -95,6 +95,7 @@ from hydra_workflow.services.ccd_templates import (
     place_added_atoms_locally,
     register_ccd_templates,
 )
+from hydra_workflow.services.added_atom_relaxation import relax_added_atoms
 from hydra_workflow.services.pdbfixer_helpers import (
     drop_oxt_of_linked_residues,
     fix_added_oxt_geometry,
@@ -620,6 +621,26 @@ class ProteinService:
             logger.add(
                 "OXT added by PDBFixer re-placed with carboxylate geometry",
                 **_openmm_residue_fields(residue),
+            )
+
+    def __relax_added_atoms(
+        self, fixer: PDBFixer, existing_atoms: set[tuple[int, str]], cif_path: str
+    ) -> None:
+        """Re-place clashing or distorted side chains added by PDBFixer and log them (#30)."""
+
+        added_atoms = {
+            atom.index for atom in fixer.topology.atoms()
+            if (atom.residue.index, atom.name) not in existing_atoms
+        }
+        for result in relax_added_atoms(fixer, added_atoms, cif_path):
+            logger.add(
+                f"Atom(s) {' '.join(result.atom_names)} added by PDBFixer re-placed with ideal "
+                "geometry and the side-chain rotamer of least overlap with the environment "
+                "(including symmetry copies)",
+                largest_overlap_before=round(result.overlap_before, 2),
+                largest_overlap_after=round(result.overlap_after, 2),
+                largest_deviation_from_ideal_geometry_before=round(result.deviation_before, 2),
+                **_openmm_residue_fields(result.residue),
             )
 
     def __find_unmarked_c_termini(self, fixer: PDBFixer) -> list[Any]:
@@ -2292,8 +2313,12 @@ class ProteinService:
             place_added_atoms_locally(fixer, drop_unused_templates(fixer, ccd_template_names))
             _log_pdbfixer_additions(fixer)
             added_oxt = residues_with_missing_oxt(fixer)
+            existing_atoms = {
+                (atom.residue.index, atom.name) for atom in fixer.topology.atoms()}
             fixer.addMissingAtoms(seed=PDBFIXER_SEED)
             self.__fix_added_oxt_geometry(fixer, added_oxt)
+            # added side chains: clashes incl. symmetry copies, distorted geometry (#30)
+            self.__relax_added_atoms(fixer, existing_atoms, cif_for_pdbfixer)
             # duplicate atom names (from the input or PDBFixer): the Biopython re-save
             # below keeps the first atom of each name in a residue
             _log_duplicate_atoms(fixer)
