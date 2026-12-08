@@ -33,6 +33,7 @@ from hydra_workflow.services.charge_sources import (
     CHARGE_SOURCES_FILENAME,
     COFACTOR_TABLE,
     EMPIRICAL_RULE,
+    MOLECULEKIT,
     NO_SOURCE,
     build_charge_sources,
     hydrogen_mask,
@@ -78,6 +79,10 @@ from hydra_workflow.services.metal_services import (
     _Identity,
     load_short_to_original,
     place_metal_site_hydrogens,
+)
+from hydra_workflow.services.nucleotide_phosphates import (
+    nucleic_acid_phosphate_charges,
+    phosphate_group_atoms,
 )
 from hydra_workflow.services.polar_hydrogens import relax_polar_network, transfer_optimised_hydrogens
 from hydra_workflow.services.residue_names import rename_heavy_water_for_system_prepare
@@ -1982,11 +1987,13 @@ class HydrideService:
         structure_path: str,
         ligands_dict: dict[str, dict[str, object]],
         suffix: str,
+        pH: float,
     ) -> dict[str, object]:
         """
         Add hydrogens only to ligands of a PDB/mmCIF structure.
 
-        ligands_dict maps residue names to protonated ligand data. The result is
+        ligands_dict maps residue names to protonated ligand data. The phosphates of
+        modified nucleotides are charged by the nucleotide phosphate rule at pH. The result is
         written as PDB, except for CIF inputs with >= 100000 atoms or chain IDs
         that cannot be remapped to one character, which stay CIF.
         """
@@ -2283,6 +2290,33 @@ class HydrideService:
             stage="ligands",
         )
 
+        # phosphates of ligand-step nucleotides (modified nucleotides) by the rule of the
+        # protein step, in place of their CCD / Dimorphite-DL charges (issue #34)
+        phosphate_charges = nucleic_acid_phosphate_charges(
+            protein_without_hydrogens.chain_id,
+            protein_without_hydrogens.res_id,
+            protein_without_hydrogens.res_name,
+            protein_without_hydrogens.atom_name,
+            protein_without_hydrogens.coord,
+            hydride_mask,
+            pH,
+            ligand_step=True,
+        )
+        phosphate_atoms = np.zeros(n_atoms, dtype=bool)
+        phosphate_atoms[
+            phosphate_group_atoms(
+                protein_without_hydrogens.chain_id,
+                protein_without_hydrogens.res_id,
+                protein_without_hydrogens.res_name,
+                protein_without_hydrogens.atom_name,
+                phosphate_charges.keys(),
+            )
+        ] = True
+        charges[phosphate_atoms] = 0.0
+        charged_by_dimorphite[phosphate_atoms] = False
+        for index, (formal_charge, _) in phosphate_charges.items():
+            charges[index] = float(formal_charge)
+
         protein_without_hydrogens.set_annotation("charge", charges)
         protein_without_hydrogens.set_annotation("hydride_mask", hydride_mask)
 
@@ -2355,6 +2389,8 @@ class HydrideService:
             cofactor_mask=carried(cofactor_atoms),
             unassigned_mask=carried(unassigned_atoms),
         )
+        # the phosphate rule's atoms, labelled as for standard nucleotides
+        charge_sources[carried(phosphate_atoms)] = MOLECULEKIT
 
         # the charge annotation breaks saving / MoleculeKit loading
         protein_h.del_annotation("charge")

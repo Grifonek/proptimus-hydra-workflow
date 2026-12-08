@@ -46,14 +46,6 @@ ASSIGNMENT_TOOL = "systemPrepare"
 # MoleculeKit custom residues: HXT)
 C_TERMINAL_ACID_HYDROGEN_NAMES = frozenset({"HO", "HXT"})
 
-# Nucleotides whose phosphates are charged by the phosphate rule (atom names of the
-# source structure; MoleculeKit renames them and gives them no charges)
-NUCLEOTIDE_RESIDUE_NAMES = frozenset({"DA", "DC", "DG", "DT", "DU", "A", "C", "G", "U", "DI", "I"})
-# pKa2 of a 5'-terminal phosphate monoester: dianion at pH >= this value
-PHOSPHATE_MONOESTER_PKA2 = 6.5
-# largest P - O3'(previous residue) distance of a phosphodiester link (Å)
-MAX_PHOSPHODIESTER_LINK_DISTANCE = 2.0
-
 # Random seed of the dynamics PDBFixer runs when atoms it added are too close
 # together; fixed, so that the added atoms (and the whole result) are
 # reproducible. Not 0: OpenMM chooses a random seed for 0.
@@ -97,6 +89,8 @@ from hydra_workflow.services.ccd_templates import (
     register_ccd_templates,
 )
 from hydra_workflow.services.added_atom_relaxation import relax_added_atoms
+# nucleotide phosphates; MoleculeKit renames nucleotides and gives them no charges
+from hydra_workflow.services.nucleotide_phosphates import nucleic_acid_phosphate_charges
 from hydra_workflow.services.pdbfixer_helpers import (
     drop_oxt_of_linked_residues,
     fix_added_oxt_geometry,
@@ -223,72 +217,6 @@ def moleculekit_state_atom_charges(
         if variant is not None:
             for atom_name in ("ND1", "NE2"):
                 charges[atom_name] = HISTIDINE_VARIANT_ATOM_CHARGES[(variant, atom_name)]
-
-    return charges
-
-
-def nucleic_acid_phosphate_charges(
-    chain_ids: Any,
-    residue_ids: Any,
-    residue_names: Any,
-    atom_names: Any,
-    coords: np.ndarray,
-    ligand_mask: np.ndarray,
-    pH: float,
-) -> dict[int, tuple[int, str]]:
-    """
-    Formal charges of nucleic-acid phosphates of the source structure (original atom
-    names), independent of MoleculeKit. Returns {atom index: (formal charge, rule)}.
-
-    Phosphodiester (P, OP1, OP2, no OP3, P linked to the O3' of the previous residue of
-    the chain): OP2 -1. 5'-terminal phosphate (OP3 present): OP2 -1 and OP3 -1 at
-    pH >= PHOSPHATE_MONOESTER_PKA2. The CCD has P=OP1, so OP2/OP3 carry the charge.
-    Ligand-masked atoms are skipped.
-    """
-
-    residues: list[tuple[tuple[str, int], str, dict[str, int]]] = []
-    for index, (chain_id, residue_id, residue_name, atom_name) in enumerate(
-        zip(chain_ids, residue_ids, residue_names, atom_names)
-    ):
-        key = (str(chain_id).strip(), int(residue_id))
-        if not residues or residues[-1][0] != key:
-            residues.append((key, str(residue_name).strip().upper(), {}))
-        residues[-1][2].setdefault(str(atom_name).strip().upper(), index)
-
-    charges: dict[int, tuple[int, str]] = {}
-    previous_by_chain: dict[str, dict[str, int]] = {}
-    for (chain_id, residue_id), residue_name, atoms in residues:
-        previous = previous_by_chain.get(chain_id)
-        previous_by_chain[chain_id] = atoms
-        if residue_name not in NUCLEOTIDE_RESIDUE_NAMES or not {"P", "OP1", "OP2"} <= atoms.keys():
-            continue
-
-        if "OP3" in atoms:
-            charged = [("OP2", -1)]
-            if pH >= PHOSPHATE_MONOESTER_PKA2:
-                charged.append(("OP3", -1))
-            rule = "phosphate_5prime"
-        else:
-            # the previous residue may be any residue, e.g. a modified nucleotide
-            o3_index = previous.get("O3'") if previous else None
-            linked = o3_index is not None and float(
-                np.linalg.norm(coords[atoms["P"]] - coords[o3_index])
-            ) <= MAX_PHOSPHODIESTER_LINK_DISTANCE
-            if not linked:
-                logger.add_warning(
-                    "Phosphate without OP3 is not linked to the O3' of the previous residue; left neutral",
-                    residue_name=residue_name,
-                    chain_id=chain_id,
-                    residue_id=residue_id,
-                )
-                continue
-            charged = [("OP2", -1)]
-            rule = "phosphodiester"
-
-        for atom_name, charge in charged:
-            index = atoms[atom_name]
-            if not ligand_mask[index]:
-                charges[index] = (charge, rule)
 
     return charges
 
