@@ -76,6 +76,8 @@ from hydra_workflow.services.histidine_optimisation import (
     apply_optimised_histidine_states,
 )
 from hydra_workflow.services.system_prepare_chunks import (
+    FORCE_CHUNKS_ENV,
+    forced_chunk_chains,
     Chunk,
     plan_chunks,
     run_chunked_system_prepare,
@@ -1599,6 +1601,8 @@ class ProteinService:
         charges_path: str,
         cutoff_radius: float = 12.0,
         pH: float = 7.2,
+        max_core_chains: int | None = None,
+        chain_id_map_path: str | None = None,
     ) -> np.ndarray:
         """
         Assign formal charges to a structure that does not fit one systemPrepare input
@@ -1606,6 +1610,9 @@ class ProteinService:
         context shell of cutoff_radius (Å), services/system_prepare_chunks.py (issue #8).
         The states of the chunks' core residues are merged and read as in
         __assign_charges_to_pdb.
+
+        max_core_chains, chain_id_map_path: only when the chunked path is forced for
+        testing (FORCE_CHUNKS_ENV, issue #27) on the PDB intermediate.
         """
 
         self.prepared_structure_path = None
@@ -1629,7 +1636,7 @@ class ProteinService:
             raise ValueError(
                 "Atom count mismatch between structure and hydride_mask")
 
-        chunks = plan_chunks(protein, cutoff_radius)
+        chunks = plan_chunks(protein, cutoff_radius, max_core_chains=max_core_chains)
         self.system_prepare_chunks = chunks
         logger.add(
             "Structure does not fit one systemPrepare input; preparing it in chain chunks",
@@ -1674,7 +1681,7 @@ class ProteinService:
 
         formal_charge_lookup = self.__build_formal_charge_lookup_from_molecule(
             protein_cp_prepped,
-            disulfide_residues=self.__declared_disulfide_residue_keys(),
+            disulfide_residues=self.__declared_disulfide_residue_keys(chain_id_map_path),
         )
 
         return self.__charges_from_prepared_structure(
@@ -1688,8 +1695,9 @@ class ProteinService:
             residues_partial=residues_partial,
             residue_atoms_partial=residue_atoms_partial,
             formal_charge_lookup=formal_charge_lookup,
-            before_hydride_path=f"{res_dir}/protein_before_hydride.cif",
-            audit_suffix="cif",
+            # cif, or pdb when the chunked path is forced on the PDB intermediate
+            before_hydride_path=f"{res_dir}/protein_before_hydride{Path(path).suffix}",
+            audit_suffix=Path(path).suffix.lstrip("."),
         )
 
     def __build_neighborhood_structure(
@@ -2177,7 +2185,15 @@ class ProteinService:
 
         try:
             self.system_prepare_chunks = None
-            if suffix == "pdb":
+            # testing only (issue #27): the chunked path for every structure
+            forced_chains = forced_chunk_chains()
+            if forced_chains is not None:
+                logger.add_warning(
+                    f"{FORCE_CHUNKS_ENV} is set: chunked systemPrepare path forced (testing only)",
+                    max_core_chains=forced_chains,
+                    intermediate_format=suffix,
+                )
+            if suffix == "pdb" and forced_chains is None:
                 # the structure fits one systemPrepare (pdb2pqr) input
                 formal_charges = self.__assign_charges_to_pdb(
                     path=structure_path,
@@ -2187,7 +2203,8 @@ class ProteinService:
                     chain_id_map_path=chain_id_map_path,
                 )
             else:
-                # the mmCIF intermediate (>= 100,000 atoms or > 62 chains): chain chunks;
+                # the mmCIF intermediate (>= 100,000 atoms or > 62 chains), or any structure
+                # when FORCE_CHUNKS_ENV is set (testing): chain chunks;
                 # the per-residue method (__assign_charges_to_cif) is no longer used (issue #8)
                 formal_charges = self.__assign_charges_in_chunks(
                     path=structure_path,
@@ -2195,6 +2212,8 @@ class ProteinService:
                     charges_path=charges_path,
                     cutoff_radius=cutoff_radius,
                     pH=pH,
+                    max_core_chains=forced_chains,
+                    chain_id_map_path=chain_id_map_path,
                 )
 
             # His states (HID/HIE/HIP) from pdb2pqr's H-bond network optimisation on a copy (issue #2);
