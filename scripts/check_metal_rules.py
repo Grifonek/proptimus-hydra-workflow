@@ -50,7 +50,6 @@ from hydra_workflow.services.metal_services import (  # noqa: E402
     load_short_to_original,
 )
 
-PH = 7.2
 PINNED_P10_STRUCTURE = "1ALK"
 # residue -> (coordinating atoms, atom pairs exchanged by P10), core._FLIP_DEFS
 FLIP_PAIRS = {
@@ -82,10 +81,12 @@ class Run:
         self.heavy_charges = np.rint(self.charges[self.heavy_indices]).astype(int)
         # radical centres of hetero residues from the pinned CCD, as in the run (rule L11)
         self.ccd_path = os.environ.get("HYDRA_CCD_PATH")
+        # pH of the run, as metal_sites.json records it
+        self.ph = float(self.audit["pH"])
 
     def apply(self, atoms, charges):
         return assign_metal_site_charges(
-            atoms, charges, PH, apply_flips=True, label=self.label, occupancy=self.occupancy,
+            atoms, charges, self.ph, apply_flips=True, label=self.label, occupancy=self.occupancy,
             symmetry=self.symmetry, ccd_path=self.ccd_path,
         )
 

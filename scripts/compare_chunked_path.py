@@ -5,7 +5,7 @@ Compares the chunked systemPrepare path with the whole-structure path on the sam
 Structures with >= 100,000 atoms or more than 62 chains are prepared by systemPrepare in chain
 chunks with a context shell of ``--cutoff-radius`` (hydra_workflow/services/system_prepare_chunks.py).
 Every other structure takes the whole-structure path. This script runs each input twice with
-``python -m hydra_workflow run`` and the regression's parameters (radius 12.0, pH 7.2, PDBFixer on,
+``python -m hydra_workflow run`` and the regression's parameters (radius 12.0, pH from ``PH`` as there, default 7.0, PDBFixer on,
 no H optimisation, auxiliary files kept):
 
 - whole: the normal run at radius 12.0 (the radius has no effect on it), or taken from an existing
@@ -104,7 +104,7 @@ def run_workflow(
                     "--input-protein", str(input_path.resolve()),
                     "--output-dir", str(output_dir),
                     "--cutoff-radius", str(cutoff_radius),
-                    "--ph", "7.2",
+                    "--ph", os.environ.get("PH", "7.0"),
                     "--keep-auxiliary-files",
                 ],
                 cwd=work, env=env, stdout=log, stderr=subprocess.STDOUT,

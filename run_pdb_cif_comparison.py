@@ -309,7 +309,7 @@ def process_all_protein_folders(
     protein_name: str | None = None,
     fix: bool = True,
     cutoff_radius: float = 12,
-    pH: float = 7.2,
+    pH: float = 7.0,
     optimize_hydrogens: bool = False,
     compare_radius: float = 0.1,
     hydrogen_radius: float = 1.3,
@@ -431,7 +431,7 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument(
         "--ph",
         type=float,
-        default=7.2,
+        default=7.0,
         help="pH passed to MainRunner",
     )
 

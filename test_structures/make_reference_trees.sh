@@ -7,8 +7,8 @@
 #   env: PY, HYDRA_CCD_PATH, JOBS as for run_workflow.sh (always the full set, FULL=1)
 #
 # For each commit, a clean export (git archive, not this checkout) is unpacked into
-# reference/src-<commit>/, this checkout's run_workflow.sh (develop's parameters, pH 7.2) is
-# copied into it, and it is run on this checkout's inputs/ into reference/<commit>/. Next to
+# reference/src-<commit>/, this checkout's run_workflow.sh (develop's parameters) is copied
+# into it, and it is run at PH=7.2 on this checkout's inputs/ into reference/<commit>/. Next to
 # the tree, reference/<commit>.commit records the commit and the script used, and
 # reference/<commit>.failed lists the FAILED and WROTE TO CWD runs (empty when none).
 # The export is removed afterwards. reference/ is gitignored and made once; every port
@@ -18,14 +18,15 @@ set -euo pipefail
 HERE=$(cd "$(dirname "$0")" && pwd)
 REPO=$(cd "$HERE/.." && pwd)
 REF="$HERE/reference"
+REF_PH=7.2
 export HYDRA_CCD_PATH=${HYDRA_CCD_PATH:-$REPO/CCD/components-pub.sdf}
 
 if [ ! -f "$HYDRA_CCD_PATH" ]; then
     echo "CCD file not found: $HYDRA_CCD_PATH (set HYDRA_CCD_PATH)" >&2
     exit 1
 fi
-if ! grep -q -- '--ph 7.2 ' "$HERE/run_workflow.sh"; then
-    echo "run_workflow.sh no longer runs at pH 7.2; the reference trees are made at pH 7.2 (ADR-0001)" >&2
+if ! grep -q -- '--ph "$PH" ' "$HERE/run_workflow.sh"; then
+    echo "run_workflow.sh no longer takes the pH from PH; the reference trees are made at pH 7.2 (ADR-0001)" >&2
     exit 1
 fi
 
@@ -53,13 +54,14 @@ for c in "${commits[@]}"; do
     mkdir -p "$src/test_structures"
     cp "$HERE/run_workflow.sh" "$src/test_structures/run_workflow.sh"
     echo "== $c: running the test set into $REF/$c"
-    FULL=1 INPUTS="$HERE/inputs" "$src/test_structures/run_workflow.sh" "$REF/$c" >/dev/null
+    FULL=1 PH="$REF_PH" INPUTS="$HERE/inputs" "$src/test_structures/run_workflow.sh" "$REF/$c" >/dev/null
     {
         echo "commit $full"
         echo "subject $(git -C "$REPO" log -1 --format=%s "$full")"
         echo "export git archive $full"
         echo "run_workflow.sh from $script_commit${script_dirty:+ (uncommitted changes)}"
         echo "inputs $HERE/inputs"
+        echo "pH $REF_PH"
         echo "ccd $HYDRA_CCD_PATH"
         echo "made $(date -u +%Y-%m-%dT%H:%M:%SZ)"
     } >"$REF/$c.commit"

@@ -16,7 +16,7 @@
 #        HYDRA_CCD_PATH (default: CCD/components-pub.sdf in the repo root)
 #        JOBS (parallel runs, default 4)
 #
-# The tree with the rules at pH 7.2 is the regression tree of run_workflow.sh.
+# The tree with the rules at pH 7.2 is the regression tree of PH=7.2 run_workflow.sh.
 set -euo pipefail
 
 HERE=$(cd "$(dirname "$0")" && pwd)

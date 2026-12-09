@@ -42,7 +42,7 @@ from hydra_workflow.services.input_metadata import (
     residue_map_path,
 )
 
-DEFAULT_PH = 7.2
+DEFAULT_PH = 7.0
 
 # source structure of the final Hydride step, as the main run writes it
 SOURCE_STRUCTURE_PATHS = (
@@ -123,7 +123,7 @@ def recompute(
         selected_atom_indices   atoms whose charge the user may have changed
         parent_formal_charges   charges of the earlier run (to mark changed atoms "Manual")
         histidine_tautomers     optional, ring N atoms chosen to carry the H
-        pH                      optional, default 7.2
+        pH                      optional, default 7.0
         output_format           optional "pdb" or "cif", default: format of the job's original
                                 input (residue_map.json), else of the source structure
         log_metadata            optional, metadata of run_log.json

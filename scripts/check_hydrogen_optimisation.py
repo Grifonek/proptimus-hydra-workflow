@@ -124,7 +124,7 @@ def main() -> int:
         "--input-protein", str(args.input.resolve()),
         "--output-dir", str(run_dir),
         "--cutoff-radius", "12.0",
-        "--ph", "7.2",
+        "--ph", "7.0",
         "--optimize-hydrogens",
         "--keep-auxiliary-files",
     ]
