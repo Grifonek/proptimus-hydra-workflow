@@ -9,7 +9,8 @@
 # Not compared because the baseline (made before the split, when Hydride wrote them to
 # the working directory) lacks them: hydride_ligands.log, hydride_whole_structure.log.
 # formal_charges/protein_atom_audit.json is compared without its "source_structure"
-# line (absolute path of the run's output folder).
+# line (absolute path of the run's output folder), fixed_structure/pdbfixer.pdb without
+# its "REMARK   1 CREATED WITH OPENMM <version>, <date>" line (date of the run).
 # Files that exist in only one of the two trees are listed and fail the check.
 set -uo pipefail
 
@@ -32,6 +33,10 @@ fi
 while IFS= read -r f; do
     if [[ $f == */protein_atom_audit.json ]]; then
         cmp -s <(grep -v '"source_structure":' "$A/$f") <(grep -v '"source_structure":' "$B/$f") \
+            || { echo "DIFFERS $f"; fail=1; }
+    elif [[ $f == */fixed_structure/pdbfixer.pdb ]]; then
+        cmp -s <(grep -v '^REMARK   1 CREATED WITH OPENMM' "$A/$f") \
+               <(grep -v '^REMARK   1 CREATED WITH OPENMM' "$B/$f") \
             || { echo "DIFFERS $f"; fail=1; }
     else
         cmp -s "$A/$f" "$B/$f" || { echo "DIFFERS $f"; fail=1; }

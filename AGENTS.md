@@ -21,6 +21,12 @@ Never run `git add`, `commit`, `push`, `stash`, `reset`, `restore`, `checkout`/`
 `cherry-pick`, `branch -d/-D`, `tag`, `clean`, or anything else that changes the index, history, branches
 or the working tree through git. Leave changes uncommitted in the working tree.
 
+Scoped exception, for the port of f8625f2 only (ADR-0005): an agent working on a port ticket may
+create `port/<ticket-slug>` from `port/covalent-bonds-rules`, commit, push it to `origin` and open a PR
+with base `port/covalent-bonds-rules`. It never merges, never pushes to develop or main and never
+force-pushes. The user merges each PR by hand and finally merges `port/covalent-bonds-rules` into
+develop.
+
 ## Results stay byte-identical
 
 - The output of the workflow is the scientific result. Keep it byte-identical unless the user explicitly
@@ -79,6 +85,8 @@ not in git; do not add it.
 - `python -m compileall -q hydra_workflow` with the environment active.
 - Import the entry modules:
   `python -c "import hydra_workflow.main, hydra_workflow.recompute, hydra_workflow.cli, hydra_workflow.contract"`.
+- The unit tests, with the environment active: `python -m unittest discover -s tests` (unittest only,
+  README, "Regression check"). Every test must pass.
 - After a change in `hydra_workflow/` or in a dependency pin: the regression check above, including
   `check_invariants.py`.
 

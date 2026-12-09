@@ -8,6 +8,8 @@
 #   env: PY (python with the workflow's dependencies, default: python3)
 #        HYDRA_CCD_PATH (default: CCD/components-pub.sdf in the repo root)
 #        JOBS (parallel runs, default 4)
+#        INPUTS (folder with one subfolder <ID>/ per entry, default: test_structures/inputs;
+#                another folder is used by docs/covalent_rules/extended_validation.py)
 #
 # The package is taken from this checkout (PYTHONPATH), not from an installed copy.
 # Every run starts in its own empty working directory under .work/, so a run that
@@ -20,6 +22,7 @@ PY=${PY:-python3}
 HYDRA_CCD_PATH=${HYDRA_CCD_PATH:-$REPO/CCD/components-pub.sdf}
 OUT=$(realpath -m "${1:-$HERE/after}")
 JOBS=${JOBS:-4}
+INPUTS=$(realpath "${INPUTS:-$HERE/inputs}")
 
 if [ ! -f "$HYDRA_CCD_PATH" ]; then
     echo "CCD file not found: $HYDRA_CCD_PATH (set HYDRA_CCD_PATH)" >&2
@@ -60,6 +63,6 @@ run_one() {
 export -f run_one
 export HERE REPO PY OUT HYDRA_CCD_PATH
 
-find "$HERE/inputs" -type f \( -name '*.pdb' -o -name '*.cif' \) | sort \
+find "$INPUTS" -type f \( -name '*.pdb' -o -name '*.cif' \) | sort \
     | xargs -P "$JOBS" -I{} bash -c 'run_one "$@"' _ {} | tee "$OUT/summary.txt"
 rm -rf "$HERE/.work"
