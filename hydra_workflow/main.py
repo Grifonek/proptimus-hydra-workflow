@@ -18,6 +18,7 @@ from hydra_workflow.services.ligand_bonds import LIGAND_BONDS_FILENAME
 from hydra_workflow.services.histidine_tautomers import HISTIDINE_TAUTOMERS_FILENAME
 from hydra_workflow.services.histidine_optimisation import OPTIMISED_STRUCTURE_FILENAME
 from hydra_workflow.services.hydride_services import HydrideService
+from hydra_workflow.services.covalent_services import CovalentService
 from hydra_workflow.services.metal_services import MetalService
 from hydra_workflow.services.hydrogen_optimisation_services import HydrogenOptimisationService
 from hydra_workflow.services.output_finalizer import OutputFinalizer
@@ -87,6 +88,10 @@ class MainRunner:
         self.charges_services = ChargesService()
         self.protein_services = ProteinService(
             output_dir=str(self.output_dir)
+        )
+        self.covalent_services = CovalentService(
+            output_dir=str(self.output_dir),
+            ccd_path=self.ccd_path,
         )
         self.metal_services = MetalService(
             output_dir=str(self.output_dir),
@@ -241,6 +246,23 @@ class MainRunner:
             cutoff_radius=cutoff_radius,
             hydride_mask_path=hydride_mask_path,
             charges_path=charges_path,
+            chain_id_map_path=chain_id_map_path,
+        )
+
+    @timed_step("assign_formal_charges_to_covalent_anchors")
+    def assign_formal_charges_to_covalent_anchors(
+        self,
+        structure_path: str,
+        formal_charges_arr: np.ndarray,
+        pH: float,
+        charge_sources: list[int] | np.ndarray | None,
+        chain_id_map_path: str | None,
+    ) -> dict[str, object]:
+        return self.covalent_services.assign_formal_charges_to_covalent_anchors(
+            structure_path=structure_path,
+            formal_charges_arr=formal_charges_arr,
+            pH=pH,
+            charge_sources=charge_sources,
             chain_id_map_path=chain_id_map_path,
         )
 
@@ -510,16 +532,27 @@ class MainRunner:
                 chain_id_map_path=prot_w_hydrogenated_ligs.get("chain_id_map_path"),
             )
 
+            # --------- formal charges of protein groups covalently bound to hetero residues (empirical rules) ---------
+            covalent_anchors = self.assign_formal_charges_to_covalent_anchors(
+                structure_path=prot_w_hydrogenated_ligs["full_protein"],
+                formal_charges_arr=source_formal_charges,
+                pH=pH,
+                # an unassigned ligand atom MoleculeKit gave a charge is from MoleculeKit (issue #6)
+                charge_sources=unassigned_to_moleculekit(
+                    prot_w_hydrogenated_ligs.get("charge_sources"), source_formal_charges
+                ),
+                chain_id_map_path=prot_w_hydrogenated_ligs.get("chain_id_map_path"),
+            )
+            source_formal_charges = covalent_anchors["formal_charges"]
+
             # --------- formal charges of metal-binding groups (empirical rules), side-chain flips at metal sites ---------
             metal_sites = self.assign_formal_charges_to_metal_sites(
                 structure_path=prot_w_hydrogenated_ligs["full_protein"],
                 formal_charges_arr=source_formal_charges,
                 pH=pH,
                 input_structure_path=input_protein,
-                # an unassigned ligand atom MoleculeKit gave a charge is from MoleculeKit (issue #6)
-                charge_sources=unassigned_to_moleculekit(
-                    prot_w_hydrogenated_ligs.get("charge_sources"), source_formal_charges
-                ),
+                # with the "Covalent rule" sources of the step above
+                charge_sources=covalent_anchors["charge_sources"],
                 chain_id_map_path=prot_w_hydrogenated_ligs.get("chain_id_map_path"),
             )
             source_formal_charges = metal_sites["formal_charges"]
