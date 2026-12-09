@@ -39,6 +39,7 @@ scripts/compare_chunked_path.py           chunked vs whole-structure systemPrepa
 docs/metal_rules/            PDF of the metal-site rules, its sources and validation
 test_structures/             regression check (inputs/, run_workflow.sh, compare.sh, check_invariants.py,
                              check_ligand_paths.py)
+tests/                       unit tests (python -m unittest discover -s tests)
 compare_two_structures.py, run_pdb_cif_comparison.py, comparison/   dev tools
 diagrams/                    step diagrams
 pyproject.toml               package metadata, exact dependency pins
@@ -830,10 +831,17 @@ From the repository root, with the environment active:
 PY=python test_structures/run_workflow.sh      # writes test_structures/after/
 test_structures/compare.sh                     # compares baseline/ with after/
 python test_structures/check_invariants.py     # checks after/ against known_violations.tsv
+python -m unittest discover -s tests           # unit tests of the rule modules
 ```
 
-The check passes when `compare.sh` prints `IDENTICAL` and `check_invariants.py` prints
-`INVARIANTS PASSED`. After a change of the ligand step (`charges_services.py`, the ligand part of
+The check passes when `compare.sh` prints `IDENTICAL`, `check_invariants.py` prints
+`INVARIANTS PASSED` and every unit test passes (`OK`). The unit tests in `tests/` use `unittest`
+only and check the rules on small structures through their public functions; they come with the
+code of the port of f8625f2, and the folder does not exist before that. Run the command from the
+repository root: where no `tests/` folder is found, `unittest` imports the package `tests` that the
+dependency propka installs into site-packages and reports its two tests as `OK`.
+
+After a change of the ligand step (`charges_services.py`, the ligand part of
 `hydride_services.py`, `ligand_bonds.py`, the cofactor table), also run
 `python test_structures/check_ligand_paths.py` (seconds; see [Ligand-step paths](#ligand-step-paths)).
 
@@ -843,7 +851,9 @@ kept) and stores each output dir as `OUT/<ID>/<file>_<ext>/` with its manifest
 (`<file>_<ext>.result.json`) and console output (`<file>_<ext>.stdout.log`); `OUT/summary.txt` lists
 `ok`/`FAILED` per run. It refuses an existing `OUT`, so remove `after/` first. Environment: `PY`
 (Python with the workflow's dependencies, default `python3`), `HYDRA_CCD_PATH` (default
-`CCD/components-pub.sdf`), `JOBS` (parallel runs, default 4). The package is taken from this checkout
+`CCD/components-pub.sdf`), `JOBS` (parallel runs, default 4), `INPUTS` (folder with one subfolder
+`<ID>/` per entry, default `test_structures/inputs`; another folder is used by
+`docs/covalent_rules/extended_validation.py`). The package is taken from this checkout
 (`PYTHONPATH`), not from an installed copy. Every run starts in its own empty working directory, and a
 run that writes anything there is reported as `WROTE TO CWD`.
 
@@ -864,6 +874,13 @@ covers the chunked protein charge path; it takes much longer than the other inpu
 mmCIF and PDB, issue #34) covers RNA, modified nucleotides of the ligand step (PSU, 5MC, OMG, 2MG, H2U,
 M2G, 1MA, 7MG, OMC, 5MU, YYG) and a 5'-terminal phosphate (G1).
 
+The 23 entries 1C3W, 1CXP, 1EXP, 1WVF, 2AHJ, 2QXI, 2W8T, 2ZOI, 3HGN, 3I03, 3KAN, 4BD1, 4EIC, 5A93,
+5INH, 5KSC, 6H5G, 6Y7A, 7LB7, 7QOV, 7TDU, 8AFB and 9SYN come from f8625f2 ("better rules for metals,
+rules for covalent bonds"): the validation structures of its covalent-anchor rules, proteins with a
+ligand covalently linked to a canonical amino acid (an X-ray set, one entry per anchor type, and a
+neutron set; mmCIF, 16 of them also PDB format). They were added before the port, with baseline
+outputs from develop, so that the port's result changes can be checked on them (ADR-0001).
+
 A run is deterministic, so two runs of the same code give identical output: PDBFixer places the atoms
 it adds with a fixed random seed (`PDBFIXER_SEED` in `hydra_workflow/services/protein_services.py`).
 
@@ -877,7 +894,9 @@ compared:
 - `hydride_ligands.log` and `hydride_whole_structure.log`: the baseline lacks them (before the split,
   Hydride wrote them to the working directory);
 - the `"source_structure"` line of `formal_charges/protein_atom_audit.json` (absolute path of the run's
-  output dir); the rest of the file is compared.
+  output dir); the rest of the file is compared;
+- the `REMARK   1 CREATED WITH OPENMM <version>, <date>` line of `fixed_structure/pdbfixer.pdb` (date
+  of the run); the rest of the file is compared.
 
 When a change in results is intended, review the differences, then make the new output the baseline
 (replace `baseline/` with `after/`).
