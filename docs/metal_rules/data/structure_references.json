@@ -72,7 +72,7 @@
  "1A8E": {
   "authors": "MacGillivray RTA, Moore SA, Chen J, Anderson BF, Baker H, Luo Y, Bewley M, Smith CA, Murphy MEP, Wang Y, Mason AB, Woodworth RC, Brayer GD, Baker EN",
   "year": 1998,
-  "title": "Two High-Resolution Crystal Structures of the Recombinant N-Lobe of Human Transferrin Reveal a Structural Change Implicated in Iron Release,",
+  "title": "Two High-Resolution Crystal Structures of the Recombinant N-Lobe of Human Transferrin Reveal a Structural Change Implicated in Iron Release",
   "source": "Biochemistry",
   "volume": "37",
   "pages": "7919-7928",
@@ -99,6 +99,26 @@
   "doi": "10.1021/bi0496081",
   "rcsb_title": "Nickel superoxide dismutase structure and mechanism."
  },
+ "2AHJ": {
+  "authors": "Nagashima S, Nakasako M, Dohmae N, Tsujimura M, Takio K, Odaka M, Yohda M, Kamiya N, Endo I",
+  "year": 1998,
+  "title": "Novel non-heme iron center of nitrile hydratase with a claw setting of oxygen atoms",
+  "source": "Nature structural biology",
+  "volume": "5",
+  "pages": "347-351",
+  "doi": "10.1038/nsb0598-347",
+  "rcsb_title": "Novel non-heme iron center of nitrile hydratase with a claw setting of oxygen atoms."
+ },
+ "7QOV": {
+  "authors": "Van Wyk JC, Sewell BT, Danson MJ, Tsekoa TL, Sayed MF, Cowan DA",
+  "year": 2022,
+  "title": "Engineering enhanced thermostability into the Geobacillus pallidus nitrile hydratase",
+  "source": "Current Research in Structural Biology",
+  "volume": "4",
+  "pages": "256-270",
+  "doi": "10.1016/j.crstbi.2022.07.002",
+  "rcsb_title": "Engineering enhanced thermostability into the Geobacillus pallidus nitrile hydratase."
+ },
  "1RLA": {
   "authors": "Kanyo ZF, Scolnick LR, Ash DE, Christianson DW",
   "year": 1996,
@@ -108,16 +128,6 @@
   "pages": "554-557",
   "doi": "10.1038/383554a0",
   "rcsb_title": "Structure of a unique binuclear manganese cluster in arginase."
- },
- "1ALK": {
-  "authors": "Kim EE, Wyckoff HW",
-  "year": 1991,
-  "title": "Reaction mechanism of alkaline phosphatase based on crystal structures",
-  "source": "Journal of Molecular Biology",
-  "volume": "218",
-  "pages": "449-464",
-  "doi": "10.1016/0022-2836(91)90724-k",
-  "rcsb_title": "Reaction mechanism of alkaline phosphatase based on crystal structures. Two-metal ion catalysis."
  },
  "2KAU": {
   "authors": "Jabri E, Carr M, Hausinger R, Karplus P",
@@ -398,5 +408,255 @@
   "pages": "9306-9315",
   "doi": "10.1039/d3sc02156d",
   "rcsb_title": "New insights into the oxidation process from neutron and X-ray crystal structures of an O 2 -sensitive [NiFe]-hydrogenase."
+ },
+ "1M7J": {
+  "authors": "Liaw SH, Chen SJ, Ko TP, Hsu CS, Chen CJ, Wang AHJ, Tsai YC",
+  "year": 2003,
+  "title": "Crystal Structure of d-Aminoacylase from Alcaligenes faecalis DA1",
+  "source": "Journal of Biological Chemistry",
+  "volume": "278",
+  "pages": "4957-4962",
+  "doi": "10.1074/jbc.m210795200",
+  "rcsb_title": "Crystal Structure of D-Aminoacylase from Alcaligenes faecalis DA1. A NOVEL SUBSET OF AMIDOHYDROLASES AND INSIGHTS INTO THE ENZYME MECHANISM."
+ },
+ "1ODM": {
+  "authors": "Elkins JM, Rutledge PJ, Burzlaff NI, Clifton IJ, Adlington RM, Roach PL, Baldwin JE",
+  "year": 2003,
+  "title": "Crystallographic studies on the reaction of isopenicillin N synthase with an unsaturated substrate analogue",
+  "source": "Organic & Biomolecular Chemistry",
+  "volume": "1",
+  "pages": "1455-1460",
+  "doi": "10.1039/b212270g",
+  "rcsb_title": "Crystallographic Studies on the Reaction of Isopenicillin N Synthase with an Unsaturated Substrate Analogue"
+ },
+ "1QXY": {
+  "authors": "Douangamath A, Dale GE, D'Arcy A, Almstetter M, Eckl R, Frutos-Hoener A, Henkel B, Illgen K, Nerdinger S, Schulz H, MacSweeney A, Thormann M, Treml A, Pierau S, Wadman S, Oefner C",
+  "year": 2004,
+  "title": "Crystal Structures of Staphylococcus a ureus Methionine Aminopeptidase Complexed with Keto Heterocycle and Aminoketone Inhibitors Reveal the Formation of a Tetrahedral Intermediate",
+  "source": "Journal of Medicinal Chemistry",
+  "volume": "47",
+  "pages": "1325-1328",
+  "doi": "10.1021/jm034188j",
+  "rcsb_title": "Crystal structures of staphylococcusaureus methionine aminopeptidase complexed with keto heterocycle and aminoketone inhibitors reveal the formation of a tetrahedral intermediate."
+ },
+ "1T8K": {
+  "authors": "Qiu X, Janson CA",
+  "year": 2004,
+  "title": "Structure of apo acyl carrier protein and a proposal to engineer protein crystallization through metal ions",
+  "source": "Acta Crystallographica Section D Biological Crystallography",
+  "volume": "60",
+  "pages": "1545-1554",
+  "doi": "10.1107/s0907444904015422",
+  "rcsb_title": "Structure of apo acyl carrier protein and a proposal to engineer protein crystallization through metal ions."
+ },
+ "1XMK": {
+  "authors": "Athanasiadis A, Placido D, Maas S, Brown BA, Lowenhaupt K, Rich A",
+  "year": 2005,
+  "title": "The Crystal Structure of the Zβ Domain of the RNA-editing Enzyme ADAR1 Reveals Distinct Conserved Surfaces Among Z-domains",
+  "source": "Journal of Molecular Biology",
+  "volume": "351",
+  "pages": "496-507",
+  "doi": "10.1016/j.jmb.2005.06.028",
+  "rcsb_title": "The Crystal Structure of the Z[beta] Domain of the RNA-editing Enzyme ADAR1 Reveals Distinct Conserved Surfaces Among Z-domains."
+ },
+ "2GGC": {
+  "authors": "Evdokimov AG, Pokross M, Walter RL, Mekel M, Barnett BL, Amburgey J, Seibel WL, Soper SJ, Djung JF, Fairweather N, Diven C, Rastogi V, Grinius L, Klanke C, Siehnel R, Twinem T, Andrews R, Curnow A",
+  "year": 2007,
+  "title": "Serendipitous discovery of novel bacterial methionine aminopeptidase inhibitors",
+  "source": "Proteins: Structure, Function, and Bioinformatics",
+  "volume": "66",
+  "pages": "538-546",
+  "doi": "10.1002/prot.21207",
+  "rcsb_title": "Serendipitous discovery of novel bacterial methionine aminopeptidase inhibitors."
+ },
+ "30CX": {
+  "authors": "Grzechowiak M, Sliwiak J, Worsztynowicz P, Pokrywka K, Loch JI, Diusenova S, Lewandowski J, Gilski M, Ruszkowski M, Jaskolski M",
+  "year": 2026,
+  "title": "Comprehensive structural and functional characterization of class 3 L-asparaginases from selected pathogenic fungi",
+  "source": "International Journal of Biological Macromolecules",
+  "volume": "384",
+  "pages": "154669",
+  "doi": "10.1016/j.ijbiomac.2026.154669",
+  "rcsb_title": "Comprehensive structural and functional characterization of class 3 L-asparaginases from selected pathogenic fungi."
+ },
+ "3EDH": {
+  "authors": "Mac Sweeney, A., Parrado, S.G., Vinzenz, D., Bernardi, A., Hein, A., Bodendorf, U., Erbel, P., Logel, C., Gerhartz, B.",
+  "year": null,
+  "title": "Structural basis for the substrate specificity of bone morphogenetic protein 1/tolloid-like metalloproteases",
+  "source": "To be published",
+  "volume": "",
+  "pages": "",
+  "doi": "",
+  "rcsb_title": "Structural basis for the substrate specificity of bone morphogenetic protein 1/tolloid-like metalloproteases"
+ },
+ "3PB8": {
+  "authors": "Huang KF, Liaw SS, Huang WL, Chia CY, Lo YC, Chen YL, Wang AHJ",
+  "year": 2011,
+  "title": "Structures of Human Golgi-resident Glutaminyl Cyclase and Its Complexes with Inhibitors Reveal a Large Loop Movement upon Inhibitor Binding",
+  "source": "Journal of Biological Chemistry",
+  "volume": "286",
+  "pages": "12439-12449",
+  "doi": "10.1074/jbc.m110.208595",
+  "rcsb_title": "Structures of human Golgi-resident glutaminyl cyclase and its complexes with inhibitors reveal a large loop movement upon inhibitor binding"
+ },
+ "3VH9": {
+  "authors": "Hanaya K, Suetsugu M, Saijo S, Yamato I, Aoki S",
+  "year": 2012,
+  "title": "Potent inhibition of dinuclear zinc(II) peptidase, an aminopeptidase from Aeromonas proteolytica, by 8-quinolinol derivatives: inhibitor design based on Zn2+ fluorophores, kinetic, and X-ray crystallographic study",
+  "source": "JBIC Journal of Biological Inorganic Chemistry",
+  "volume": "17",
+  "pages": "517-529",
+  "doi": "10.1007/s00775-012-0873-4",
+  "rcsb_title": "Potent inhibition of dinuclear zinc(II) peptidase, an aminopeptidase from Aeromonas proteolytica, by 8-quinolinol derivatives: inhibitor design based on Zn(2+) fluorophores, kinetic, and X-ray crystallographic study."
+ },
+ "4C1H": {
+  "authors": "Brem J, van Berkel SS, Zollman D, Lee SY, Gileadi O, McHugh PJ, Walsh TR, McDonough MA, Schofield CJ",
+  "year": 2016,
+  "title": "Structural Basis of Metallo-β-Lactamase Inhibition by Captopril Stereoisomers",
+  "source": "Antimicrobial Agents and Chemotherapy",
+  "volume": "60",
+  "pages": "142-150",
+  "doi": "10.1128/aac.01335-15",
+  "rcsb_title": "Structural Basis of Metallo-beta-Lactamase Inhibition by Captopril Stereoisomers."
+ },
+ "5NAI": {
+  "authors": "Li GB, Brem J, Lesniak R, Abboud MI, Lohans CT, Clifton IJ, Yang SY, Jiménez-Castellanos JC, Avison MB, Spencer J, McDonough MA, Schofield CJ",
+  "year": 2017,
+  "title": "Crystallographic analyses of isoquinoline complexes reveal a new mode of metallo-β-lactamase inhibition",
+  "source": "Chemical Communications",
+  "volume": "53",
+  "pages": "5806-5809",
+  "doi": "10.1039/c7cc02394d",
+  "rcsb_title": "Crystallographic analyses of isoquinoline complexes reveal a new mode of metallo-beta-lactamase inhibition."
+ },
+ "5NGG": {
+  "authors": "Di Pisa F, Pozzi C, Benvenuti M, Docquier JD, De Luca F, Mangani S",
+  "year": 2018,
+  "title": "Boric acid and acetate anion binding to subclass B3 metallo-β-lactamase BJP-1 provides clues for mechanism of action and inhibitor design",
+  "source": "Inorganica Chimica Acta",
+  "volume": "470",
+  "pages": "331-341",
+  "doi": "10.1016/j.ica.2017.07.030",
+  "rcsb_title": "Boric acid and acetate anion binding to subclass B3 metallo-Beta-lactamase BJP-1 provides clues for mechanism of action and inhibitor design"
+ },
+ "5ZGE": {
+  "authors": "Zhang H, Ma G, Zhu Y, Zeng L, Ahmad A, Wang C, Pang B, Fang H, Zhao L, Hao Q",
+  "year": 2018,
+  "title": "Active-Site Conformational Fluctuations Promote the Enzymatic Activity of NDM-1",
+  "source": "Antimicrobial Agents and Chemotherapy",
+  "volume": "62",
+  "pages": "e01579-18",
+  "doi": "10.1128/aac.01579-18",
+  "rcsb_title": "Active-Site Conformational Fluctuations Promote the Enzymatic Activity of NDM-1."
+ },
+ "5ZJ8": {
+  "authors": "Zhang, H., Hao, Q.",
+  "year": null,
+  "title": "Crystal structure of NDM-1",
+  "source": "To be published",
+  "volume": "",
+  "pages": "",
+  "doi": "",
+  "rcsb_title": "Crystal structure of NDM-1"
+ },
+ "6H8G": {
+  "authors": "Barber-Zucker, S., Zarivach, R.",
+  "year": null,
+  "title": "MamM CTD H264E - Cadmium form 1",
+  "source": "To be published",
+  "volume": "",
+  "pages": "",
+  "doi": "",
+  "rcsb_title": "MamM CTD H264E - Cadmium form 1"
+ },
+ "6THV": {
+  "authors": "Shen S, Svoboda M, Zhang G, Cavasin MA, Motlova L, McKinsey TA, Eubanks JH, Bařinka C, Kozikowski AP",
+  "year": 2020,
+  "title": "Structural and in Vivo Characterization of Tubastatin A, a Widely Used Histone Deacetylase 6 Inhibitor",
+  "source": "ACS Medicinal Chemistry Letters",
+  "volume": "11",
+  "pages": "706-712",
+  "doi": "10.1021/acsmedchemlett.9b00560",
+  "rcsb_title": "Structural and in Vivo Characterization of Tubastatin A, a Widely Used Histone Deacetylase 6 Inhibitor."
+ },
+ "7KBG": {
+  "authors": "Liu J, Yu Y, Kelly J, Sha D, Alhassan AB, Yu W, Maletic MM, Duffy JL, Klein DJ, Holloway MK, Carroll S, Howell BJ, Barnard RJO, Wolkenberg S, Kozlowski JA",
+  "year": 2020,
+  "title": "Discovery of Highly Selective and Potent HDAC3 Inhibitors Based on a 2-Substituted Benzamide Zinc Binding Group",
+  "source": "ACS Medicinal Chemistry Letters",
+  "volume": "11",
+  "pages": "2476-2483",
+  "doi": "10.1021/acsmedchemlett.0c00462",
+  "rcsb_title": "Discovery of Highly Selective and Potent HDAC3 Inhibitors Based on a 2-Substituted Benzamide Zinc Binding Group."
+ },
+ "7NF2": {
+  "authors": "Saaret A, Villiers B, Stricher F, Anissimova M, Cadillon M, Spiess R, Hay S, Leys D",
+  "year": 2021,
+  "title": "Directed evolution of prenylated FMN-dependent Fdc supports efficient in vivo isobutene production",
+  "source": "Nature Communications",
+  "volume": "12",
+  "pages": "5300",
+  "doi": "10.1038/s41467-021-25598-0",
+  "rcsb_title": "Directed evolution of prenylated FMN-dependent Fdc supports efficient in vivo isobutene production."
+ },
+ "7UOX": {
+  "authors": "Mandal M, Xiao L, Pan W, Scapin G, Li G, Tang H, Yang SW, Pan J, Root Y, de Jesus RK, Yang C, Prosise W, Dayananth P, Mirza A, Therien AG, Young K, Flattery A, Garlisi C, Zhang R, Chu D, Sheth P, Chu I, Wu J, Markgraf C, Kim HY, Painter R, Mayhood TW, DiNunzio E, Wyss DF, Buevich AV, Fischmann T, Pasternak A, Dong S, Hicks JD, Villafania A, Liang L, Murgolo N, Black T, Hagmann WK, Tata J, Parmee ER, Weber AE, Su J, Tang H",
+  "year": 2022,
+  "title": "Rapid Evolution of a Fragment-like Molecule to Pan-Metallo-Beta-Lactamase Inhibitors: Initial Leads toward Clinical Candidates",
+  "source": "Journal of Medicinal Chemistry",
+  "volume": "65",
+  "pages": "16234-16251",
+  "doi": "10.1021/acs.jmedchem.2c00766",
+  "rcsb_title": "Rapid Evolution of a Fragment-like Molecule to Pan-Metallo-Beta-Lactamase Inhibitors: Initial Leads toward Clinical Candidates."
+ },
+ "7URH": {
+  "authors": "Mubarak SSM, Malcolm TR, Brown HG, Hanssen E, Maher MJ, McColl G, Jameson GNL",
+  "year": 2023,
+  "title": "Biochemical Characterization of Caenorhabditis elegans Ferritins",
+  "source": "Biochemistry",
+  "volume": "62",
+  "pages": "1484-1496",
+  "doi": "10.1021/acs.biochem.3c00005",
+  "rcsb_title": "Biochemical Characterization of Caenorhabditis elegans Ferritins."
+ },
+ "7UYA": {
+  "authors": "Dong S, Zhao Z, Tang H, Li G, Pan J, Gu X, Jiang J, Xiao L, Scapin G, Hunter DN, Yang D, Huang Y, Bennett F, Yang SW, Mandal M, Tang H, Su J, Tudge C, deJesus RK, Ding FX, Lombardo M, Hicks JD, Fischmann T, Mirza A, Dayananth P, Painter RE, Villafania A, Garlisi CG, Zhang R, Mayhood TW, Si Q, Li N, Amin RP, Bhatt B, Chen F, Regan CP, Regan H, Lin X, Wu J, Leithead A, Pollack SR, Scott JD, Nargund RP, Therien AG, Black T, Young K, Pasternak A",
+  "year": 2024,
+  "title": "Structure Guided Discovery of Novel Pan Metallo-β-Lactamase Inhibitors with Improved Gram-Negative Bacterial Cell Penetration",
+  "source": "Journal of Medicinal Chemistry",
+  "volume": "67",
+  "pages": "3400-3418",
+  "doi": "10.1021/acs.jmedchem.3c01614",
+  "rcsb_title": "Structure Guided Discovery of Novel Pan Metallo-beta-Lactamase Inhibitors with Improved Gram-Negative Bacterial Cell Penetration."
+ },
+ "9DY3": {
+  "authors": "Minasov, G., Shukla, S., Shuvalova, L., Satchell, K.J.F., Center for Structural Biology of Infectious Diseases (CSBID)",
+  "year": null,
+  "title": "Crystal Structure of C4-Dicarboxylate-Binding Periplasmic Protein (PA5167) of Tripartite ATP-independent Periplasmic Transporter Family from Pseudomonas aeruginosa PAO1 in Complex with L-Malate.",
+  "source": "To be published",
+  "volume": "",
+  "pages": "",
+  "doi": "",
+  "rcsb_title": "Crystal Structure of C4-Dicarboxylate-Binding Periplasmic Protein (PA5167) of Tripartite ATP-independent Periplasmic Transporter Family from Pseudomonas aeruginosa PAO1 in Complex with L-Malate."
+ },
+ "9FGP": {
+  "authors": "Wright, N.D., Koekemoer, L., Williams, E., Wang, S., Bradshaw, W.J., Teare, H., Gao, Q., Balcomb, B.H., Duman, R., Winter, G., Keegan, R., Isupov, M., Lebedev, A., Marsden, B., von Delft, F.",
+  "year": null,
+  "title": "cilia and flagella associated protein 299",
+  "source": "To be published",
+  "volume": "",
+  "pages": "",
+  "doi": "",
+  "rcsb_title": "cilia and flagella associated protein 299"
+ },
+ "9PHY": {
+  "authors": "Abbott ML, Leeman JT, Kayrouz CM, Ireland KA, Davis KM, Seyedsayamdost MR",
+  "year": 2026,
+  "title": "Widespread Biosynthesis of Thiohistidine Dipeptides in Bacteria",
+  "source": "Journal of the American Chemical Society",
+  "volume": "148",
+  "pages": "42939-42948",
+  "doi": "10.1021/jacs.6c03714",
+  "rcsb_title": "Widespread Biosynthesis of Thiohistidine Dipeptides in Bacteria."
  }
 }

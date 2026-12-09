@@ -38,6 +38,7 @@ scripts/check_metal_rules.py              checks of the metal-site rules (P10 se
 scripts/check_ligand_bond_sources.py      do biotite's CCD and the pinned CCD SDF give the same ligand bonds
 scripts/compare_chunked_path.py           chunked vs whole-structure systemPrepare path on the same structures
 docs/metal_rules/            PDF of the metal-site rules, its sources and validation
+docs/covalent_rules/         PDF of the covalent-anchor rules, its sources and validation
 test_structures/             regression check (inputs/, run_workflow.sh, compare.sh, check_invariants.py,
                              check_ligand_paths.py; make_reference_trees.sh, compare_port.py for the port)
 tests/                       unit tests (python -m unittest discover -s tests)
@@ -522,7 +523,8 @@ After the protein formal charges and before the metal sites, the empirical rules
 charges at covalent links between canonical amino acids and hetero residues (ligand, cofactor,
 inhibitor): the protein step assigns protonation states as if the residue were free, and the ligand step
 gives a hetero residue the charges and bond orders of its free CCD component. The rules come from
-f8625f2 (`docs/covalent_rules/` there); each rule has an identifier (e.g. `P2`), listed in
+f8625f2 and are documented in `docs/covalent_rules/covalent_anchor_rules.pdf` (see
+[Covalent-anchor rules PDF](#covalent-anchor-rules-pdf)); each rule has an identifier (e.g. `P2`), listed in
 `hydra_workflow/services/covalent_anchors/rules.py`.
 
 - An anchor (rule `D1`) is a bond of the source structure of the final Hydride step between an anchor
@@ -582,9 +584,8 @@ After the protein formal charges, the empirical rules of `hydra_workflow/service
 (step `services/metal_services.py`) correct the formal charges of metal-binding groups, which the
 earlier steps assign without regard to metals (MoleculeKit/PROPKA, curated table, CCD, Dimorphite-DL).
 The rules, their sources and their validation are documented in
-`docs/metal_rules/metal_protonation_rules.pdf`; each rule has an identifier (e.g. `P2`). The PDF still uses the
-rule numbers before the port of f8625f2 (e.g. `P11` for flips, now `P10`) until it is rebuilt; the
-identifiers in `hydra_workflow/services/metal_protonation/rules.py` are the current ones.
+`docs/metal_rules/metal_protonation_rules.pdf`; each rule has an identifier (e.g. `P2`), listed in
+`hydra_workflow/services/metal_protonation/rules.py`.
 
 - Only atoms of metal-binding groups change: the coordinating atom, the other oxygens of its
   carboxylate or oxo-acid group, the other N of its imidazole ring and the N-O oxygen of a hydroxamate
@@ -1306,24 +1307,31 @@ used like a Python interpreter (`python_without_rules -m hydra_workflow run ...`
 active) and makes `MetalService.assign_formal_charges_to_metal_sites` return the charges unchanged,
 so the run writes no `metal_sites.json` and differs from the normal run only in that step (earlier
 versions compared against commit `0018ec7`). `docs/metal_rules/run_validation_trees.sh without|crystal-ph
-OUT` runs the 40 mmCIF inputs of the validation sets with the parameters and layout of
-`run_workflow.sh` (`OUT/<ID>/<ID>_cif/`, `summary.txt`, `WROTE TO CWD`; `PY`, `HYDRA_CCD_PATH`,
-`JOBS` as there): `without` all 40 at pH 7.2 through the wrapper; `crystal-ph` the 21 neutron inputs
-with the rules, each at the `_exptl_crystal_grow.pH` of its deposited file (`OUT/ph.tsv`; pH 7.2 where
-none is recorded; no pD correction).
+OUT` runs the 41 mmCIF inputs of the validation sets (`XRAY` and `NEUTRON` in `validation.py`) with
+the parameters and layout of `run_workflow.sh` (`OUT/<ID>/<ID>_cif/`, `summary.txt`, `WROTE TO CWD`;
+`PY`, `HYDRA_CCD_PATH`, `JOBS` as there): `without` all 41 at pH 7.2 through the wrapper; `crystal-ph`
+the 21 neutron inputs with the rules, each at the `_exptl_crystal_grow.pH` of its deposited file
+(`OUT/ph.tsv`; pH 7.2 where none is recorded; no pD correction).
 
 `validation.py` scores the metal-bound donors of the neutron structures and the atoms the rules
 changed without coordinating (decisive pairs, cluster bootstrap over the 21 entries with a fixed seed,
 exact McNemar test, leave-one-structure-out, per-rule accuracy with Clopper-Pearson intervals,
-uninformative zeros kept apart, threshold-margin sensitivity) and the effect on the X-ray structures:
-`generated/neutron.json`, `neutron_stats.json` (with the commit) and `validation.json`.
-`pipeline_benchmark.py` scores every protonatable group of the neutron structures against a naive
-baseline, near and far from metals, at pH 7.2 and at crystal pH: `generated/pipeline.json`. The
-neutron entries were used while the rules were developed, and the thresholds of D2, D3, W2 and D6 are
-not validated on external data; the PDF says which parameters were fixed after looking at them and
-repeats the statistics without the atoms near a threshold. The build needs the `tectonic` LaTeX engine
-(not a Python package, e.g. from conda-forge or the static release binary); the workflow itself does
-not.
+uninformative zeros kept apart, atoms of residues without H/D listed as not compared,
+threshold-margin sensitivity), the effect on the X-ray structures and the PDB run against the CIF run
+of every entry: `generated/neutron.json`, `neutron_stats.json` (with the commit), `validation.json`
+and `formats.json`. `pipeline_benchmark.py` scores every protonatable group of the neutron structures
+against a naive baseline, near and far from metals, at pH 7.2 and at crystal pH:
+`generated/pipeline.json`. `sensitivity.py` re-runs the metal-site step on its stored inputs of tree A
+with one threshold changed at a time: `generated/sensitivity.json`. `extended_validation.py` runs the
+workflow on the extended set (`data/extended/*.cif.gz`, not part of the regression inputs) and checks
+it against `data/extended/expectations.json`: `generated/extended.json`. The expectations, the
+selection and the first run of that set (`expectations.json`, `selection.json`, `first_run.json`)
+are not in the repository yet; without `generated/extended.json`, `build_docs.py` leaves the section
+on the extended set out of the PDF. The neutron entries were used while D6 was set, and the
+thresholds of D2, D3 and D6 are not validated on external data; the PDF says which parameter was
+fixed after looking at them and repeats the statistics without the atoms near a threshold. The build
+needs the `tectonic` LaTeX engine (not a Python package, e.g. from conda-forge or the static release
+binary); the workflow itself does not; `--tex-only` writes the generated files without it.
 
 ```bash
 PY=python test_structures/run_workflow.sh                                 # A: test_structures/after/
@@ -1331,6 +1339,32 @@ docs/metal_rules/run_validation_trees.sh without /tmp/without              # B: 
 docs/metal_rules/run_validation_trees.sh crystal-ph /tmp/crystal           # C: crystal pH
 python docs/metal_rules/validation.py --with test_structures/after --without /tmp/without
 python docs/metal_rules/pipeline_benchmark.py --with test_structures/after --crystal /tmp/crystal
+python docs/metal_rules/sensitivity.py --tree test_structures/after
+python docs/metal_rules/extended_validation.py --tree /tmp/extended --run \
+    --regression-tree test_structures/after                     # needs data/extended/expectations.json
 python docs/metal_rules/build_docs.py [--tectonic PATH]
 python docs/metal_rules/update_structure_references.py   # only after a change of the validation sets (network)
+```
+
+### Covalent-anchor rules PDF
+
+`docs/covalent_rules/covalent_anchor_rules.pdf` documents every covalent-anchor rule with its sources;
+its tables are generated from `hydra_workflow/services/covalent_anchors/` and from the validation
+results, as for the metal-site rules. `validation.py` compares tree A with the output of commit
+`ce29a87`, from before the step was added, on the same inputs (the reference tree
+`test_structures/reference/ce29a87/` of `make_reference_trees.sh`), so its differences also contain
+the other changes since `ce29a87`: `generated/neutron.json`, `validation.json`, `formats.json`.
+`sensitivity.py` re-runs the step on its stored inputs of tree A with one threshold changed at a
+time, and `extended_validation.py` runs the workflow on the extended set (`data/extended/`, with
+its expectations and selection) and on the literature test of rule L3: `generated/sensitivity.json`,
+`extended.json`.
+
+```bash
+python docs/covalent_rules/validation.py --with test_structures/after \
+    --without test_structures/reference/ce29a87
+python docs/covalent_rules/sensitivity.py --tree test_structures/after
+python docs/covalent_rules/extended_validation.py --tree /tmp/cov-extended --run \
+    --regression-tree test_structures/after
+python docs/covalent_rules/build_docs.py [--tectonic PATH] [--tex-only]
+python docs/covalent_rules/update_structure_references.py   # only after a change of the validation sets (network)
 ```

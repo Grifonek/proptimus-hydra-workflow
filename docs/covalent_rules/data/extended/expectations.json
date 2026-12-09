@@ -1,0 +1,502 @@
+{
+ "written": "2026-12-05",
+ "note": "Expected results of the extended validation set of the covalent-anchor rules, written before the workflow was run on any of its entries and not changed afterwards. A disagreement is reported in the documentation, not repaired by changing a rule (rules are not tuned on validation structures). extended_validation.py implements every check listed here.",
+ "pH": 7.2,
+ "literature_l3": {
+  "purpose": "Independent test of rule L3 (and P2 for the alkylated His57) on crystal structures of serine-protease complexes whose protonation states were measured by NMR in solution. The pKa values of L3 come from these enzyme-inhibitor systems, so the test checks the structural part of the rules on structures that were not used to write them: the link and the tetrahedral adduct carbon (D1, L1), the fluoroalkyl substituent and the N-H donors of the oxyanion hole (L3), the hydrogen bond of the free ring N of His57 (P2).",
+  "entries": [
+   {
+    "pdb": "7GCH",
+    "complex": "gamma-Chymotrypsin - Ac-Leu-Phe-CF3 (LPF) hemiketal",
+    "basis": "measured: the same inhibitor bound to alpha-chymotrypsin (19F and 1H NMR)",
+    "evidence": [
+     {
+      "ref": "liang1987",
+      "quote": "The keto group of the trifluoro ketone is present as an ionized hemiketal group"
+     },
+     {
+      "ref": "liang1987",
+      "quote": "The pKa of the hemiketal hydroxyl in the complex is approximately 4.9"
+     },
+     {
+      "ref": "liang1987",
+      "quote": "The pKa of His-57 is higher than 10."
+     },
+     {
+      "structure": "7GCH",
+      "quote": "In both complexes, the active-site Ser 195 hydroxyl forms a covalent hemiketal adduct with the trifluoromethyl ketone moiety of the inhibitor."
+     }
+    ],
+    "links": [
+     [
+      "G/SER 195/OG",
+      "G/LPF 246/C2"
+     ]
+    ],
+    "bond_changes": [
+     {
+      "rule": "L1",
+      "atoms": [
+       "G/LPF 246/C2",
+       "G/LPF 246/O2"
+      ],
+      "order": "single"
+     }
+    ],
+    "atoms": [
+     {
+      "atom": "G/LPF 246/O2",
+      "rule": "L3",
+      "state": "oxyanion",
+      "charge": -1,
+      "hydrogens": 0,
+      "substituent": "fluoroalkyl",
+      "min_donors": 2
+     },
+     {
+      "atom": "G/SER 195/OG",
+      "rule": "P8",
+      "state": "ether O of the hemiketal",
+      "charge": 0,
+      "hydrogens": 0
+     }
+    ],
+    "outside_rules": [
+     {
+      "residue": "F/HIS 57",
+      "state": "imidazolium",
+      "note": "not an anchor; its state is that of the protein step (MoleculeKit/PROPKA), reported only"
+     }
+    ]
+   },
+   {
+    "pdb": "6GCH",
+    "complex": "gamma-Chymotrypsin - Ac-Phe-CF3 (APF) hemiketal",
+    "basis": "analogy: same enzyme and trifluoromethyl ketone warhead as 7GCH; the NMR study measured the Ac-Leu-Phe-CF3 complex",
+    "evidence": [
+     {
+      "ref": "liang1987",
+      "quote": "The keto group of the trifluoro ketone is present as an ionized hemiketal group"
+     },
+     {
+      "ref": "liang1987",
+      "quote": "The pKa of the hemiketal hydroxyl in the complex is approximately 4.9"
+     },
+     {
+      "structure": "6GCH",
+      "quote": "The peptidyl trifluoromethyl ketones Ac-Phe-CF3 (1) and Ac-Leu-Phe-CF3 (2) are inhibitors of chymotrypsin."
+     },
+     {
+      "structure": "6GCH",
+      "quote": "In both complexes, the active-site Ser 195 hydroxyl forms a covalent hemiketal adduct with the trifluoromethyl ketone moiety of the inhibitor."
+     }
+    ],
+    "links": [
+     [
+      "G/SER 195/OG",
+      "G/APF 246/C2"
+     ]
+    ],
+    "bond_changes": [
+     {
+      "rule": "L1",
+      "atoms": [
+       "G/APF 246/C2",
+       "G/APF 246/O2"
+      ],
+      "order": "single"
+     }
+    ],
+    "atoms": [
+     {
+      "atom": "G/APF 246/O2",
+      "rule": "L3",
+      "state": "oxyanion",
+      "charge": -1,
+      "hydrogens": 0,
+      "substituent": "fluoroalkyl",
+      "min_donors": 2
+     },
+     {
+      "atom": "G/SER 195/OG",
+      "rule": "P8",
+      "state": "ether O of the hemiketal",
+      "charge": 0,
+      "hydrogens": 0
+     }
+    ],
+    "outside_rules": [
+     {
+      "residue": "F/HIS 57",
+      "state": "imidazolium",
+      "note": "not an anchor; its state is that of the protein step (MoleculeKit/PROPKA), reported only"
+     }
+    ]
+   },
+   {
+    "pdb": "1PPB",
+    "complex": "alpha-Thrombin - D-Phe-Pro-Arg chloromethyl ketone (0G6): His57 NE2 alkylated, Ser195 hemiketal",
+    "basis": "analogy: chloromethyl ketone complexes of trypsin (the closest relative of thrombin), alpha-chymotrypsin and subtilisin (13C NMR); no measurement on thrombin",
+    "evidence": [
+     {
+      "ref": "malthouse1985",
+      "quote": "For the intact inhibitor complex a pKa = 7.88 is determined. This pKa is assigned to the ionization of the hemiketal hydroxyl"
+     },
+     {
+      "ref": "malthouse1985",
+      "quote": "Indirect evidence is adduced that the imidazole pK1 of histidine-57 is greater than or equal to 8.1."
+     },
+     {
+      "ref": "finucane1989",
+      "quote": "The second signal titrates from 99.08 p.p.m. to 103.44 p.p.m. with pKa 8.67."
+     },
+     {
+      "ref": "finucane1989",
+      "quote": "It is argued that this interaction must raise the pKa of at least 70% of histidine-57 to greater than 11."
+     },
+     {
+      "ref": "oconnell1996",
+      "quote": "the pKa of the alkylated histidine residue in the native subtilisin-(chloromethane inhibitor) derivative must be > 12"
+     }
+    ],
+    "links": [
+     [
+      "H/HIS 57/NE2",
+      "H/0G6 1/C3"
+     ],
+     [
+      "H/SER 195/OG",
+      "H/0G6 1/C2"
+     ]
+    ],
+    "bond_changes": [],
+    "atoms": [
+     {
+      "atom": "H/0G6 1/O2",
+      "rule": "L3",
+      "state": "hydroxyl (pKa 7.88-8.67 above pH 7.2)",
+      "charge": 0,
+      "hydrogens": 1,
+      "substituent": "none",
+      "min_donors": 2
+     },
+     {
+      "atom": "H/SER 195/OG",
+      "rule": "P8",
+      "state": "ether O of the hemiketal",
+      "charge": 0,
+      "hydrogens": 0
+     },
+     {
+      "atom": "H/HIS 57/ND1",
+      "rule": "P2",
+      "state": "imidazolium, N-H donor to Asp102",
+      "charge": 1,
+      "hydrogens": 1
+     },
+     {
+      "atom": "H/HIS 57/NE2",
+      "rule": "P2",
+      "state": "alkylated N of the imidazolium",
+      "charge": 0,
+      "hydrogens": 0
+     }
+    ],
+    "outside_rules": []
+   }
+  ]
+ },
+ "types": {
+  "purpose": "Branches of the rules that the validation set of the regression inputs does not reach and that were verified by unit tests only: the tetrahedral branch of L1 (aldehyde adducts, heme c), the C#N addition of L1 (thioimidates), P1, P3, the neutral His substituted on ND1, alkylated amines with several substituents (quaternary ammonium) and P10. Entries are selected by select_extended.py from the PDB before the workflow is run on them; every selected link has a deposited length within the limits of D1.",
+  "common_checks": [
+   {
+    "id": "run",
+    "text": "The workflow run finishes."
+   },
+   {
+    "id": "anchor",
+    "text": "Every selected link (deposited _struct_conn row) is a covalent anchor of D1."
+   },
+   {
+    "id": "valence",
+    "text": "No atom of the anchored residue or of the partner residue at the link has a formal charge that disagrees with its hydrogens and bond orders in the written result (rule H2 reports nothing)."
+   }
+  ],
+  "definitions": {
+   "aldehyde_ser": {
+    "description": "Ser OG, Thr OG1 or Tyr OH bound to a carbon with C=O and one H in the CCD whose deposited bond to that O is at least 1.33 A (modelled as a single bond): hemiacetal",
+    "rules": [
+     "D1",
+     "L1 (tetrahedral branch)",
+     "L3",
+     "P8"
+    ],
+    "checks": [
+     {
+      "id": "bond_lowered",
+      "text": "L1 lowers the C=O bond of the partner carbon to a single bond (audit and written bonds)."
+     },
+     {
+      "id": "partner_h",
+      "text": "The partner carbon keeps one hydrogen."
+     },
+     {
+      "id": "adduct_o",
+      "text": "L3 decides the O: hydroxyl (0, one H) without a fluoroalkyl substituent (pKa 7.9 above pH 7.2)."
+     },
+     {
+      "id": "anchor_state",
+      "text": "The anchor O carries no hydrogen and charge 0 (P8)."
+     }
+    ]
+   },
+   "aldehyde_cys": {
+    "description": "Cys SG bound to a carbon with C=O and one H in the CCD whose deposited bond to that O is at least 1.33 A (modelled as a single bond): hemithioacetal",
+    "rules": [
+     "D1",
+     "L1 (tetrahedral branch)",
+     "L3 (flagged)",
+     "P8"
+    ],
+    "checks": [
+     {
+      "id": "bond_lowered",
+      "text": "L1 lowers the C=O bond of the partner carbon to a single bond (audit and written bonds)."
+     },
+     {
+      "id": "partner_h",
+      "text": "The partner carbon keeps one hydrogen."
+     },
+     {
+      "id": "adduct_o",
+      "text": "L3 keeps the O a hydroxyl (0, one H) and issues a warning."
+     },
+     {
+      "id": "anchor_state",
+      "text": "SG carries no hydrogen and charge 0 (P8)."
+     }
+    ]
+   },
+   "acyl_formyl": {
+    "description": "Ser OG, Thr OG1, Tyr OH or Cys SG bound to a carbon with C=O and one H in the CCD (the acyl carbon defined as a formyl group) whose deposited bond to that O is at most 1.30 A (modelled as C=O): ester or thioester of an acyl-enzyme (control of L1)",
+    "rules": [
+     "D1",
+     "L1 (tetrahedral branch: planar carbon, no change)",
+     "P8"
+    ],
+    "checks": [
+     {
+      "id": "bond_kept",
+      "text": "No L1 bond change on the partner carbon; the C=O bond stays double in the written result."
+     },
+     {
+      "id": "partner_h",
+      "text": "The partner carbon has no hydrogen (the formyl H is replaced by the link)."
+     },
+     {
+      "id": "carbonyl_o",
+      "text": "The carbonyl O is neutral without hydrogen and no rule L3 applies to it."
+     },
+     {
+      "id": "anchor_state",
+      "text": "The anchor atom carries no hydrogen and charge 0 (P8)."
+     }
+    ]
+   },
+   "nitrile_cys": {
+    "description": "Cys SG bound to the nitrile carbon of a component (CCD: C#N): thioimidate",
+    "rules": [
+     "D1",
+     "L1 (C#N addition)",
+     "P8"
+    ],
+    "checks": [
+     {
+      "id": "bond_lowered",
+      "text": "L1 lowers the C#N bond to C=N (audit and written bonds)."
+     },
+     {
+      "id": "imine_n",
+      "text": "The imine N is neutral with one hydrogen."
+     },
+     {
+      "id": "partner_h",
+      "text": "The partner carbon has no hydrogen."
+     },
+     {
+      "id": "anchor_state",
+      "text": "SG carries no hydrogen and charge 0 (P8)."
+     }
+    ]
+   },
+   "heme_c_hec": {
+    "description": "Cys SG bound to CAB or CAC of a heme deposited as HEC (heme c component)",
+    "rules": [
+     "D1",
+     "L1 (tetrahedral branch)",
+     "P8"
+    ],
+    "checks": [
+     {
+      "id": "bond_lowered",
+      "text": "L1 lowers a C=C bond of the partner carbon (CAB, CAC) to a single bond."
+     },
+     {
+      "id": "thioether_h",
+      "text": "CAB/CAC keep one hydrogen and CBB/CBC are methyl groups with three hydrogens (thioether of heme c)."
+     },
+     {
+      "id": "ring_c",
+      "text": "The porphyrin carbon bound to CAB/CAC (C3B/C3C) gets no hydrogen and its charge agrees with its bonds."
+     },
+     {
+      "id": "anchor_state",
+      "text": "SG carries no hydrogen and charge 0 (P8)."
+     }
+    ]
+   },
+   "heme_c_hem": {
+    "description": "Cys SG bound to CAB or CAC of a heme deposited as HEM (heme b component)",
+    "rules": [
+     "D1",
+     "L1 (tetrahedral branch)",
+     "P8"
+    ],
+    "checks": [
+     {
+      "id": "bond_lowered",
+      "text": "L1 lowers a C=C bond of the partner carbon (CAB, CAC) to a single bond."
+     },
+     {
+      "id": "thioether_h",
+      "text": "CAB/CAC keep one hydrogen and CBB/CBC are methyl groups with three hydrogens (thioether of heme c)."
+     },
+     {
+      "id": "ring_c",
+      "text": "The porphyrin carbon bound to CAB/CAC (C3B/C3C) gets no hydrogen and its charge agrees with its bonds."
+     },
+     {
+      "id": "anchor_state",
+      "text": "SG carries no hydrogen and charge 0 (P8)."
+     }
+    ]
+   },
+   "his_nd1_flavin": {
+    "description": "His ND1 bound to C8M of a flavin (8alpha-N1-histidyl flavin)",
+    "rules": [
+     "D1",
+     "P1, P2 or P3",
+     "neutral encoding ND1 +1 / NE2 -1 if neutral"
+    ],
+    "checks": [
+     {
+      "id": "his_rule",
+      "text": "P1, P2 or P3 decides both ring N and the state is recorded."
+     },
+     {
+      "id": "his_encoding",
+      "text": "Charges and hydrogens of ND1 and NE2 match the state: imidazolium ND1 +1 / NE2 0 with one H on NE2; neutral ND1 +1 / NE2 -1 without H on either N (CCD double bond ND1=CE1 kept)."
+     },
+     {
+      "id": "c8m_h",
+      "text": "C8M is a methylene carbon with two hydrogens."
+     }
+    ]
+   },
+   "his_ne2_flavin": {
+    "description": "His NE2 bound to C8M of a flavin (8alpha-N3-histidyl flavin)",
+    "rules": [
+     "D1",
+     "P1, P2 or P3"
+    ],
+    "checks": [
+     {
+      "id": "his_rule",
+      "text": "P1, P2 or P3 decides both ring N and the state is recorded."
+     },
+     {
+      "id": "his_encoding",
+      "text": "Charges and hydrogens of ND1 and NE2 match the state: imidazolium ND1 +1 / NE2 0 with one H on ND1; neutral ND1 0 / NE2 0 without H on either N."
+     },
+     {
+      "id": "c8m_h",
+      "text": "C8M is a methylene carbon with two hydrogens."
+     }
+    ]
+   },
+   "his_metal": {
+    "description": "His with one ring N bound to a hetero residue and the other ring N coordinating a metal (deposited metal-coordination row)",
+    "rules": [
+     "D1",
+     "P1"
+    ],
+    "checks": [
+     {
+      "id": "his_rule",
+      "text": "P1 decides both ring N: neutral."
+     },
+     {
+      "id": "his_encoding",
+      "text": "No hydrogen on either ring N; ND1 0 / NE2 0 if NE2 is substituted, ND1 +1 / NE2 -1 if ND1 is substituted."
+     }
+    ]
+   },
+   "his_other": {
+    "description": "His ring N bound to a hetero residue that is not a flavin, the other ring N not coordinating a metal",
+    "rules": [
+     "D1",
+     "P2 or P3"
+    ],
+    "checks": [
+     {
+      "id": "his_rule",
+      "text": "P2 or P3 decides both ring N and the state is recorded."
+     },
+     {
+      "id": "his_encoding",
+      "text": "Charges and hydrogens of ND1 and NE2 match the state (imidazolium: one H on the free N; neutral: none; encodings as in P1-P3)."
+     }
+    ]
+   },
+   "amine_multi": {
+    "description": "Lys NZ or a backbone N with two or more hetero partners (dialkylated amine, quaternary ammonium)",
+    "rules": [
+     "D1",
+     "P4, P5 or P6"
+    ],
+    "checks": [
+     {
+      "id": "amine_rule",
+      "text": "P4, P5 or P6 decides the N; with four substituents in all P5 gives a quaternary ammonium."
+     },
+     {
+      "id": "amine_h",
+      "text": "Hydrogens of the N = 4 - substituents if its charge is +1 (none for a quaternary ammonium), 3 - substituents if 0."
+     }
+    ]
+   },
+   "amine_other": {
+    "description": "Lys NZ or a backbone N bound to an atom other than C, S or P",
+    "rules": [
+     "D1",
+     "P10"
+    ],
+    "checks": [
+     {
+      "id": "p10",
+      "text": "P10 records the anchor with a warning and leaves the charge of the protein step unchanged."
+     }
+    ],
+    "valence_required": false
+   }
+  }
+ },
+ "revisions": [
+  {
+   "date": "2026-12-05",
+   "before_any_run": true,
+   "previous_sha256": "7503187d743439b0b3f2f4c96eb5e76d1a7a6fc1c0b8a15fae1a600e197bc4e5",
+   "change": "Type definitions refined after a first selection and before the workflow was run on any entry. (1) The criterion of the CCD alone (partner carbon with C=O and one H) also matched acyl-enzymes whose component defines the acyl carbon as a formyl group (beta-lactam and avibactam acyl-enzymes: 2ZQA, 6MZ1, 1ONG, 4GOG; meropenem thioester 3VYP). The deposited model decides which chemistry the depositors built: aldehyde adducts now need a deposited C-O bond of at least 1.33 A (single bond, hemiacetal), and links with a deposited C-O bond of at most 1.30 A form the new control type acyl_formyl (C=O kept); the limits lie between the C=O (1.19-1.23 A) and C-O (1.41-1.43 A) lengths of Allen et al. 1987. (2) Deposited covalent links outside the length limits of D1 (e.g. Lys NZ - phosphate O at salt-bridge distance) are not covalent bonds and never reach the rules P and L tested here; every selected link must have a deposited length within the limits of D1."
+  }
+ ]
+}

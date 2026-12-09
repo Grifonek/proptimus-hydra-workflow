@@ -24,6 +24,10 @@ pdb_charges_reff/
 !hydra_workflow/data/*.json
 !docs/metal_rules/data/*.json
 !docs/metal_rules/generated/*.json
+!docs/metal_rules/data/extended/*.json
+!docs/covalent_rules/data/*.json
+!docs/covalent_rules/data/extended/*.json
+!docs/covalent_rules/generated/*.json
 *.log
 
 protein_structures/

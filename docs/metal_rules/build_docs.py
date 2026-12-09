@@ -3,16 +3,20 @@ Build ``docs/metal_rules/metal_protonation_rules.pdf``.
 
 All tables (rules, reference distances, radii, pKa values, validation,
 bibliographies) are generated from hydra_workflow.services.metal_protonation
-and from the validation results (generated/*.json, written by validation.py and
-pipeline_benchmark.py), so the document always describes exactly what the code
-does. Every number of the validation text is a macro of generated/params.tex.
+and from the validation results (generated/*.json, written by validation.py,
+pipeline_benchmark.py, sensitivity.py and extended_validation.py), so the
+document always describes exactly what the code does. Every number of the
+validation text is a macro of generated/params.tex. Without
+generated/extended.json (extended_validation.py needs
+data/extended/expectations.json) the section on the extended set is left out.
 
 Usage (from the repository root, environment of the workflow active)::
 
-    python docs/metal_rules/build_docs.py [--tectonic PATH]
+    python docs/metal_rules/build_docs.py [--tectonic PATH] [--tex-only]
 
 Requires the ``tectonic`` LaTeX engine (not a Python package, e.g. conda-forge)
 on PATH or given with ``--tectonic``; the workflow itself does not need it.
+Without it (or with ``--tex-only``) only the generated .tex files are written.
 """
 
 from __future__ import annotations
@@ -37,20 +41,26 @@ import tomllib  # noqa: E402
 from hydra_workflow.services.metal_protonation import REFERENCES, RULES  # noqa: E402
 from hydra_workflow.services.metal_protonation.data import (  # noqa: E402
     AQUA_PKA1,
-    BRIDGE_TOLERANCE,
     COVALENT_RADII,
     DEFAULT_MIN_ANGLE,
     DEFAULT_MIN_H_ANGLE,
     DEFAULT_TOLERANCE,
     FALLBACK_PKA1,
+    FLIP_MARGIN,
+    FLIP_MAX_PLANE_DISTANCE,
+    FLIP_MIN_ANGLE,
     GROUP_PKA,
+    H_POINTING_MAX_ANGLE,
     IONIC_PROXY,
     METAL_CLASS,
     MIN_METAL_OCCUPANCY,
+    OXOACID_PKA,
     PKW,
     PROXY_DISTANCES,
     REFERENCE_DISTANCES,
+    RING_MAX_OUT_OF_PLANE_ANGLE,
     SHANNON_RADII,
+    ZN_THIOL_MARKER,
     DonorType,
 )
 from hydra_workflow.services.metal_protonation.rules import CATEGORIES  # noqa: E402
@@ -70,9 +80,13 @@ from validation import (  # noqa: E402
 WORKFLOW_VERSION = tomllib.loads((ROOT / "pyproject.toml").read_text())["project"]["version"]
 
 ORIGIN = {"literature": "L", "tool": "T", "derived": "D"}
+EXTENDED_DATA = DOCS / "data" / "extended"
+SELECTION = (json.loads((EXTENDED_DATA / "selection.json").read_text())
+             if (EXTENDED_DATA / "selection.json").exists() else {"entries": []})
+EXTENDED_IDS = [e["pdb"] for e in SELECTION["entries"]]
 STRUCTURES = {pdb: record for pdb, record in
               json.loads((DOCS / "data" / "structure_references.json").read_text()).items()
-              if pdb in NEUTRON or pdb in XRAY}
+              if pdb in NEUTRON or pdb in XRAY or pdb in EXTENDED_IDS}
 GREEK = {"α": r"$\alpha$", "β": r"$\beta$", "γ": r"$\gamma$", "δ": r"$\delta$",
          "ε": r"$\varepsilon$", "κ": r"$\kappa$", "μ": r"$\mu$", "π": r"$\pi$",
          "σ": r"$\sigma$", "ω": r"$\omega$", "Δ": r"$\Delta$"}
@@ -161,7 +175,9 @@ def scite(pdb: str) -> str:
 
 
 def _entry(authors, year, title, source, volume, pages, doi, url=""):
-    entry = f"{tex(authors)} ({year}). {tex(title)}. \\textit{{{tex(source)}}}"
+    # a record without a year is an unpublished one ("To be published")
+    entry = (f"{tex(authors)} ({year}). " if year else f"{tex(authors)}. ")
+    entry += f"{tex(title)}. \\textit{{{tex(source)}}}"
     if volume:
         entry += f" \\textbf{{{volume}}}"
     if pages:
@@ -310,16 +326,50 @@ def pka_table() -> str:
 
 
 def acidity_table() -> str:
-    labels = {"alcohol": "Alcohol (ethanol), P6, L7", "tyrosine": "Tyr side chain, P5",
+    labels = {"alcohol": "Alcohol (ethanol), for comparison only", "tyrosine": "Tyr side chain, P4",
               "phenol": "Phenol, L6", "sulfonamide": "Sulfonamide (benzenesulfonamide), L5"}
     lines = [r"\begin{tabular}{@{}lcc@{}}", r"\toprule",
              r"Group & p$K_\mathrm{a}$ & Source \\", r"\midrule"]
     rows = [(labels[k], f"{v:.1f}", cite([s])) for k, (v, s) in GROUP_PKA.items()]
+    acids = {"P": "Phosphoric acid (P groups), L2", "AS": "Arsenic acid (As groups), L2",
+             "S": "Sulfuric acid, second dissociation (S groups), L2",
+             "SE": "Selenic acid, second dissociation (Se groups), L2"}
+    for centre, (values, source) in OXOACID_PKA.items():
+        finite = [v for v in values if v != float("-inf")]
+        rows.append((acids[centre], ", ".join(f"{v:.2f}".rstrip("0").rstrip(".") if centre == "SE"
+                                               else f"{v:.2f}" for v in finite), cite([source])))
     rows.append((r"Water, p$K_\mathrm{w}$", f"{PKW:.1f}", "--"))
     rows += [(f"Fallback p$K_\\mathrm{{a1}}$, {cls.value}", f"{v:.1f}", "--")
              for cls, v in FALLBACK_PKA1.items()]
     for row in rows:
         lines.append(" & ".join(row) + r" \\")
+    lines += [r"\bottomrule", r"\end{tabular}"]
+    return "\n".join(lines)
+
+
+def threshold_table() -> str:
+    """Thresholds chosen for this implementation (no published values)."""
+    rows = [
+        ("Distance tolerance above the reference distance", rf"{DEFAULT_TOLERANCE:.2f}~Å", "D2",
+         cite(["harding2004"])),
+        ("Smallest X--D--M angle of a contact", rf"{DEFAULT_MIN_ANGLE:.0f}°", "D3", "--"),
+        ("Largest angle between D$\\rightarrow$M and the plane of a ring N",
+         rf"{RING_MAX_OUT_OF_PLANE_ANGLE:.0f}°", "D3", "--"),
+        ("Zn--S excess over the reference distance flagged as a possible thiol",
+         rf"{ZN_THIOL_MARKER:.1f}~Å", "P1", cite(["simonson2002"])),
+        ("Flip: misassigned atom closer to the metal than the donor atom by",
+         rf"{FLIP_MARGIN:.1f}~Å", "P10", "--"),
+        ("Flip of Asn/Gln: smallest C--X--M angle", rf"{FLIP_MIN_ANGLE:.0f}°", "P10", "--"),
+        ("Flip of His: largest distance of the metal from the ring plane",
+         rf"{FLIP_MAX_PLANE_DISTANCE:.1f}~Å", "P10", "--"),
+        ("Smallest M--D--H angle aimed at when hydrogens are oriented",
+         rf"{DEFAULT_MIN_H_ANGLE:.0f}°", "H1", "--"),
+        ("M--D--H angle below which a hydrogen points at the metal",
+         rf"{H_POINTING_MAX_ANGLE:.0f}°", "H2", "--"),
+    ]
+    lines = [r"\begin{tabular}{@{}lllc@{}}", r"\toprule",
+             r"Quantity & Value & Rule & Source \\", r"\midrule"]
+    lines += [" & ".join(row) + r" \\" for row in rows]
     lines += [r"\bottomrule", r"\end{tabular}"]
     return "\n".join(lines)
 
@@ -352,6 +402,9 @@ NEUTRON_NOTES = {
                              r"Cu$^{2+}$ above the pH)",
     ("8W6X", "S/CYS 17/SG"): r"H (occupancy 0.5) shared with the Gly19 amide, described by "
                              r"the authors as delocalised",
+    ("3KCO", "A/DOD 1001/O"): r"water bridging the two Ni ions asymmetrically (Ni--O 1.88 and "
+                              r"2.72~Å) with two D atoms in the deposited model; W2 makes "
+                              r"every bridging solvent a hydroxide",
 }
 
 
@@ -431,7 +484,19 @@ def neutron_tables(entries, stats):
         r"without the rules.}\label{tab:neutronzero}\\",
         r"\toprule", r"PDB & Donor & Type & M & Rules & With & Without \\ \midrule",
         r"\endhead", r"\bottomrule", r"\endfoot", *rows, r"\end{longtable}"])
-    return table, disagreements, uninformative
+    skipped = [(e["pdb"], d) for e in entries for d in e.get("not_compared", [])]
+    total = Counter(not_compared=len(skipped),
+                    not_compared_single=sum(d["single_atom"] and d["category"] != "water"
+                                            for _, d in skipped))
+    rows = [f"{pdb} & {tex(d['donor'])} & {', '.join(m.capitalize() for m in d['metals'])} & "
+            f"{_rule_list(d['rules'])} & {d['predicted']} & {d['naive']} \\\\"
+            for pdb, d in skipped if d["single_atom"] and d["category"] != "water"]
+    not_compared = "\n".join([
+        r"\begin{tabular}{@{}llllcc@{}}", r"\toprule",
+        r"PDB & Donor & M & Rules & H with rules & H without \\ \midrule",
+        *(rows or [r"\multicolumn{6}{c}{\textit{none}} \\"]),
+        r"\bottomrule", r"\end{tabular}"])
+    return table, disagreements, uninformative, not_compared, total
 
 
 def rules_accuracy_table(stats):
@@ -568,6 +633,241 @@ def xray_tables(rows):
     return "\n".join(lines), "\n".join(cat), total
 
 
+def formats_summary(rows):
+    """Counts of the PDB/mmCIF comparison (validation.py, formats.json)"""
+    return {"fmtentries": len(rows), "fmtsame": sum(r["same"] for r in rows),
+            "fmtdiffer": ", ".join(r["pdb"] for r in rows if not r["same"]) or "none"}
+
+
+SENSITIVITY_ROWS = [
+    ("distance_tolerance", "Distance tolerance above the reference distance", "D2", "Å"),
+    ("direction_angle", "Smallest X--D--M angle of a contact", "D3", "°"),
+    ("ring_plane_angle", "Largest angle between D$\\rightarrow$M and the plane of a ring N", "D3", "°"),
+    ("flip_margin", "Flip: misassigned atom closer to the metal by", "P10", "Å"),
+    ("flip_angle", "Flip of Asn/Gln: smallest C--X--M angle", "P10", "°"),
+    ("flip_plane", "Flip of His: metal from the ring plane", "P10", "Å"),
+]
+
+
+def sensitivity_table(result):
+    lines = [rf"\begin{{longtable}}{{@{{}}{RL}p{{4.6cm}}l{RL}p{{2.6cm}}{RL}p{{7.2cm}}@{{}}}}",
+             r"\caption{Sensitivity of the decisions to the thresholds: the metal-site step re-run "
+             r"on its stored inputs with one value changed at a time (\texttt{sensitivity.py}). "
+             r"Changed decisions: formal charges that differ from the run with the default values "
+             r"and flips; in brackets the number of accepted contacts (default "
+             rf"{result['contacts']}).}}\label{{tab:sensitivity}}\\",
+             r"\toprule Quantity & Rule & Default; tested & Changed decisions \\ \midrule \endfirsthead",
+             r"\toprule Quantity & Rule & Default; tested & Changed decisions \\ \midrule \endhead",
+             r"\bottomrule \endfoot"]
+    for group, label, rule, unit in SENSITIVITY_ROWS:
+        variants = [v for v in result["variants"] if v["group"] == group]
+        if not variants:
+            continue
+        sep = "" if unit == "°" else "~"
+        tested = ", ".join(v["value"] for v in variants)
+        cells = []
+        for v in variants:
+            items = [f"{c['run']} {tex(c['atom'])} {num(c['default'], 0)} $\\rightarrow$ "
+                     f"{num(c['variant'], 0)}" for c in v["changed"]]
+            items += [f"{f['run']} {tex(f['residue'])} flip" for f in v["flips"]]
+            text = "; ".join(items) if items else "none"
+            cells.append(f"{v['value']}: {text} [{v['contacts']}]")
+        lines.append(f"{label} & {rule} & {result['defaults'][group]}{sep}{unit}; {tested} & "
+                     + r" \newline ".join(cells) + r" \\")
+    lines.append(r"\end{longtable}")
+    return "\n".join(lines)
+
+
+def sensitivity_summary(result):
+    variants = result["variants"]
+    margins = result["margins"]
+
+    def margin(key, digits):
+        m = margins.get(key)
+        return ("--", "--") if not m else (f"{m['value']:.{digits}f}", tex(m["contact"]))
+
+    excess, angle, plane = margin("excess", 2), margin("angle", 0), margin("ring_plane", 0)
+    return {
+        "sensruns": len(result["runs"]), "sensentries": len(result["entries"]),
+        "senscontacts": result["contacts"], "sensvariants": len(variants),
+        "sensvariantschanged": sum(1 for v in variants if v["changed"] or v["flips"]),
+        "sensmaxexcess": excess[0], "sensmaxexcesscontact": excess[1],
+        "sensminangle": angle[0], "sensminanglecontact": angle[1],
+        "sensmaxplane": plane[0], "sensmaxplanecontact": plane[1],
+    }
+
+
+# --------------------------------------------------------------------------
+# Extended validation set and coverage of the rules
+# --------------------------------------------------------------------------
+TYPE_LABELS = {
+    "lys_amine": "Lys NZ at a d/p-block ion",
+    "amide_flip": "Asn/Gln amide N facing a metal",
+    "his_flip": "His ring C facing a metal",
+    "implausible_n": "Arg or Trp N at a metal",
+    "ligand_thiol": "Ligand thiol",
+    "ligand_phenol": "Ligand phenol or enol",
+    "ligand_azole": "Ligand imidazole-type N",
+    "ligand_amine": "Ligand amine",
+    "ligand_nh": "Other ligand N--H",
+}
+
+
+def extended_type_table(extended):
+    lines = [rf"\begin{{longtable}}{{@{{}}{RL}p{{4.6cm}}{RL}p{{2.2cm}}rrc{RL}p{{4.4cm}}@{{}}}}",
+             r"\caption{Extended validation set: checks per type (passed/failed). The common checks "
+             r"of every contact are the run, the contact (\R{D2}, \R{D3}) and, where the rules "
+             r"can remove or turn the hydrogen, that none points at the metal; the checks of each "
+             r"type are listed in \texttt{data/extended/expectations.json}.}\label{tab:exttypes}\\",
+             r"\toprule Type & Rules & Entries & Contacts & Checks & Failed checks \\ \midrule \endfirsthead",
+             r"\toprule Type & Rules & Entries & Contacts & Checks & Failed checks \\ \midrule \endhead",
+             r"\bottomrule \endfoot"]
+    for kind, stats in extended["types"].items():
+        failed = ", ".join(f"{tex(name.replace('_', ' '))} ({n})" for name, n in stats["failed_checks"].items())
+        lines.append(f"{TYPE_LABELS.get(kind, tex(kind))} & \\footnotesize {tex(stats['rules'])} & "
+                     f"{len(stats['entries'])} & {stats['contacts']} & {stats['passed']}/{stats['failed']} & "
+                     f"\\footnotesize {failed or 'none'} \\\\")
+    lines.append(r"\end{longtable}")
+    return "\n".join(lines)
+
+
+def extended_entry_table(extended):
+    lines = [rf"\begin{{longtable}}{{@{{}}{RL}p{{1.5cm}}{RL}p{{3.6cm}}c{RL}p{{3.2cm}}{RL}p{{5.6cm}}@{{}}}}",
+             r"\caption{Entries of the extended validation set (CIF runs): selected for the type in "
+             r"bold, contacts of other types found in the entry also checked; the details of the "
+             r"failed checks (first contact of each kind).}\label{tab:extentries}\\",
+             r"\toprule Entry & Protein & Res. (Å) & Types (contacts) & Failed checks \\ \midrule \endfirsthead",
+             r"\toprule Entry & Protein & Res. (Å) & Types (contacts) & Failed checks \\ \midrule \endhead",
+             r"\bottomrule \endfoot"]
+    for entry in extended["entries"]:
+        counts = Counter(c["type"] for c in entry["contacts"])
+        kinds = ", ".join((rf"\textbf{{{tex(k)}}}" if k in entry["selected_for"] else tex(k)) + f" ({n})"
+                          for k, n in counts.items())
+        failures = {}
+        for contact in entry["contacts"]:
+            for name, result in contact["checks"].items():
+                if not result["passed"]:
+                    key = (contact["type"], name)
+                    failures.setdefault(key, [tex(str(result["detail"])), 0])
+                    failures[key][1] += 1
+        if not entry["run"]:
+            text = "run failed"
+        else:
+            text = r" \newline ".join(f"{tex(name.replace('_', ' '))}: {detail}"
+                                       + (f" ({n}x)" if n > 1 else "")
+                                       for (_, name), (detail, n) in failures.items()) or "none"
+        protein = tex(entry["protein"][:60])
+        lines.append(f"{entry['pdb']} {scite(entry['pdb'])} & \\footnotesize {protein} & "
+                     f"{entry['resolution']:.2f} & \\footnotesize {kinds} & \\footnotesize {text} \\\\")
+    lines.append(r"\end{longtable}")
+    return "\n".join(lines)
+
+
+def _first_run_rows(extended):
+    """Checks that failed in the first run of the extended set or fail now although they
+    passed then, grouped by entry, type, check and present outcome"""
+    first = extended.get("first_run") or {"failed": [], "changed": []}
+    now = {}
+    for entry in extended["entries"]:
+        for contact in entry["contacts"]:
+            for name, result in contact["checks"].items():
+                now[(entry["pdb"], contact["type"], contact["metal"], contact["donor"], name)] = result
+    groups = {}
+    for row in first["failed"]:
+        current = now.get((row["pdb"], row["type"], row["metal"], row["donor"], row["check"]))
+        outcome = "not evaluated" if current is None else ("passed" if current["passed"] else "failed")
+        group = groups.setdefault((row["pdb"], row["type"], row["check"], outcome),
+                                  {"n": 0, "first": row["detail"],
+                                   "now": current["detail"] if current else ""})
+        group["n"] += 1
+    for row in first["changed"]:
+        if row["first_run"] and not row["now"]:
+            group = groups.setdefault((row["pdb"], row["type"], row["check"], "failed, passed before"),
+                                      {"n": 0, "first": "passed", "now": row["detail"]})
+            group["n"] += 1
+    return groups
+
+
+def extended_first_run_table(extended):
+    lines = [rf"\begin{{longtable}}{{@{{}}l{RL}p{{2.4cm}}{RL}p{{2.2cm}}{RL}p{{4.6cm}}{RL}p{{4.7cm}}@{{}}}}",
+             r"\caption{Checks of the extended validation set that failed in the first run, before any "
+             r"rule was changed in response to the set, and their outcome with the present rules "
+             r"(number of contacts in parentheses; detail of the first one).}\label{tab:extfirst}\\",
+             r"\toprule Entry & Type & Check & First run & Now \\ \midrule \endfirsthead",
+             r"\toprule Entry & Type & Check & First run & Now \\ \midrule \endhead",
+             r"\bottomrule \endfoot"]
+    for (pdb, kind, name, outcome), group in _first_run_rows(extended).items():
+        count = f" ({group['n']})" if group["n"] > 1 else ""
+        detail = f": {tex(str(group['now']))}" if group["now"] and outcome != "not evaluated" else ""
+        lines.append(f"{pdb} & \\footnotesize {tex(kind.replace('_', ' '))} & "
+                     f"\\footnotesize {tex(name.replace('_', ' '))}{count} & "
+                     f"\\footnotesize {tex(str(group['first']))} & "
+                     f"\\footnotesize \\textbf{{{outcome}}}{detail} \\\\")
+    lines.append(r"\end{longtable}")
+    return "\n".join(lines)
+
+
+def coverage_table(extended):
+    def entries(values):
+        if values is None:
+            return "--"
+        return ", ".join(values) if values else r"\textit{none}"
+
+    lines = [rf"\begin{{longtable}}{{@{{}}l{RL}p{{4.3cm}}c{RL}p{{4.4cm}}{RL}p{{4.2cm}}@{{}}}}",
+             r"\caption{Rules for donor atoms exercised by the unit tests (number of tests), by the "
+             r"CIF runs of the regression inputs and by the extended validation set (entries; at "
+             r"most eight are listed).}\label{tab:coverage}\\",
+             r"\toprule Rule & Title & Unit tests & Regression inputs & Extended set \\ \midrule \endfirsthead",
+             r"\toprule Rule & Title & Unit tests & Regression inputs & Extended set \\ \midrule \endhead",
+             r"\bottomrule \endfoot"]
+
+    def shown(values):
+        if not values:
+            return entries(values)
+        return ", ".join(values[:8]) + (f" and {len(values) - 8} more" if len(values) > 8 else "")
+
+    for rule, row in extended["coverage"].items():
+        lines.append(f"{rule} & \\footnotesize {tex(RULES[rule].title)} & {len(row['unit_tests'])} & "
+                     f"\\footnotesize {shown(row['regression'])} & \\footnotesize {shown(row['extended'])} \\\\")
+    lines.append(r"\end{longtable}")
+    return "\n".join(lines)
+
+
+def extended_summary(extended):
+    contacts = [c for e in extended["entries"] for c in e["contacts"]]
+    results = [r["passed"] for c in contacts for r in c["checks"].values()]
+    coverage = extended["coverage"]
+    no_regression = [r for r, row in coverage.items() if not row["regression"]]
+    digest = extended["expectations_sha256"]
+    first = extended.get("first_run") or {"types": {}, "date": ""}
+    outcomes = Counter()
+    for (_, _, _, outcome), group in _first_run_rows(extended).items():
+        outcomes[outcome] += group["n"]
+    return {
+        "extfirstdate": first["date"],
+        "extfirstpassed": sum(t["passed"] for t in first["types"].values()),
+        "extfirstfailed": sum(t["failed"] for t in first["types"].values()),
+        "extfirstnowpassed": outcomes["passed"],
+        "extfirstnowfailed": outcomes["failed"],
+        "extfirstnownoteval": outcomes["not evaluated"],
+        "extnewfailed": outcomes["failed, passed before"],
+        "extdate": extended["selection_date"],
+        "extentries": len(extended["entries"]),
+        "extfailedruns": sum(1 for e in extended["entries"] if not e["run"]),
+        "extcontacts": len(contacts),
+        "extpassed": sum(1 for r in results if r), "extfailed": sum(1 for r in results if not r),
+        "exthash": digest[:12],
+        "extexpunchanged": "unchanged" if extended["expectations_unchanged_since_selection"] else "changed",
+        "extsearchentries": SELECTION.get("search", {}).get("entries", 0),
+        "extpertype": SELECTION.get("per_type_limit", 0),
+        "covrules": len(coverage),
+        "covnoregression": len(no_regression),
+        "covextonly": sum(1 for r in no_regression if coverage[r]["extended"]),
+        "covnoreal": sum(1 for r in no_regression if not coverage[r]["extended"]),
+        "covnoreallist": ", ".join(r for r in no_regression if not coverage[r]["extended"]) or "none",
+    }
+
+
 # --------------------------------------------------------------------------
 # Macros
 # --------------------------------------------------------------------------
@@ -579,7 +879,6 @@ def params() -> str:
         rf"\newcommand{{\tol}}{{{DEFAULT_TOLERANCE:.2f}}}",
         rf"\newcommand{{\minangle}}{{{DEFAULT_MIN_ANGLE:.0f}}}",
         rf"\newcommand{{\minhangle}}{{{DEFAULT_MIN_H_ANGLE:.0f}}}",
-        rf"\newcommand{{\bridgetol}}{{{BRIDGE_TOLERANCE:.1f}}}",
         rf"\newcommand{{\minmetalocc}}{{{MIN_METAL_OCCUPANCY:.2f}}}",
         rf"\newcommand{{\nrules}}{{{len(RULES)}}}",
         rf"\newcommand{{\nrefs}}{{{len(REFERENCES)}}}",
@@ -675,14 +974,19 @@ def cite_macros() -> str:
 
 def main():
     parser = argparse.ArgumentParser()
-    parser.add_argument("--tectonic", default=shutil.which("tectonic") or "tectonic")
+    parser.add_argument("--tectonic", default=shutil.which("tectonic"))
+    parser.add_argument("--tex-only", action="store_true", help="write the generated .tex files only")
     args = parser.parse_args()
 
-    needed = ("validation.json", "neutron.json", "neutron_stats.json", "pipeline.json")
+    needed = ("validation.json", "neutron.json", "neutron_stats.json", "formats.json",
+              "pipeline.json", "sensitivity.json")
     missing = [name for name in needed if not (GEN / name).exists()]
     if missing:
-        raise SystemExit(f"generated/{', '.join(missing)} missing: run validation.py and "
-                         "pipeline_benchmark.py first")
+        raise SystemExit(f"generated/{', '.join(missing)} missing: run validation.py, "
+                         "pipeline_benchmark.py and sensitivity.py first")
+    # the extended set needs data/extended/expectations.json (not in the repository yet);
+    # without generated/extended.json its section is left out of the PDF
+    has_extended = (GEN / "extended.json").exists()
     GEN.mkdir(exist_ok=True)
     for cat in CATEGORIES:
         (GEN / f"rules_{cat}.tex").write_text(rules_table(cat))
@@ -691,14 +995,30 @@ def main():
     (GEN / "pka.tex").write_text(pka_table())
     (GEN / "acidity.tex").write_text(acidity_table())
     (GEN / "radii.tex").write_text(radii_table())
+    (GEN / "thresholds.tex").write_text(threshold_table())
 
     neutron = json.loads((GEN / "neutron.json").read_text())
     stats = json.loads((GEN / "neutron_stats.json").read_text())
-    n_table, n_diff, n_zero = neutron_tables(neutron, stats)
+    n_table, n_diff, n_zero, n_skipped, n_total = neutron_tables(neutron, stats)
     (GEN / "neutron.tex").write_text(n_table)
     (GEN / "neutron_diff.tex").write_text(n_diff)
     (GEN / "neutron_zero.tex").write_text(n_zero)
+    (GEN / "neutron_not_compared.tex").write_text(n_skipped)
     (GEN / "rules_accuracy.tex").write_text(rules_accuracy_table(stats))
+    formats = json.loads((GEN / "formats.json").read_text())
+    sensitivity = json.loads((GEN / "sensitivity.json").read_text())
+    (GEN / "sensitivity.tex").write_text(sensitivity_table(sensitivity))
+    extended = None
+    if has_extended:
+        extended = json.loads((GEN / "extended.json").read_text())
+        (GEN / "extended_types.tex").write_text(extended_type_table(extended))
+        (GEN / "extended_entries.tex").write_text(extended_entry_table(extended))
+        (GEN / "extended_first_run.tex").write_text(extended_first_run_table(extended))
+        (GEN / "coverage.tex").write_text(coverage_table(extended))
+    else:
+        for name in ("extended_types.tex", "extended_entries.tex", "extended_first_run.tex",
+                     "coverage.tex"):
+            (GEN / name).unlink(missing_ok=True)
     xray = json.loads((GEN / "validation.json").read_text())
     x_table, x_cat, x_total = xray_tables(xray)
     (GEN / "validation.tex").write_text(x_table)
@@ -719,6 +1039,11 @@ def main():
         "neuselected": len(neutron) + len(REDUNDANT_NEUTRON),
         "ambiglo": f"{AMBIGUOUS[0]:.2f}", "ambighi": f"{AMBIGUOUS[1]:.2f}",
         "pointangle": f"{POINTING_ANGLE:.0f}", "webph": f"{DEFAULT_PH:.1f}",
+        "neunotcompared": n_total["not_compared"],
+        "neunotcomparedsingle": n_total["not_compared_single"],
+        "ringangle": f"{RING_MAX_OUT_OF_PLANE_ANGLE:.0f}",
+        **formats_summary(formats), **sensitivity_summary(sensitivity),
+        **(extended_summary(extended) if has_extended else {}),
     }
     macros.update(neutron_macros(stats))
     macros.update(pipeline_macros(pipe))
@@ -727,7 +1052,12 @@ def main():
         + "\n".join(rf"\newcommand{{\{k}}}{{{v}}}" for k, v in macros.items()) + "\n")
     (GEN / "references.tex").write_text(bibliography())
     (GEN / "structures.tex").write_text(structure_bibliography())
+    print("written", GEN)
 
+    if args.tex_only or not args.tectonic:
+        if not args.tex_only:
+            print("tectonic not found: PDF not compiled (use --tectonic PATH)")
+        return
     subprocess.run([args.tectonic, "-X", "compile",
                     "metal_protonation_rules.tex"], cwd=DOCS, check=True)
     print("written", DOCS / "metal_protonation_rules.pdf")

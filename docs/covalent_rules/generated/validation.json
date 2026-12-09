@@ -1,0 +1,857 @@
+[
+ {
+  "pdb": "2QXI",
+  "title": "Kallikrein 7-chloromethyl ketone (His NE2, Ser OG)",
+  "resolution": 1.0,
+  "anchors": 2,
+  "anchors_unique": 2,
+  "anchor_types": [
+   "His N",
+   "Ser/Thr/Tyr O"
+  ],
+  "partners": [
+   "K7J"
+  ],
+  "bond_changes": [],
+  "charge_changes": 1,
+  "charge_changes_unique": 1,
+  "charge_changes_atoms": [
+   "A/HIS 57/ND1"
+  ],
+  "rules": [
+   "P2",
+   "P8",
+   "L3"
+  ],
+  "histidines": [
+   {
+    "residue": "A/HIS 57",
+    "state": "imidazolium (NE2-substituted)"
+   }
+  ],
+  "hydrogens_differ": 0,
+  "hydrogens_differ_unique": 0,
+  "residue_charges": [
+   {
+    "residue": "A/HIS 57",
+    "with": 1,
+    "without": 0
+   },
+   {
+    "residue": "A/SER 195",
+    "with": 0,
+    "without": 0
+   }
+  ],
+  "residue_charge_changes": 1,
+  "partner_charges": [
+   {
+    "residue": "A/K7J 300",
+    "with": 0,
+    "without": 0
+   }
+  ],
+  "valence_errors_with": [
+   "A/HIS 57/ND1"
+  ],
+  "valence_errors_without": [
+   "A/HIS 57/ND1"
+  ],
+  "warnings": 0,
+  "h2_warnings": 0,
+  "hydride_warnings_with": 1,
+  "hydride_warnings_without": 1,
+  "differ_by_category": {}
+ },
+ {
+  "pdb": "3I03",
+  "title": "Bothropstoxin-I-p-bromophenacyl bromide (His ND1)",
+  "resolution": 1.48,
+  "anchors": 1,
+  "anchors_unique": 1,
+  "anchor_types": [
+   "His N"
+  ],
+  "partners": [
+   "PBP"
+  ],
+  "bond_changes": [],
+  "charge_changes": 1,
+  "charge_changes_unique": 1,
+  "charge_changes_atoms": [
+   "A/HIS 47/ND1"
+  ],
+  "rules": [
+   "P2"
+  ],
+  "histidines": [
+   {
+    "residue": "A/HIS 47",
+    "state": "imidazolium (ND1-substituted)"
+   }
+  ],
+  "hydrogens_differ": 1,
+  "hydrogens_differ_unique": 1,
+  "residue_charges": [
+   {
+    "residue": "A/HIS 47",
+    "with": 1,
+    "without": 0
+   }
+  ],
+  "residue_charge_changes": 1,
+  "partner_charges": [
+   {
+    "residue": "A/PBP 201",
+    "with": 0,
+    "without": 0
+   }
+  ],
+  "valence_errors_with": [
+   "A/HIS 47/ND1"
+  ],
+  "valence_errors_without": [
+   "A/HIS 47/ND1",
+   "A/HIS 47/NE2"
+  ],
+  "warnings": 0,
+  "h2_warnings": 0,
+  "hydride_warnings_with": 0,
+  "hydride_warnings_without": 0,
+  "differ_by_category": {
+   "His N": 1
+  }
+ },
+ {
+  "pdb": "1CXP",
+  "title": "Myeloperoxidase (heme esters Asp OD1, Glu OE2; Met SD; Asn-glycans)",
+  "resolution": 1.8,
+  "anchors": 12,
+  "anchors_unique": 6,
+  "anchor_types": [
+   "Asn/Gln/Trp N",
+   "Met SD",
+   "carboxyl O"
+  ],
+  "partners": [
+   "HEM",
+   "NAG"
+  ],
+  "bond_changes": [],
+  "charge_changes": 16,
+  "charge_changes_unique": 8,
+  "charge_changes_atoms": [
+   "A/ASP 94/OD1",
+   "A/ASP 94/OD2",
+   "B/ASP 94/OD1",
+   "B/ASP 94/OD2",
+   "C/HEM 601/FE",
+   "C/HEM 601/NA",
+   "C/HEM 601/NB",
+   "C/HEM 601/NC",
+   "C/HEM 601/ND",
+   "C/MET 243/SD",
+   "D/HEM 601/FE",
+   "D/HEM 601/NA",
+   "D/HEM 601/NB",
+   "D/HEM 601/NC",
+   "D/HEM 601/ND",
+   "D/MET 243/SD"
+  ],
+  "rules": [
+   "P7",
+   "P8",
+   "P9"
+  ],
+  "histidines": [],
+  "hydrogens_differ": 4,
+  "hydrogens_differ_unique": 2,
+  "residue_charges": [
+   {
+    "residue": "A/ASP 94",
+    "with": 0,
+    "without": 0
+   },
+   {
+    "residue": "B/ASP 94",
+    "with": 0,
+    "without": 0
+   },
+   {
+    "residue": "C/ASN 189",
+    "with": 0,
+    "without": 0
+   },
+   {
+    "residue": "C/ASN 225",
+    "with": 0,
+    "without": 0
+   },
+   {
+    "residue": "C/ASN 317",
+    "with": 0,
+    "without": 0
+   },
+   {
+    "residue": "C/GLU 242",
+    "with": 0,
+    "without": 0
+   },
+   {
+    "residue": "C/MET 243",
+    "with": 1,
+    "without": 0
+   },
+   {
+    "residue": "D/ASN 189",
+    "with": 0,
+    "without": 0
+   },
+   {
+    "residue": "D/ASN 225",
+    "with": 0,
+    "without": 0
+   },
+   {
+    "residue": "D/ASN 317",
+    "with": 0,
+    "without": 0
+   },
+   {
+    "residue": "D/GLU 242",
+    "with": 0,
+    "without": 0
+   },
+   {
+    "residue": "D/MET 243",
+    "with": 1,
+    "without": 0
+   }
+  ],
+  "residue_charge_changes": 2,
+  "partner_charges": [
+   {
+    "residue": "C/HEM 601",
+    "with": -2,
+    "without": 0
+   },
+   {
+    "residue": "C/NAG 602",
+    "with": 0,
+    "without": 0
+   },
+   {
+    "residue": "C/NAG 603",
+    "with": 0,
+    "without": 0
+   },
+   {
+    "residue": "D/HEM 601",
+    "with": -2,
+    "without": 0
+   },
+   {
+    "residue": "D/NAG 602",
+    "with": 0,
+    "without": 0
+   },
+   {
+    "residue": "D/NAG 603",
+    "with": 0,
+    "without": 0
+   },
+   {
+    "residue": "E/NAG 1",
+    "with": 0,
+    "without": 0
+   },
+   {
+    "residue": "F/NAG 1",
+    "with": 0,
+    "without": 0
+   }
+  ],
+  "valence_errors_with": [],
+  "valence_errors_without": [
+   "A/ASP 94/OD1",
+   "B/ASP 94/OD1"
+  ],
+  "warnings": 0,
+  "h2_warnings": 0,
+  "hydride_warnings_with": 0,
+  "hydride_warnings_without": 0,
+  "differ_by_category": {
+   "carboxyl O": 2,
+   "Met SD": 2
+  }
+ },
+ {
+  "pdb": "6Y7A",
+  "title": "HaloTag7-chloroalkane ligand ester (Asp OD2)",
+  "resolution": 1.4,
+  "anchors": 1,
+  "anchors_unique": 1,
+  "anchor_types": [
+   "carboxyl O"
+  ],
+  "partners": [
+   "OEH"
+  ],
+  "bond_changes": [],
+  "charge_changes": 0,
+  "charge_changes_unique": 0,
+  "charge_changes_atoms": [],
+  "rules": [
+   "P7"
+  ],
+  "histidines": [],
+  "hydrogens_differ": 0,
+  "hydrogens_differ_unique": 0,
+  "residue_charges": [
+   {
+    "residue": "A/ASP 106",
+    "with": 0,
+    "without": 0
+   }
+  ],
+  "residue_charge_changes": 0,
+  "partner_charges": [
+   {
+    "residue": "A/OEH 301",
+    "with": 0,
+    "without": 0
+   }
+  ],
+  "valence_errors_with": [],
+  "valence_errors_without": [],
+  "warnings": 0,
+  "h2_warnings": 0,
+  "hydride_warnings_with": 0,
+  "hydride_warnings_without": 0,
+  "differ_by_category": {}
+ },
+ {
+  "pdb": "1EXP",
+  "title": "Cex \u03b2-1,4-glycanase 2-fluorocellobiosyl ester (Glu OE1)",
+  "resolution": 1.8,
+  "anchors": 1,
+  "anchors_unique": 1,
+  "anchor_types": [
+   "carboxyl O"
+  ],
+  "partners": [
+   "G2F"
+  ],
+  "bond_changes": [],
+  "charge_changes": 2,
+  "charge_changes_unique": 2,
+  "charge_changes_atoms": [
+   "A/GLU 233/OE1",
+   "A/GLU 233/OE2"
+  ],
+  "rules": [
+   "P7"
+  ],
+  "histidines": [],
+  "hydrogens_differ": 1,
+  "hydrogens_differ_unique": 1,
+  "residue_charges": [
+   {
+    "residue": "A/GLU 233",
+    "with": 0,
+    "without": 0
+   }
+  ],
+  "residue_charge_changes": 0,
+  "partner_charges": [
+   {
+    "residue": "B/G2F 1",
+    "with": 0,
+    "without": 0
+   }
+  ],
+  "valence_errors_with": [],
+  "valence_errors_without": [
+   "A/GLU 233/OE1"
+  ],
+  "warnings": 0,
+  "h2_warnings": 0,
+  "hydride_warnings_with": 0,
+  "hydride_warnings_without": 0,
+  "differ_by_category": {
+   "carboxyl O": 1
+  }
+ },
+ {
+  "pdb": "1C3W",
+  "title": "Bacteriorhodopsin (Lys-retinal Schiff base)",
+  "resolution": 1.55,
+  "anchors": 1,
+  "anchors_unique": 1,
+  "anchor_types": [
+   "Lys NZ"
+  ],
+  "partners": [
+   "RET"
+  ],
+  "bond_changes": [
+   {
+    "rule": "P6",
+    "atoms": [
+     "A/LYS 216/NZ",
+     "A/RET 301/C15"
+    ],
+    "new_order": "double"
+   }
+  ],
+  "charge_changes": 0,
+  "charge_changes_unique": 0,
+  "charge_changes_atoms": [],
+  "rules": [
+   "P6"
+  ],
+  "histidines": [],
+  "hydrogens_differ": 2,
+  "hydrogens_differ_unique": 2,
+  "residue_charges": [
+   {
+    "residue": "A/LYS 216",
+    "with": 1,
+    "without": 1
+   }
+  ],
+  "residue_charge_changes": 0,
+  "partner_charges": [
+   {
+    "residue": "A/RET 301",
+    "with": 0,
+    "without": 0
+   }
+  ],
+  "valence_errors_with": [],
+  "valence_errors_without": [],
+  "warnings": 1,
+  "h2_warnings": 0,
+  "hydride_warnings_with": 0,
+  "hydride_warnings_without": 0,
+  "differ_by_category": {
+   "Lys NZ": 1,
+   "partner": 1
+  }
+ },
+ {
+  "pdb": "2W8T",
+  "title": "Serine palmitoyltransferase (Lys-PLP Schiff base)",
+  "resolution": 1.25,
+  "anchors": 1,
+  "anchors_unique": 1,
+  "anchor_types": [
+   "Lys NZ"
+  ],
+  "partners": [
+   "PLP"
+  ],
+  "bond_changes": [
+   {
+    "rule": "P6",
+    "atoms": [
+     "A/LYS 265/NZ",
+     "A/PLP 1265/C4A"
+    ],
+    "new_order": "double"
+   }
+  ],
+  "charge_changes": 1,
+  "charge_changes_unique": 1,
+  "charge_changes_atoms": [
+   "A/PLP 1265/N1"
+  ],
+  "rules": [
+   "P6"
+  ],
+  "histidines": [],
+  "hydrogens_differ": 3,
+  "hydrogens_differ_unique": 3,
+  "residue_charges": [
+   {
+    "residue": "A/LYS 265",
+    "with": 1,
+    "without": 1
+   }
+  ],
+  "residue_charge_changes": 0,
+  "partner_charges": [
+   {
+    "residue": "A/PLP 1265",
+    "with": -2,
+    "without": -3
+   }
+  ],
+  "valence_errors_with": [],
+  "valence_errors_without": [],
+  "warnings": 1,
+  "h2_warnings": 0,
+  "hydride_warnings_with": 0,
+  "hydride_warnings_without": 0,
+  "differ_by_category": {
+   "Lys NZ": 1,
+   "partner": 2
+  }
+ },
+ {
+  "pdb": "9SYN",
+  "title": "TEAD4 (myristoyl-Lys amide)",
+  "resolution": 1.3,
+  "anchors": 1,
+  "anchors_unique": 1,
+  "anchor_types": [
+   "Lys NZ"
+  ],
+  "partners": [
+   "MYR"
+  ],
+  "bond_changes": [],
+  "charge_changes": 0,
+  "charge_changes_unique": 0,
+  "charge_changes_atoms": [],
+  "rules": [
+   "P4"
+  ],
+  "histidines": [],
+  "hydrogens_differ": 0,
+  "hydrogens_differ_unique": 0,
+  "residue_charges": [
+   {
+    "residue": "A/LYS 344",
+    "with": 0,
+    "without": 0
+   }
+  ],
+  "residue_charge_changes": 0,
+  "partner_charges": [
+   {
+    "residue": "A/MYR 501",
+    "with": 0,
+    "without": 0
+   }
+  ],
+  "valence_errors_with": [],
+  "valence_errors_without": [],
+  "warnings": 0,
+  "h2_warnings": 0,
+  "hydride_warnings_with": 0,
+  "hydride_warnings_without": 0,
+  "differ_by_category": {}
+ },
+ {
+  "pdb": "6H5G",
+  "title": "Type I dehydroquinase (Lys secondary amine)",
+  "resolution": 1.04,
+  "anchors": 1,
+  "anchors_unique": 1,
+  "anchor_types": [
+   "Lys NZ"
+  ],
+  "partners": [
+   "FQZ"
+  ],
+  "bond_changes": [],
+  "charge_changes": 1,
+  "charge_changes_unique": 1,
+  "charge_changes_atoms": [
+   "A/LYS 170/NZ"
+  ],
+  "rules": [
+   "P5"
+  ],
+  "histidines": [],
+  "hydrogens_differ": 1,
+  "hydrogens_differ_unique": 1,
+  "residue_charges": [
+   {
+    "residue": "A/LYS 170",
+    "with": 1,
+    "without": 0
+   }
+  ],
+  "residue_charge_changes": 1,
+  "partner_charges": [
+   {
+    "residue": "A/FQZ 301",
+    "with": -1,
+    "without": -1
+   }
+  ],
+  "valence_errors_with": [],
+  "valence_errors_without": [],
+  "warnings": 0,
+  "h2_warnings": 0,
+  "hydride_warnings_with": 0,
+  "hydride_warnings_without": 0,
+  "differ_by_category": {
+   "Lys NZ": 1
+  }
+ },
+ {
+  "pdb": "5INH",
+  "title": "Autotaxin-boronic acid fragment (Thr OG1-B; Asn-glycans)",
+  "resolution": 1.84,
+  "anchors": 4,
+  "anchors_unique": 4,
+  "anchor_types": [
+   "Asn/Gln/Trp N",
+   "Ser/Thr/Tyr O"
+  ],
+  "partners": [
+   "6C1",
+   "NAG"
+  ],
+  "bond_changes": [],
+  "charge_changes": 1,
+  "charge_changes_unique": 1,
+  "charge_changes_atoms": [
+   "A/6C1 914/B2"
+  ],
+  "rules": [
+   "P8",
+   "P9",
+   "L4"
+  ],
+  "histidines": [],
+  "hydrogens_differ": 0,
+  "hydrogens_differ_unique": 0,
+  "residue_charges": [
+   {
+    "residue": "A/ASN 410",
+    "with": 0,
+    "without": 0
+   },
+   {
+    "residue": "A/ASN 524",
+    "with": 0,
+    "without": 0
+   },
+   {
+    "residue": "A/ASN 53",
+    "with": 1,
+    "without": 1
+   },
+   {
+    "residue": "A/THR 209",
+    "with": 0,
+    "without": 0
+   }
+  ],
+  "residue_charge_changes": 0,
+  "partner_charges": [
+   {
+    "residue": "A/6C1 914",
+    "with": -1,
+    "without": 0
+   },
+   {
+    "residue": "A/NAG 910",
+    "with": 0,
+    "without": 0
+   },
+   {
+    "residue": "B/NAG 1",
+    "with": 0,
+    "without": 0
+   },
+   {
+    "residue": "C/NAG 1",
+    "with": 0,
+    "without": 0
+   }
+  ],
+  "valence_errors_with": [],
+  "valence_errors_without": [
+   "A/6C1 914/B2"
+  ],
+  "warnings": 0,
+  "h2_warnings": 0,
+  "hydride_warnings_with": 0,
+  "hydride_warnings_without": 0,
+  "differ_by_category": {}
+ },
+ {
+  "pdb": "8AFB",
+  "title": "KRAS G12C-BI-0474 (Cys SG thioether)",
+  "resolution": 1.12,
+  "anchors": 1,
+  "anchors_unique": 1,
+  "anchor_types": [
+   "Cys SG"
+  ],
+  "partners": [
+   "LXD"
+  ],
+  "bond_changes": [
+   {
+    "rule": "L2",
+    "atoms": [
+     "A/LXD 203/C42",
+     "A/LXD 203/C40"
+    ],
+    "new_order": "single"
+   }
+  ],
+  "charge_changes": 0,
+  "charge_changes_unique": 0,
+  "charge_changes_atoms": [],
+  "rules": [
+   "P8",
+   "L2"
+  ],
+  "histidines": [],
+  "hydrogens_differ": 2,
+  "hydrogens_differ_unique": 2,
+  "residue_charges": [
+   {
+    "residue": "A/CYS 12",
+    "with": 0,
+    "without": 0
+   }
+  ],
+  "residue_charge_changes": 0,
+  "partner_charges": [
+   {
+    "residue": "A/LXD 203",
+    "with": 3,
+    "without": 3
+   }
+  ],
+  "valence_errors_with": [],
+  "valence_errors_without": [],
+  "warnings": 0,
+  "h2_warnings": 0,
+  "hydride_warnings_with": 0,
+  "hydride_warnings_without": 0,
+  "differ_by_category": {
+   "partner": 2
+  }
+ },
+ {
+  "pdb": "1WVF",
+  "title": "p-Cresol methylhydroxylase (Tyr OH-FAD 8\u03b1)",
+  "resolution": 1.3,
+  "anchors": 1,
+  "anchors_unique": 1,
+  "anchor_types": [
+   "Ser/Thr/Tyr O"
+  ],
+  "partners": [
+   "FAD"
+  ],
+  "bond_changes": [],
+  "charge_changes": 1,
+  "charge_changes_unique": 1,
+  "charge_changes_atoms": [
+   "A/FAD 599/N3"
+  ],
+  "rules": [
+   "P8"
+  ],
+  "histidines": [],
+  "hydrogens_differ": 1,
+  "hydrogens_differ_unique": 1,
+  "residue_charges": [
+   {
+    "residue": "A/TYR 384",
+    "with": 0,
+    "without": 0
+   }
+  ],
+  "residue_charge_changes": 0,
+  "partner_charges": [
+   {
+    "residue": "A/FAD 599",
+    "with": -2,
+    "without": -3
+   }
+  ],
+  "valence_errors_with": [],
+  "valence_errors_without": [],
+  "warnings": 0,
+  "h2_warnings": 0,
+  "hydride_warnings_with": 0,
+  "hydride_warnings_without": 1,
+  "differ_by_category": {
+   "partner": 1
+  }
+ },
+ {
+  "pdb": "3KAN",
+  "title": "D-dopachrome tautomerase-4-IPP (N-terminal Pro N-aryl)",
+  "resolution": 1.13,
+  "anchors": 3,
+  "anchors_unique": 1,
+  "anchor_types": [
+   "N-terminal N"
+  ],
+  "partners": [
+   "RW1"
+  ],
+  "bond_changes": [],
+  "charge_changes": 3,
+  "charge_changes_unique": 1,
+  "charge_changes_atoms": [
+   "A/PRO 1/N",
+   "B/PRO 1/N",
+   "C/PRO 1/N"
+  ],
+  "rules": [
+   "P5"
+  ],
+  "histidines": [],
+  "hydrogens_differ": 0,
+  "hydrogens_differ_unique": 0,
+  "residue_charges": [
+   {
+    "residue": "A/PRO 1",
+    "with": 0,
+    "without": 1
+   },
+   {
+    "residue": "B/PRO 1",
+    "with": 0,
+    "without": 1
+   },
+   {
+    "residue": "C/PRO 1",
+    "with": 0,
+    "without": 1
+   }
+  ],
+  "residue_charge_changes": 3,
+  "partner_charges": [
+   {
+    "residue": "A/RW1 120",
+    "with": 0,
+    "without": 0
+   },
+   {
+    "residue": "B/RW1 120",
+    "with": 0,
+    "without": 0
+   },
+   {
+    "residue": "C/RW1 120",
+    "with": 0,
+    "without": 0
+   }
+  ],
+  "valence_errors_with": [],
+  "valence_errors_without": [
+   "A/PRO 1/N",
+   "B/PRO 1/N",
+   "C/PRO 1/N"
+  ],
+  "warnings": 0,
+  "h2_warnings": 0,
+  "hydride_warnings_with": 0,
+  "hydride_warnings_without": 3,
+  "differ_by_category": {}
+ }
+]

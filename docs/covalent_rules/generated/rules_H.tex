@@ -1,0 +1,11 @@
+\begin{longtable}{@{}>{\raggedright\arraybackslash}p{0.75cm}>{\raggedright\arraybackslash}p{7.4cm}>{\raggedright\arraybackslash}p{5.9cm}>{\raggedright\arraybackslash}p{1.65cm}@{}}
+\caption{Covalent links in the hydrogen step of the workflow (rules H1--H2).}\label{tab:rulesH}\\
+\toprule ID & Condition and action & Rationale & Source \\ \midrule
+\endfirsthead
+\toprule ID & Condition and action & Rationale & Source \\ \midrule
+\endhead
+\bottomrule
+\endfoot
+\textbf{H1} & \textbf{Bonds of covalent links}\newline\textit{If:} The final Hydride step (run and recompute), for the links of D1 in its structure.\newline\textit{Then:} Before Hydride the contacts of hetero residues that overlap the protein (D1) are removed from the bond list and the bond orders of rules L1, L2, L5 and P6 are set in it; both changes stay in the written result (no bond for a contact; \_chem\_comp\_bond of the partner component, value order of the copied \_struct\_conn row of a C=N link). & Hydride derives the hydrogens from charges and bond orders, and the result should state the bonds the charges were assigned for: a contact kept as a bond would take hydrogens from both atoms and give them impossible valences. The changes depend on the structure only, so a recompute with manually changed charges gets the same bonds. & [38, 56]\newline \textsf{D} \\ \midrule
+\textbf{H2} & \textbf{Valence check}\newline\textit{If:} The written structure: both atoms of every bond between a canonical amino acid and a hetero residue (peptide bonds to caps and modified residues included), the heavy neighbours of the hetero atom and the other atoms of an anchored carboxyl group or imidazole ring.\newline\textit{Then:} A warning per hetero residue if the formal charge of such an atom differs from hydrogens + sum of bond orders $-$ valence (C 4, N 3, O 2, S 2, halogens 1; boron 3 - bonds), or if such a carbon with aromatic bonds has more hydrogens than in the CCD definition of its component. & Flags links whose charges, hydrogens and bonds disagree: charges edited by hand, chemistry the rules do not cover, or bonds between overlapping atoms. A ring carbon that took a hydrogen in place of a bond has a valid valence and would otherwise pass. & --\newline \textsf{D} \\ 
+\end{longtable}

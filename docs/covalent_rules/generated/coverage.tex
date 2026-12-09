@@ -1,0 +1,35 @@
+\begin{longtable}{@{}>{\raggedright\arraybackslash}p{5.0cm}c>{\raggedright\arraybackslash}p{4.6cm}>{\raggedright\arraybackslash}p{4.6cm}@{}}
+\caption{Branches of the rules exercised by the unit tests (number of tests), by the CIF runs of the validation set of the regression inputs and by the extended validation set (entries).}\label{tab:coverage}\\
+\toprule Branch & Unit tests & Regression inputs & Extended set \\ \midrule \endfirsthead
+\toprule Branch & Unit tests & Regression inputs & Extended set \\ \midrule \endhead
+\bottomrule \endfoot
+L1 addition, C=O (over-valent carbon) & 1 & \footnotesize 3HGN & \footnotesize 6GCH, 7GCH \\
+L1 addition, C$\equiv$N (over-valent carbon) & 0 & \footnotesize \textit{none} & \footnotesize 3I06, 3KWZ, 6EZP \\
+L1 tetrahedral branch, C=O (aldehyde) & 1 & \footnotesize \textit{none} & \footnotesize 1H2Y, 3OVX, 4ITB, 4OOY, 8KH9 \\
+L1 tetrahedral branch, C=C (heme) & 1 & \footnotesize 4EIC & \footnotesize 1J0P, 1M1Q, 2EWI, 3CU4, 3DR0, 3ZTM, 4EIC, 4JEA \\
+L1 ring double bonds moved (heme c as HEC) & 1 & \footnotesize 4EIC & \footnotesize 1J0P, 1M1Q, 3ZTM, 4EIC \\
+L2 conjugate addition & 1 & \footnotesize 8AFB & \footnotesize \textit{none} \\
+L3 oxyanion & 1 & \footnotesize 3HGN & \footnotesize 6GCH, 7GCH \\
+L3 hydroxyl, p$K_\mathrm{a}$ & 1 & \footnotesize \textit{none} & \footnotesize 4OOY, 9I24 \\
+L3 hydroxyl, fewer than two donors & 2 & \footnotesize 2QXI & \footnotesize 1H2Y, 1PPB \\
+L3 hemithioketal, flagged & 1 & \footnotesize 7LB7, 7TDU & \footnotesize 3OVX, 4ITB, 8KH9 \\
+L4 boronate & 1 & \footnotesize 4BD1, 5INH & \footnotesize 7ATM \\
+L5 acyl group without its carbonyl O & 2 & \footnotesize \textit{none} & \footnotesize \textit{none} \\
+P1 His bound to a metal & 2 & \footnotesize \textit{none} & \footnotesize \textit{none} \\
+P2 His, hydrogen-bonded free N & 0 & \footnotesize 2QXI, 3I03 & \footnotesize 1PPB, 2X5X, 9I24 \\
+P3 His, imidazolium (p$K_\mathrm{a}$) & 1 & \footnotesize \textit{none} & \footnotesize \textit{none} \\
+P3 His, neutral (p$K_\mathrm{a}$) & 2 & \footnotesize \textit{none} & \footnotesize 2B5Z, 2F5V, 2GZ5, 2VFR, 3FDY, 3FW9, 4H7U, 7PBG, 7ZZK, 9KP8 \\
+P3 His, both ring N bound & 1 & \footnotesize \textit{none} & \footnotesize \textit{none} \\
+His neutral, ND1 substituted (ND1 $+1$ / NE2 $-1$) & 1 & \footnotesize \textit{none} & \footnotesize 2VFR, 3FW9, 7ZZK, 9KP8 \\
+P4 acylated amine & 0 & \footnotesize 9SYN & \footnotesize \textit{none} \\
+P5 ammonium & 1 & \footnotesize 6H5G & \footnotesize 2B5Z \\
+P5 neutral amine & 1 & \footnotesize 3KAN & \footnotesize \textit{none} \\
+P5 quaternary ammonium & 1 & \footnotesize \textit{none} & \footnotesize \textit{none} \\
+P6 Schiff base & 1 & \footnotesize 1C3W, 2W8T & \footnotesize 1W3T \\
+P7 ester of the double-bonded O ($+1$/$-1$) & 1 & \footnotesize 1CXP, 1EXP & \footnotesize \textit{none} \\
+P7 ester of the single-bonded O (0/0) & 1 & \footnotesize 1CXP, 6Y7A & \footnotesize \textit{none} \\
+P8 sulfonium & 1 & \footnotesize 1CXP & \footnotesize \textit{none} \\
+P8 no hydrogen (Cys, Ser, Thr, Tyr) & 0 & \footnotesize 1WVF, 2QXI, 2ZOI, 3HGN, 4BD1, 4EIC, 5A93, 5INH, 5KSC, 7LB7, 7TDU, 8AFB & \footnotesize 1H2Y, 1J0P, 1M1Q, 1ONG, 1PPB, 2EWI, 2ZQA, 3CU4, 3DR0, 3FW9, 3I06, 3KWZ, 3NDE, 3OVX, 3VYP, 3ZTM, 4EIC, 4GOG, 4ITB, 4JEA, 4OOY, 6EZP, 6GCH, 6MZ1, 6N6V, 7ATM, 7GCH, 7ZZK, 8KH9, 9I24 \\
+P9 Asn, Gln, Trp N & 0 & \footnotesize 1CXP, 5INH, 5TKI, 7KML & \footnotesize 3FW9, 4H7U, 9KP8 \\
+P10 unsupported anchor & 0 & \footnotesize \textit{none} & \footnotesize 4CZS, 6S3M, 7ATM, 7XRL \\
+\end{longtable}

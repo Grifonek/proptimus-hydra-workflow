@@ -1,0 +1,289 @@
+{
+ "tree": "test_structures/after",
+ "runs": [
+  "1A6M/1A6M_cif",
+  "1A8E/1A8E_cif",
+  "1AAY/1AAY_cif",
+  "1ALK/1ALK_cif",
+  "1ATP/1ATP_cif",
+  "1CXP/1CXP_cif",
+  "1EHZ/1EHZ_cif",
+  "1EXR/1EXR_cif",
+  "1GOF/1GOF_cif",
+  "1IRO/1IRO_cif",
+  "1K4C/1K4C_cif",
+  "1LZN/1LZN_cif",
+  "1PLC/1PLC_cif",
+  "1RLA/1RLA_cif",
+  "1T69/1T69_cif",
+  "1T6U/1T6U_cif",
+  "1UZV/1uzv_cif",
+  "21FE/21FE_cif",
+  "2AHJ/2AHJ_cif",
+  "2KAU/2KAU_cif",
+  "2SOD/2SOD_cif",
+  "2YZ4/2YZ4_cif",
+  "3BYC/3BYC_cif",
+  "3CWH/3CWH_cif",
+  "3FHP/3FHP_cif",
+  "3HGN/3HGN_cif",
+  "3HS4/3HS4_cif",
+  "3KCO/3KCO_cif",
+  "3KS3/3KS3_cif",
+  "3L45/3L45_cif",
+  "3Q3L/3Q3L_cif",
+  "4AZU/4AZU_cif",
+  "4EIC/4EIC_cif",
+  "4aoc/4aoc_cif",
+  "5CG5/5CG5_cif",
+  "5INH/5INH_cif",
+  "5JPR/5JPR_cif",
+  "5MNZ/5MNZ_cif",
+  "5P21/5P21_cif",
+  "5TKI/5TKI_cif",
+  "6D54/6D54_cif",
+  "6KK8/6KK8_cif",
+  "6L46/6L46_cif",
+  "6L9C/6L9C_cif",
+  "7KKS/7KKS_cif",
+  "7KKW/7KKW_cif",
+  "7QOV/7QOV_cif",
+  "8AFB/8AFB_cif",
+  "8RK1/8RK1_cif",
+  "8W6X/8W6X_cif"
+ ],
+ "entries": [
+  "1A6M",
+  "1A8E",
+  "1AAY",
+  "1ALK",
+  "1ATP",
+  "1CXP",
+  "1EHZ",
+  "1EXR",
+  "1GOF",
+  "1IRO",
+  "1K4C",
+  "1LZN",
+  "1PLC",
+  "1RLA",
+  "1T69",
+  "1T6U",
+  "1UZV",
+  "21FE",
+  "2AHJ",
+  "2KAU",
+  "2SOD",
+  "2YZ4",
+  "3BYC",
+  "3CWH",
+  "3FHP",
+  "3HGN",
+  "3HS4",
+  "3KCO",
+  "3KS3",
+  "3L45",
+  "3Q3L",
+  "4AZU",
+  "4EIC",
+  "4aoc",
+  "5CG5",
+  "5INH",
+  "5JPR",
+  "5MNZ",
+  "5P21",
+  "5TKI",
+  "6D54",
+  "6KK8",
+  "6L46",
+  "6L9C",
+  "7KKS",
+  "7KKW",
+  "7QOV",
+  "8AFB",
+  "8RK1",
+  "8W6X"
+ ],
+ "contacts": 796,
+ "defaults": {
+  "distance_tolerance": "0.75",
+  "direction_angle": "70",
+  "ring_plane_angle": "45",
+  "flip_margin": "0.5",
+  "flip_angle": "100",
+  "flip_plane": "1.0"
+ },
+ "variants": [
+  {
+   "group": "distance_tolerance",
+   "value": "0.50",
+   "contacts": 770,
+   "changed": [],
+   "flips": []
+  },
+  {
+   "group": "distance_tolerance",
+   "value": "0.60",
+   "contacts": 781,
+   "changed": [],
+   "flips": []
+  },
+  {
+   "group": "distance_tolerance",
+   "value": "0.90",
+   "contacts": 815,
+   "changed": [
+    {
+     "run": "1GOF (CIF)",
+     "atom": "A/TYR 495/OH",
+     "default": 0,
+     "variant": -1
+    },
+    {
+     "run": "5TKI (CIF)",
+     "atom": "A/TYR 168/OH",
+     "default": 0,
+     "variant": -1
+    },
+    {
+     "run": "5TKI (CIF)",
+     "atom": "B/TYR 168/OH",
+     "default": 0,
+     "variant": -1
+    }
+   ],
+   "flips": []
+  },
+  {
+   "group": "distance_tolerance",
+   "value": "1.00",
+   "contacts": 826,
+   "changed": [
+    {
+     "run": "1GOF (CIF)",
+     "atom": "A/TYR 495/OH",
+     "default": 0,
+     "variant": -1
+    },
+    {
+     "run": "5TKI (CIF)",
+     "atom": "A/TYR 168/OH",
+     "default": 0,
+     "variant": -1
+    },
+    {
+     "run": "5TKI (CIF)",
+     "atom": "B/TYR 168/OH",
+     "default": 0,
+     "variant": -1
+    }
+   ],
+   "flips": []
+  },
+  {
+   "group": "direction_angle",
+   "value": "60",
+   "contacts": 798,
+   "changed": [],
+   "flips": []
+  },
+  {
+   "group": "direction_angle",
+   "value": "80",
+   "contacts": 788,
+   "changed": [],
+   "flips": []
+  },
+  {
+   "group": "direction_angle",
+   "value": "90",
+   "contacts": 762,
+   "changed": [],
+   "flips": []
+  },
+  {
+   "group": "ring_plane_angle",
+   "value": "30",
+   "contacts": 793,
+   "changed": [],
+   "flips": []
+  },
+  {
+   "group": "ring_plane_angle",
+   "value": "35",
+   "contacts": 794,
+   "changed": [],
+   "flips": []
+  },
+  {
+   "group": "ring_plane_angle",
+   "value": "60",
+   "contacts": 796,
+   "changed": [],
+   "flips": []
+  },
+  {
+   "group": "ring_plane_angle",
+   "value": "90",
+   "contacts": 796,
+   "changed": [],
+   "flips": []
+  },
+  {
+   "group": "flip_margin",
+   "value": "0.3",
+   "contacts": 796,
+   "changed": [],
+   "flips": []
+  },
+  {
+   "group": "flip_margin",
+   "value": "0.7",
+   "contacts": 796,
+   "changed": [],
+   "flips": []
+  },
+  {
+   "group": "flip_angle",
+   "value": "90",
+   "contacts": 796,
+   "changed": [],
+   "flips": []
+  },
+  {
+   "group": "flip_angle",
+   "value": "110",
+   "contacts": 796,
+   "changed": [],
+   "flips": []
+  },
+  {
+   "group": "flip_plane",
+   "value": "0.5",
+   "contacts": 796,
+   "changed": [],
+   "flips": []
+  },
+  {
+   "group": "flip_plane",
+   "value": "1.5",
+   "contacts": 796,
+   "changed": [],
+   "flips": []
+  }
+ ],
+ "margins": {
+  "excess": {
+   "value": 0.718,
+   "contact": "4aoc C/CA 1129/CA - C/ASP 115/OD1"
+  },
+  "angle": {
+   "value": 73.78,
+   "contact": "4aoc D/CA 1129/CA - D/ASP 115/OD1"
+  },
+  "ring_plane": {
+   "value": 35.903,
+   "contact": "3CWH A/MG 391/MG - A/HIS 220/NE2"
+  }
+ }
+}

@@ -44,8 +44,9 @@ donor still carries hydrogen depends on (i) whether coordination uses the only l
 that could otherwise hold a proton (thiolate S, pyridine-type N of His, amidate N)
 or leaves another one free (water, hydroxyl O), and (ii) how strongly the metal
 acidifies its ligand. The acidity of an O--H or N--H acid bound to a metal is estimated
-from the first hydrolysis constant of the metal aqua ion: the metal lowers the
-p$K_\mathrm{a}$ of the bound group by as much as it lowers that of water. The earlier steps
+from the first hydrolysis constant of the metal aqua ion, which stands for the water bound
+to the metal: a bound alcohol is as acidic as the bound water, and the p$K_\mathrm{a}$ of a
+bound phenol, sulfonamide or oxo-acid group is lowered by as much as that of water. The earlier steps
 of the workflow assign the formal charges of the protein (MoleculeKit, PROPKA) and of the
 ligands (curated table, CCD, Dimorphite-DL) without regard to metals; the rules change the
 charges of metal-binding groups only. Each decision is an integer \emph{formal charge}:
@@ -65,10 +66,12 @@ with biotite~\bib{kunzmann2023}.}}
   \emph{lanthanide} (La--Lu, Sc, Y), \emph{actinide} (Th--Cm), \emph{d/p-block} (all other metals).
   The oxidation state of a free ion is its formal charge from the ligand step of the
   workflow (curated table or CCD component code).
-\item Estimated p$K_\mathrm{a}$ of a metal-bound acid X--H: p$K_\mathrm{a}$(X--H) $-$
-  (p$K_\mathrm{w}$ $-$ p$K_\mathrm{a1}$(M)), with p$K_\mathrm{w}=14.0$ and p$K_\mathrm{a1}$
-  of the aqua ion (Table~\ref{tab:pka}); metals without a tabulated value use a class default
-  (Table~\ref{tab:acidity}).
+\item Estimated p$K_\mathrm{a}$ of a metal-bound acid X--H: p$K_\mathrm{a1}$(M) for an
+  alcohol (\R{P5}, \R{L7}); p$K_\mathrm{a}$(X--H) $-$ (p$K_\mathrm{w}$ $-$
+  p$K_\mathrm{a1}$(M)) for a phenol, a sulfonamide or the next dissociation of an oxo-acid
+  group (\R{P4}, \R{L5}, \R{L6}, \R{L2}), with
+  p$K_\mathrm{w}=14.0$ and p$K_\mathrm{a1}$ of the aqua ion (Table~\ref{tab:pka}); metals
+  without a tabulated value use a class default (Table~\ref{tab:acidity}).
 \item Tautomers as charges: with the bond orders of the structure, an N, O or S atom
   that should carry $n$ hydrogens gets the charge $n + \sum$ bond orders $-$ valence. A His
   bound through NE2 (HID) therefore has ND1 $+1$ / NE2 $-1$, the convention of the protein
@@ -81,7 +84,8 @@ with biotite~\bib{kunzmann2023}.}}
   (Section~\ref{sec:srefs}).
 \item Rule identifiers are written to the run log (\texttt{analysis/run\_log.json}, shown
   by the web application) and to \texttt{formal\_charges/metal\_sites.json}, so every
-  changed charge can be traced to a rule and its sources.
+  changed charge can be traced to a rule and its sources. The identifiers were renumbered in
+  December 2026, when the rule for a bridging imidazolate (formerly P3) became part of \R{P2}.
 \end{itemize}
 
 \section{Place in the workflow}
@@ -94,7 +98,7 @@ with biotite~\bib{kunzmann2023}.}}
 \node[box] (in) {Input PDB/mmCIF\\PDBFixer,\\renumbering};
 \node[box, right=of in] (lig) {Ligand charges\\curated table,\\CCD, Dimorphite-DL};
 \node[box, right=of lig] (prot) {Protein charges\\MoleculeKit\\(PROPKA)};
-\node[new, right=of prot] (rules) {Metal sites\\\R{D}, \R{P}, \R{W}, \R{L};\\flips \R{P11}};
+\node[new, right=of prot] (rules) {Metal sites\\\R{D}, \R{P}, \R{W}, \R{L};\\flips \R{P10}};
 \node[box, below=7mm of rules] (hyd) {Hydride: all H\\fragments \R{H3}};
 \node[box, left=of hyd] (wat) {Water H\\from MoleculeKit};
 \node[new, left=of wat] (ori) {Orient H at\\metal sites \R{H1},\\check \R{H2}};
@@ -108,7 +112,7 @@ The metal-site step (\texttt{services/metal\_services.py}) runs after the protei
 and before the final Hydride step, on the source structure of that step (heavy atoms;
 hydrogens of the ligand step are ignored). Only these atoms can change: the coordinating
 atom, the other oxygens of its carboxylate or oxo-acid group, the other N of its imidazole
-ring and the N--O oxygen of a hydroxamate. Metal charges are never changed. Changed atoms
+or pyrazole ring and the N--O oxygen of a hydroxamate. Metal charges are never changed. Changed atoms
 get the charge source ``Empirical rule'' in \texttt{charge\_sources.json}. The workflow
 removes the metal--ligand bonds before Hydride and moves the double bond of a His ring for
 an H on ND1; both are part of the hydrogen step, not of these rules. The hydrogen rules
@@ -139,21 +143,21 @@ Coordinating group & s-block & Lanthanides & d/p-block \\
 \endfoot
 Cys SG, ligand thiol/selenol & thiol kept, warning (\R{P1}, \R{L4}) & thiolate S$^-$ (\R{P1}, \R{L4}) & thiolate S$^-$ (\R{P1}, \R{L4}); long Zn--S flagged \\
 His, one ring N bound & \multicolumn{3}{>{\raggedright\arraybackslash}p{12.6cm}}{bound N without H, other ring N protonated (HID/HIE; \R{P2}); a substituted ring N gets no H} \\
-His, both ring N bound & tighter contact treated as P2 & tighter contact as P2 & imidazolate, $-1$ (\R{P3}) \\
-Imidazole-type ligand N--H & \multicolumn{3}{>{\raggedright\arraybackslash}p{12.6cm}}{bound N without H, H on the other, unsubstituted ring N (\R{L12})} \\
-Asp, Glu, C-terminus, ligand COOH, carbamate & \multicolumn{3}{>{\raggedright\arraybackslash}p{12.6cm}}{carboxylate, $-1$ (\R{P4}, \R{L1})} \\
-Phosphate, sulfate (O--H group) & \multicolumn{3}{>{\raggedright\arraybackslash}p{12.6cm}}{every coordinated O--H deprotonated; O--H not bound to a metal keep the state of the earlier steps (\R{L2})} \\
-Hydroxamic acid & \multicolumn{3}{>{\raggedright\arraybackslash}p{12.6cm}}{hydroxamate, N--O$^-$ (\R{L3})} \\
-Tyr OH, ligand phenol & kept (estimated p$K_\mathrm{a}$ $\ge$ 7.7; \R{P5}, \R{L6}) & phenolate, $-1$ (\R{P5}, \R{L6}) & phenolate, $-1$ (\R{P5}, \R{L6}) \\
-Ser/Thr OH, ligand alcohol & kept (\R{P6}, \R{L7}) & kept (\R{P6}, \R{L7}) & kept; alkoxide for Fe$^{3+}$, Al$^{3+}$, Ga$^{3+}$, Cr$^{3+}$, Hg$^{2+}$, Mn$^{3+}$, Co$^{3+}$ or if C--O--M $>160.5^\circ$ (\R{P6}, \R{L7}) \\
-Peptide N (not Pro, not N-term.) & unchanged, warning (\R{P12}) & unchanged, warning (\R{P12}) & amidate N$^-$ for Cu(II), Ni, Pd, Pt, Fe(III), Co(III) (\R{P7}); others unchanged, warning (\R{P12}) \\
-N-terminal NH$_3^+$, Lys NZ, ligand ammonium & neutral amine, warning (\R{P8}, \R{P9}, \R{L8}) & \multicolumn{2}{>{\raggedright\arraybackslash}p{8.2cm}}{neutral amine, $0$ (\R{P8}, \R{P9}, \R{L8})} \\
-Sulfonamide N--H & unchanged (\R{L5}) & sulfonamide anion (\R{L5}) & sulfonamide anion (\R{L5}) \\
-Ligand amide N--H & unchanged, warning (\R{L10}) & unchanged, warning (\R{L10}) & amidate for Cu(II), Ni, Pd, Pt, Fe(III), Co(III) (\R{L9}); others unchanged (\R{L10}) \\
-Carbonyl O, Asn/Gln O, Met SD, ether O, pyridine-type N & \multicolumn{3}{>{\raggedright\arraybackslash}p{12.6cm}}{no change (\R{P10}, \R{L11})} \\
-Asn/Gln amide N or His ring C facing a metal & \multicolumn{3}{>{\raggedright\arraybackslash}p{12.6cm}}{side chain flipped (atoms exchange positions), then treated as above; not in neutron structures (\R{P11})} \\
+His, both ring N bound & tighter contact treated as one bound N, warning (\R{P2}) & tighter contact as one bound N, warning (\R{P2}) & imidazolate, $-1$, between two d/p-block ions; with one d/p-block ion its contact as one bound N, warning (\R{P2}) \\
+Imidazole or pyrazole ligand, one ring N bound & \multicolumn{3}{>{\raggedright\arraybackslash}p{12.6cm}}{bound N without H, H on the other, unsubstituted ring N, also if the earlier steps assigned an azolate; azolate only between two d/p-block ions (\R{L12})} \\
+Asp, Glu, C-terminus, ligand COOH, carbamate & \multicolumn{3}{>{\raggedright\arraybackslash}p{12.6cm}}{carboxylate, $-1$ (\R{P3}, \R{L1})} \\
+Phosphate, phosphonate, sulfate (O--H group) & first dissociation; second (p$K_\mathrm{a}$ 7.2) with Mg, Ca, not with Na, K; HPO$_4^{2-}$ kept (\R{L2}) & mono- and dianion; HPO$_4^{2-}$ kept (\R{L2}) & mono- and dianion; HPO$_4^{2-}$ kept except at Fe$^{3+}$, Al$^{3+}$, Ga$^{3+}$, Cr$^{3+}$, Hg$^{2+}$, Mn$^{3+}$, Co$^{3+}$ (\R{L2}) \\
+Hydroxamic acid & \multicolumn{3}{>{\raggedright\arraybackslash}p{12.6cm}}{hydroxamate, N--O$^-$ (\R{L3}); warning at Zn} \\
+Tyr OH, ligand phenol & kept (estimated p$K_\mathrm{a}$ $\ge$ 7.7; \R{P4}, \R{L6}) & phenolate, $-1$, warning (\R{P4}, \R{L6}) & phenolate, $-1$ (\R{P4}, \R{L6}); warning unless Fe(III) or heme Fe (a ligand phenol: or Cu(II)) \\
+Ser/Thr OH, ligand alcohol & kept (\R{P5}, \R{L7}) & kept (\R{P5}, \R{L7}) & kept, warning; alkoxide for Fe$^{3+}$, Al$^{3+}$, Ga$^{3+}$, Cr$^{3+}$, Hg$^{2+}$, Mn$^{3+}$, Co$^{3+}$ (\R{P5}, \R{L7}) \\
+Peptide N (not Pro, not N-term.) & unchanged, warning (\R{P11}) & unchanged, warning (\R{P11}) & amidate N$^-$ for Cu(II), Ni, Pd, Pt, and for Fe(III), Co(III) with a warning (\R{P6}); others unchanged, warning (\R{P11}) \\
+N-terminal NH$_3^+$, Lys NZ, ligand ammonium & kept, warning (\R{P7}, \R{P8}, \R{L8}) & \multicolumn{2}{>{\raggedright\arraybackslash}p{8.2cm}}{neutral amine, $0$ (\R{P7}, \R{P8}, \R{L8})} \\
+Sulfonamide N--H & unchanged (\R{L5}) & sulfonamide anion, warning (\R{L5}) & sulfonamide anion (\R{L5}); warning unless Zn(II) \\
+Ligand amide N--H & unchanged, warning (\R{L10}) & unchanged, warning (\R{L10}) & amidate for Cu(II), Ni, Pd, Pt, and for Fe(III), Co(III) with a warning (\R{L9}); others unchanged (\R{L10}) \\
+Carbonyl O, Asn/Gln O, Met SD, ether O, pyridine-type N & \multicolumn{3}{>{\raggedright\arraybackslash}p{12.6cm}}{no change (\R{P9}, \R{L11})} \\
+Asn/Gln amide N or His ring C facing a metal & \multicolumn{3}{>{\raggedright\arraybackslash}p{12.6cm}}{side chain flipped (atoms exchange positions), then treated as above; not in neutron structures (\R{P10})} \\
 Water on free ion(s) & \multicolumn{3}{>{\raggedright\arraybackslash}p{12.6cm}}{OH$^-$ if the lowest p$K_\mathrm{a1}$ is below the pH (\R{W1}, Table~\ref{tab:pka}); at pH~7 OH$^-$ only for Fe$^{3+}$, Al$^{3+}$, Ga$^{3+}$, Cr$^{3+}$, Hg$^{2+}$, Mn$^{3+}$, Co$^{3+}$} \\
-Water bridging $\ge 2$ free d/p-block ions & -- & -- & OH$^-$ if both M--O $\le d_\mathrm{ref}+\bridgetol$~Å (\R{W2}) \\
+Water bridging $\ge 2$ free d/p-block ions & -- & -- & OH$^-$ (\R{W2}) \\
 Water on a cofactor metal (heme Fe, \dots) & \multicolumn{3}{>{\raggedright\arraybackslash}p{12.6cm}}{H$_2$O, flagged (\R{W3})} \\
 \end{longtable}}
 
@@ -236,16 +240,34 @@ charge of the ion assigned by the ligand step of the workflow (\R{D1}).}
 \subsection{Acidity of groups}
 \begin{table}[H]
 \centering\small
-\caption{p$K_\mathrm{a}$ values (25\,\textdegree C, rounded) used for metal-bound acids
-(rules \R{P5}, \R{P6}, \R{L5}--\R{L7}) and the aqua-ion p$K_\mathrm{a1}$ assumed for metals
-without a tabulated value.}
+\caption{p$K_\mathrm{a}$ values (25\,\textdegree C, rounded) of the free acids used for
+metal-bound phenols, sulfonamides and oxo-acid groups (rules \R{P4}, \R{L5}, \R{L6}, \R{L2};
+for the oxo acids the successive dissociations; the alcohol value is given for comparison,
+\R{P5} and \R{L7} use p$K_\mathrm{a1}$ of the metal) and the aqua-ion p$K_\mathrm{a1}$ assumed
+for metals without a tabulated value.}
 \label{tab:acidity}
 \input{generated/acidity.tex}
+\end{table}
+
+\subsection{Thresholds}
+\begin{table}[H]
+\centering\small
+\caption{Thresholds of the rules. Except for the distance tolerance and the Zn--S marker they
+were chosen for this implementation and are not published values; their effect on the decisions
+is examined in Section~\ref{sec:sens}.}
+\label{tab:thresholds}
+\input{generated/thresholds.tex}
 \end{table}
 
 \needspace{12\baselineskip}
 \section{Validation}
 \label{sec:val}
+The rules rest on the cited literature; no rule or threshold was fitted to the structures of
+this section. The data sets serve to verify that each rule is implemented as stated and to
+show what the rules change. They are not a measure of how often the rules are right: where a
+correctly implemented rule disagrees with an experiment, the structure stays in the set and
+the disagreement is listed (Table~\ref{tab:neutrondiff}, Section~\ref{sec:lim}).
+
 Both data sets are part of the regression inputs of the workflow
 (\texttt{test\_structures/inputs}). Each structure was processed twice by the same commit of
 the workflow (\texttt{\valcommit}), with the parameters of the web application (pH \webph,
@@ -258,24 +280,26 @@ run with the rules and matched by their original identity.
 
 \subsection{Comparison with neutron structures}
 Neutron diffraction locates hydrogen (deuterium) atoms directly, so it measures the
-protonation states independently of the rules. The same entries, however, were used while
-the rules were developed (Section~\ref{sec:tuned}), so the comparison is not a test on
-unseen data. Neutron structures of the PDB (state of December 2026) with a metal ion bound
-were selected before the comparison, one entry per protein family and type of metal site
-(the highest-resolution one); Mn superoxide dismutase is included in both redox states and
-xylose isomerase in two metal forms. Of the \neuselected{} entries selected, \neuremoved{}
-were removed after the first comparison because they repeat the protein and the rules of
-another input of the regression test (carbonic anhydrase II at two pH values and with
-acetazolamide, rubredoxin, H-Ras and the lectin LecB); all of them agreed with the rules
-in that comparison. The workflow received the deposited models without their H/D atoms.
+protonation states independently of the rules. The rules for donor atoms (\R{P}, \R{W},
+\R{L}) rest on the literature (revised in December 2026); one parameter of the detection of
+contacts, however, was fixed after looking at these entries (Section~\ref{sec:tuned}), so the
+comparison is not entirely a test on unseen data. Neutron structures of the PDB (state of
+December 2026) with a metal ion bound were selected before the comparison, one entry per
+protein family and type of metal site (the highest-resolution one); Mn superoxide dismutase is
+included in both redox states and xylose isomerase in two metal forms. Of the \neuselected{}
+entries selected, \neuremoved{} were removed after the first comparison because they repeat
+the protein and the rules of another input of the regression test (carbonic anhydrase II at
+two pH values and with acetazolamide, rubredoxin, H-Ras and the lectin LecB); all of them
+agreed with the rules in that comparison. The workflow received the deposited models without
+their H/D atoms.
 
 \paragraph{What is scored.} Every contact accepted by \R{D2}/\R{D3} and every atom whose
 charge the rules changed without coordinating a metal is compared if its residue carries
 modelled H/D atoms in the deposited model (\neunohd{} atoms in residues without any H/D are
-not): the number of H/D positions on the atom (summed occupancy $\ge \ambighi$) against the
-number of hydrogens in the two results. \neuambiguous{} atom(s) with an ambiguous occupancy
-(\ambiglo--\ambighi) are excluded. An atom without any H/D is informative only where the
-model shows that hydrogens were placed there: a His ring N whose other ring N carries H/D,
+not; see below): the number of H/D positions on the atom (summed occupancy $\ge \ambighi$)
+against the number of hydrogens in the two results. \neuambiguous{} atom(s) with an ambiguous
+occupancy (\ambiglo--\ambighi) are excluded. An atom without any H/D is informative only where
+the model shows that hydrogens were placed there: a His ring N whose other ring N carries H/D,
 and a backbone N. Every other zero (Cys S, hydroxyl O, water, carboxylate, ligand atoms)
 means ``deprotonated or not modelled'', because depositors often do not model these D atoms;
 these \neuuninf{} uninformative zeros are listed separately (Table~\ref{tab:neutronzero}) and
@@ -300,66 +324,69 @@ interval. Leaving out one entry at a time, the difference ranges from \neuloomin
 8W6X it is \neuxdiff{} points (\neuxdifflo{} to \neuxdiffhi{}; decisive pairs \neuxb{} :
 \neuxc{} on \neuxn{} atoms). With the uninformative zeros included the decisive pairs are
 \neuallb{} : \neuallc{} on \neualln{} atoms, a difference of \neualldiff{} points
-(\neualldifflo{} to \neualldiffhi{}); most of the added pairs are metal-bound cysteines, where
-the rules predict a thiolate and the model shows no D.
+(\neualldifflo{} to \neualldiffhi{}).
 
 \paragraph{Rules.} Table~\ref{tab:rulesacc} gives the accuracy per rule. Only \neurulesok{}
 touch at least five atoms of the main statistics; \neurulesfew{} touch fewer and are not
-validated by these data. Of the water rules, \neuWrules{} occur; \R{W1} keeps most waters
-as water in both runs, so only \neuWoneb{} : \neuWonec{} of its \neuWonen{} atoms are decisive.
-\R{W2} does not occur in the main statistics and is therefore not tested. The rules changed
-the charge of \neunoncoordall{} atom(s) of the neutron entries that coordinate no metal
-(the other ring N of a His bound through one N); with H/D modelled, \neuncn{} of them enter
-the main statistics, with decisive pairs \neuncb{} : \neuncc{}, so the data show no damage to
-non-coordinating groups, but they also contain too few such atoms to exclude it.
+validated by these data. The rules changed the charge of \neunoncoordall{} atom(s) of the
+neutron entries that coordinate no metal; with H/D modelled, \neuncn{} of them enter the main
+statistics, with decisive pairs \neuncb{} : \neuncc{}.
 
 \paragraph{Disagreements.} The atoms on which the rules are wrong (Table~\ref{tab:neutrondiff})
 mark the limits of the rules: aqua-ion constants are not transferable to every protein site
 (water on Fe(III) with four tyrosinate ligands in FutA, \sbib{8RK1}; the Cu-bound OD of
 copper nitrite reductase, \sbib{6L46}, which \R{W1} keeps as a water because the
 p$K_\mathrm{a1}$ of Cu$^{2+}$ lies above the pH); ferryl intermediates are not covered by
-\R{W3} (Fe(IV)--OH of ascorbate peroxidase, \sbib{5JPR}). Further disagreements concern a chain of
-Mn superoxide dismutase whose solvent ligands are modelled with one D atom each, whereas the
-other chain shows the D$_2$O ligand described for Mn(II) \sbib{7KKW}, and a D/H atom
-modelled on the Cu-bound cysteine of amicyanin \sbib{3L45}. In the earlier comparison the
-6L46 hydroxide agreed only because a copper position of low occupancy (alternate location B
-without an A) made the water bridging (\R{W2}); the workflow now removes that position with
-the alternate location it does not choose, and the water is scored as wrong. Without the rules, the workflow
-disagrees on the decisive atoms at histidine ring N (hydrogen on the metal-bound N, as the
-p$K_\mathrm{a}$ predictor does not see the metal), the N-terminal amine of the histidine brace
-\sbib{5TKI} and the hydroxide on Mn(III) \sbib{7KKS}.
+\R{W3} (Fe(IV)--OH of ascorbate peroxidase, \sbib{5JPR}). Further disagreements
+concern a chain of Mn superoxide dismutase whose solvent ligands are modelled with one D atom
+each, whereas the other chain shows the D$_2$O ligand described for Mn(II) \sbib{7KKW}, and a
+D/H atom modelled on the Cu-bound cysteine of amicyanin \sbib{3L45}. The 6L46 hydroxide
+agreed in an earlier comparison only because a copper (occupancy 0.10) and a sodium position
+(0.16) made the water bridging (\R{W2}); \R{D6} no longer treats such positions as metal
+centres, and the water is scored as wrong. Without the rules, the workflow disagrees mostly at
+histidines (hydrogen on the metal-bound N, as the p$K_\mathrm{a}$ predictor does not see the
+metal), further at water and backbone N.
 
-\paragraph{Tuned parameters.}\label{sec:tuned} These neutron entries were used while the rules
-were developed, and some parameters or decisions were fixed after looking at them: the
-minimum X--D--M angle of \R{D3} (\minangle°), the distance tolerance of \R{D2} (\tol~Å), the
-bridge tolerance of \R{W2} (\bridgetol~Å; introduced for a water of xylose isomerase,
-\sbib{3KCO}, whose two Ni are now one ion in two alternative positions, so the water bridges
-nothing; see the re-evaluation below), the minimum metal occupancy of
-\R{D6} (\minmetalocc) and the omission of a bridging-alkoxide rule (the glucose O2 bridging
-two Ni ions in the same structure carries a D atom; its hydrogen cannot avoid both metals and
-is reported by \R{H2}). The thresholds are not validated on external data; no other suitable
-neutron structures with metal sites exist to hold out. As a sensitivity check, atoms of the comparison with a
-contact (or a contact rejected by \R{D3}) within \thranglemargin° of the \R{D3} angle, within
-\thrdistmargin~Å of $d_\mathrm{ref}+\tol$~Å or, for water on free d/p-block ions, within
-\thrdistmargin~Å of the \R{W2} limit $d_\mathrm{ref}+\bridgetol$~Å were removed:
-\thrsensitive{} atoms of the main statistics are this close to a threshold
-(\thrsensitivedecisive{} of them decisive), and without them the decisive pairs are \thrb{} :
-\thrc{} and the difference \thrdiff{} points (\thrdifflo{} to \thrdiffhi{}). Contacts beyond
-the distance limit are not recorded by the workflow, and a donor whose only contacts \R{D3}
-rejects is not compared, so donors just outside either threshold are not part of the comparison
-at all.
+\paragraph{Tuned parameters.}\label{sec:tuned} The minimum metal occupancy of \R{D6}
+(\minmetalocc) was set after looking at these entries: a copper (occupancy 0.10) and a sodium
+position (0.16) of copper nitrite reductase \sbib{6L46} would make a Cu-bound water a bridging
+hydroxide (\R{W2}); the neutron model shows one D on that water, so the limit costs this
+agreement (see above). The direction thresholds of \R{D3} and
+the distance tolerance of \R{D2} are not validated on external data either
+(Section~\ref{sec:sens}); no other suitable neutron structures with metal sites exist to hold
+out. As a check, atoms of the comparison with a contact (or a contact rejected by \R{D3})
+within \thranglemargin° of the \R{D3} angle or within \thrdistmargin~Å of
+$d_\mathrm{ref}+\tol$~Å were removed: \thrsensitive{} atoms of the main statistics are this
+close to a threshold (\thrsensitivedecisive{} of them decisive), and without them the decisive
+pairs are \thrb{} : \thrc{} and the difference \thrdiff{} points (\thrdifflo{} to
+\thrdiffhi{}). Contacts beyond the distance limit are not recorded by the workflow, and a donor
+whose only contacts \R{D3} rejects is not compared, so donors just outside either threshold are
+not part of the comparison at all.
 
-\paragraph{Re-evaluation of the bridge tolerance.} After the 3KCO water stopped being a case of
-\R{W2}, the bridge tolerance was re-evaluated (issue \#29) by applying the rules to every
-structure of the regression set with 0, 0.25, 0.5 and 0.75~Å (\path{scripts/scan_bridge_tolerance.py}) (0.75~Å, the distance tolerance
-of \R{D2}, removes the limit). Waters bound to two or more free d/p-block ions occur only in
-arginase \sbib{1RLA}, one per subunit (Mn--O 2.36/2.42, 2.51/2.55 and 2.38/2.22~Å, 0.03 to
-0.36~Å above $d_\mathrm{ref}$); none of the neutron entries has such a water, so the value
-cannot be tested against observed hydrogens. With 0.5 and 0.75~Å the charges of all
-structures are identical; with 0.25~Å the water of subunit B, with 0~Å all three, become
-waters instead of the metal-bridging hydroxide described for this enzyme \bib{kanyo1996}.
-The value \bridgetol~Å is kept as the smallest of these that leaves the bridging hydroxide in
-all three subunits; it remains a choice made on the same structures, not a fitted parameter.
+\paragraph{Bridging water.} \R{W2} counts every free d/p-block ion in contact with the water
+(\R{D2}); the earlier bridge tolerance of 0.5~Å above $d_\mathrm{ref}$ was removed with the
+revision of the rules. A scan of that tolerance on the regression set (issue \#29; 0, 0.25,
+0.5 and 0.75~Å, where 0.75~Å equals the distance tolerance of \R{D2} and so removes the limit)
+had found waters bound to two or more free d/p-block ions only in arginase \sbib{1RLA}, one per
+subunit (Mn--O 2.36/2.42, 2.51/2.55 and 2.38/2.22~Å, 0.03 to 0.36~Å above $d_\mathrm{ref}$),
+and the same charges of all structures with 0.5 and 0.75~Å: the three waters are the
+metal-bridging hydroxide described for this enzyme \bib{kanyo1996} with and without the limit.
+None of the neutron entries has such a water, so \R{W2} is not tested against observed
+hydrogens.
+
+\neunotcompared{} metal-bound donors belong to residues without modelled H/D atoms and are not
+compared, because the deposited model does not tell an absent hydrogen from one that was not
+modelled. \neunotcomparedsingle{} of them are single-atom oxygen ligands
+(Table~\ref{tab:neutronnc}), for which the result of the workflow is wrong or uncertain: the six
+oxygen atoms of the dimanganese cluster of Mn catalase (6KK8, component \texttt{O}) get two
+hydrogens each, because the component carries no charge in the CCD and no rule decides the
+state of such ligands (they are flagged by \R{L11}, Section~\ref{sec:lim}), whereas the authors
+observed no hydrogen on the ordered bridging oxygen~\sbib{6KK8}. The hydroxide that bridges Ni and Fe in the oxidised [NiFe] hydrogenase (8W6X,
+component \texttt{OH}, occupancy 0.68) keeps its hydrogen (\R{L11}): the deposited model also holds
+alternate location B, in which Cys546 is the sulfenate \texttt{CSO} (occupancy 0.32), whose OD atom
+lies 0.40~Å from the hydroxide oxygen and whose SG is joined to that oxygen by a covalent bond in
+\texttt{\_struct\_conn}; the workflow keeps alternate location A (Cys546, a thiolate), so neither
+the sulfenate nor the bond is in the result.
 
 {\small
 \input{generated/neutron.tex}
@@ -416,6 +443,14 @@ vs.\ \pipefarNB\,\% (\pipefardiffB{}, \pipefardiffloB{} to \pipefardiffhiB{}).
 \parbox{0.95\linewidth}{\input{generated/pipeline_ph.tex}}
 \end{table}
 
+\begin{table}[H]
+\centering\small
+\caption{Single-atom oxygen ligands of the neutron structures without modelled H/D atoms (not
+part of the comparison): hydrogens in the result of the workflow with and without the rules.}
+\label{tab:neutronnc}
+\input{generated/neutron_not_compared.tex}
+\end{table}
+
 \subsection{Effect on X-ray structures}
 The \valentries{} X-ray structures cover the main classes of metal sites. This comparison
 measures the \emph{effect} of the rules, not their accuracy: the column ``Differ'' counts
@@ -431,10 +466,18 @@ Table~\ref{tab:cat}). The differences are dominated by histidine tautomers, cyst
 thiolates (the protein charge step never deprotonates Cys) and the backbone nitrogens of
 nickel superoxide dismutase (1T6U); without the rules, hydrogens point at the metal mostly
 from histidine and backbone N. With the rules no hydrogen points at a metal, including the
-metals of symmetry copies (\R{D7}). Thermolysin
-(8TLN) of the original selection is not included, because the protein charge step of the
-workflow fails on it, nor are three Cu,Zn superoxide dismutases (1CBJ, 1Q0E, 2C9V), which
-repeat the rules of 2SOD.
+metals of symmetry copies (\R{D7}); the nitric oxide bound to the iron of 2AHJ, a radical,
+gets no hydrogen (\R{L11}). Thermolysin (8TLN) of the original selection is not included,
+because the protein charge step of the workflow fails on it, nor are three Cu,Zn superoxide
+dismutases (1CBJ, 1Q0E, 2C9V), which repeat the rules of 2SOD. When the rules were revised to
+rest on the literature alone (December 2026), alkaline phosphatase (1ALK) was removed from this
+set, because \R{P5} no longer recognises its catalytic Ser102 alkoxide: the hydroxyl is kept
+and flagged, so the entry no longer tests a decision of the rules (it stays in the regression
+inputs), and two nitrile hydratases were added, with Fe(III) (2AHJ) and Co(III) (7QOV), the
+only protein sites of Fe(III) and Co(III) amidates (\R{P6}, \R{L9}). They showed that the
+final hydrogen step reset the amidate of a backbone N in a peptide bond to a modified residue
+(the sulfinic and sulfenic acids of the nitrile hydratase active site) to a neutral amide; the
+hydrogen step now keeps charges set by the rules.
 
 {\small
 \input{generated/validation.tex}}
@@ -449,14 +492,141 @@ although they coordinate no metal.}
 \input{generated/categories.tex}
 \end{table}
 
+\subsection{PDB and mmCIF inputs}
+\label{sec:formats}
+For \fmtsame{} of the \fmtentries{} validation entries with a run in both formats the PDB run
+and the mmCIF run have the same contacts, rule applications, flips and warnings (entries that
+differ: \fmtdiffer).
+
+\subsection{Extended validation set}
+\label{sec:ext}
+% \extentries is written by build_docs.py only when generated/extended.json exists, i.e. after
+% extended_validation.py has run on data/extended/ with expectations.json. The text below was
+% written for f8625f2's run of the set (pH 7.0); check it against the new tables when it returns.
+\ifdefined\extentries
+The regression inputs leave \covnoregression{} of the \covrules{} rules for donor atoms without a
+deposited example (Table~\ref{tab:coverage}): the amine of Lys at a d/p-block ion (\R{P8}), the
+flips (\R{P10}), implausible N donors (\R{P11}) and the ligand rules for thiols, phenols, amines,
+other N--H donors and azoles (\R{L4}, \R{L6}, \R{L8}, \R{L10}, \R{L12}); they were tested with
+synthetic structures only. The extended set tests them on deposited structures. It is not part of
+the regression inputs, and no result of the workflow depends on it. The expected results of every
+type were written before the entries were selected and before the workflow was run on any of them
+(\path{data/extended/expectations.json}, SHA-256 \texttt{\exthash}\ldots, \extexpunchanged{} since
+the selection).
+
+The entries were selected by a script (\texttt{select\_extended.py}, \extdate{}): a search of the PDB
+(RCSB search and data services) for X-ray entries with a resolution of at most 1.5~Å, one model, no
+deposited hydrogens, at most 12\,000 atoms and a free d/p-block ion (Zn, Cu, Fe, Ni, Co, Mn, Cd or
+Hg as a single-atom component) gave \extsearchentries{} entries. Their deposited metal-coordination
+rows (\texttt{\_struct\_conn}, both atoms without alternate locations, within the asymmetric unit)
+were sorted into types by the donor atom: by the residue for protein donors and by the chemistry of
+the atom in biotite's CCD for ligands, independently of the rules. Within a type the entries were
+ranked by resolution and size, and the first \extpertype{} with different proteins (UniProt
+accession) and, for the ligand types, different components were kept if their deposited file
+confirms the contact (both atoms present, the distance within the limit of \R{D2}; for the amide
+flip also the conditions of \R{P10}). Entries of the regression inputs were excluded. Every contact
+of a type found in a selected entry is checked: the run completes, the pair is a contact of
+\R{D2}/\R{D3}, no hydrogen of the donor points at the metal where a rule can remove or turn it, and
+the rule, the formal charge and the hydrogens are those of its type. The workflow ran with the
+parameters of the regression check on the CIF files: at pH 7.2 in the first run, the default at
+that time, and at pH 7.0 since the default was changed (December 2026).
+
+Of the checks of the \extcontacts{} contacts in \extentries{} entries, \extpassed{} pass and
+\extfailed{} fail (Table~\ref{tab:exttypes} per type, Table~\ref{tab:extentries} per entry). In the
+first run of the set (\extfirstdate{}, pH 7.2), made with the rules as they were before any of its
+results had been seen, \extfirstpassed{} checks passed and \extfirstfailed{} failed
+(\path{data/extended/first_run.json}; Table~\ref{tab:extfirst}). Of the checks that failed then,
+\extfirstnowpassed{} pass now because two defects of the rules were corrected; the entries
+concerned no longer test the rules independently:
+\begin{itemize}
+\item \emph{Imidazole ligands left as imidazolates} (1T8K, 3PB8). At pH 7.2 the ligand step returns
+  the anion of every aromatic N--H (Section~\ref{sec:lim}), so in the first run the six imidazoles
+  bound to Zn in 1T8K and the imidazole ring of N-acetylhistamine in 3PB8 reached the step without
+  any N--H.
+  The coordinating N carried no hydrogen, \R{L12} was not applied, and the ring stayed an anion
+  although only one of its N binds a metal. \R{L12} now treats imidazole and pyrazole rings as
+  \R{P2} treats histidine, whatever state the earlier steps assigned: one hydrogen, on the N that
+  does not coordinate, and an azolate only between two d/p-block ions. The same change made the
+  result independent of the order of the two N when both are in contact with metals. At pH 7.0
+  these rings reach the step neutral, and the result is the same.
+\item \emph{Hydrogen of a secondary amine at the metal} (5ZGE). The thiazolidine N of hydrolysed
+  ampicillin binds a zinc ion of the metallo-$\beta$-lactamase NDM-1. \R{L8} made it a neutral amine, but
+  Hydride placed its hydrogen at the position of the lone pair (M--N--H 30° and 33° in the two
+  chains), and \R{H1} turned only water molecules and groups with one heavy neighbour. \R{H1} now
+  also tries the mirror image of this hydrogen in the plane of the N and its two neighbours; the
+  hydrogen points away from the metal (M--N--H 95° and 92°, reported by \R{H1} as below its
+  target of \minhangle°).
+\end{itemize}
+The \extfailed{} checks that still fail are not decisions of the rules:
+\begin{itemize}
+\item Three runs fail outside the step: 2GGC and 9PHY in MoleculeKit (``Unable to find residue
+  \dots{} after preparation''; in both the metal ligand of the selected contact is a free amino
+  acid, Met and His), and 30CX, which has a component name of more than three characters that
+  cannot be written to the PDB-format intermediate files of the workflow.
+\item 6THV: the deposited coordination row names the N of a hydroxamate. Its N--O oxygen is the
+  contact (Zn--O 1.78~Å); the N lies 2.43~Å from Zn at an X--D--M angle of 46° and is rejected by
+  \R{D3} as the second atom of the bound group. The selection script should not have classified a
+  hydroxamate N as an N--H donor.
+\end{itemize}
+Two results meet the expectations of their type although the state is not right or not decided by
+the rule under test:
+\begin{itemize}
+\item The tetrazole of the inhibitor in 7UYA (VIM-1) binds Zn through N5, which carries the hydrogen
+  in the CCD. \R{L10} flags it and changes nothing, as expected for the type, and the hydrogen points
+  at Zn (M--N--H 8°, reported by \R{H2}). The ligand step does not help here: at pH 7.0 it leaves the ring
+  neutral, and at pH 7.2 it assigned the anion but put the charge on another ring N (N2) than the
+  one that carries the hydrogen in the Kekulé structure of the component, so the hydrogen stayed in
+  both cases (Section~\ref{sec:lim}).
+\end{itemize}
+The change of the default pH changed the route of the six ligand phenols of the set (3VH9, 5NAI,
+7KBG), not their state: at pH 7.2 they reached the step as phenolates of the ligand step and
+\R{L11} recorded them; at pH 7.0 they arrive as phenols, \R{L6} makes them phenolates and flags
+them, because a phenolate is not documented at Zn(II), and the check of that warning applies to
+them (six checks more than in the first run, all passed). Rules for donor atoms without a
+deposited example in either set: \covnoreallist{}.
+The extended set gives deposited examples to \covextonly{} of the \covnoregression{} rules that
+the regression inputs do not reach (Table~\ref{tab:coverage}).
+\input{generated/extended_types.tex}
+\input{generated/extended_first_run.tex}
+\input{generated/extended_entries.tex}
+\input{generated/coverage.tex}
+\else
+The rules that the regression inputs do not reach were also tested on an extended set of
+deposited X-ray structures (\path{docs/metal_rules/data/extended/}), selected by
+\texttt{select\_extended.py} after their expected results had been written down. The
+expected results, the selection and the outcome of the first run of that set are not in the
+repository yet, so this version of the document does not report it.
+\fi
+
+\subsection{Sensitivity to thresholds}
+\label{sec:sens}
+The step was re-run on its stored inputs (source structure of the final Hydride step, charges
+before the step, pH) for the \sensruns{} mmCIF runs of the regression inputs with metals
+(\sensentries{} entries, \senscontacts{} contacts), changing one value at a time
+(\texttt{sensitivity.py}); with the default values it reproduces the workflow exactly. Of the
+\sensvariants{} variants, \sensvariantschanged{} change a formal charge or a flip
+(Table~\ref{tab:sensitivity}). Among the accepted contacts the largest excess over the reference
+distance is \sensmaxexcess~Å (\sensmaxexcesscontact), the smallest X--D--M angle
+\sensminangle° (\sensminanglecontact) and the largest angle of a metal to the plane of a ring
+nitrogen \sensmaxplane° (\sensmaxplanecontact). Two tyrosines lie just outside the distance limit:
+the axial Tyr495 of galactose oxidase (1GOF, Cu--O 2.69~Å) and the axial Tyr168 of a
+polysaccharide monooxygenase (5TKI, Cu--O 2.68~Å), whose hydroxyl carries a deuterium in the
+neutron structure~\sbib{5TKI}. With a tolerance of 0.90~Å they would be contacts, and \R{P4}
+would make them tyrosinates, against the neutron structure; because both states are documented
+at Cu(II), \R{P4} flags every tyrosinate it assigns there (Section~\ref{sec:lim}).
+\input{generated/sensitivity.tex}
+
 \section{Limitations}
 \label{sec:limits}
+\label{sec:lim}
 \begin{itemize}
 \item \textbf{Oxidation state} is the formal charge of the ion from the ligand step, i.e.\
   the curated table or the CCD component code chosen by the depositors (\R{D1}); it is not
-  inferred from geometry or spectroscopy. It enters \R{W1}, \R{P5}--\R{P7}, \R{L5}--\R{L7}
-  and \R{L9}.
-\item \textbf{Acidity of metal-bound groups} (\R{W1}, \R{P5}, \R{P6}, \R{L5}--\R{L7}) is
+  inferred from geometry or spectroscopy. It enters \R{W1}, \R{P4}--\R{P6}, \R{L5}--\R{L7}
+  and \R{L9}. Some Co(III) sites are deposited with the Co(II) component \texttt{CO} (e.g.\
+  the cobalt nitrile hydratase 1IRE); their backbone amide N keeps its hydrogen and is flagged
+  (\R{P11}).
+\item \textbf{Acidity of metal-bound groups} (\R{W1}, \R{P4}, \R{P5}, \R{L5}--\R{L7}) is
   estimated from aqua-ion constants. Protein ligands shift these values in either direction:
   the zinc water of carbonic anhydrase~II has p$K_\mathrm{a}$ 6.8~\bib{krishnamurthy2008},
   the type~2 copper of nitrite reductase carries hydroxide, the Fe(III) of FutA a water
@@ -465,32 +635,79 @@ although they coordinate no metal.}
   zinc sites can stay protonated when no compensating positive groups are present
   \bib{dudev2002}\bib{simonson2002}; \R{P1} assigns thiolates and flags Zn--S bonds that are
   at least 0.3~Å longer than $d_\mathrm{ref}$, the structural marker of a thiol.
-\item \textbf{Alkoxides} (\R{P6}, \R{L7}) are assigned for strongly acidic ions and when the
-  geometry leaves no room for the hydroxyl hydrogen; catalytic alkoxides with less linear
-  geometry are flagged but kept protonated unless an equivalent copy of the site shows the
-  alkoxide geometry.
+\item \textbf{Alkoxides} (\R{P5}, \R{L7}) are assigned only for strongly acidic ions
+  (p$K_\mathrm{a1}$ below the pH); catalytic alkoxides at Zn(II) or Mg(II), such as the Ser
+  nucleophile of alkaline phosphatase~\bib{coleman1992}, are kept protonated and flagged.
+\item \textbf{Bridging solvent} (\R{W2}) is always a hydroxide; a water molecule bridging
+  two metals asymmetrically can keep both hydrogens, as in the neutron structure of xylose
+  isomerase with Ni(II)~\bib{kovalevsky2010}.
+\item \textbf{Phenolates and sulfonamide anions} (\R{P4}, \R{L5}, \R{L6}) at metals for
+  which they are not documented in proteins rest on the estimated p$K_\mathrm{a}$ alone and
+  are flagged; so are amidates at Fe(III) and Co(III) (\R{P6}, \R{L9}). The estimate does not
+  depend on the metal--oxygen distance: a weakly bound axial tyrosine of a Cu(II) site within
+  the distance limit becomes a tyrosinate, although such tyrosines can be protonated (5TKI,
+  Section~\ref{sec:sens}). No published distance separates the two states, so the state is not
+  changed and every tyrosinate at Cu(II) is flagged with its Cu--O distance.
+\item \textbf{Hydroxamic acids} (\R{L3}) are assigned as anions; for zinc enzymes the neutral
+  acid has been reported as well~\bib{singh2014}\bib{parker1999}\bib{wu2011}\bib{chen2014}, so the
+  decision is flagged at Zn.
+\item \textbf{Single-atom oxygen and sulfur ligands}: a component that consists of one O or S
+  atom keeps the charge of the ligand step, and no rule decides its protonation state; an
+  uncharged one is flagged (\R{L11}). In the PDB such ligands are deposited as \texttt{O}
+  (185 entries; oxo, hydroxo and aqua ligands), \texttt{OH} (204 entries; kept as hydroxide)
+  and \texttt{H2S} (164 entries; sulfido and hydrosulfido ligands; RCSB search of 8 December
+  2026, the component \texttt{S} is not used). An uncharged O gets two hydrogens
+  from Hydride, so an oxo bridge deposited as \texttt{O} becomes a water molecule (Mn catalase
+  6KK8, Table~\ref{tab:neutronnc}), whereas the same bridge deposited as water becomes a
+  hydroxide (\R{W2}). An uncharged S gets no hydrogen and keeps the formal charge 0, which
+  describes neither a sulfide (S$^{2-}$) nor the hydrosulfide (HS$^-$) that binds to the zinc of
+  carbonic anhydrase~II~\bib{mangani1992}.
+\item \textbf{Oxo-acid groups} (\R{L2}) use the p$K_\mathrm{a}$ values of phosphoric, arsenic,
+  sulfuric and selenic acid for all groups of their central atom; phosphate esters and
+  phosphonates differ from phosphoric acid by up to about one unit.
 \item \textbf{Scope}: only metal-coordinating groups are changed; everything else keeps the
   charges of the earlier steps (His tautomers not bound to metals, amines and heteroaromatic
   bases of ligands).
+\item \textbf{Anions of the ligand step}: the rules remove hydrogens from metal-bound acids and
+  do not return one that the earlier steps removed, except to the imidazole and pyrazole rings of
+  \R{L12}. For ligands outside its curated table the ligand step compares the pH with the class
+  values of Dimorphite-DL~2.0.2,
+  p$K_\mathrm{a}$ 7.07 for every phenol and 7.17 for every aromatic N--H other than that of pyrrole
+  and indole, without a margin. Below these values the groups are neutral; from pH 7.07
+  and 7.17 upwards, and so at the default pH of \webph{}, phenols, catechols, imidazoles,
+  triazoles, tetrazoles and the N--H of purines and pyrimidines are anions, although phenol
+  itself has a p$K_\mathrm{a}$ of 10.0~\bib{lide2003}. The class values work in both
+  directions: a group of these classes that is more acidic than its class value stays neutral
+  below it. Above these values a ligand phenol in contact with Na$^+$ or Mg$^{2+}$, which
+  \R{L6} would keep protonated, stays a phenolate, and fused rings and rings with three or four
+  N keep the state of the ligand step, including a charge placed on a ring N that carries no
+  hydrogen in the Kekulé structure of the component (the tetrazole of 7UYA).
 \item \textbf{Crystal symmetry}: contacts with symmetry copies of the metals are found by
   \R{D7} (6D54: water DOD236 2.14~Å from the Mg of a symmetry copy; 6L46: Glu53 of a symmetry
   copy 1.96~Å from Cu403, His294 of the neighbouring subunit 1.96~Å from Cu402). Only the metal
-  step and the hydrogens at metal sites (\R{H1}, \R{H2}) use them: side-chain flips (\R{P11})
+  step and the hydrogens at metal sites (\R{H1}, \R{H2}) use them: side-chain flips (\R{P10})
   are detected within the model, and the earlier steps of the workflow (protein charges,
   hydrogen placement) see the model only. The unit cell is taken as deposited; a model with a
   1~Å cell (NMR, electron microscopy) has no symmetry.
 \item \textbf{Alternate locations and occupancy}: the workflow keeps one conformer per
   alternate-location group; a metal with an occupancy of at least \minmetalocc{} is treated as
-  present (\R{D6}).
+  present (\R{D6}). Alternatives deposited without alternate-location labels are all kept; an
+  atom without a label that belongs to one alternative only, such as the hydroxide of 8W6X
+  next to the dropped sulfenate (Section~\ref{sec:val}), stays in the result.
+\item \textbf{Direction thresholds} (\R{D3}): the values of \minangle° for the X--D--M angle
+  and \ringangle° for the angle to the plane of a ring nitrogen were chosen for this
+  implementation; the published angles at donor atoms (about 90° for bidentate carboxylates,
+  110--170° for monodentate ones, the imidazole N along its lone pair) support such thresholds,
+  but none has been published (Section~\ref{sec:sens}).
 \item \textbf{Geometric errors}: the distance tolerance was validated up to 2.5~Å resolution
   \bib{harding2004}; errors of the model (misassigned metal, wrong element) propagate;
-  rules \R{P11}, \R{P12}, \R{L10}, \R{W3} and \R{H2} flag the most common symptoms in the log.
-  No side chain of the validation structures is flipped by \R{P11}. Its sensitivity was
+  rules \R{P10}, \R{P11}, \R{L10}, \R{W3} and \R{H2} flag the most common symptoms in the log.
+  No side chain of the validation structures is flipped by \R{P10}. Its sensitivity was
   tested by flipping each metal-bound His, Asn and Gln of the X-ray structures on its own
-  (\path{scripts/check_metal_rules.py}; no Gln binds a metal there): 70 of 72 His and 12 of
-  12 Asn were flipped back;
-  the two misses (Cu--His of 2SOD) have the metal 1.02 and 1.16~Å from the ring plane,
-  beyond the 1.0~Å limit of the rule.
+  (\path{scripts/check_metal_rules.py}; no Gln binds a metal there): 77 of 80 His and 14 of
+  14 Asn were flipped back; two of the misses (Cu--His of 2SOD) have the metal 1.02 and
+  1.16~Å from the ring plane, beyond the 1.0~Å limit of the rule, the third is His6 of
+  chain C of the nitrile hydratase 2AHJ.
 \item \textbf{Other tools}: a comparison with Protonate3D (commercial) or Protoss (web
   service) was not performed; the workflow without the rules serves as the reference.
 \end{itemize}
@@ -509,16 +726,31 @@ although they coordinate no metal.}
   review in \texttt{analysis/run\_log.json}; the full audit trail (metals, contacts with
   distances, rejected contacts, rule applications, flips, warnings) in
   \texttt{formal\_charges/metal\_sites.json}; charge source ``Empirical rule''.
-\item Flips (\R{P11}) change the source structure of the Hydride step
+\item Flips (\R{P10}) change the source structure of the Hydride step
   (\texttt{hydride/protein\_w\_hs\_on\_ligands.*}) and the saved input B-factors, anisotropic
   data and \texttt{\_struct\_conn} rows in \texttt{input\_metadata/}, so that these values
   stay with the positions.
-\item This document: \texttt{docs/metal\_rules/run\_validation\_trees.sh without B} and
-  \texttt{crystal-ph C} (trees without the metal-site step and at crystal pH), then
-  \texttt{python docs/metal\_rules/validation.py --with A --without B} and
-  \texttt{pipeline\_benchmark.py --with A --crystal C} (A: the tree of
-  \texttt{test\_structures/run\_workflow.sh}), then
-  \texttt{python docs/metal\_rules/build\_docs.py} (needs the \texttt{tectonic} \LaTeX{} engine).
+\item This document is built by the scripts in \path{docs/metal_rules/} (compiling needs the
+  \texttt{tectonic} \LaTeX{} engine). \texttt{A} is the output tree of
+  \texttt{test\_structures/run\_workflow.sh}; \texttt{run\_validation\_trees.sh} writes \texttt{B}
+  (the same commit without the metal-site step) and \texttt{C} (the neutron entries at their
+  crystal pH); \texttt{E} is a new tree into which \texttt{--run} runs the workflow on the
+  extended set:
+{\footnotesize
+\begin{verbatim}
+docs/metal_rules/run_validation_trees.sh without B
+docs/metal_rules/run_validation_trees.sh crystal-ph C
+python docs/metal_rules/validation.py --with A --without B
+python docs/metal_rules/pipeline_benchmark.py --with A --crystal C
+python docs/metal_rules/sensitivity.py --tree A
+python docs/metal_rules/extended_validation.py --tree E --run --regression-tree A
+python docs/metal_rules/build_docs.py
+\end{verbatim}}
+\item Extended validation set: \path{docs/metal_rules/data/extended/} holds the deposited
+  mmCIF files and is to hold the expected results (\path{expectations.json}, written before the
+  selection and the runs), the selection (\path{selection.json}) and the outcome of the first
+  run (\path{first_run.json}); the script \path{select_extended.py} renews the selection from
+  the PDB (network). Without \path{generated/extended.json} its section is left out.
 \end{itemize}
 
 \section{References}

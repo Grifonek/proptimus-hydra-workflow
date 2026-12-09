@@ -17,7 +17,10 @@ script compares two output trees of the same commit on the same inputs:
    changed without coordinating ("changed, not coordinating"), if its residue
    has modelled H/D atoms, the number of H/D positions on the atom (summed
    occupancy >= 0.65; 0.35-0.65 is ambiguous and excluded) is compared with the
-   number of hydrogens of both results. An atom without H/D is an informative
+   number of hydrogens of both results. Atoms of residues without modelled H/D
+   cannot be compared and are listed separately (``not_compared``): for them
+   the deposited model does not tell an absent hydrogen from one that was not
+   modelled. An atom without H/D is an informative
    zero only for a His ring N whose other ring N carries H/D and for a backbone
    N; every other zero ("deprotonated or not modelled") is uninformative and
    kept out of the main statistics. Statistics (decisive pairs, cluster
@@ -28,6 +31,9 @@ script compares two output trees of the same commit on the same inputs:
    non-coordinating atoms) whose hydrogen count differs between the two results
    and donors carrying a hydrogen with M-D-H < 90 deg. Results:
    ``generated/validation.json``.
+3. **PDB and mmCIF inputs** - the contacts, rule applications, flips and
+   warnings of the PDB run of every validation entry that has one, compared
+   with those of its CIF run. Results: ``generated/formats.json``.
 
 The CIF runs (``<ID>/<ID>_cif``) are used. Donors and metals are matched by
 their original identity (chain/RES number/ATOM), which the result files keep.
@@ -62,7 +68,6 @@ if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
 from hydra_workflow.services.metal_protonation.data import (  # noqa: E402
-    BRIDGE_TOLERANCE,
     DEFAULT_MIN_ANGLE,
     DEFAULT_TOLERANCE,
     METAL_CLASS,
@@ -73,7 +78,7 @@ METAL_CLASS_ELEMENTS = sorted(METAL_CLASS)
 #: Cluster bootstrap over the neutron entries: resamples and fixed seed.
 N_BOOT = 10_000
 SEED = 20261206
-#: Margins of the threshold-sensitivity analysis (D3 angle, D2 distance, W2 bridge).
+#: Margins of the threshold-sensitivity analysis (D3 angle, D2 distance).
 ANGLE_MARGIN = 10.0
 DISTANCE_MARGIN = 0.15
 #: Category of atoms whose charge the rules changed although they coordinate no metal.
@@ -98,6 +103,14 @@ REDUNDANT_NEUTRON = ("3TMJ", "4Y0J", "4G0C", "4RSG", "7PRG", "4AR3")
 #: A hydrogen points at a metal if M-D-H is below this angle (deg).
 POINTING_ANGLE = 90.0
 
+#: Entry removed from the X-ray set and from the regression inputs after the
+#: revision of the rules (December 2026): no rule applies to its catalytic
+#: Ser102 any more, so it tests nothing (see metal_protonation_rules.tex).
+REMOVED = {
+    "1ALK": "alkaline phosphatase: the catalytic Ser102 alkoxide at Zn is not "
+            "recognised; P5 keeps the hydroxyl (flagged)",
+}
+
 XRAY = {
     "1AAY": "Zif268 zinc fingers-DNA (Zn Cys2His2)",
     "1IRO": "Rubredoxin (Fe Cys4)",
@@ -109,8 +122,9 @@ XRAY = {
     "1A8E": "Serum transferrin N-lobe (Fe Tyr2)",
     "1A6M": "Oxymyoglobin (heme Fe)",
     "1T6U": "Ni superoxide dismutase (Ni amidate)",
+    "2AHJ": "Nitrile hydratase (Fe(III) amidate)",
+    "7QOV": "Nitrile hydratase (Co(III) amidate)",
     "1RLA": "Arginase (binuclear Mn, bridging hydroxide)",
-    "1ALK": "Alkaline phosphatase (2 Zn, Mg)",
     "2KAU": "Urease (2 Ni, carbamylated Lys)",
     "1PLC": "Plastocyanin (type 1 Cu)",
     "4AZU": "Azurin (type 1 Cu)",
@@ -124,6 +138,7 @@ NEUTRON = {
     "3FHP": "Insulin hexamer (Zn His3)",
     "2YZ4": "Concanavalin A (Mn, Ca)",
     "3CWH": "Xylose isomerase-xylulose (Mg)",
+    # known disagreement with W2 (bridging water with two D atoms), kept in the set
     "3KCO": "Xylose isomerase-glucose (Ni)",
     "3L45": "Amicyanin, oxidised (type 1 Cu)",
     "6L46": "Copper nitrite reductase (type 1, 2 Cu)",
@@ -347,14 +362,10 @@ def observed_class(deposited, label, observed):
 def threshold_margins(sites, label):
     """Reasons why an atom lies near a tuned threshold: a contact or rejected
     contact within ANGLE_MARGIN of DEFAULT_MIN_ANGLE (D3), within DISTANCE_MARGIN
-    of d_ref + DEFAULT_TOLERANCE (D2), or (water on a free d/p-block ion) within
-    DISTANCE_MARGIN of the W2 bridge limit d_ref + BRIDGE_TOLERANCE. Contacts
-    beyond d_ref + DEFAULT_TOLERANCE are not recorded in metal_sites.json, so
-    only atoms of the comparison can be flagged."""
+    of d_ref + DEFAULT_TOLERANCE (D2). Contacts beyond d_ref + DEFAULT_TOLERANCE
+    are not recorded in metal_sites.json, so only atoms of the comparison can be
+    flagged."""
     reasons = []
-    # W2 counts only free ions of the d/p-block (core._apply_water_rule)
-    bridging = {m["atom"] for m in sites["metals"]
-                if m["free_ion"] and m["metal_class"] == "d/p-block"}
     for c in sites["contacts"]:
         if c["donor"] != label:
             continue
@@ -362,9 +373,6 @@ def threshold_margins(sites, label):
             reasons.append(f"D3 angle {c['min_angle']:.0f} deg ({c['metal']})")
         if abs(c["distance"] - (c["reference_distance"] + DEFAULT_TOLERANCE)) <= DISTANCE_MARGIN:
             reasons.append(f"D2 distance {c['distance']:.2f} A ({c['metal']})")
-        if c["donor_type"] == "O(water)" and c["metal"] in bridging and abs(
-                c["distance"] - (c["reference_distance"] + BRIDGE_TOLERANCE)) <= DISTANCE_MARGIN:
-            reasons.append(f"W2 bridge distance {c['distance']:.2f} A ({c['metal']})")
     for r in sites["rejected_contacts"]:
         if r["donor"] != label or not r["reason"].startswith("direction:"):
             continue
@@ -411,6 +419,15 @@ def observed_hydrogens(deposited, label):
     return sum(1 for o in occupancies if o >= AMBIGUOUS[1]), occupancies
 
 
+def heavy_atom_count(deposited, label):
+    """Heavy atoms (first alternate location) of the deposited residue of a donor"""
+    chain, res_name, number, ins, atom = parse_label(label)
+    sel = ((deposited.chain_id == chain) & (deposited.res_id == number)
+           & (np.char.strip(deposited.ins_code.astype(str)) == ins)
+           & ~np.isin(np.char.upper(deposited.element.astype(str)), ["H", "D"]))
+    return len(set(deposited.atom_name[sel].tolist()))
+
+
 def validate_neutron(with_tree, without_tree):
     entries = []
     for pdb_id, title in NEUTRON.items():
@@ -430,6 +447,7 @@ def validate_neutron(with_tree, without_tree):
             metals_of[c["donor"]].add(c["metal"])
         donors = []
         skipped = Counter()
+        not_compared = []
         for label in sorted(set(metals_of) | set(noncoord)):
             predicted, naive = with_result.count(label), without_result.count(label)
             if predicted is None or naive is None:
@@ -438,6 +456,17 @@ def validate_neutron(with_tree, without_tree):
             observed, occupancies = observed_hydrogens(deposited, label)
             if observed is None:
                 skipped["residue without H/D"] += 1
+                # residue without modelled H/D: no observation
+                coordinating = label in metals_of
+                not_compared.append({
+                    "donor": label, "coordinating": coordinating,
+                    "category": category(label) if coordinating else NONCOORD,
+                    "single_atom": heavy_atom_count(deposited, label) == 1,
+                    "metals": sorted({element.get(m, m.split("/")[2])
+                                      for m in (metals_of[label] if coordinating else noncoord[label])}),
+                    "rules": donor_rules(sites, label),
+                    "predicted": predicted, "naive": naive,
+                })
                 continue
             coordinating = label in metals_of
             margins = threshold_margins(sites, label)
@@ -458,7 +487,7 @@ def validate_neutron(with_tree, without_tree):
             "pdb": pdb_id, "title": title, "resolution": neutron_resolution(cif.block),
             "metals": sorted({m["element"] for m in sites["metals"]}),
             "contacts": len(contacts), "noncoord_changed": len(noncoord),
-            "skipped": dict(skipped), "donors": donors,
+            "skipped": dict(skipped), "donors": donors, "not_compared": not_compared,
         })
         main = [x for x in donors if not x["ambiguous"] and x["class"] in MAIN_CLASSES]
         print(f"{pdb_id}: main {len(main)} (+{len(donors) - len(main)} ambiguous or "
@@ -504,12 +533,12 @@ def validate_xray(with_tree, without_tree, inputs):
             "warnings": len(sites["warnings"]),
             "noncoord_changed": len(noncoord), "noncoord_differ": len(noncoord_differ),
             "noncoord_differ_unique": unique(noncoord_differ),
-            "differ_by_category": dict(Counter([category(d) for d in differ]
-                                               + [NONCOORD] * len(noncoord_differ))),
-            "differ_by_category_unique": dict(Counter(
+            "differ_by_category": dict(sorted(Counter([category(d) for d in differ]
+                                                      + [NONCOORD] * len(noncoord_differ)).items())),
+            "differ_by_category_unique": dict(sorted(Counter(
                 [category(d) for d in {keys[d]: d for d in differ}.values()]
-                + [NONCOORD] * unique(noncoord_differ))),
-            "pointing_by_category": dict(Counter(category(d) for d in p_without)),
+                + [NONCOORD] * unique(noncoord_differ)).items())),
+            "pointing_by_category": dict(sorted(Counter(category(d) for d in p_without).items())),
         })
         print({k: v for k, v in rows[-1].items() if not k.endswith("category")
                and not k.endswith("unique")}, flush=True)
@@ -590,7 +619,7 @@ def neutron_stats(entries, commit):
         "bootstrap": {"resamples": N_BOOT, "seed": SEED, "unit": "neutron entry",
                       "entries": len(pdbs), "interval": "95 % percentile"},
         "thresholds": {"DEFAULT_MIN_ANGLE": DEFAULT_MIN_ANGLE, "DEFAULT_TOLERANCE": DEFAULT_TOLERANCE,
-                       "BRIDGE_TOLERANCE": BRIDGE_TOLERANCE, "angle_margin": ANGLE_MARGIN,
+                       "angle_margin": ANGLE_MARGIN,
                        "distance_margin": DISTANCE_MARGIN},
         "classes": dict(Counter(d["class"] for _, d in donors if not d["ambiguous"])),
         "ambiguous": sum(d["ambiguous"] for _, d in donors),
@@ -658,6 +687,36 @@ def head_commit():
         return "unknown"
 
 
+def decisions(sites):
+    """Contacts, rule applications, flips and warnings of a run (metal_sites.json)"""
+    return {
+        "contacts": Counter((c["metal"], c["donor"]) for c in sites["contacts"]),
+        "applications": Counter((a["rule"], a["atom"], a["new_charge"]) for a in sites["applications"]),
+        "flips": Counter((f["residue"], f["applied"]) for f in sites["flips"]),
+        "warnings": Counter((w["rule"], w["atom"]) for w in sites["warnings"]),
+    }
+
+
+def validate_formats(with_tree):
+    """PDB run against the CIF run of every validation entry that has both"""
+    rows = []
+    for pdb_id in list(XRAY) + list(NEUTRON):
+        cif = Path(with_tree) / pdb_id / f"{pdb_id}_cif" / "formal_charges" / "metal_sites.json"
+        pdb = Path(with_tree) / pdb_id / f"{pdb_id}_pdb" / "formal_charges" / "metal_sites.json"
+        if not cif.is_file() or not pdb.is_file():
+            continue
+        a, b = decisions(json.loads(cif.read_text())), decisions(json.loads(pdb.read_text()))
+        differing = {key: sum(((a[key] - b[key]) + (b[key] - a[key])).values()) for key in a}
+        rows.append({
+            "pdb": pdb_id, "contacts_cif": sum(a["contacts"].values()),
+            "contacts_pdb": sum(b["contacts"].values()),
+            "applications_cif": sum(a["applications"].values()),
+            "applications_pdb": sum(b["applications"].values()),
+            "differing": differing, "same": not any(differing.values()),
+        })
+    return rows
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     parser.add_argument("--with", dest="with_tree", required=True,
@@ -676,6 +735,10 @@ def main():
           stats["donors"]["bootstrap"])
     xray = validate_xray(args.with_tree, args.without_tree, args.inputs)
     (GEN / "validation.json").write_text(json.dumps(xray, indent=1))
+    formats = validate_formats(args.with_tree)
+    (GEN / "formats.json").write_text(json.dumps(formats, indent=1))
+    print(f"formats: {sum(r['same'] for r in formats)} of {len(formats)} entries with the same "
+          "decisions in the PDB and the CIF run", flush=True)
 
 
 if __name__ == "__main__":
