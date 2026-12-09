@@ -33,6 +33,7 @@ from hydra_workflow.services.charges_services import COFACTOR_TABLE_TOOL
 from hydra_workflow.services.charge_sources import (
     CHARGE_SOURCES_FILENAME,
     COFACTOR_TABLE,
+    COVALENT_RULE,
     EMPIRICAL_RULE,
     MOLECULEKIT,
     NO_SOURCE,
@@ -52,8 +53,13 @@ from hydra_workflow.services.hydride_warnings import (
     map_hydride_warnings,
     original_identity,
 )
+from hydra_workflow.services.covalent_anchors import substituted_histidines_to_keep
 from hydra_workflow.services.covalent_anchors.core import expected_link_length, shortest_link_length
 from hydra_workflow.services.covalent_anchors.data import LINK_LENGTH_TOLERANCE
+from hydra_workflow.services.covalent_services import (
+    check_covalent_anchor_valences,
+    prepare_covalent_partner_bonds,
+)
 from hydra_workflow.services.input_metadata import (
     covalent_links_path,
     disulfides_path,
@@ -1897,6 +1903,17 @@ class HydrideService:
                 )
                 raise
 
+        # charges set by the covalent-anchor and metal-site rules, which run after the
+        # ligand stage, are kept through the corrections below: the rules win over
+        # the link chemistry (e.g. +1 imidazolium, quaternary ammonium or iminium at
+        # a covalent anchor; an amidate N bound to Fe(III), metal rules P6/L9)
+        rule_charges = formal_charges_arr.copy()
+        set_by_rules = (
+            np.isin(charge_sources, (EMPIRICAL_RULE, COVALENT_RULE))
+            if charge_sources is not None
+            else np.zeros(n_atoms, dtype=bool)
+        )
+
         # inter-residue bonds (issue #7): gap and over-long bonds dropped, declared
         # links (with their bond orders) and Cys/Sec crosslinks added, charges at
         # the links made consistent
@@ -1994,6 +2011,11 @@ class HydrideService:
             protein.set_annotation("charge", oxt_charges)
             formal_charges_arr[non_h_mask] = oxt_charges
 
+        # the charges of the rules again (see rule_charges above)
+        if set_by_rules.any():
+            formal_charges_arr[set_by_rules] = rule_charges[set_by_rules]
+            protein.set_annotation("charge", formal_charges_arr[non_h_mask])
+
         # the covalent cutoff again over the final bond list: RDKit proximity bonds
         # of the correction above and anything biotite re-created
         filter_interresidue_bonds(
@@ -2004,12 +2026,21 @@ class HydrideService:
             disulfide_mask=disulfide_mask[non_h_mask],
         )
 
-        # His tautomers: charges and the ring double bond Hydride needs, restored after it
+        # bond orders of covalent links between protein and hetero residues
+        # (covalent-anchor rule H1), kept in the written result
+        covalent_anchors = prepare_covalent_partner_bonds(
+            protein, self.output_path, short_to_original, self.ccd_path
+        )
+
+        # His tautomers: charges and the ring double bond Hydride needs, restored after it;
+        # a neutral His with a covalently bound ND1 keeps ND1 +1 / NE2 -1 and its bonds
         source_indices = np.flatnonzero(non_h_mask)
         histidine_h_mask = np.zeros(n_atoms, dtype=bool)
         histidine_h_mask[[i for i in (histidine_h_atoms or []) if 0 <= i < n_atoms]] = True
         swapped_histidines, histidine_h = prepare_histidines(
-            protein, set(np.flatnonzero(histidine_h_mask[non_h_mask]).tolist())
+            protein,
+            set(np.flatnonzero(histidine_h_mask[non_h_mask]).tolist()),
+            keep=substituted_histidines_to_keep(protein, covalent_anchors),
         )
         formal_charges_arr[non_h_mask] = protein.charge
         write_histidine_tautomers(
@@ -2042,6 +2073,9 @@ class HydrideService:
         )
         log_hydride_warnings(hydride_warnings, stage="final")
         restore_histidines(protein_h, swapped_histidines)
+        # charges, hydrogens and bond orders at the covalent links of the
+        # structure as it is written (covalent-anchor rule H2)
+        check_covalent_anchor_valences(protein_h, self.output_path, short_to_original, self.ccd_path)
 
         use_optimised = bool(
             optimised_structure_path and Path(optimised_structure_path).is_file()

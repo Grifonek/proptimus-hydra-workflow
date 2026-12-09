@@ -9,7 +9,8 @@ Steps of a run, in order (`MainRunner.run` in `hydra_workflow/main.py`): choice 
 (altlocs, see [Alternate locations and occupancy](#alternate-locations-and-occupancy)), saving the input
 metadata, conversion of a PDB input to the internal mmCIF format (see
 [One internal format, no network](#one-internal-format-no-network)), optional PDBFixer repair, residue renumbering, ligand extraction and formal charges, Hydride on ligands,
-protein formal charges, formal charges at metal sites (empirical rules, see
+protein formal charges, formal charges at covalent links between protein and hetero residues (empirical
+rules, see [Output: covalent anchors](#output-covalent-anchors)), formal charges at metal sites (empirical rules, see
 [Output: metal sites](#output-metal-sites)), Hydride on the whole structure (with the polar-hydrogen
 network, see [Polar hydrogens](#polar-hydrogens), and a valence check after it), optional xtb hydrogen optimisation, output finalisation (PDB or mmCIF), optional mmCIF validation. The steps live in
 `hydra_workflow/services/`; diagrams of the main steps are in `diagrams/`. Both Hydride steps first
@@ -25,6 +26,7 @@ hydra_workflow/              the package
   contract.py                the only module the web app imports
   mmcif_gate.py              mmCIF validation gate
   services/                  pipeline steps
+  services/covalent_anchors/              empirical rules for covalent links to hetero residues (registry: rules.py)
   services/metal_protonation/             empirical rules at metal sites (registry: rules.py)
   data/ligand_protonation_table_v1.json   curated ligand charge table (package data)
   data/cofactor_charges_v1.json           cofactor charge table (package data), see [Cofactor table](#cofactor-table)
@@ -111,7 +113,8 @@ relative to the working directory. The usual place for development is `CCD/compo
 repository's root (gitignored; `test_structures/run_workflow.sh` uses it by default). A run indexes the
 file once in memory (record offsets by component code, `hydra_workflow/services/ccd_records.py`) and
 reads only the records of its ligands; it writes no cache or index file. The radical centres of hetero
-residues also come from this file (see [Radicals](#radicals)); a recompute reads it from
+residues (see [Radicals](#radicals)) and the components the covalent-anchor rules read (see
+[Output: covalent anchors](#output-covalent-anchors)) also come from this file; a recompute reads it from
 `HYDRA_CCD_PATH`.
 
 Use the pinned snapshot from the app project's GitLab Generic Package Registry (package `ccd`, version
@@ -171,7 +174,8 @@ Main contents of the output dir: `main_results/MAIN_RESULT.pdb|cif` (the result,
 with `main_results/charge_sources.json`, `hydride/protein_w_hs_on_ligands.*` (source structure of the
 final Hydride step), `formal_charges/` (charges, charge sources, histidine tautomers, the MoleculeKit
 results `after_system_prepare.pdb` and `after_system_prepare_optimised.pdb` (`opt=True`, source of the
-polar hydrogens), the metal-site audit `metal_sites.json` of a structure with metals),
+polar hydrogens), the covalent-anchor audit `covalent_anchors.json` of a structure with bonds between
+protein and hetero residues, the metal-site audit `metal_sites.json` of a structure with metals),
 `input_metadata/` (preserved input data, see below, the normalised input copy, if any, and
 `<input stem>.internal.cif`, the internal mmCIF copy of a PDB input),
 `altlocs/<input stem>.cif|.pdb` (the single-conformer copy of the input, only for inputs with altlocs
@@ -217,7 +221,8 @@ must `hydride/ligand_bonds.json` (optional entry; the SDF bonds and no-hydrogen 
 PDB job writes no `LINK`, metal `CONECT` or `TER` records. And `input_metadata/covalent_links.json`
 (optional, inherited): without it a recompute adds no declared covalent links. A recompute finds the
 radical centres of hetero residues in the CCD file of `HYDRA_CCD_PATH` (as a run, see [Radicals](#radicals));
-without it a `WARNING` is logged and Hydride may add hydrogens to them.
+without it a `WARNING` is logged and Hydride may add hydrogens to them. The covalent-anchor rules `H1`
+and `H2` read the same file (see [Output: covalent anchors](#output-covalent-anchors)).
 
 ```bash
 hydra-workflow recompute --output-dir out/1h2o-edit --request request.json --parent-dir out/1h2o
@@ -404,7 +409,8 @@ phosphate rule, also on the phosphates of modified nucleotides of the ligand ste
 (`hydra_workflow/data/ligand_protonation_table_v1.json`), `CCD` or `Dimorphite-DL` (ligands, per atom
 from the Dimorphite-DL mask), `Manual` (atoms whose charge a recompute changed), `Empirical rule`
 (atoms whose charge a metal-site rule changed), `Cofactor table` (heavy atoms of residues charged from
-the [cofactor table](#cofactor-table)) and `Unassigned`; hydrogens have none.
+the [cofactor table](#cofactor-table)), `Unassigned` and `Covalent rule` (code 8: atoms whose charge a
+covalent-anchor rule changed, on either side of a link); hydrogens have none.
 
 `Unassigned` marks the heavy atoms of a residue the ligand step handles (not in pdb2pqr's residue set,
 not water) that no table, CCD or Dimorphite-DL assignment reached: the code is missing from the CCD
@@ -417,8 +423,8 @@ the reason.
 It is written twice as `{"labels": [...], "codes": [...]}`: `formal_charges/charge_sources.json` in the
 hydride source order (like `formal_charges.npy`; recomputes inherit and update it) and
 `charge_sources.json` next to the result file, in its atom order (served to the viewer). Labels are only
-appended: a file of an older run (e.g. without `Empirical rule`, `Cofactor table` or `Unassigned`) is
-still read by a recompute. It does not change the result.
+appended: a file of an older run (e.g. without `Empirical rule`, `Cofactor table`, `Unassigned` or
+`Covalent rule`) is still read by a recompute. It does not change the result.
 
 ## Cofactor table
 
@@ -491,6 +497,67 @@ Input hydrogens (H, D) of a ligand-step residue, e.g. of an NMR structure, are i
 residue is matched to the hydrogen-free structure, so such residues are charged and hydrogenated like
 those of an X-ray structure.
 
+## Output: covalent anchors
+
+After the protein formal charges and before the metal sites, the empirical rules of
+`hydra_workflow/services/covalent_anchors/` (step `services/covalent_services.py`) set the formal
+charges at covalent links between canonical amino acids and hetero residues (ligand, cofactor,
+inhibitor): the protein step assigns protonation states as if the residue were free, and the ligand step
+gives a hetero residue the charges and bond orders of its free CCD component. The rules come from
+f8625f2 (`docs/covalent_rules/` there); each rule has an identifier (e.g. `P2`), listed in
+`hydra_workflow/services/covalent_anchors/rules.py`.
+
+- An anchor (rule `D1`) is a bond of the source structure of the final Hydride step between an anchor
+  atom of a canonical amino acid (His ring N, Lys NZ, N-terminal N, carboxyl O, Met SD, Cys SG, Ser OG,
+  Thr OG1, Tyr OH, Asn ND2, Gln NE2, Trp NE1) and a hetero residue that is neither water nor a metal,
+  whose length lies between the sum of the triple-bond covalent radii and the sum of the single-bond
+  covalent radii + 0.40 Å, with one such partner per atom (an amine N: up to four substituents in all);
+  peptide bonds to caps and modified residues are not anchors. Other such bonds (e.g. overlapping atoms)
+  are reported, as are anchors the input does not declare (`input_metadata/covalent_links.json`) and
+  declared links that are missing from the bond list. A hetero residue with such a bond shorter than the
+  sum of the triple-bond radii overlaps the protein: its bonds to the protein that are not anchors are
+  contacts and are removed from the bond list (rules `D1`, `H1`); other rejected bonds stay.
+- Protein side (rules `P`): a His with a substituted ring N is an imidazolium (+1) when the free N
+  donates a hydrogen bond to an anionic acceptor (rule `P2`), otherwise by the pKa of the substituted
+  imidazole (rule `P3`); Lys NZ and an N-terminal N are neutral amides when acylated (rule `P4`), an
+  ammonium or an amine by pH and pKa when alkylated (quaternary: +1), and a protonated Schiff base with a
+  C=N double bond when bound to an imine carbon (warning; rule `P6`, also for a lysine deposited with its
+  aldehyde as one modified residue, e.g. LLP); an esterified Asp, Glu or C-terminus has no hydrogen; a
+  bound Cys SG, Met SD, Ser OG, Thr OG1 or Tyr OH carries no hydrogen (Met SD: sulfonium, +1; rule
+  `P8`).
+- Partner side (rules `L`): an addition to a C=O, C=N or C≡N group or to an activated C=C or C≡C bond
+  lowers the order of that bond (two aromatic ring carbons that lose a double bond this way get one of
+  the ring, e.g. heme c deposited as HEC); an acyl group whose model kept the hydroxyl oxygen of the
+  acid gets its C=O on that oxygen (rule `L5`); the oxygen of a tetrahedral adduct is an oxyanion or a
+  hydroxyl by its pKa and the oxyanion hole (rule `L3`); a boron with four bonds is a boronate (-1).
+- Charges are those for the bond orders of the result (CCD bond orders of the residues plus the bond
+  changes): e.g. a neutral His with an alkylated ND1 is ND1 +1 / NE2 -1 (the histidine tautomer step
+  leaves it so), an ester of Asp OD1, Glu OE1 or a C-terminal O is bound O +1 / free O -1. Changed
+  atoms get the charge source `Covalent rule`. The final Hydride step keeps the charges of the
+  covalent-anchor and metal-site rules through its inter-residual correction and the link chemistry of
+  [Inter-residue bonds](#inter-residue-bonds) (run and recompute).
+- The metal-site step keeps the charges of anchored protein groups and does not flip anchored side
+  chains (metal rule `P12`).
+- Hydrogens (final Hydride step, also in recomputes): the contacts of overlapping hetero residues are
+  removed and the bond orders of the partner side and of Schiff bases are set before Hydride, both kept
+  in the result (rule `H1`); afterwards the charges of the atoms at every bond between a canonical
+  amino acid and a hetero residue of the written structure are checked against their hydrogens and
+  bond orders, and the hydrogens of their carbons with aromatic bonds against the CCD definition of
+  the component (rule `H2`, one warning per residue).
+- Components: bond orders and hydrogens of a partner component come from its record in the pinned CCD
+  file (`HYDRA_CCD_PATH`); the atom names and the aromatic flags, which the record lacks, come from
+  biotite's CCD only when it has the same atoms and bonds as the record (as for the PDBFixer templates
+  and [Radicals](#radicals)). A component without such a record is classified by geometry (rule `D2`).
+- After an error the step logs it and keeps the charges of the protein step.
+- Log: an INFO event per changed charge and bond order, a WARNING per decision to review, with the
+  original residue identity. The full audit trail is `formal_charges/covalent_anchors.json`, version 2
+  (anchors with partner, bond length and declaration, bond changes, rule applications, states of
+  substituted histidines, rejected and missing links, warnings; schema in `services/covalent_services.py`),
+  written only for structures with bonds between protein and hetero residues or with the Schiff base of
+  a modified lysine, and not kept by `--delete-auxiliary-files`. The web app does not read the file.
+  Structures without such bonds keep their results; only the label list of their `charge_sources.json`
+  files gains `Covalent rule`.
+
 ## Output: metal sites
 
 After the protein formal charges, the empirical rules of `hydra_workflow/services/metal_protonation/`
@@ -515,8 +582,7 @@ identifiers in `hydra_workflow/services/metal_protonation/rules.py` are the curr
   the positions, so the result keeps the heavy-atom positions of the input. Neutron structures are not
   flipped. Nothing else is flipped.
 - Groups covalently bound to a hetero residue keep the charges of the covalent-anchor step and their
-  side chains are not flipped (rule `P12`). The covalent-anchor step is not ported yet, so no group is
-  treated as anchored.
+  side chains are not flipped (rule `P12`, see [Output: covalent anchors](#output-covalent-anchors)).
 - Low-occupancy ions (rule `D6`): a metal ion with an input occupancy below 0.20
   (`MIN_METAL_OCCUPANCY`, read from `input_metadata/atom_b_factors.json` by original identity) is not a
   metal centre: no contacts are evaluated for it, no rule uses it (also not `H1`, in runs and
@@ -717,7 +783,8 @@ the final atom serials) and get the input's `LINK` records with `CONECT` for met
 nitrogen dioxide `2NO`, nitroxide spin labels, ...) keeps its unpaired electron: its radical centre, the
 atom whose valence the CCD definition leaves unsatisfied (no hydrogen and fewer bonds than its valence
 for its formal charge), gets no hydrogen from the final Hydride step of a run and of a recompute
-(`hydra_workflow/services/radicals.py`, logged as INFO). Without this, Hydride would turn NO into HNO.
+(`hydra_workflow/services/radicals.py`, logged as INFO), and the metal-site and covalent-anchor rules
+count none on it. Without this, Hydride would turn NO into HNO.
 The definition is the component's record in the pinned CCD file (`HYDRA_CCD_PATH`): elements, formal
 charges, bond orders and hydrogens. Atom names come from biotite's CCD, only when it has the same atoms
 and bonds as the record (as for the PDBFixer templates); a radical component whose atoms cannot be

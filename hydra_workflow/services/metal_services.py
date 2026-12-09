@@ -40,6 +40,7 @@ import biotite.structure.io as strucio
 import biotite.structure.io.pdbx as pdbx
 
 from hydra_workflow.services.charge_sources import EMPIRICAL_RULE
+from hydra_workflow.services.covalent_anchors import anchored_group_atoms
 from hydra_workflow.services.histidine_tautomers import histidine_rings
 from hydra_workflow.services.hydride_warnings import original_identity
 from hydra_workflow.services.input_metadata import (
@@ -184,12 +185,17 @@ class _Identity:
         return f"{chain}/{self.atoms.res_name[i]} {number}{ins_code}"
 
 
+#: Public name of the identity helper, shared with services/covalent_services.py
+Identity = _Identity
+
+
 class MetalService:
     """Formal charges of metal-binding groups (empirical rules, see module docstring)."""
 
     def __init__(self, output_dir: str = "./results", ccd_path: str | None = None) -> None:
         self.output_dir = Path(output_dir)
-        # pinned CCD: radical centres of hetero residues carry no hydrogen (rule L11)
+        # pinned CCD: radical centres of hetero residues carry no hydrogen (rule L11),
+        # partner components of the covalent anchors (rule P12)
         self.ccd_path = ccd_path
 
     def assign_formal_charges_to_metal_sites(
@@ -242,6 +248,9 @@ class MetalService:
             neutron = is_neutron_structure(input_structure_path)
             heavy = atoms[heavy_indices]
             identity = _Identity(heavy, load_short_to_original(chain_id_map_path), self.output_dir)
+            # groups covalently bound to hetero residues keep the charges of the
+            # covalent-anchor step and are not flipped (rule P12)
+            anchored_atoms, anchored_residues = anchored_group_atoms(heavy, ccd_path=self.ccd_path)
             result = assign_metal_site_charges(
                 heavy,
                 charges[heavy_indices],
@@ -251,6 +260,8 @@ class MetalService:
                 occupancy=identity.metal_occupancy(self.output_dir),
                 symmetry=crystal_symmetry(self.output_dir),
                 ccd_path=self.ccd_path,
+                anchored_atoms=frozenset(anchored_atoms),
+                anchored_residues=frozenset(anchored_residues),
             )
 
             old = np.rint(charges[heavy_indices]).astype(int)
