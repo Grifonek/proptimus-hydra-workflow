@@ -34,6 +34,9 @@ The output of the port of f8625f2 onto develop on the test set.
 **Intended change**:
 A difference between the port run and the baseline that the reference run also shows, or that is on the list of decided exceptions.
 
+**Unverified by reference**:
+A difference between the port run and the baseline in an entry on which ce29a87 or f8625f2 failed, so the reference run cannot explain it; the user decides it by hand, it is never an intended change.
+
 **Regression**:
 A difference between the port run and the baseline that is not an intended change.
 _Avoid_: diff (alone), breakage

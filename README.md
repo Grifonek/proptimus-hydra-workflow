@@ -38,7 +38,7 @@ scripts/check_ligand_bond_sources.py      do biotite's CCD and the pinned CCD SD
 scripts/compare_chunked_path.py           chunked vs whole-structure systemPrepare path on the same structures
 docs/metal_rules/            PDF of the metal-site rules, its sources and validation
 test_structures/             regression check (inputs/, run_workflow.sh, compare.sh, check_invariants.py,
-                             check_ligand_paths.py)
+                             check_ligand_paths.py; make_reference_trees.sh, compare_port.py for the port)
 tests/                       unit tests (python -m unittest discover -s tests)
 compare_two_structures.py, run_pdb_cif_comparison.py, comparison/   dev tools
 diagrams/                    step diagrams
@@ -836,8 +836,9 @@ python -m unittest discover -s tests           # unit tests of the rule modules
 
 The check passes when `compare.sh` prints `IDENTICAL`, `check_invariants.py` prints
 `INVARIANTS PASSED` and every unit test passes (`OK`). The unit tests in `tests/` use `unittest`
-only and check the rules on small structures through their public functions; they come with the
-code of the port of f8625f2, and the folder does not exist before that. Run the command from the
+only and check the rules on small structures through their public functions; the rules' tests come
+with the code of the port of f8625f2 (the first test in the folder is the one of `compare_port.py`,
+see [Port of f8625f2: three trees](#port-of-f8625f2-three-trees)). Run the command from the
 repository root: where no `tests/` folder is found, `unittest` imports the package `tests` that the
 dependency propka installs into site-packages and reports its two tests as `OK`.
 
@@ -900,6 +901,57 @@ compared:
 
 When a change in results is intended, review the differences, then make the new output the baseline
 (replace `baseline/` with `after/`).
+
+### Port of f8625f2: three trees
+
+While f8625f2 ("better rules for metals, rules for covalent bonds", written on ce29a87) is ported
+onto develop, the port changes results on purpose, so `compare.sh` alone cannot tell an intended change
+from a regression (ADR-0001). Three trees, all made with `run_workflow.sh`'s parameters at pH 7.2 on
+the whole of `inputs/`, are compared:
+
+- the **baseline**, `baseline/` (develop);
+- the **port run**, `after/` (this checkout);
+- the **reference run**, `reference/f8625f2/` (f8625f2 itself), against `reference/ce29a87/` (the
+  commit it was written on).
+
+The two reference trees are made once and reused by every port ticket (`reference/` is gitignored):
+
+```bash
+PY=python test_structures/make_reference_trees.sh    # both; or name one: ... make_reference_trees.sh f8625f2
+```
+
+For each commit it unpacks a clean export (`git archive`, not this checkout) into
+`reference/src-<commit>/`, copies this checkout's `run_workflow.sh` into it (it refuses to run when that
+script no longer uses pH 7.2), runs it on this checkout's `inputs/` into `reference/<commit>/` and
+removes the export. Next to each tree, `reference/<commit>.commit` records the full commit, the commit
+of `run_workflow.sh`, the inputs, the CCD and the date, and `reference/<commit>.failed` lists the
+runs that `FAILED` or `WROTE TO CWD` (empty when none). It refuses an existing `reference/<commit>/`.
+Environment as for `run_workflow.sh` (`PY`, `HYDRA_CCD_PATH`, `JOBS`).
+
+After the regression check of a port ticket:
+
+```bash
+python test_structures/compare_port.py [--exceptions FILE]
+```
+
+compares `baseline/` with `after/` file by file, as `compare.sh` does (same files skipped, same lines
+ignored; `compare.sh` and `compare_port.py` must be changed together), and prints each differing file
+with one label:
+
+- `INTENDED`: `reference/f8625f2/` also differs from `reference/ce29a87/` in that file, or the file
+  matches a line of the decided-exceptions list (`--exceptions FILE`, one `<glob><TAB><reason>` per
+  line over the path in the tree, such as `*/input_metadata/covalent_links.json`, `#` starts a comment
+  line; the PR names the file and each exception of ADR-0003/ADR-0004 it uses);
+- `UNVERIFIED`: ce29a87 or f8625f2 failed on a run of that entry or did not run it (a `FAILED` line
+  or no line in their `summary.txt`; a `WROTE TO CWD` run is listed in `.failed` but still verifies);
+  this is decided first, so neither the reference run nor an exception makes such a file intended:
+  the user accepts or rejects each one by hand;
+- `REGRESSION`: anything else.
+
+It ends with the counts per label and exits 1 when there is a regression, else 0; when the two trees
+do not differ it prints `NO DIFFERENCE: <n> files`. Exit 2 when a tree is missing. `--baseline`,
+`--port`, `--before` and `--reference` take other trees (defaults `baseline/`, `after/`,
+`reference/ce29a87/`, `reference/f8625f2/`). A port PR lists the three groups.
 
 ### Ligand-step paths
 
