@@ -9,6 +9,7 @@ Run from the repository root with the environment of the workflow active:
 from __future__ import annotations
 
 import json
+import os
 import tempfile
 import unittest
 from pathlib import Path
@@ -23,6 +24,12 @@ from hydra_workflow.services.input_metadata import (
     load_covalent_links,
     save_covalent_links,
     save_preserved_blocks,
+)
+
+#: Pinned CCD for the component heavy atoms (ADR-0004): HYDRA_CCD_PATH, or
+#: CCD/components-pub.sdf of the repository.
+CCD_PATH = os.environ.get("HYDRA_CCD_PATH") or str(
+    Path(__file__).resolve().parents[1] / "CCD" / "components-pub.sdf"
 )
 
 # LINK records: a peptide link to a cap, one to a symmetry mate (skipped)
@@ -197,7 +204,7 @@ class DeclaredBondsTest(unittest.TestCase):
         np.testing.assert_array_equal(atoms.bonds.as_array(), before)
 
 
-@unittest.skip("incomplete hetero residues are reported from Port 8 (#64) on")
+@unittest.skipUnless(Path(CCD_PATH).is_file(), f"no pinned CCD file at {CCD_PATH}")
 class IncompleteHeteroResidueTest(unittest.TestCase):
     """The warning of the ligand step for a hetero residue that lacks heavy
     atoms of its CCD component (ethanol EOH: C1, C2, O)."""
@@ -206,7 +213,7 @@ class IncompleteHeteroResidueTest(unittest.TestCase):
         from hydra_workflow.services.logger_services import logger
 
         logger.start_run()
-        count = HydrideService(output_path=".")._log_incomplete_hetero_residues(
+        count = HydrideService(output_path=".", ccd_path=CCD_PATH)._log_incomplete_hetero_residues(
             structure, {"EOH": {"source_tool": "CCD"}}
         )
         messages = [event["message"] for event in logger._events if event["level"] == "WARNING"]
@@ -244,7 +251,7 @@ class IncompleteHeteroResidueTest(unittest.TestCase):
     def test_deuterium_is_not_a_heavy_atom(self):
         from hydra_workflow.services.hydride_services import _component_heavy_atoms
 
-        self.assertEqual(set(_component_heavy_atoms("DOD")), {"O"})
+        self.assertEqual(set(_component_heavy_atoms("DOD", CCD_PATH)), {"O"})
 
     def test_residue_outside_the_ligand_step_is_not_reported(self):
         gly = residue("GLY", 4, [("CA", "C", [0.0, 0.0, 0.0])])

@@ -2191,16 +2191,24 @@ class ProteinService:
             )
             raise
 
-    def fix_structure(self, structure_path: str, suffix: str, ccd_path: str) -> str:
+    def fix_structure(
+        self,
+        structure_path: str,
+        suffix: str,
+        ccd_path: str,
+        add_missing_heteroatoms: bool = False,
+    ) -> str:
         """Run a structure through PDBFixer, always as mmCIF (issue #8).
 
         PDBFixer (https://github.com/openmm/pdbfixer) fills in missing heavy atoms. A PDB
         file is converted to the internal mmCIF first (services/internal_format.py; the
         pipeline does that before this step), so PDB and CIF take the same branch.
-        Standard residues use PDBFixer's own templates; nonstandard residues get
-        templates built offline from the pinned CCD file ``ccd_path``
-        (services/ccd_templates.py, issue #26). Nothing is downloaded. The former
-        PDB-only steps are kept, unused, in services/pdbfixer_optional.py.
+        Standard residues use PDBFixer's own templates. Hetero residues are completed
+        only with ``add_missing_heteroatoms`` (ADR-0004), from templates built offline
+        from the pinned CCD file ``ccd_path`` (services/ccd_templates.py, issue #26);
+        without it they keep their atoms and the ligand step of Hydride warns about the
+        incomplete ones. Nothing is downloaded. The former PDB-only steps are kept,
+        unused, in services/pdbfixer_optional.py.
         """
 
         logger.add("Fixing input protein with PDBFixer")
@@ -2225,8 +2233,13 @@ class ProteinService:
             # OpenMM may take label_asym_id as the chain ID; keep author chain IDs in the output
             restore_author_chain_ids(fixer.topology, cif_for_pdbfixer)
             set_of_resnames = set([x.name for x in fixer.topology.residues()])
-            # templates of nonstandard residues from the pinned CCD (issue #26)
-            ccd_template_names = register_ccd_templates(fixer, ccd_path)
+            if add_missing_heteroatoms:
+                # templates of nonstandard residues from the pinned CCD (issue #26)
+                ccd_template_names = register_ccd_templates(fixer, ccd_path)
+            else:
+                # without a template PDBFixer adds nothing to a hetero residue (ADR-0004)
+                ccd_template_names = set()
+                logger.add("Hetero residues are not completed (--add-missing-heteroatoms not set)")
 
             # add heavy atoms
             fixer.missingResidues = {}

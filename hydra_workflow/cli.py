@@ -91,6 +91,18 @@ def _parser() -> argparse.ArgumentParser:
         default=False,
         help="Run the mmCIF validation gate on CIF results (off by default).",
     )
+    run.add_argument(
+        "--add-missing-heteroatoms",
+        "--add_missing_heteroatoms",
+        dest="add_missing_heteroatoms",
+        action="store_true",
+        default=False,
+        help=(
+            "Let PDBFixer also add the missing heavy atoms of hetero residues, from "
+            "templates of the CCD file (offline). By default only standard residues are "
+            "completed and incomplete hetero residues get a warning."
+        ),
+    )
     auxiliary_files = run.add_mutually_exclusive_group()
     auxiliary_files.add_argument(
         "--keep-auxiliary-files",
@@ -186,6 +198,7 @@ def _run(args: argparse.Namespace, output_dir: Path) -> dict[str, Any]:
         hydrogens_optimization_enabled=args.hydrogens_optimization_enabled,
         keep_auxiliary_files=args.keep_auxiliary_files,
         mmcif_validation_enabled=args.mmcif_validation_enabled,
+        add_missing_heteroatoms=args.add_missing_heteroatoms,
     )
     if not isinstance(result, dict):
         raise TypeError("Pipeline returned an unexpected result")
