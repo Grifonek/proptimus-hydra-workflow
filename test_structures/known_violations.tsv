@@ -7,6 +7,53 @@ run	check	key	reason
 1ATP/1ATP_cif	clash_h	E/ASN 326/HD22 E/HOH 605/O	H placed into a short contact of input heavy atoms
 1ATP/1ATP_pdb	clash_h	E/ARG 56/HH22 E/GLU 333/OE1	H placed into a short contact of input heavy atoms
 1ATP/1ATP_pdb	clash_h	E/ASN 326/HD22 E/HOH 605/O	H placed into a short contact of input heavy atoms
+1C3W/1C3W_cif	clash_h	A/GLY 116/HA3 A/LI1 613/H27A	LI1 lipids overlap each other / the protein in the input; H placed into the overlap
+1C3W/1C3W_cif	clash_h	A/ILE 198/CG2 A/LI1 604/H14A	LI1 lipids overlap each other / the protein in the input; H placed into the overlap
+1C3W/1C3W_cif	clash_h	A/ILE 198/HG21 A/LI1 604/H14B	LI1 lipids overlap each other / the protein in the input; H placed into the overlap
+1C3W/1C3W_cif	clash_h	A/ILE 198/HG23 A/LI1 604/C14	LI1 lipids overlap each other / the protein in the input; H placed into the overlap
+1C3W/1C3W_cif	clash_h	A/LI1 602/C19 A/LI1 602/H17A	LI1 lipids overlap each other / the protein in the input; H placed into the overlap
+1C3W/1C3W_cif	clash_h	A/LI1 602/H17A A/LI1 602/H19	LI1 lipids overlap each other / the protein in the input; H placed into the overlap
+1C3W/1C3W_cif	clash_h	A/LI1 603/C24 A/LI1 603/H25A	LI1 lipids overlap each other / the protein in the input; H placed into the overlap
+1C3W/1C3W_cif	clash_h	A/LI1 603/C3 A/LI1 604/H49	LI1 lipids overlap each other / the protein in the input; H placed into the overlap
+1C3W/1C3W_cif	clash_h	A/LI1 603/C3 A/LI1 604/H49B	LI1 lipids overlap each other / the protein in the input; H placed into the overlap
+1C3W/1C3W_cif	clash_h	A/LI1 603/H3 A/LI1 604/C49	LI1 lipids overlap each other / the protein in the input; H placed into the overlap
+1C3W/1C3W_cif	clash_h	A/LI1 603/H3 A/LI1 604/H49B	LI1 lipids overlap each other / the protein in the input; H placed into the overlap
+1C3W/1C3W_cif	clash_h	A/LI1 603/O3 A/LI1 604/H46	LI1 lipids overlap each other / the protein in the input; H placed into the overlap
+1C3W/1C3W_cif	clash_h	A/LI1 606/C19 A/LI1 606/H17A	LI1 lipids overlap each other / the protein in the input; H placed into the overlap
+1C3W/1C3W_cif	clash_h	A/LI1 609/C19 A/LI1 609/H17A	LI1 lipids overlap each other / the protein in the input; H placed into the overlap
+1C3W/1C3W_cif	clash_h	A/LI1 611/H21A A/LI1 611/H25	LI1 lipids overlap each other / the protein in the input; H placed into the overlap
+1C3W/1C3W_cif	clash_h	A/LI1 612/C24 A/LI1 612/H25A	LI1 lipids overlap each other / the protein in the input; H placed into the overlap
+1C3W/1C3W_cif	clash_heavy	A/ILE 198/CG2 A/LI1 604/C14	LI1 lipids overlap each other / the protein in the input; H placed into the overlap
+1C3W/1C3W_cif	clash_heavy	A/LI1 603/C3 A/LI1 604/C49	LI1 lipids overlap each other / the protein in the input; H placed into the overlap
+1C3W/1C3W_cif	clash_heavy	A/LI1 603/O3 A/LI1 604/C46	LI1 lipids overlap each other / the protein in the input; H placed into the overlap
+1C3W/1C3W_cif	clash_heavy	A/LI1 603/O3 A/LI1 604/C49	LI1 lipids overlap each other / the protein in the input; H placed into the overlap
+1C3W/1C3W_cif	clash_heavy	A/LI1 607/C59 A/PHE 88/CG	LI1 lipids overlap each other / the protein in the input; H placed into the overlap
+1C3W/1C3W_cif	valence	A/PHE 156/C AtomValenceException	AtomValenceException at a backbone atom next to the overlapping lipids
+1C3W/1C3W_cif	valence	A/SER 162/N AtomValenceException	AtomValenceException at a backbone atom next to the overlapping lipids
+1C3W/1C3W_pdb	clash_h	A/GLY 116/HA3 A/LI1 613/H27A	LI1 lipids overlap each other / the protein in the input; H placed into the overlap
+1C3W/1C3W_pdb	clash_h	A/ILE 198/CG2 A/LI1 604/H14A	LI1 lipids overlap each other / the protein in the input; H placed into the overlap
+1C3W/1C3W_pdb	clash_h	A/ILE 198/HG21 A/LI1 604/H14B	LI1 lipids overlap each other / the protein in the input; H placed into the overlap
+1C3W/1C3W_pdb	clash_h	A/ILE 198/HG23 A/LI1 604/C14	LI1 lipids overlap each other / the protein in the input; H placed into the overlap
+1C3W/1C3W_pdb	clash_h	A/LI1 602/C19 A/LI1 602/H17A	LI1 lipids overlap each other / the protein in the input; H placed into the overlap
+1C3W/1C3W_pdb	clash_h	A/LI1 602/H17A A/LI1 602/H19	LI1 lipids overlap each other / the protein in the input; H placed into the overlap
+1C3W/1C3W_pdb	clash_h	A/LI1 603/C24 A/LI1 603/H25A	LI1 lipids overlap each other / the protein in the input; H placed into the overlap
+1C3W/1C3W_pdb	clash_h	A/LI1 603/C3 A/LI1 604/H49	LI1 lipids overlap each other / the protein in the input; H placed into the overlap
+1C3W/1C3W_pdb	clash_h	A/LI1 603/C3 A/LI1 604/H49B	LI1 lipids overlap each other / the protein in the input; H placed into the overlap
+1C3W/1C3W_pdb	clash_h	A/LI1 603/H3 A/LI1 604/C49	LI1 lipids overlap each other / the protein in the input; H placed into the overlap
+1C3W/1C3W_pdb	clash_h	A/LI1 603/H3 A/LI1 604/H49B	LI1 lipids overlap each other / the protein in the input; H placed into the overlap
+1C3W/1C3W_pdb	clash_h	A/LI1 603/O3 A/LI1 604/H46	LI1 lipids overlap each other / the protein in the input; H placed into the overlap
+1C3W/1C3W_pdb	clash_h	A/LI1 606/C19 A/LI1 606/H17A	LI1 lipids overlap each other / the protein in the input; H placed into the overlap
+1C3W/1C3W_pdb	clash_h	A/LI1 609/C19 A/LI1 609/H17A	LI1 lipids overlap each other / the protein in the input; H placed into the overlap
+1C3W/1C3W_pdb	clash_h	A/LI1 611/H21A A/LI1 611/H25	LI1 lipids overlap each other / the protein in the input; H placed into the overlap
+1C3W/1C3W_pdb	clash_h	A/LI1 612/C24 A/LI1 612/H25A	LI1 lipids overlap each other / the protein in the input; H placed into the overlap
+1C3W/1C3W_pdb	clash_heavy	A/ILE 198/CG2 A/LI1 604/C14	LI1 lipids overlap each other / the protein in the input; H placed into the overlap
+1C3W/1C3W_pdb	clash_heavy	A/LI1 603/C3 A/LI1 604/C49	LI1 lipids overlap each other / the protein in the input; H placed into the overlap
+1C3W/1C3W_pdb	clash_heavy	A/LI1 603/O3 A/LI1 604/C46	LI1 lipids overlap each other / the protein in the input; H placed into the overlap
+1C3W/1C3W_pdb	clash_heavy	A/LI1 603/O3 A/LI1 604/C49	LI1 lipids overlap each other / the protein in the input; H placed into the overlap
+1C3W/1C3W_pdb	clash_heavy	A/LI1 607/C59 A/PHE 88/CG	LI1 lipids overlap each other / the protein in the input; H placed into the overlap
+1CXP/1CXP_cif	valence	A/ASP 94/OD1 AtomValenceException	AtomValenceException on a carboxylate oxygen
+1CXP/1CXP_cif	valence	B/ASP 94/OD1 AtomValenceException	AtomValenceException on a carboxylate oxygen
+1EXP/1EXP_cif	valence	A/GLU 233/OE1 AtomValenceException	AtomValenceException on a carboxylate oxygen
 1T69/1T69_cif	clash_h	A/TYR 225/OH A/VAL 377/HB	PDBFixer-added side chain / terminus not relaxed
 1T69/1T69_cif	clash_heavy	A/TYR 225/OH A/VAL 377/CB	PDBFixer-added side chain / terminus not relaxed
 1T69/1T69_cif	clash_heavy	A/TYR 225/OH A/VAL 377/CG1	PDBFixer-added side chain / terminus not relaxed
@@ -15,6 +62,21 @@ run	check	key	reason
 1T69/1T69_pdb	clash_heavy	A/TYR 225/OH A/VAL 377/CB	PDBFixer-added side chain / terminus not relaxed
 1T69/1T69_pdb	clash_heavy	A/TYR 225/OH A/VAL 377/CG1	PDBFixer-added side chain / terminus not relaxed
 1T69/1T69_pdb	clash_heavy	A/TYR 225/OH A/VAL 377/CG2	PDBFixer-added side chain / terminus not relaxed
+2QXI/2QXI_cif	charge_h	A/K7J 300/NAM radical	leaving OXT kept on a covalently linked ligand, placed onto its linked atom
+2QXI/2QXI_cif	clash_h	A/K7J 300/C A/K7J 300/HXT	leaving OXT kept on a covalently linked ligand, placed onto its linked atom
+2QXI/2QXI_cif	clash_h	A/K7J 300/HAJ A/K7J 300/OXT	leaving OXT kept on a covalently linked ligand, placed onto its linked atom
+2QXI/2QXI_cif	clash_h	A/K7J 300/HXT A/K7J 300/NAJ	leaving OXT kept on a covalently linked ligand, placed onto its linked atom
+2QXI/2QXI_cif	clash_heavy	A/K7J 300/C A/K7J 300/OXT	leaving OXT kept on a covalently linked ligand, placed onto its linked atom
+2QXI/2QXI_cif	clash_heavy	A/K7J 300/CAK A/K7J 300/OXT	leaving OXT kept on a covalently linked ligand, placed onto its linked atom
+2QXI/2QXI_cif	clash_heavy	A/K7J 300/NAJ A/K7J 300/OXT	leaving OXT kept on a covalently linked ligand, placed onto its linked atom
+2QXI/2QXI_cif	clash_heavy	A/K7J 300/O A/K7J 300/OXT	leaving OXT kept on a covalently linked ligand, placed onto its linked atom
+2QXI/2QXI_pdb	clash_h	A/K7J 300/C A/K7J 300/HXT	leaving OXT kept on a covalently linked ligand, placed onto its linked atom
+2QXI/2QXI_pdb	clash_h	A/K7J 300/HAJ A/K7J 300/OXT	leaving OXT kept on a covalently linked ligand, placed onto its linked atom
+2QXI/2QXI_pdb	clash_h	A/K7J 300/HXT A/K7J 300/NAJ	leaving OXT kept on a covalently linked ligand, placed onto its linked atom
+2QXI/2QXI_pdb	clash_heavy	A/K7J 300/C A/K7J 300/OXT	leaving OXT kept on a covalently linked ligand, placed onto its linked atom
+2QXI/2QXI_pdb	clash_heavy	A/K7J 300/CAK A/K7J 300/OXT	leaving OXT kept on a covalently linked ligand, placed onto its linked atom
+2QXI/2QXI_pdb	clash_heavy	A/K7J 300/NAJ A/K7J 300/OXT	leaving OXT kept on a covalently linked ligand, placed onto its linked atom
+2QXI/2QXI_pdb	clash_heavy	A/K7J 300/O A/K7J 300/OXT	leaving OXT kept on a covalently linked ligand, placed onto its linked atom
 2SOD/2SOD_cif	clash_h	B/ARG 126/CB B/ARG 126/HH12	H placed into a short contact of input heavy atoms
 2SOD/2SOD_cif	clash_h	B/ARG 126/HB3 B/ARG 126/HH12	H placed into a short contact of input heavy atoms
 2SOD/2SOD_cif	clash_h	B/ASP 74/OD1 B/GLY 71/H	H placed into a short contact of input heavy atoms
@@ -57,12 +119,32 @@ run	check	key	reason
 2SOD/2SOD_pdb	clash_h	Y/ASP 122/OD1 Y/HIS 44/HE2	H placed into a short contact of input heavy atoms
 2SOD/2SOD_pdb	clash_h	Y/ASP 25/HA Y/ASP 25/OD1	H placed into a short contact of input heavy atoms
 2SOD/2SOD_pdb	clash_h	Y/ASP 88/CG Y/ASP 88/H	H placed into a short contact of input heavy atoms
+2W8T/2W8T_cif	clash_heavy	A/GLY 420/C A/ILE 419/C	C-terminal Gly420 overlaps the Ile419 backbone
+2W8T/2W8T_cif	clash_heavy	A/GLY 420/C A/ILE 419/O	C-terminal Gly420 overlaps the Ile419 backbone
+2W8T/2W8T_cif	clash_heavy	A/GLY 420/CA A/ILE 419/O	C-terminal Gly420 overlaps the Ile419 backbone
+2W8T/2W8T_cif	clash_heavy	A/GLY 420/O A/ILE 419/CG1	C-terminal Gly420 overlaps the Ile419 backbone
+2W8T/2W8T_cif	clash_heavy	A/GLY 420/OXT A/ILE 419/O	C-terminal Gly420 overlaps the Ile419 backbone
+2W8T/2W8T_pdb	clash_heavy	A/GLY 420/C A/ILE 419/C	C-terminal Gly420 overlaps the Ile419 backbone
+2W8T/2W8T_pdb	clash_heavy	A/GLY 420/C A/ILE 419/O	C-terminal Gly420 overlaps the Ile419 backbone
+2W8T/2W8T_pdb	clash_heavy	A/GLY 420/CA A/ILE 419/O	C-terminal Gly420 overlaps the Ile419 backbone
+2W8T/2W8T_pdb	clash_heavy	A/GLY 420/O A/ILE 419/CG1	C-terminal Gly420 overlaps the Ile419 backbone
+2W8T/2W8T_pdb	clash_heavy	A/GLY 420/OXT A/ILE 419/O	C-terminal Gly420 overlaps the Ile419 backbone
 2YZ4/2YZ4_cif	clash_h	A/ASN 162/HD22 A/ASN 162/O	H placed into a short contact of input heavy atoms
+3HGN/3HGN_cif	valence	A/FRW 246/C31 AtomValenceException	AtomValenceException in a ligand (heme N / MES N4 / FRW C31)
 3Q3L/3Q3L_cif	clash_heavy	F/GLY 175/OXT F/PHE 174/O	PDBFixer-added side chain / terminus not relaxed
 3U5S/3u5s_cif	clash_h	A/GLN 131/HG2 A/HOH 25/O	H placed into a short contact of input heavy atoms
 3U5S/3u5s_cif	clash_h	A/GLU 144/HB3 A/HOH 229/O	H placed into a short contact of input heavy atoms
 3U5S/3u5s_pdb	clash_h	A/GLN 131/HG2 A/HOH 25/O	H placed into a short contact of input heavy atoms
 3U5S/3u5s_pdb	clash_h	A/GLU 144/HB3 A/HOH 229/O	H placed into a short contact of input heavy atoms
+4BD1/4BD1_cif	charge_h	A/BZB 300/B radical	boron ligand: valence not handled, radical on B
+4BD1/4BD1_cif	valence	A/BZB 300/B AtomValenceException	boron ligand: valence not handled, radical on B
+4EIC/4EIC_cif	valence	A/HEC 101/NA AtomValenceException	AtomValenceException in a ligand (heme N / MES N4 / FRW C31)
+4EIC/4EIC_cif	valence	A/HEC 101/NC AtomValenceException	AtomValenceException in a ligand (heme N / MES N4 / FRW C31)
+4EIC/4EIC_cif	valence	A/MES 102/N4 AtomValenceException	AtomValenceException in a ligand (heme N / MES N4 / FRW C31)
+5INH/5INH_cif	charge_h	A/6C1 914/B2 radical	boron ligand: valence not handled, radical on B
+5INH/5INH_cif	clash_h	A/ARG 535/HH21 A/HOH 1001/O	H placed into a short contact with a neighbouring residue
+5INH/5INH_cif	valence	A/6C1 914/B2 AtomValenceException	boron ligand: valence not handled, radical on B
+5INH/5INH_pdb	clash_h	A/ARG 535/HH21 A/HOH 1001/O	H placed into a short contact with a neighbouring residue
 6L9C/6L9C_cif	clash_h	X/ARG 449/CB X/ILE 582/HD13	PDBFixer-added side chain / terminus not relaxed
 6L9C/6L9C_cif	clash_h	X/ARG 449/CG X/ILE 582/HD13	PDBFixer-added side chain / terminus not relaxed
 6L9C/6L9C_cif	clash_h	X/ARG 449/HB2 X/ILE 582/CD1	PDBFixer-added side chain / terminus not relaxed
@@ -74,3 +156,14 @@ run	check	key	reason
 6L9C/6L9C_cif	clash_heavy	X/ARG 449/CD X/ILE 577/O	PDBFixer-added side chain / terminus not relaxed
 6L9C/6L9C_cif	clash_heavy	X/ARG 449/CG X/ASN 448/O	PDBFixer-added side chain / terminus not relaxed
 6L9C/6L9C_cif	clash_heavy	X/ARG 449/CG X/ILE 582/CD1	PDBFixer-added side chain / terminus not relaxed
+7LB7/7LB7_cif	clash_h	A/SV6 401/C A/SV6 401/HXT	leaving OXT kept on a covalently linked ligand, placed onto its linked atom
+7LB7/7LB7_cif	clash_h	A/SV6 401/HAE A/SV6 401/OXT	leaving OXT kept on a covalently linked ligand, placed onto its linked atom
+7LB7/7LB7_cif	clash_h	A/SV6 401/HXT A/SV6 401/NAE	leaving OXT kept on a covalently linked ligand, placed onto its linked atom
+7LB7/7LB7_cif	clash_h	A/SV6 401/HXT A/SV6 401/O	leaving OXT kept on a covalently linked ligand, placed onto its linked atom
+7LB7/7LB7_cif	clash_heavy	A/SV6 401/C A/SV6 401/OXT	leaving OXT kept on a covalently linked ligand, placed onto its linked atom
+7LB7/7LB7_cif	clash_heavy	A/SV6 401/CAH A/SV6 401/OXT	leaving OXT kept on a covalently linked ligand, placed onto its linked atom
+7LB7/7LB7_cif	clash_heavy	A/SV6 401/NAE A/SV6 401/OXT	leaving OXT kept on a covalently linked ligand, placed onto its linked atom
+7QOV/7QOV_cif	clash_h	B/HIS 158/H B/HIS 187/HE2	H placed into a short contact with a neighbouring residue
+7QOV/7QOV_pdb	clash_h	B/HIS 158/H B/HIS 187/HE2	H placed into a short contact with a neighbouring residue
+9SYN/9SYN_cif	clash_h	A/PRO 255/HD3 A/TRP 225/HH2	H placed into a short contact with a neighbouring residue
+9SYN/9SYN_pdb	clash_h	A/PRO 255/HD3 A/TRP 225/HH2	H placed into a short contact with a neighbouring residue
