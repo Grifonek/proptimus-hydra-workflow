@@ -12,6 +12,7 @@
 # line (absolute path of the run's output folder), fixed_structure/pdbfixer.pdb without
 # its "REMARK   1 CREATED WITH OPENMM <version>, <date>" line (date of the run).
 # Files that exist in only one of the two trees are listed and fail the check.
+# compare_port.py repeats these rules (skipped files, ignored lines): change both together.
 set -uo pipefail
 
 HERE=$(cd "$(dirname "$0")" && pwd)
