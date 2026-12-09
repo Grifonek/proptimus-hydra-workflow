@@ -15,6 +15,8 @@ printed with one label:
 
 The exceptions file has one `<glob><TAB><reason>` per line (glob over the path relative to the
 tree, e.g. `*/input_metadata/covalent_links.json`), `#` starts a comment line.
+Entries that a routine run left out (`SKIPPED` in the summary.txt of the baseline or the port
+run) are not compared and are named in a `SKIPPED` line.
 Exit code: 0 no regression, 1 at least one regression, 2 usage error.
 """
 
@@ -71,6 +73,13 @@ def verified_entries(tree):
     return {entry for entry, ok in status.items() if ok}
 
 
+def skipped_entries(tree):
+    """Entries <ID> that a routine run of run_workflow.sh left out (`SKIPPED` in summary.txt)."""
+    summary = tree / "summary.txt"
+    lines = summary.read_text().splitlines() if summary.is_file() else []
+    return {line.split(" ", 1)[1].split("/", 1)[0] for line in lines if line.startswith("SKIPPED ")}
+
+
 def read_exceptions(path):
     """Decided exceptions: lines `<glob><TAB><reason>`, `#` starts a comment line."""
     if path is None:
@@ -99,7 +108,10 @@ def main(argv=None):
     for tree in (base, port, before, ref):
         if not tree.is_dir():
             ap.error(f"no tree at {tree}")
-    both = files(base) | files(port)
+    skipped = skipped_entries(base) | skipped_entries(port)
+    if skipped:
+        print(f"SKIPPED {' '.join(sorted(skipped))} (not run; FULL=1 run_workflow.sh runs them)")
+    both = {f for f in files(base) | files(port) if f.split("/", 1)[0] not in skipped}
     diff = sorted(f for f in both if differs(base, port, f))
     if not diff:
         print(f"NO DIFFERENCE: {len(both)} files")

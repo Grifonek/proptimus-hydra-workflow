@@ -47,6 +47,16 @@ class ComparePortTest(unittest.TestCase):
         self.assertEqual(code, 0, out)
         self.assertIn("NO DIFFERENCE", out)
 
+    def test_entry_skipped_in_a_routine_run_is_left_out_and_named(self):
+        slow = "6YFN/6YFN_cif"
+        self.write_all(f"{RUN}/main_results/MAIN_RESULT.cif", "same\n")
+        self.write("baseline", f"{slow}/main_results/MAIN_RESULT.cif", "full run only\n")
+        self.write("port", "summary.txt", f"SKIPPED {slow}\nok {RUN}\n")
+        code, out = self.run_script()
+        self.assertEqual(code, 0, out)
+        self.assertIn("NO DIFFERENCE", out)
+        self.assertIn("SKIPPED 6YFN", out)
+
     def test_missing_tree_is_a_usage_error(self):
         for tree in TREES:
             with self.subTest(tree=tree):
