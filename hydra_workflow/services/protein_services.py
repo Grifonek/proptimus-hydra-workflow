@@ -1293,7 +1293,7 @@ class ProteinService:
         hydride_mask_path: str,
         charges_path: str,
         residue_smiles: dict[str, str] | None = None,
-        pH: float = 7.2,
+        pH: float = 7.0,
         chain_id_map_path: str | None = None,
     ) -> np.ndarray:
         """
@@ -1550,7 +1550,7 @@ class ProteinService:
         hydride_mask_path: str,
         charges_path: str,
         cutoff_radius: float = 12.0,
-        pH: float = 7.2,
+        pH: float = 7.0,
         max_core_chains: int | None = None,
         chain_id_map_path: str | None = None,
     ) -> np.ndarray:
@@ -1707,7 +1707,7 @@ class ProteinService:
         charges_path: str,
         cutoff_radius: float = 12.0,
         residue_smiles: dict[str, str] | None = None,
-        pH: float = 7.2
+        pH: float = 7.0
     ) -> np.ndarray:
         """
         Assign formal charges to a CIF structure residue by residue: systemPrepare
@@ -2122,7 +2122,7 @@ class ProteinService:
         hydride_mask_path: str | None = None,
         charges_path: str | None = None,
         cutoff_radius: float = 12.0,
-        pH: float = 7.2,
+        pH: float = 7.0,
         chain_id_map_path: str | None = None,
     ) -> np.ndarray:
         """Assign formal charges to a PDB/CIF protein using MoleculeKit systemPrepare.

@@ -1911,7 +1911,7 @@ class HydrideService:
         chain_id_map_path: str | None = None,
         dimorphite_charge_mask: list[bool] | np.ndarray | None = None,
         interresidual_target_residue_keys: list[tuple[str, str, int, str, str]] | None = None,
-        pH: float = 7.2,
+        pH: float = 7.0,
         prepared_structure_path: str | None = None,
         has_water: bool = False,
         charge_sources: list[int] | np.ndarray | None = None,

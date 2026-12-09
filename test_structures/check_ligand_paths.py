@@ -175,7 +175,7 @@ def main(arguments: list[str]) -> int:
                 "--input-protein", str(input_path),
                 "--output-dir", str(run_dir),
                 "--cutoff-radius", "12.0",
-                "--ph", "7.2",
+                "--ph", "7.0",
                 "--keep-auxiliary-files",
             ],
             cwd=work, env=env, capture_output=True, text=True,

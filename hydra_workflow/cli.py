@@ -67,7 +67,7 @@ def _parser() -> argparse.ArgumentParser:
         "--ph",
         dest="pH",
         type=float,
-        default=7.2,
+        default=7.0,
         help="pH used for formal-charge and protonation estimation.",
     )
     run.add_argument(

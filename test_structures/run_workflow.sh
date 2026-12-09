@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Regression check, step 1: runs `hydra-workflow run` on every structure in inputs/ with
-# the web app's parameters (radius 12.0, pH 7.2, PDBFixer on, no H optimisation,
-# auxiliary files kept) and stores each output dir in OUT/<ID>/<file>_<ext>/.
+# the web app's parameters (radius 12.0, PDBFixer on, no H optimisation, auxiliary files
+# kept) at pH 7.0, the CLI default, and stores each output dir in OUT/<ID>/<file>_<ext>/.
 # Step 2 is compare.sh against baseline/ (output of the last accepted version).
 #
 #   test_structures/run_workflow.sh [OUT]        (default OUT: test_structures/after)
@@ -12,6 +12,8 @@
 #              out and lists them as SKIPPED in summary.txt; a new baseline needs FULL=1)
 #        INPUTS (folder with one subfolder <ID>/ per entry, default: test_structures/inputs;
 #                another folder is used by docs/covalent_rules/extended_validation.py)
+#        PH (pH of the runs, default 7.0, the CLI default; the reference trees of the port of
+#            f8625f2 and the trees of the rule docs are made at PH=7.2, see the README)
 #
 # The package is taken from this checkout (PYTHONPATH), not from an installed copy.
 # Every run starts in its own empty working directory under .work/, so a run that
@@ -29,6 +31,7 @@ FULL=${FULL:-0}
 # about 20 minutes, as long as all the other runs together.
 SLOW_ENTRIES="6YFN"
 INPUTS=$(realpath "${INPUTS:-$HERE/inputs}")
+PH=${PH:-7.0}
 
 if [ ! -f "$HYDRA_CCD_PATH" ]; then
     echo "CCD file not found: $HYDRA_CCD_PATH (set HYDRA_CCD_PATH)" >&2
@@ -55,7 +58,7 @@ run_one() {
         --output-dir "$work/out" \
         --manifest "$OUT/$id/$name.result.json" \
         --cutoff-radius 12.0 \
-        --ph 7.2 \
+        --ph "$PH" \
         --keep-auxiliary-files) >"$OUT/$id/$name.stdout.log" 2>&1 || status=FAILED
     if [ -d "$work/out" ]; then
         mv "$work/out" "$OUT/$id/$name"
@@ -67,7 +70,7 @@ run_one() {
     echo "$status $id/$name"
 }
 export -f run_one
-export HERE REPO PY OUT HYDRA_CCD_PATH
+export HERE REPO PY OUT HYDRA_CCD_PATH PH
 
 # Largest input first, so the slowest runs start at once instead of last; the order
 # changes nothing in the outputs, only the wall time.

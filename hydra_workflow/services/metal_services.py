@@ -391,7 +391,7 @@ def _write_audit(
 ) -> None:
     """formal_charges/metal_sites.json (version 2)::
 
-        {"version": 2, "pH": 7.2, "neutron_structure": false,
+        {"version": 2, "pH": 7.0, "neutron_structure": false,
          "metals": [{"atom": "A/ZN 301/ZN", "atom_index": 2310, "element": "ZN",
                      "metal_class": "d/p-block", "oxidation_state": 2, "free_ion": true}],
          "contacts": [{"metal", "donor", "donor_index", "distance", "reference_distance",

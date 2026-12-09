@@ -152,7 +152,7 @@ hydra-workflow run --input-protein 1h2o.cif --output-dir out/1h2o --ccd-path CCD
 | `--output-dir D` | required | output directory, created if missing |
 | `--ccd-path P` | `$HYDRA_CCD_PATH` | CCD file `components-pub.sdf`; the run fails without one |
 | `--cutoff-radius R` | `12.0` | width in Å of the context shell of the chunked protein charge assignment (finite, > 0); no effect on structures that fit one whole-structure run, see [Output: protein formal charges](#output-protein-formal-charges) |
-| `--ph X` | `7.2` | pH of the formal charge and protonation estimation (0 to 14) |
+| `--ph X` | `7.0` | pH of the formal charge and protonation estimation (0 to 14) |
 | `--no-fix` | PDBFixer on | skip the PDBFixer structure repair |
 | `--optimize-hydrogens` | off | run the xtb hydrogen optimisation |
 | `--validate-mmcif` | off | run the mmCIF validation gate on CIF results, see [Validating mmCIF results](#validating-mmcif-results) |
@@ -162,8 +162,9 @@ hydra-workflow run --input-protein 1h2o.cif --output-dir out/1h2o --ccd-path CCD
 | `--run-id ID` | output dir name | id of the run in `analysis/run_log.json` and `analysis/benchmark.json` |
 | `--manifest M` | `<output-dir>/result.json` | path of the manifest |
 
-The web app runs it with radius 12.0, pH 7.2, PDBFixer on, no hydrogen optimisation, no mmCIF
-validation and no completion of hetero residues. `analysis/run_log.json` records the options in its
+The web app runs it with radius 12.0, PDBFixer on, no hydrogen optimisation, no mmCIF
+validation and no completion of hetero residues. It always passes the pH explicitly, so the CLI default of 7.0 does not change its results;
+whether the app's own default moves to 7.0 is the app's decision. `analysis/run_log.json` records the options in its
 metadata (`add_missing_heteroatoms` for the last one).
 
 Only model 1 of a multi-model input is used; `analysis/run_log.json` then has a WARNING with the number
@@ -249,7 +250,7 @@ hydra-workflow recompute --output-dir out/1h2o-edit --request request.json --par
 | `selected_atom_indices` | yes | atoms whose charge the user may have changed (list of indices; no hydrogens) |
 | `parent_formal_charges` | no | charges of the earlier run, to mark changed atoms with the charge source `Manual` |
 | `histidine_tautomers` | no | ring N atom indices chosen to carry the H |
-| `pH` | no | default `7.2` |
+| `pH` | no | default `7.0` |
 | `output_format` | no | `"pdb"` or `"cif"`; default: format of the job's original input (`input_format` of `input_metadata/residue_map.json`), else of the source structure |
 | `log_metadata` | no | metadata of `run_log.json` |
 | `log_events` | no | events copied to the start of `run_log.json` |
@@ -983,6 +984,11 @@ python test_structures/check_invariants.py     # checks after/ against known_vio
 python -m unittest discover -s tests           # unit tests of the rule modules
 ```
 
+`baseline/` and `known_violations.tsv` were made at pH 7.2, the default before 7.0: until the
+maintainer accepts a `FULL=1` tree at the default pH 7.0 as the new baseline, a routine run at 7.0
+differs from it wherever a group changes state between the two pH values, and `PH=7.2` in front of
+`run_workflow.sh` gives the run the baseline is compared with.
+
 The check passes when `compare.sh` prints `IDENTICAL`, `check_invariants.py` prints
 `INVARIANTS PASSED` and every unit test passes (`OK`). The unit tests in `tests/` use `unittest`
 only and check the rules on small structures through their public functions; the rules' tests come
@@ -996,8 +1002,8 @@ After a change of the ligand step (`charges_services.py`, the ligand part of
 `python test_structures/check_ligand_paths.py` (seconds; see [Ligand-step paths](#ligand-step-paths)).
 
 `run_workflow.sh [OUT]` runs `python -m hydra_workflow run` on every `.pdb` and `.cif` in `inputs/` with
-the web app's parameters (radius 12.0, pH 7.2, PDBFixer on, no hydrogen optimisation, auxiliary files
-kept) and stores each output dir as `OUT/<ID>/<file>_<ext>/` with its manifest
+the web app's parameters (radius 12.0, PDBFixer on, no hydrogen optimisation, auxiliary files kept) at
+pH 7.0, the CLI default, and stores each output dir as `OUT/<ID>/<file>_<ext>/` with its manifest
 (`<file>_<ext>.result.json`) and console output (`<file>_<ext>.stdout.log`); `OUT/summary.txt` lists
 `ok`/`FAILED` per run. It refuses an existing `OUT`, so remove `after/` first. It starts the runs
 largest input first, so the slowest ones start at once instead of last; the order does not change the
@@ -1010,7 +1016,8 @@ Environment: `PY`
 (Python with the workflow's dependencies, default `python3`), `HYDRA_CCD_PATH` (default
 `CCD/components-pub.sdf`), `JOBS` (parallel runs, default 6), `FULL` (see above), `INPUTS` (folder with one subfolder
 `<ID>/` per entry, default `test_structures/inputs`; another folder is used by
-`docs/covalent_rules/extended_validation.py`). The package is taken from this checkout
+`docs/covalent_rules/extended_validation.py`), `PH` (pH of the runs, default `7.0`; the reference
+trees of the port and the trees of the rule PDFs are made at `PH=7.2`, see below). The package is taken from this checkout
 (`PYTHONPATH`), not from an installed copy. Every run starts in its own empty working directory, and a
 run that writes anything there is reported as `WROTE TO CWD`.
 
@@ -1067,10 +1074,11 @@ When a change in results is intended, review the differences, then make the new 
 While f8625f2 ("better rules for metals, rules for covalent bonds", written on ce29a87) is ported
 onto develop, the port changes results on purpose, so `compare.sh` alone cannot tell an intended change
 from a regression (ADR-0001). Three trees, all made with `run_workflow.sh`'s parameters at pH 7.2 on
-the whole of `inputs/`, are compared:
+the whole of `inputs/`, are compared (the port's science was checked at pH 7.2; the default moved to
+7.0 in the last, separate step, so the port run is made with `PH=7.2`):
 
 - the **baseline**, `baseline/` (develop);
-- the **port run**, `after/` (this checkout);
+- the **port run**, `after/` (this checkout, `PH=7.2 PY=python test_structures/run_workflow.sh`);
 - the **reference run**, `reference/f8625f2/` (f8625f2 itself), against `reference/ce29a87/` (the
   commit it was written on).
 
@@ -1082,9 +1090,9 @@ PY=python test_structures/make_reference_trees.sh    # both; or name one: ... ma
 
 For each commit it unpacks a clean export (`git archive`, not this checkout) into
 `reference/src-<commit>/`, copies this checkout's `run_workflow.sh` into it (it refuses to run when that
-script no longer uses pH 7.2), runs it on this checkout's `inputs/` into `reference/<commit>/` and
-removes the export. Next to each tree, `reference/<commit>.commit` records the full commit, the commit
-of `run_workflow.sh`, the inputs, the CCD and the date, and `reference/<commit>.failed` lists the
+script no longer takes the pH from `PH`), runs it at `PH=7.2` on this checkout's `inputs/` into
+`reference/<commit>/` and removes the export. Next to each tree, `reference/<commit>.commit` records the full commit, the commit
+of `run_workflow.sh`, the inputs, the pH, the CCD and the date, and `reference/<commit>.failed` lists the
 runs that `FAILED` or `WROTE TO CWD` (empty when none). It refuses an existing `reference/<commit>/`.
 Environment as for `run_workflow.sh` (`PY`, `HYDRA_CCD_PATH`, `JOBS`); the trees always hold the
 full set (`FULL=1`).
@@ -1245,7 +1253,7 @@ of the regression check: the per-atom valence of every residue is checked there 
 ### Chunked vs whole-structure path
 
 `python scripts/compare_chunked_path.py --out DIR INPUT ...` runs each input twice with the
-regression's parameters, the normal way and with the chunked protein path forced, and compares per-atom
+regression's parameters (pH from `PH`, default 7.0, so that a `--whole-dir` tree made with `PH` matches), the normal way and with the chunked protein path forced, and compares per-atom
 formal charges (`formal_charges/formal_charges.npy`), the states systemPrepare chose
 (`after_system_prepare.pdb` and `after_system_prepare_optimised.pdb`: residue name and H names, which
 a later step such as the metal-site rules can hide), residue states of the result (residue name, H
@@ -1301,7 +1309,11 @@ tables are generated from `hydra_workflow/services/metal_protonation/` (`rules.p
 `references.py`) and from the validation results, so rebuild it after a change in the rules. Every
 number of its validation section is a macro that `build_docs.py` writes from the generated JSON.
 
-The validation compares, on the same inputs, the regression tree of `run_workflow.sh` (pH 7.2) with
+Both rule PDFs were validated at pH 7.2, the default before 7.0, and are not yet redone at 7.0, so
+their trees are made with `PH=7.2` (tree A below: `PH=7.2 PY=python test_structures/run_workflow.sh`,
+and `PH=7.2` in front of `extended_validation.py --run`).
+
+The validation compares, on the same inputs, the regression tree of `PH=7.2 run_workflow.sh` with
 the same commit with only the metal-site step bypassed: `docs/metal_rules/python_without_rules` is
 used like a Python interpreter (`python_without_rules -m hydra_workflow run ...`, with the environment
 active) and makes `MetalService.assign_formal_charges_to_metal_sites` return the charges unchanged,
@@ -1334,13 +1346,13 @@ needs the `tectonic` LaTeX engine (not a Python package, e.g. from conda-forge o
 binary); the workflow itself does not; `--tex-only` writes the generated files without it.
 
 ```bash
-PY=python test_structures/run_workflow.sh                                 # A: test_structures/after/
+PH=7.2 PY=python test_structures/run_workflow.sh                          # A: test_structures/after/
 docs/metal_rules/run_validation_trees.sh without /tmp/without              # B: step bypassed, pH 7.2
 docs/metal_rules/run_validation_trees.sh crystal-ph /tmp/crystal           # C: crystal pH
 python docs/metal_rules/validation.py --with test_structures/after --without /tmp/without
 python docs/metal_rules/pipeline_benchmark.py --with test_structures/after --crystal /tmp/crystal
 python docs/metal_rules/sensitivity.py --tree test_structures/after
-python docs/metal_rules/extended_validation.py --tree /tmp/extended --run \
+PH=7.2 python docs/metal_rules/extended_validation.py --tree /tmp/extended --run \
     --regression-tree test_structures/after                     # needs data/extended/expectations.json
 python docs/metal_rules/build_docs.py [--tectonic PATH]
 python docs/metal_rules/update_structure_references.py   # only after a change of the validation sets (network)
@@ -1363,7 +1375,7 @@ its expectations and selection) and on the literature test of rule L3: `generate
 python docs/covalent_rules/validation.py --with test_structures/after \
     --without test_structures/reference/ce29a87
 python docs/covalent_rules/sensitivity.py --tree test_structures/after
-python docs/covalent_rules/extended_validation.py --tree /tmp/cov-extended --run \
+PH=7.2 python docs/covalent_rules/extended_validation.py --tree /tmp/cov-extended --run \
     --regression-tree test_structures/after
 python docs/covalent_rules/build_docs.py [--tectonic PATH] [--tex-only]
 python docs/covalent_rules/update_structure_references.py   # only after a change of the validation sets (network)
