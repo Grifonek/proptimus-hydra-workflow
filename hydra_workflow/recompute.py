@@ -277,7 +277,11 @@ def recompute(
                 ),
                 None,
             )
-        hydride_service = HydrideService(output_path=str(output_dir))
+        # the pinned CCD (radical centres of hetero residues), from the environment as for
+        # the run; resolved here, before the working directory changes
+        ccd_path = os.environ.get("HYDRA_CCD_PATH")
+        ccd_path = str(Path(ccd_path).resolve()) if ccd_path and Path(ccd_path).is_file() else None
+        hydride_service = HydrideService(output_path=str(output_dir), ccd_path=ccd_path)
 
         output_format = request.get("output_format")
         if output_format not in {"pdb", "cif"}:

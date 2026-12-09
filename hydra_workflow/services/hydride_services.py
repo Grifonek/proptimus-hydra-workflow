@@ -90,6 +90,7 @@ from hydra_workflow.services.nucleotide_phosphates import (
     phosphate_group_atoms,
 )
 from hydra_workflow.services.polar_hydrogens import relax_polar_network, transfer_optimised_hydrogens
+from hydra_workflow.services.radicals import radical_atom_mask
 from hydra_workflow.services.residue_names import rename_heavy_water_for_system_prepare
 from hydra_workflow.services.system_prepare_chunks import prepared_chain_ids
 
@@ -208,8 +209,10 @@ class HydrideService:
     (with assigned formal charges), then to the whole structure.
     """
 
-    def __init__(self, output_path: str = "./results") -> None:
+    def __init__(self, output_path: str = "./results", ccd_path: str | None = None) -> None:
         self.output_path = Path(output_path)
+        # pinned CCD file (HYDRA_CCD_PATH), read for the radical centres of hetero residues
+        self.ccd_path = ccd_path
 
     def _get_chain_id_array(self, structure: Any) -> np.ndarray | None:
         if hasattr(structure, "chain_id") and structure.chain_id is not None:
@@ -1771,6 +1774,26 @@ class HydrideService:
             )
         return updated_hydrogens
 
+    def _mask_radical_centres(self, protein: Any, mask: np.ndarray) -> None:
+        """Clear ``mask`` at the radical centres of hetero residues, from the pinned CCD."""
+
+        if not self.ccd_path:
+            logger.add(
+                "No CCD file (HYDRA_CCD_PATH): radical centres of hetero residues not found, "
+                "Hydride may add hydrogens to them",
+                level="WARNING",
+            )
+            return
+        radical_mask = radical_atom_mask(protein, self.ccd_path) & (protein.element != "H")
+        if radical_mask.any():
+            mask[radical_mask] = False
+            logger.add(
+                "Radical centres of hetero residues get no hydrogens",
+                level="INFO",
+                atom_count=int(radical_mask.sum()),
+                residue_names=sorted({str(name) for name in protein.res_name[radical_mask]}),
+            )
+
     def add_hs_with_hydride(
         self,
         structure_path: str,
@@ -1898,6 +1921,9 @@ class HydrideService:
         mask[no_hydrogen_mask] = False
         # selenolates: Hydride's library gives an anionic Se an H (issue #6)
         mask[anionic_selenium_mask(protein, formal_charges_arr)] = False
+        # radical centres of hetero residues (e.g. the N of nitric oxide, which became HNO;
+        # services/radicals.py)
+        self._mask_radical_centres(protein, mask)
 
         protein.set_annotation("hydride_mask", mask)
 
