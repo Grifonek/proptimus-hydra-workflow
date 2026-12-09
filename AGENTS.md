@@ -90,3 +90,17 @@ End every task with:
 - which checks ran and their result, and which checks did not run and why,
 - what the user must do by hand: new env vars to set, processes to restart, `npm install` or
   `pip install` to re-run, anything to commit.
+
+## Agent skills
+
+### Issue tracker
+
+Issues and specs live in GitHub Issues of Grifonek/proptimus-hydra-workflow (`gh` CLI). See `docs/agents/issue-tracker.md`.
+
+### Triage labels
+
+Default labels: needs-triage, needs-info, ready-for-agent, ready-for-human, wontfix. See `docs/agents/triage-labels.md`.
+
+### Domain docs
+
+Single-context: `GLOSSARY.md` and `docs/adr/` at the repo root. See `docs/agents/domain.md`.
