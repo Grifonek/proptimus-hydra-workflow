@@ -32,8 +32,7 @@ hydra_workflow/              the package
 scripts/build_ligand_table_pdf.py         renders the curated table as a PDF
 scripts/hh_contacts.py                    H...H contact rate against the neutron models
 scripts/check_cif_valence.py              RDKit valence check of the CIF results
-scripts/check_metal_rules.py              checks of the metal-site rules (P11 sensitivity, idempotence, audit)
-scripts/scan_bridge_tolerance.py          W2 decisions of an output tree with other BRIDGE_TOLERANCE values
+scripts/check_metal_rules.py              checks of the metal-site rules (P10 sensitivity, idempotence, audit)
 scripts/check_ligand_bond_sources.py      do biotite's CCD and the pinned CCD SDF give the same ligand bonds
 scripts/compare_chunked_path.py           chunked vs whole-structure systemPrepare path on the same structures
 docs/metal_rules/            PDF of the metal-site rules, its sources and validation
@@ -261,7 +260,7 @@ failed:    {"status": "failed", "error", "error_detail", "traceback", "benchmark
 `hydride_warnings` lists the atoms Hydride warned about (one entry per atom and stage, schema in
 `hydra_workflow/services/hydride_warnings.py`; each also logged as a WARNING). A "Missing fragment"
 warning for an atom that must carry no hydrogen (a metal, or an O/N/S/Se whose valence its formal charge
-and bonds already fill, e.g. the amidate N of metal-site rule P7) gives no entry, only a DEBUG event.
+and bonds already fill, e.g. the amidate N of metal-site rule P6) gives no entry, only a DEBUG event.
 
 Exit codes:
 
@@ -498,7 +497,9 @@ After the protein formal charges, the empirical rules of `hydra_workflow/service
 (step `services/metal_services.py`) correct the formal charges of metal-binding groups, which the
 earlier steps assign without regard to metals (MoleculeKit/PROPKA, curated table, CCD, Dimorphite-DL).
 The rules, their sources and their validation are documented in
-`docs/metal_rules/metal_protonation_rules.pdf`; each rule has an identifier (e.g. `P2`).
+`docs/metal_rules/metal_protonation_rules.pdf`; each rule has an identifier (e.g. `P2`). The PDF still uses the
+rule numbers before the port of f8625f2 (e.g. `P11` for flips, now `P10`) until it is rebuilt; the
+identifiers in `hydra_workflow/services/metal_protonation/rules.py` are the current ones.
 
 - Only atoms of metal-binding groups change: the coordinating atom, the other oxygens of its
   carboxylate or oxo-acid group, the other N of its imidazole ring and the N-O oxygen of a hydroxamate
@@ -509,10 +510,13 @@ The rules, their sources and their validation are documented in
   ligand step. A Cys bound only to s-block metals is set to a neutral thiol (rule `P1`), also when the
   protein step made it a thiolate.
 - Side-chain flips: an Asn/Gln amide or His ring whose N or C atom faces a metal is flipped (rule
-  `P11`): the atoms of each pair exchange positions in the source structure of the final Hydride step,
+  `P10`): the atoms of each pair exchange positions in the source structure of the final Hydride step,
   and the input B-factors, anisotropic data, `_struct_conn` rows and PDB `LINK` records saved in `input_metadata/` follow
   the positions, so the result keeps the heavy-atom positions of the input. Neutron structures are not
   flipped. Nothing else is flipped.
+- Groups covalently bound to a hetero residue keep the charges of the covalent-anchor step and their
+  side chains are not flipped (rule `P12`). The covalent-anchor step is not ported yet, so no group is
+  treated as anchored.
 - Low-occupancy ions (rule `D6`): a metal ion with an input occupancy below 0.20
   (`MIN_METAL_OCCUPANCY`, read from `input_metadata/atom_b_factors.json` by original identity) is not a
   metal centre: no contacts are evaluated for it, no rule uses it (also not `H1`, in runs and
@@ -521,10 +525,22 @@ The rules, their sources and their validation are documented in
   Alternative positions of an ion are resolved before, by the altloc step.
 - Hydrogens (final Hydride step, also in recomputes): Hydride gets fragments for metal-induced states
   its library lacks (rule `H3`); after the water and OH/SH hydrogens are taken from MoleculeKit, the
-  hydrogens of metal-bound water, hydroxide and rotatable X-H groups are turned away from the metal
-  (`H1`). The hydrogen relax that follows keeps them (see [Polar hydrogens](#polar-hydrogens)).
-- Oxidation states: a decision of an oxidation-state-dependent rule (`P5`, `P6`, `L5`-`L7` through
-  the aqua pKa1; `P7`/`L9` through amide deprotonation; `W1` water/hydroxide) that involves a free ion
+  hydrogens of metal-bound water, hydroxide, rotatable X-H groups and secondary amines are turned away
+  from the metal (`H1`). The hydrogen relax that follows keeps them (see [Polar hydrogens](#polar-hydrogens)).
+- Amines (`P7`, `P8`, `L8`) in contact with s-block ions only keep the charge of the earlier steps
+  (warned); at other metals they are neutral.
+- Hydroxyl groups (`P5`, `L7`): a metal-bound alcohol is as acidic as the water bound to the same
+  metal, so it is an alkoxide only when pKa1 of the metal is below the pH; there is no geometric
+  alkoxide.
+- Radical centres of hetero residues (e.g. the N of nitric oxide) carry no hydrogen in the rules either
+  (`L11`); they are read from the CCD file of the run, as in the Hydride step (see [Radicals](#radicals)).
+- Decisions the literature leaves open are flagged for review, not changed: e.g. a phenolate or
+  sulfonamide anion at a metal where it is not documented (`P4`, `L5`, `L6`), a tyrosinate at Cu(II)
+  (`P4`), an amidate decided by Fe(III) or Co(III) only (`P6`, `L9`), a hydroxamate at Zn (`L3`), and a
+  single O or S atom bound to a metal (components `O` and `H2S`: an oxo, hydroxo or aqua ligand, a
+  sulfido or hydrosulfido ligand), whose protonation state no rule decides (`L11`).
+- Oxidation states: a decision of an oxidation-state-dependent rule (`P4`, `P5`, `L5`-`L7` through
+  the aqua pKa1; `P6`/`L9` through amide deprotonation; `W1` water/hydroxide) that involves a free ion
   of a redox-variable element (Fe 2/3, Mn 2/3, Co 2/3, Cu 1/2) is evaluated again with the element's
   other common oxidation state (tabulated pKa1, or the class default where none is tabulated). When
   the outcome differs, a WARNING names the rule, the atom, the CCD code the state was taken from and
@@ -536,10 +552,15 @@ The rules, their sources and their validation are documented in
   only for structures with metals and not kept by `--delete-auxiliary-files`. Structures without
   metals are not changed. Its version 2 (issue #13) and the INFO events give the charges as
   `formal_charges/formal_charges.npy` holds them (a neutral His ring N is 0, also HID; version 1
-  wrote HID as ND1 +1 / NE2 -1), and `his_states` names the state set by `P2`/`P3` (`HID`, `HIE`,
+  wrote HID as ND1 +1 / NE2 -1), and `his_states` names the state set by `P2` (`HID`, `HIE`,
   `HIS-`, `HIS (substituted N)`). The web app does not read the file.
-- Oxo-acids (rule `L2`, phosphate, sulfate, ...): only the O-H oxygens bound to a metal lose their
-  hydrogen; the other O-H keep the state of the earlier steps. A ring N with a heavy-atom substituent
+- Contacts (`D3`): a contact with an X-D-M angle below 70 deg is rejected, and so is a contact to an
+  aromatic ring N when the metal lies more than 45 deg out of the ring plane. A water bridging two free
+  d/p-block ions is a hydroxide (`W2`) at any distance the contact rules accept.
+- Oxo-acids (rule `L2`, phosphate, arsenate, sulfate, selenate, ...): the group loses the H of a
+  coordinated O-H or, if no coordinated O carries one, of its O-H closest to the metal, only while the
+  estimated pKa of that dissociation (pKa of the free acid at the group's charge, lowered by the metal
+  as in `P4`) is below the pH. A ring N with a heavy-atom substituent
   outside the ring (e.g. a His-Tyr crosslink) never gets the hydrogen of `P2`/`L12`.
 - Crystal symmetry (rule `D7`, issue #29): for a crystal structure the contacts are also searched
   between the atoms of the model and the symmetry copies of the metals (all space-group operations
@@ -549,7 +570,7 @@ The rules, their sources and their validation are documented in
   (Mg of a symmetry copy), 6L46 Glu53 (Cu403) and His294 (Cu402). In `metal_sites.json` such a contact
   has `symmetry` (operator mapping the metal of the model to the copy, e.g. `-y+1/2,x-1/2,z-1/4`) and
   `metal_position` (position of the copy); a rejected one has `symmetry`. An image closer than 2.8 A to
-  a metal of the model (special position) is not a second metal. Side-chain flips (`P11`) and the
+  a metal of the model (special position) is not a second metal. Side-chain flips (`P10`) and the
   steps before the metal step (protein charges, Hydride) still see the model only.
 
 ## Inter-residue bonds
@@ -908,9 +929,10 @@ Environment: `PY`
 run that writes anything there is reported as `WROTE TO CWD`.
 
 `python scripts/check_metal_rules.py test_structures/after` checks the metal-site rules on an output
-tree in seconds: P11 sensitivity (each metal-bound His/Asn/Gln of the X-ray mmCIF runs is flipped on
+tree in seconds: P10 sensitivity (each metal-bound His/Asn/Gln of the X-ray mmCIF runs is flipped on
 its own and must be flipped back; gated on 1ALK), idempotence (the rules applied to their own result
-change nothing) and the audit (`metal_sites.json` equals `formal_charges.npy`). It prints
+change nothing) and the audit (`metal_sites.json` equals `formal_charges.npy`); radical centres come
+from `HYDRA_CCD_PATH` when it is set, as in a run. It prints
 `ALL GATES PASSED` and exits 0 when all three pass.
 
 Inputs with metal sites (each folder `<PDB ID>/`): 19 X-ray structures (mmCIF and PDB format; 1AAY

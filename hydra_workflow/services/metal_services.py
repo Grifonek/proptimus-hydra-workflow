@@ -8,7 +8,7 @@ documented in docs/metal_rules/metal_protonation_rules.pdf.
   changes the charges of metal-binding groups only (rules D, P, W, L), in the
   convention of the protein step (HID = ND1 +1 / NE2 -1), marks the changed
   atoms with the charge source "Empirical rule" and applies probable
-  side-chain flips at metal sites (rule P11): the atoms of a pair exchange
+  side-chain flips at metal sites (rule P10): the atoms of a pair exchange
   their positions in the source structure of the Hydride step, and the input
   B-factors (with the occupancies), anisotropic data and _struct_conn rows
   saved in input_metadata/ follow the positions.
@@ -68,7 +68,7 @@ from hydra_workflow.services.metal_protonation import (
     orient_metal_site_hydrogens,
 )
 from hydra_workflow.services.metal_protonation.core import HYDROGEN_ELEMENTS
-from hydra_workflow.services.metal_protonation.data import METAL_CLASS
+from hydra_workflow.services.metal_protonation.data import DEFAULT_MIN_H_ANGLE, METAL_CLASS
 from hydra_workflow.services.metal_protonation.symmetry import CrystalSymmetry
 
 METAL_SITES_FILENAME = "metal_sites.json"
@@ -187,8 +187,10 @@ class _Identity:
 class MetalService:
     """Formal charges of metal-binding groups (empirical rules, see module docstring)."""
 
-    def __init__(self, output_dir: str = "./results") -> None:
+    def __init__(self, output_dir: str = "./results", ccd_path: str | None = None) -> None:
         self.output_dir = Path(output_dir)
+        # pinned CCD: radical centres of hetero residues carry no hydrogen (rule L11)
+        self.ccd_path = ccd_path
 
     def assign_formal_charges_to_metal_sites(
         self,
@@ -248,6 +250,7 @@ class MetalService:
                 label=identity.label,
                 occupancy=identity.metal_occupancy(self.output_dir),
                 symmetry=crystal_symmetry(self.output_dir),
+                ccd_path=self.ccd_path,
             )
 
             old = np.rint(charges[heavy_indices]).astype(int)
@@ -357,7 +360,7 @@ def _log_result(
         )
     for warning in result.warnings:
         fields = identity.fields(warning.atom) if warning.atom is not None else {}
-        if warning.rule == "P11" and warning.atom is not None:
+        if warning.rule in ("P10", "P12") and warning.atom is not None:
             fields.pop("atom_name", None)
         logger.add_warning(
             f"Metal site, rule {warning.rule} ({RULES[warning.rule].title}): {warning.message}",
@@ -394,7 +397,7 @@ def _write_audit(
     indices are positions in the source structure of the Hydride step (the
     order of formal_charges.npy). old_charge/new_charge are the charges as
     formal_charges.npy holds them: a neutral His ring N is 0 (version 1 wrote
-    HID as ND1 +1 / NE2 -1); his_states gives the state the rules P2/P3 set
+    HID as ND1 +1 / NE2 -1); his_states gives the state the rule P2 sets
     (HID, HIE, HIS- or "HIS (substituted N)").
 
     A contact with a symmetry copy of the metal (rule D7) has "symmetry", the
@@ -501,7 +504,7 @@ def _write_audit(
         json.dump(payload, file, indent=2)
 
 
-# --------- side-chain flips (rule P11): positions follow the atoms ---------
+# --------- side-chain flips (rule P10): positions follow the atoms ---------
 def _swap_positions_in_structure(path: str | Path, atom_count: int, swaps: list[tuple[int, int]]) -> None:
     """Exchange coordinates, occupancy and B-factor of atom pairs in the PDB or
     CIF file (indices in the order biotite reads model 1 of it)"""
@@ -656,10 +659,12 @@ def place_metal_site_hydrogens(
     atoms: Any,
     output_dir: str | Path,
     short_to_original: dict[str, str] | None = None,
+    ccd_path: str | None = None,
 ) -> list[int]:
     """Turn the hydrogens of metal-bound donors away from the metal (rule H1)
     and warn about hydrogens that still point at it (rule H2). Changes
     atoms.coord in place; atoms has hydrogens and the formal charge annotation.
+    ccd_path: the pinned CCD file, for the radical centres of hetero residues.
     Returns the metal-bound donors (atom indices), whose H the later relax keeps."""
 
     elements = np.char.upper(atoms.element.astype(str))
@@ -669,7 +674,8 @@ def place_metal_site_hydrogens(
     identity = _Identity(atoms, short_to_original or {}, output_dir)
     # ions below MIN_METAL_OCCUPANCY are not metal centres (rule D6); symmetry copies (D7)
     contacts = metal_contacts(
-        atoms, charges, identity.metal_occupancy(output_dir), crystal_symmetry(output_dir)
+        atoms, charges, identity.metal_occupancy(output_dir), crystal_symmetry(output_dir),
+        ccd_path=ccd_path,
     )
     if not contacts:
         return []
@@ -696,7 +702,8 @@ def place_metal_site_hydrogens(
     for donor in unconstrained:
         logger.add_warning(
             "Metal site, rule H1 (Hydrogens at metal-bound donors): no orientation keeps "
-            "every hydrogen at M-D-H >= 100 deg; the one with the largest smallest angle is used",
+            f"every hydrogen at M-D-H >= {DEFAULT_MIN_H_ANGLE:.0f} deg; the one with the largest "
+            "smallest angle is used",
             rule="H1",
             metals=metals_of.get(donor, []),
             **identity.fields(donor),

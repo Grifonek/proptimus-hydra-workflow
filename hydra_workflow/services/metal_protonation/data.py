@@ -9,6 +9,7 @@ All values carry the key of the publication they are taken from
 
 from __future__ import annotations
 
+import math
 from enum import Enum
 
 __all__ = [
@@ -25,13 +26,23 @@ __all__ = [
     "FALLBACK_PKA1",
     "PKW",
     "GROUP_PKA",
+    "OXOACID_PKA",
     "AMIDE_DEPROTONATING",
+    "AMIDE_REVIEW",
     "amide_deprotonating",
+    "DOCUMENTED_ANIONS",
+    "HYDROXAMATE_REVIEW",
     "DEFAULT_TOLERANCE",
     "DEFAULT_MIN_ANGLE",
+    "RING_MAX_OUT_OF_PLANE_ANGLE",
+    "FLIP_MARGIN",
+    "FLIP_MIN_ANGLE",
+    "FLIP_MAX_PLANE_DISTANCE",
+    "H_POINTING_MAX_ANGLE",
+    "CHELATE_GEOMETRY",
+    "chelate_angle",
     "DEFAULT_MIN_H_ANGLE",
     "ZN_THIOL_MARKER",
-    "BRIDGE_TOLERANCE",
     "MIN_METAL_OCCUPANCY",
     "SYMMETRY_SAME_ION_DISTANCE",
     "metal_class",
@@ -218,7 +229,7 @@ COVALENT_RADII: dict[str, float] = {
 # ---------------------------------------------------------------------------
 AQUA_PKA1: dict[tuple[str, int], float] = {
     ("LI", 1): 13.84, ("NA", 1): 14.4, ("K", 1): 14.5,
-    ("MG", 2): 11.70, ("CA", 2): 12.57, ("SR", 2): 13.15, ("BA", 2): 13.32,
+    ("BE", 2): 5.39, ("MG", 2): 11.70, ("CA", 2): 12.57, ("SR", 2): 13.15, ("BA", 2): 13.32,
     ("MN", 2): 10.58, ("FE", 2): 9.43, ("CO", 2): 9.61, ("NI", 2): 9.90,
     ("CU", 2): 7.64,
     ("ZN", 2): 8.94, ("CD", 2): 9.81, ("HG", 2): 3.40, ("PB", 2): 7.49,
@@ -231,7 +242,7 @@ AQUA_PKA1_SOURCE = "brown2016"
 
 #: pKa1 assumed for metals without a tabulated value (cofactor metals, whose
 #: oxidation state is unknown, or ions missing from AQUA_PKA1); chosen within
-#: the range of the class in AQUA_PKA1 (rules P5, P6, L5-L7).
+#: the range of the class in AQUA_PKA1 (rules P4, P5, L5-L7).
 FALLBACK_PKA1: dict[MetalClass, float] = {
     MetalClass.S_BLOCK: 13.0,
     MetalClass.LANTHANIDE: 8.0,
@@ -240,13 +251,21 @@ FALLBACK_PKA1: dict[MetalClass, float] = {
 }
 
 # ---------------------------------------------------------------------------
-# Acidity of metal-bound O-H and N-H groups (rules P5, P6, L5-L7)
+# Acidity of metal-bound O-H and N-H groups (rules P4, P5, L5-L7)
 # ---------------------------------------------------------------------------
-# Metal-bound water is the reference acid: the metal lowers the pKa of water
-# from pKw = 14.0 to pKa1(M), and a bound X-H acid is assumed to be lowered by
-# the same amount: pKa(M-XH) = pKa(XH) - (pKw - pKa1(M)).
+# Metal-bound water is the reference acid (the aqua-ion pKa1 stands for the
+# water bound to the metal, as in rule W1).
+# - Alcohols (P5, L7): a metal-bound alcohol is about as acidic as water bound
+#   to the same metal (Zn(II)-[12]aneN3: alcohol pendant 7.4, water 7.30), so
+#   pKa(M-OH, alcohol) = pKa1(M).
+# - Phenols and sulfonamides (P4, L5, L6): the metal is assumed to lower the
+#   pKa of the bound group by as much as that of water,
+#   pKa(M-XH) = pKa(XH) - (pKw - pKa1(M)); the free phenol is then ~4 units
+#   more acidic than the bound alcohol, as observed on one Fe(III) complex
+#   (phenol 1.7, alcohol 6.3).
 PKW = 14.0
-#: Representative pKa values of free X-H acids, 25 C: (pKa, source).
+#: Representative pKa values of free X-H acids, 25 C: (pKa, source). The
+#: alcohol value is quoted in the documentation only (P5 and L7 use pKa1).
 GROUP_PKA: dict[str, tuple[float, str]] = {
     "alcohol": (15.9, "ballinger1960"),       # ethanol
     "tyrosine": (10.1, "lide2003"),           # Tyr side chain
@@ -254,8 +273,58 @@ GROUP_PKA: dict[str, tuple[float, str]] = {
     "sulfonamide": (10.1, "krishnamurthy2008"),  # benzenesulfonamide
 }
 
+#: Successive pKa values (25 C) of the free oxo acids whose groups rule L2
+#: treats, by central atom: the n-th value is the dissociation of a group whose
+#: terminal oxygens already carry n negative charges (phosphoric acid for P,
+#: also used for phosphate esters and phosphonates; arsenic acid for As). The
+#: first dissociation of sulfuric and selenic acid (and of sulfonic acids) is
+#: that of a strong acid: no value is tabulated, it is always complete.
+OXOACID_PKA: dict[str, tuple[tuple[float, ...], str]] = {
+    "P": ((2.16, 7.21, 12.32), "lide2003"),
+    "AS": ((2.26, 6.76, 11.29), "lide2003"),
+    "S": ((float("-inf"), 1.99), "lide2003"),
+    "SE": ((float("-inf"), 1.7), "lide2003"),
+}
+
+#: Metals at which the anion of a bound group is documented in proteins:
+#: group -> ((element, oxidation state or None for unknown), ...). A phenolate
+#: or sulfonamide anion assigned at other metals is flagged for review (rules
+#: P4, L5, L6): tyrosinates of Fe(III) (transferrins, catechol dioxygenases)
+#: and of the heme iron of catalases (cofactor metal, oxidation state not
+#: known to the rules), of Cu(II) (galactose oxidase); sulfonamide anions of
+#: Zn(II) (carbonic anhydrase).
+DOCUMENTED_ANIONS: dict[str, tuple[tuple[str, int | None], ...]] = {
+    "phenol": (("FE", 3), ("FE", None), ("CU", 2)),
+    "sulfonamide": (("ZN", 2),),
+}
+
+#: Metals at which a bound tyrosine is documented in both states (rule P4):
+#: the tyrosinate is assigned and flagged for review. At Cu(II) the tyrosines
+#: of galactose oxidase are tyrosinates, whereas the axial Tyr168 of a lytic
+#: polysaccharide monooxygenase (Cu-O 2.68 A) carries a deuterium on its
+#: hydroxyl in the neutron structure (PDB 5TKI).
+TYROSINE_REVIEW = frozenset({("CU", 2)})
+
+#: Elements of single-atom ligands (a component of one non-hydrogen atom,
+#: without covalent bonds) whose protonation state the rules do not decide
+#: (rule L11): oxo, hydroxo and aqua ligands deposited as a single O (component
+#: O), sulfido and hydrosulfido ligands deposited as a single S (component
+#: H2S) and their selenium analogues. An uncharged one is flagged for review.
+#: Value: the ligands that cannot be told apart, for the message.
+SINGLE_ATOM_LIGANDS: dict[str, str] = {
+    "O": "an oxo, hydroxo or aqua ligand",
+    "S": "a sulfido or hydrosulfido ligand",
+    "SE": "a selenido or hydroselenido ligand",
+}
+
+#: Metals at which the protonation state of a bound hydroxamic acid is
+#: disputed in the literature (rule L3): the hydroxamate anion is assigned and
+#: flagged for review. For zinc enzymes both the anion and the neutral acid
+#: have been reported (histone deacetylase 8, matrix metalloproteinases).
+HYDROXAMATE_REVIEW = frozenset({"ZN"})
+
 # ---------------------------------------------------------------------------
-# Metals that bind deprotonated amide nitrogens (rules P7, L9)
+# Metals that bind deprotonated amide nitrogens (rules P6, L9)
 # ---------------------------------------------------------------------------
 #: element -> allowed oxidation states (None: any, including unknown)
 AMIDE_DEPROTONATING: dict[str, tuple[int | None, ...] | None] = {
@@ -263,9 +332,12 @@ AMIDE_DEPROTONATING: dict[str, tuple[int | None, ...] | None] = {
     "NI": None,           # ATCUN motif, Ni-SOD, acetyl-CoA synthase
     "PD": None,
     "PT": None,
-    "FE": (3,),           # Fe-type nitrile hydratase
-    "CO": (3,),           # Co-type nitrile hydratase
+    "FE": (3,),           # carboxamido Fe(III) complexes; Fe-type nitrile hydratase
+    "CO": (3,),           # carboxamido Co(III) complexes; Co-type nitrile hydratase
 }
+#: Metals of AMIDE_DEPROTONATING whose amidate is documented in proteins only
+#: at nitrile hydratase-type sites: the decision is flagged for review.
+AMIDE_REVIEW = frozenset({"FE", "CO"})
 
 
 def amide_deprotonating(element: str, oxidation_state: int | None) -> bool:
@@ -281,23 +353,49 @@ def amide_deprotonating(element: str, oxidation_state: int | None) -> bool:
 # ---------------------------------------------------------------------------
 #: Distance tolerance added to the reference distance (rule D2), Angstrom.
 DEFAULT_TOLERANCE = 0.75
-#: Minimum X-D-M angle for an accepted contact (rule D3), degrees.
-DEFAULT_MIN_ANGLE = 75.0
+#: Minimum X-D-M angle for an accepted contact (rule D3), degrees. Chosen for
+#: this implementation (no published value): below the angles of genuine
+#: contacts (bidentate carboxylates about 90 deg; 74 deg for the most
+#: asymmetric Zn/Cu chelate with the geometry of CHELATE_GEOMETRY that D2
+#: accepts) and far above those of atoms between the donor's bonds (~36 deg).
+DEFAULT_MIN_ANGLE = 70.0
+#: Carboxylate geometry for the chelate angles quoted by rule D3: C-O (A) and
+#: O-C-O (deg) of Asp/Glu (Engh & Huber 1991).
+CHELATE_GEOMETRY = (1.249, 122.9)
+#: Maximum angle (deg) between the D->M direction and the ring plane for an
+#: aromatic ring nitrogen with two ring neighbours (rule D3). The lone pair of
+#: such a nitrogen lies in the ring plane; beyond 45 deg the metal is closer
+#: to the ring normal (the pi face) than to the plane. Chosen for this
+#: implementation (no published value).
+RING_MAX_OUT_OF_PLANE_ANGLE = 45.0
+
+
+def chelate_angle(d_near: float, d_far: float, geometry=CHELATE_GEOMETRY) -> float:
+    """Angle C-O-M (deg) at the more distant O of a planar bidentate
+    carboxylate chelate with M-O distances ``d_near`` and ``d_far`` (rule D3)."""
+    c_o, o_c_o = geometry
+    o_o = 2.0 * c_o * math.sin(math.radians(o_c_o / 2.0))
+    in_triangle = math.degrees(math.acos((o_o ** 2 + d_far ** 2 - d_near ** 2) / (2.0 * o_o * d_far)))
+    return in_triangle + (180.0 - o_c_o) / 2.0
 #: Minimum M-D-H angle aimed at when orienting hydrogens (rule H1), degrees.
 DEFAULT_MIN_H_ANGLE = 100.0
+#: A hydrogen with an M-D-H angle below this value points at the metal
+#: (rule H2), degrees.
+H_POINTING_MAX_ANGLE = 90.0
+
+# ---------------------------------------------------------------------------
+# Side-chain flips at metal sites (rule P10); chosen for this implementation
+# ---------------------------------------------------------------------------
+#: The misassigned atom (Asn ND2, Gln NE2, His CD2/CE1) must be closer to the
+#: metal than the donor atom (OD1, OE1, ND1/NE2) by at least this much (A).
+FLIP_MARGIN = 0.5
+#: Minimum C-X-M angle of the misassigned amide atom X (deg).
+FLIP_MIN_ANGLE = 100.0
+#: Maximum distance of the metal from the imidazole plane for a His flip (A).
+FLIP_MAX_PLANE_DISTANCE = 1.0
 #: Zn-S distance excess over d_ref (Angstrom) flagged as possible thiol
 #: (rule P1; Simonson & Calimet 2002: protonation lengthens Zn-S by 0.3-0.4 A).
 ZN_THIOL_MARKER = 0.3
-#: A water bridges two metals (rule W2) only if both M-O distances are within
-#: d_ref + this value (Angstrom). A water whose second M-O contact exceeds its
-#: reference distance by more than this is at most semi-bridging: the second
-#: metal polarises it too weakly to make it a mu-hydroxide, so it stays a
-#: water (W1). Alternative positions of one ion (e.g. 3KCO Ni391/Ni392, 0.5 +
-#: 0.5 occupancy, 1.89 A apart) are reduced to one ion before (services/altlocs.py).
-#: Re-evaluated in issue #29 (0, 0.25, 0.5, 0.75 A on the regression set): only
-#: the arginase waters (1RLA, Mn-O 0.03-0.36 A above d_ref) depend on it, 0.5 and
-#: 0.75 give identical charges, 0.25 makes one of them a water; kept at 0.5.
-BRIDGE_TOLERANCE = 0.5
 #: Metal ions with an input occupancy below this are not metal centres (rule D6).
 MIN_METAL_OCCUPANCY = 0.20
 #: A symmetry image of a metal closer than this to a metal atom of the model is

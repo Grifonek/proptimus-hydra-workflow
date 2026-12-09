@@ -16,7 +16,7 @@ bond orders of the structure (charge = hydrogens + sum of bond orders -
 valence; HID of His = ND1 +1 / NE2 -1, the convention of the protein charge
 step).
 
-Probable side-chain flips at metal sites (rule P11) are applied by exchanging
+Probable side-chain flips at metal sites (rule P10) are applied by exchanging
 the coordinates of the atom pairs before the contacts are evaluated.
 """
 
@@ -30,19 +30,28 @@ import numpy as np
 from biotite.structure import BondType
 
 from .data import (
+    AMIDE_REVIEW,
     AQUA_PKA1,
-    BRIDGE_TOLERANCE,
     COVALENT_RADII,
     DEFAULT_MIN_ANGLE,
     DEFAULT_TOLERANCE,
+    DOCUMENTED_ANIONS,
     FALLBACK_PKA1,
+    FLIP_MARGIN,
+    FLIP_MAX_PLANE_DISTANCE,
+    FLIP_MIN_ANGLE,
     GROUP_PKA,
+    HYDROXAMATE_REVIEW,
     METAL_CLASS,
     MIN_METAL_OCCUPANCY,
+    OXOACID_PKA,
     PKW,
     PROXY_DISTANCES,
     REFERENCE_DISTANCES,
+    RING_MAX_OUT_OF_PLANE_ANGLE,
+    SINGLE_ATOM_LIGANDS,
     SYMMETRY_SAME_ION_DISTANCE,
+    TYROSINE_REVIEW,
     ZN_THIOL_MARKER,
     DonorType,
     MetalClass,
@@ -63,6 +72,8 @@ __all__ = [
     "atom_label",
     "WATER_NAMES",
     "HYDROGEN_ELEMENTS",
+    "CANONICAL_AA",
+    "Topology",
 ]
 
 WATER_NAMES = frozenset({"HOH", "DOD", "WAT", "H2O", "D2O", "SOL", "TIP", "TIP3"})
@@ -82,7 +93,7 @@ _BOND_ORDER = {
 _AROMATIC_TYPES = {BondType.AROMATIC_SINGLE, BondType.AROMATIC_DOUBLE,
                    BondType.AROMATIC_TRIPLE, BondType.AROMATIC}
 _DOUBLE_TYPES = {BondType.DOUBLE, BondType.AROMATIC_DOUBLE}
-_OXOACID_CENTRES = frozenset({"P", "S", "AS", "SE"})
+_OXOACID_CENTRES = frozenset(OXOACID_PKA)
 _VALENCE = {"O": 2, "N": 3, "S": 2, "SE": 2}
 
 #: Donor types and elements whose reference distances bound the search radius.
@@ -154,7 +165,7 @@ class RuleWarning:
 
 @dataclass(frozen=True)
 class FlipCandidate:
-    """A side chain that is probably flipped by 180 degrees (rule P11)."""
+    """A side chain that is probably flipped by 180 degrees (rule P10)."""
 
     residue_start: int
     res_name: str
@@ -193,13 +204,17 @@ def atom_label(atoms, i):
 class _Topology:
     """Covalent neighbourhood ignoring metals and coordination bonds."""
 
-    def __init__(self, atoms, bonds, metal_mask):
+    def __init__(self, atoms, bonds, metal_mask, radical=None):
         self.atoms = atoms
         self.elements = np.char.upper(atoms.element.astype(str))
         idx, types = bonds.get_all_bonds()
         self._idx = idx
         self._types = types
         self.metal_mask = metal_mask
+        # radical centres of hetero residues carry no hydrogen (services/radicals.py,
+        # see _radical_mask); None: no radical centres
+        self.radical = (np.zeros(atoms.array_length(), dtype=bool) if radical is None
+                        else np.asarray(radical, dtype=bool))
 
     def neighbors(self, i, include_h=False):
         """Covalently bound (non-metal) atoms of ``i`` with their bond types."""
@@ -220,10 +235,13 @@ class _Topology:
         return sum(_BOND_ORDER[t] for _, t in self.neighbors(i))
 
     def n_hydrogens(self, i, charges):
-        """Number of hydrogens implied by formal charge and bond orders."""
+        """Number of hydrogens implied by formal charge and bond orders (none
+        on a radical centre)."""
         explicit = self.n_explicit_h(i)
         if explicit:
             return explicit
+        if self.radical[i]:
+            return 0
         valence = _VALENCE.get(self.elements[i])
         if valence is None:
             return 0
@@ -241,7 +259,7 @@ class _Topology:
 
         Same test as histidine_tautomers.substituted_ring_nitrogen, but metals
         and coordination bonds do not count as substituents. Such a ring N
-        (e.g. His NE2 of a His-Tyr crosslink) cannot take an H (rules P2, L12).
+        (e.g. His NE2 of a His-Tyr crosslink) cannot take an H (rule P2).
         """
         ring = set(ring)
         return any(j not in ring for j, _ in self.neighbors(i))
@@ -375,6 +393,16 @@ def _reference_distance(metal_element, donor_type, donor_element):
     return (round(r_m + r_d, 3), "cordero2008")
 
 
+def _radical_mask(atoms, ccd_path):
+    """Radical centres of the hetero residues of ``atoms`` from the pinned CCD
+    (services/radicals.py); None without a CCD file."""
+    if not ccd_path:
+        return None
+    # imported here: radicals -> ccd_templates -> input_metadata imports this package
+    from hydra_workflow.services.radicals import radical_atom_mask
+    return radical_atom_mask(atoms, ccd_path)
+
+
 @functools.lru_cache(maxsize=None)
 def _max_reference_distance(metal_element):
     values = [ref[0] for ref in (_reference_distance(metal_element, t, e)
@@ -382,9 +410,22 @@ def _max_reference_distance(metal_element):
     return max(values) if values else 0.0
 
 
+def _out_of_plane_angle(donor, neighbour_1, neighbour_2, metal):
+    """Angle (deg) between the donor->metal direction and the plane of the
+    donor and its two neighbours (rule D3)."""
+    normal = np.cross(neighbour_1 - donor, neighbour_2 - donor)
+    norm = np.linalg.norm(normal)
+    direction = metal - donor
+    length = np.linalg.norm(direction)
+    if norm == 0 or length == 0:
+        return 0.0
+    sine = abs(float(np.dot(direction, normal))) / (norm * length)
+    return float(np.degrees(np.arcsin(min(1.0, sine))))
+
+
 def _find_contacts(atoms, metals, topo, charges, residue_index, is_water,
                    tolerance=DEFAULT_TOLERANCE, min_angle=DEFAULT_MIN_ANGLE,
-                   symmetry=None):
+                   max_out_of_plane=RING_MAX_OUT_OF_PLANE_ANGLE, symmetry=None):
     elements = topo.elements
     candidate = np.isin(elements, list(DONOR_ELEMENTS))
     contacts, rejected = [], []
@@ -405,14 +446,23 @@ def _find_contacts(atoms, metals, topo, charges, residue_index, is_water,
         dist = float(np.linalg.norm(coord[d] - position))
         if dist > d_ref + tolerance:
             return
-        angles = [_angle(coord[x], coord[d], position)
-                  for x, _ in topo.neighbors(d)]
+        neighbours = [x for x, _ in topo.neighbors(d)]
+        angles = [_angle(coord[x], coord[d], position) for x in neighbours]
         amin = min(angles) if angles else None
         if amin is not None and amin < min_angle:
             rejected.append((m, d, dist,
                              f"direction: X-D-M angle {amin:.0f} deg < {min_angle:.0f}",
                              operator))
             return
+        if elements[d] == "N" and len(neighbours) == 2 and topo.is_aromatic(d):
+            # ring nitrogen: its lone pair lies in the ring plane
+            out = _out_of_plane_angle(coord[d], coord[neighbours[0]],
+                                      coord[neighbours[1]], position)
+            if out > max_out_of_plane:
+                rejected.append((m, d, dist,
+                                 f"direction: metal {out:.0f} deg out of the ring plane "
+                                 f"> {max_out_of_plane:.0f}", operator))
+                return
         contacts.append(Contact(m, d, dist, d_ref, source, dtype, amin, operator,
                                 None if operator is None else position))
 
@@ -461,7 +511,7 @@ def _find_symmetry_contacts(atoms, metals, topo, cell_list, candidate, tolerance
 
 
 def metal_contacts(atoms: struc.AtomArray, charges, occupancy=None,
-                   symmetry=None) -> list[Contact]:
+                   symmetry=None, ccd_path=None) -> list[Contact]:
     """Accepted metal-donor contacts (rules D1-D7).
 
     ``atoms`` may contain hydrogens (they are not donors); ``charges`` are the
@@ -469,30 +519,33 @@ def metal_contacts(atoms: struc.AtomArray, charges, occupancy=None,
     (default all 1.0); metals below MIN_METAL_OCCUPANCY are skipped (rule D6).
     ``symmetry``: :class:`~.symmetry.CrystalSymmetry` of a crystal structure;
     contacts with symmetry copies of the metals are added (rule D7).
+    ``ccd_path``: the pinned CCD file; radical centres of hetero residues
+    carry no hydrogen (default None: no radical centres).
     """
     charges = np.rint(np.asarray(charges, dtype=float)).astype(int)
     frame = _frame(atoms, charges, occupancy)
     if not frame.metals or atoms.bonds is None:
         return []
-    topo = _Topology(atoms, atoms.bonds, frame.metal_mask)
+    topo = _Topology(atoms, atoms.bonds, frame.metal_mask, _radical_mask(atoms, ccd_path))
     contacts, _ = _find_contacts(atoms, frame.metals, topo, charges,
                                  frame.residue_index, frame.is_water,
                                  symmetry=symmetry)
     return contacts
 
 
-def find_metal_contacts(atoms: struc.AtomArray, charges, occupancy=None) -> np.ndarray:
+def find_metal_contacts(atoms: struc.AtomArray, charges, occupancy=None,
+                        ccd_path=None) -> np.ndarray:
     """Accepted metal-donor contacts of the model (rules D1-D6) as ``(metal, donor)`` pairs.
 
     Arguments as :func:`metal_contacts`; contacts with symmetry copies are
     not included.
     """
-    contacts = metal_contacts(atoms, charges, occupancy)
+    contacts = metal_contacts(atoms, charges, occupancy, ccd_path=ccd_path)
     return np.array([(c.metal, c.donor) for c in contacts], dtype=int).reshape(-1, 2)
 
 
 # ---------------------------------------------------------------------------
-# Flips (rule P11)
+# Flips (rule P10)
 # ---------------------------------------------------------------------------
 _FLIP_DEFS = {
     "ASN": (("OD1",), ("ND2",), (("OD1", "ND2"),), DonorType.CARBOXYLATE, "CG"),
@@ -500,12 +553,10 @@ _FLIP_DEFS = {
     "HIS": (("ND1", "NE2"), ("CD2", "CE1"), (("ND1", "CD2"), ("NE2", "CE1")),
             DonorType.NITROGEN, None),
 }
-#: The wrong atom must be closer to the metal by at least this much (A).
-_FLIP_MARGIN = 0.5
-#: Minimum C-X-M angle for an amide flip (deg).
-_FLIP_MIN_ANGLE = 100.0
-#: Maximum distance of the metal from the imidazole plane for a His flip (A).
-_FLIP_MAX_PLANE_DISTANCE = 1.0
+# thresholds of the flip detection (data.py)
+_FLIP_MARGIN = FLIP_MARGIN
+_FLIP_MIN_ANGLE = FLIP_MIN_ANGLE
+_FLIP_MAX_PLANE_DISTANCE = FLIP_MAX_PLANE_DISTANCE
 
 
 def _plane_distance(points, x):
@@ -591,7 +642,6 @@ class _State:
         self.residue_start = residue_start
         self.applications: list[RuleApplication] = []
         self.warnings: list[RuleWarning] = []
-        self.geometric_alkoxides: list[int] = []
 
     def metals_of(self, donor):
         """Metals bound to ``donor``, each once (also when bound to several copies)"""
@@ -636,7 +686,7 @@ class _State:
 
         The bond orders are kept (the hydrogen step takes them from the CCD
         again), so the tautomer is encoded in the charge: charge = hydrogens
-        + sum of bond orders - valence (rules P2, P3, L12).
+        + sum of bond orders - valence (rules P2, L12).
         """
         topo = self.topo
         charge = (n_hydrogens + topo.bond_order_sum(atom)
@@ -680,16 +730,17 @@ class _State:
             self.set(rule, r, int(self.charges[r]) - 1, metals, message)
             self.warn(rule, o, "input charge on a doubly bonded O; " + message)
 
-    def deprotonate_acid_group(self, rule, donor, oxygens, metals,
-                               only_coordinated=False):
+    def deprotonate_acid_group(self, rule, donor, oxygens, metals, pkas=None):
         """Deprotonate the oxo-acid / carboxyl group containing ``donor``.
 
-        Every coordinating O that carries H loses it. If none does, the O-H
-        oxygen of the group closest to the metal(s) is deprotonated (carboxyl
-        groups, P4/L1, whose two O are equivalent, and the hydroxamate N-O,
-        L3), unless ``only_coordinated``: then the other O-H keep the state of
-        the earlier steps (oxo-acids, L2). Applying the rule to its own result
-        changes nothing.
+        Every coordinating O that carries H loses it; if none does, the O-H
+        oxygen of the group closest to the metal(s) is deprotonated.
+
+        ``pkas`` (rule L2): successive pKa values of the free acid; the n-th
+        value is the dissociation of a group whose oxygens already carry n
+        negative charges. A proton is then removed only while the estimated
+        pKa of the bound group (:func:`_bound_pka`) is below the pH. None: no
+        condition (carboxyl groups, hydroxamic acids).
         """
         topo = self.topo
         if any(a.atom == donor and a.rule == rule for a in self.applications):
@@ -700,23 +751,34 @@ class _State:
         self.match_bond_orders(rule, oxygens, coordinated, metals)
         protonated = [o for o in oxygens if topo.n_hydrogens(o, self.charges) > 0]
         targets = [o for o in coordinated if o in protonated]
-        if protonated and not targets and not only_coordinated:
+        if protonated and not targets:
             metal_coord = np.array(self.metal_positions(donor))
             targets = [min(protonated, key=lambda o: np.min(np.linalg.norm(
                 metal_coord - self.atoms.coord[o], axis=1)))]
+        kept = None
+        if pkas is not None:
+            allowed = []
+            for o in targets:
+                step = sum(1 for x in oxygens if int(self.charges[x]) < 0) + len(allowed)
+                if step >= len(pkas):
+                    break
+                best = _bound_pka(pkas[step], metals)
+                if best[0] >= self.ph:
+                    kept = best
+                    break
+                allowed.append(o)
+            targets = allowed
         for o in targets:
             self.set(rule, o, int(self.charges[o]) - 1, metals,
                      "group deprotonated" + ("" if o == donor else
                                              f" (metal bound to {self.atoms.atom_name[donor]})"))
         if donor not in targets:
-            if targets:
-                message = "group deprotonated"
-            elif protonated:
-                message = ("no coordinating O-H; the O-H of the group not bound "
-                           "to a metal are kept")
+            if kept is not None:
+                self.note(rule, donor, metals,
+                          f"O-H of the group kept: {_pka_text(kept)} >= pH {self.ph:g}")
             else:
-                message = "already deprotonated"
-            self.note(rule, donor, metals, message)
+                self.note(rule, donor, metals,
+                          "group deprotonated" if targets else "already deprotonated")
 
 
 def _dp(metals):
@@ -729,6 +791,15 @@ def _only_s_block(metals):
 
 def _amidate_metals(metals):
     return any(amide_deprotonating(m.element, m.oxidation_state) for m in metals)
+
+
+def _amidate_review(state, rule, donor, metals):
+    """Flag an amidate decided only by metals of AMIDE_REVIEW (rules P6, L9)."""
+    deciding = [m for m in metals if amide_deprotonating(m.element, m.oxidation_state)]
+    if deciding and all(m.element in AMIDE_REVIEW for m in deciding):
+        ions = ", ".join(sorted({_ion_label(m) for m in deciding}))
+        state.warn(rule, donor, f"amidate at {ions}: in proteins documented only at nitrile "
+                                "hydratase-type sites (review)")
 
 
 def _pka1(metal):
@@ -788,12 +859,13 @@ def _warn_oxidation_state_dependency(state, rule, donor, metals, decide, outcome
 def _bound_pka(group_pka, metals):
     """Estimated pKa of an X-H acid bound to the most acidifying metal.
 
-    pKa(M-XH) = pKa(XH) - (pKw - pKa1(M)) (rules P5, P6, L5-L7).
+    pKa(M-XH) = pKa(XH) - (pKw - pKa1(M)) (rules P4, L5, L6); ``group_pka``
+    None: pKa(M-XH) = pKa1(M), the bound alcohol (rules P5, L7).
     """
     best = None
     for m in metals:
         pka1, tabulated = _pka1(m)
-        estimate = group_pka - (PKW - pka1)
+        estimate = pka1 if group_pka is None else group_pka - (PKW - pka1)
         if best is None or estimate < best[0]:
             best = (estimate, m, pka1, tabulated)
     return best
@@ -803,6 +875,23 @@ def _pka_text(best):
     estimate, metal, pka1, tabulated = best
     source = "" if tabulated else ", class default"
     return f"estimated pKa {estimate:.1f} (pKa1 {_ion_label(metal)} = {pka1:.2f}{source})"
+
+
+def _documented(group, metals):
+    """True if the anion of ``group`` is documented at one of ``metals``
+    (DOCUMENTED_ANIONS; rules P4, L5, L6)."""
+    known = DOCUMENTED_ANIONS[group]
+    return any((m.element, m.oxidation_state) in known for m in metals)
+
+
+def _documented_text(group):
+    """Metals of DOCUMENTED_ANIONS[group] for messages, e.g. 'Fe3+, Cu2+'."""
+    names = []
+    for element, oxidation in DOCUMENTED_ANIONS[group]:
+        name = element.capitalize()
+        names.append(f"{name}{oxidation}+" if oxidation is not None
+                     else f"{name} of unknown oxidation state (e.g. heme)")
+    return ", ".join(names)
 
 
 def _already_anionic(state, donor):
@@ -815,94 +904,57 @@ def _already_anionic(state, donor):
             or state.topo.n_hydrogens(donor, state.charges) == 0)
 
 
-def _acid_rule(state, rule, donor, metals, group_pka, anion, kept):
-    """O-H/N-H acid decided by the estimated pKa of the bound group."""
+def _acid_rule(state, rule, donor, metals, group, anion, kept):
+    """Phenol or sulfonamide decided by the estimated pKa of the bound group
+    (rules P4, L5, L6); ``group`` is a key of GROUP_PKA and DOCUMENTED_ANIONS
+    (Tyr: "tyrosine", documented as "phenol")."""
     if _already_anionic(state, donor):
         state.note(rule, donor, metals, f"{anion} already in the input (kept)")
         return
-    best = _bound_pka(group_pka, metals)
+    best = _bound_pka(GROUP_PKA[group][0], metals)
     _warn_oxidation_state_dependency(
         state, rule, donor, metals,
-        lambda ms: _bound_pka(group_pka, ms)[0] < state.ph, (anion, kept))
+        lambda ms: _bound_pka(GROUP_PKA[group][0], ms)[0] < state.ph, (anion, kept))
     if best[0] < state.ph:
-        state.set_or_note(rule, donor, int(state.charges[donor]) - 1, metals,
-                          f"{anion}: {_pka_text(best)} < pH {state.ph:g}")
+        message = f"{anion}: {_pka_text(best)} < pH {state.ph:g}"
+        state.set_or_note(rule, donor, int(state.charges[donor]) - 1, metals, message)
+        documented = "phenol" if group == "tyrosine" else group
+        if not _documented(documented, metals):
+            state.warn(rule, donor, f"{message}; in proteins this anion is documented only at "
+                                    f"{_documented_text(documented)} (review)")
+        elif group == "tyrosine":
+            review = [c for c in state.contacts_by_donor.get(donor, [])
+                      if (state.metals[c.metal].element,
+                          state.metals[c.metal].oxidation_state) in TYROSINE_REVIEW]
+            if review:
+                contacts = ", ".join(f"{_ion_label(state.metals[c.metal])}-O {c.distance:.2f} A"
+                                     for c in review)
+                state.warn(rule, donor,
+                           f"{message}; at Cu(II) a protonated tyrosine is documented as well "
+                           "(axial Tyr of a polysaccharide monooxygenase, Cu-O 2.68 A, neutron "
+                           f"structure 5TKI); here {contacts} (review)")
     else:
         state.note(rule, donor, metals,
                    f"{kept}: {_pka_text(best)} >= pH {state.ph:g}")
 
 
-#: Tetrahedral C-O-H angle; a hydroxyl H can only satisfy M-O-H >= 90 deg if
-#: C-O-M <= 270 - C-O-H (= 160.5 deg).
-_TETRAHEDRAL = 109.47
-_MAX_C_O_M = 270.0 - _TETRAHEDRAL
-
-
 def _hydroxyl_rule(state, rule, donor, metals):
-    """Hydroxyl bound to a metal: retained or alkoxide (rules P6, L7)."""
-    dp = [m for m in metals if m.metal_class == MetalClass.DP_BLOCK]
+    """Hydroxyl bound to a metal: retained or alkoxide (rules P5, L7); the
+    bound alcohol is as acidic as the bound water (pKa = pKa1 of the metal)."""
     if _already_anionic(state, donor):
         state.note(rule, donor, metals, "alkoxide already in the input (kept)")
         return
-    best = _bound_pka(GROUP_PKA["alcohol"][0], metals)
-    c_o_m = None
-    if dp:
-        carbon = state.topo.neighbors(donor)[0][0]
-        coord = state.atoms.coord
-        c_o_m = max(_angle(coord[carbon], coord[donor], position)
-                    for position in state.metal_positions(donor, dp))
-    geometric = c_o_m is not None and c_o_m > _MAX_C_O_M
+    best = _bound_pka(None, metals)
     _warn_oxidation_state_dependency(
         state, rule, donor, metals,
-        lambda ms: _bound_pka(GROUP_PKA["alcohol"][0], ms)[0] < state.ph or geometric,
+        lambda ms: _bound_pka(None, ms)[0] < state.ph,
         ("alkoxide", "hydroxyl retained"))
     if best[0] < state.ph:
         state.set(rule, donor, -1, metals,
                   f"alkoxide: {_pka_text(best)} < pH {state.ph:g}")
         return
-    if dp:
-        if c_o_m > _MAX_C_O_M:
-            state.set(rule, donor, -1, metals,
-                      f"alkoxide: C-O-M = {c_o_m:.0f} deg leaves no position for H")
-            state.warn(rule, donor, f"C-O-M = {c_o_m:.0f} deg; assigned as alkoxide (review)")
-            state.geometric_alkoxides.append(donor)
-            return
-        state.note(rule, donor, metals,
-                   f"hydroxyl retained (C-O-M = {c_o_m:.0f} deg, {_pka_text(best)})",
-                   warn=True)
-        return
-    state.note(rule, donor, metals, f"hydroxyl retained ({_pka_text(best)})")
-
-
-def _propagate_geometric_alkoxides(state):
-    """Apply a geometric alkoxide decision (P6/L7 b) to equivalent copies.
-
-    Copies are the same residue (name, number, insertion code, atom) in other
-    chains bound to a metal of the same element.
-    """
-    atoms = state.atoms
-
-    def key(i):
-        elements = frozenset(m.element for m in state.metals_of(i))
-        return (str(atoms.res_name[i]), int(atoms.res_id[i]),
-                str(atoms.ins_code[i]), str(atoms.atom_name[i]), elements)
-
-    evidence = {key(i): i for i in state.geometric_alkoxides}
-    if not evidence:
-        return
-    for app in list(state.applications):
-        i = app.atom
-        if app.rule not in ("P6", "L7") or app.new_charge != app.old_charge:
-            continue
-        if int(state.charges[i]) == -1 or not _dp(state.metals_of(i)):
-            continue
-        source = evidence.get(key(i))
-        if source is None or atoms.chain_id[source] == atoms.chain_id[i]:
-            continue
-        message = (f"alkoxide as the equivalent {state.label(source)}, "
-                   "whose geometry leaves no position for H")
-        state.set(app.rule, i, -1, state.metals_of(i), message)
-        state.warn(app.rule, i, message + " (review)")
+    state.note(rule, donor, metals, f"hydroxyl retained ({_pka_text(best)})",
+               warn=_dp(metals))
 
 
 def _zn_thiol_marker(state, donor):
@@ -918,7 +970,7 @@ def _zn_thiol_marker(state, donor):
 
 
 # ---------------------------------------------------------------------------
-# Protein rules (P1-P12)
+# Protein rules (P1-P11)
 # ---------------------------------------------------------------------------
 def _apply_protein_rule(state, donor, res_name, atom_name, metals,
                         n_terminal, c_terminal_group, his_contacts):
@@ -938,60 +990,68 @@ def _apply_protein_rule(state, donor, res_name, atom_name, metals,
     if (res_name, atom_name) in (("ASP", "OD1"), ("ASP", "OD2"),
                                  ("GLU", "OE1"), ("GLU", "OE2")):
         carbon = topo.neighbors(donor)[0][0]
-        state.deprotonate_acid_group("P4", donor, topo.terminal_oxygens(carbon), metals)
+        state.deprotonate_acid_group("P3", donor, topo.terminal_oxygens(carbon), metals)
         return
     if atom_name in ("O", "OXT") and c_terminal_group is not None:
-        state.deprotonate_acid_group("P4", donor, c_terminal_group, metals)
+        state.deprotonate_acid_group("P3", donor, c_terminal_group, metals)
         return
     if res_name == "TYR" and atom_name == "OH":
-        _acid_rule(state, "P5", donor, metals, GROUP_PKA["tyrosine"][0],
-                   "tyrosinate", "Tyr stays protonated")
+        _acid_rule(state, "P4", donor, metals, "tyrosine", "tyrosinate", "Tyr stays protonated")
         return
     if (res_name, atom_name) in (("SER", "OG"), ("THR", "OG1")):
-        _hydroxyl_rule(state, "P6", donor, metals)
+        _hydroxyl_rule(state, "P5", donor, metals)
         return
     if atom_name == "N":
         if n_terminal:
-            state.set_or_note("P8", donor, 0, metals, "neutral N-terminal amine",
-                              warn=_only_s_block(metals))
+            if _only_s_block(metals):
+                state.note("P7", donor, metals,
+                           "N-terminal amine in contact with s-block metal(s) only: "
+                           "charge kept", warn=True)
+            else:
+                state.set_or_note("P7", donor, 0, metals, "neutral N-terminal amine")
         elif res_name == "PRO":
-            state.note("P10", donor, metals, "Pro N carries no hydrogen")
+            state.note("P9", donor, metals, "Pro N carries no hydrogen")
         elif _amidate_metals(metals):
             anionic = _already_anionic(state, donor)
             if anionic:
-                state.note("P7", donor, metals, "amidate already in the input (kept)")
+                state.note("P6", donor, metals, "amidate already in the input (kept)")
             else:
-                state.set("P7", donor, int(state.charges[donor]) - 1, metals,
+                state.set("P6", donor, int(state.charges[donor]) - 1, metals,
                           "deprotonated peptide nitrogen")
                 _warn_oxidation_state_dependency(
-                    state, "P7", donor, metals, _amidate_metals, ("amidate", "amide N-H"))
+                    state, "P6", donor, metals, _amidate_metals, ("amidate", "amide N-H"))
+            _amidate_review(state, "P6", donor, metals)
         elif _dp(metals):
             ions = ", ".join(sorted({_ion_label(m) for m in metals}))
-            state.note("P12", donor, metals,
+            state.note("P11", donor, metals,
                        f"peptide N-H within coordination distance of {ions}: amide "
                        "deprotonation is restricted to Cu(II), Ni, Pd, Pt, Fe(III), "
                        "Co(III); left unchanged", warn=True)
             if not _already_anionic(state, donor):
                 _warn_oxidation_state_dependency(
-                    state, "P7", donor, metals, _amidate_metals, ("amidate", "amide N-H"))
+                    state, "P6", donor, metals, _amidate_metals, ("amidate", "amide N-H"))
         else:
-            state.note("P12", donor, metals,
+            state.note("P11", donor, metals,
                        "peptide N-H bound to s-block/f-block metal", warn=True)
         return
     if res_name == "LYS" and atom_name == "NZ":
-        state.set_or_note("P9", donor, 0, metals, "neutral amine",
-                          warn=_only_s_block(metals))
+        if _only_s_block(metals):
+            state.note("P8", donor, metals,
+                       "Lys amine in contact with s-block metal(s) only: charge kept",
+                       warn=True)
+        else:
+            state.set_or_note("P8", donor, 0, metals, "neutral amine")
         return
     if atom_name == "O" or (res_name, atom_name) in (
             ("ASN", "OD1"), ("GLN", "OE1"), ("MET", "SD")):
-        state.note("P10", donor, metals, "no exchangeable hydrogen")
+        state.note("P9", donor, metals, "no exchangeable hydrogen")
         return
     if (res_name, atom_name) in (("ASN", "ND2"), ("GLN", "NE2")):
-        state.note("P11", donor, metals,
+        state.note("P10", donor, metals,
                    "metal faces the amide nitrogen: side chain probably flipped",
                    warn=True)
         return
-    state.note("P12", donor, metals, "implausible metal ligand", warn=True)
+    state.note("P11", donor, metals, "implausible metal ligand", warn=True)
 
 
 def _apply_his_rules(state, his_contacts):
@@ -1009,19 +1069,24 @@ def _apply_his_rules(state, his_contacts):
         if len(bound) == 2:
             metals_d = bound["ND1"][1]
             metals_e = bound["NE2"][1]
-            if _dp(metals_d) or _dp(metals_e):
-                state.set_hydrogens("P3", nd1, 0, metals_d, "bridging imidazolate")
-                state.set_hydrogens("P3", ne2, 0, metals_e, "bridging imidazolate")
+            if _dp(metals_d) and _dp(metals_e):
+                state.set_hydrogens("P2", nd1, 0, metals_d, "bridging imidazolate")
+                state.set_hydrogens("P2", ne2, 0, metals_e, "bridging imidazolate")
                 his_states[start] = "HIS-"
                 continue
-
-            # both metals s-block/lanthanide: keep the tighter contact
-            def rel(donor):
-                return min(c.distance - c.reference_distance
-                           for c in state.contacts_by_donor[donor])
-            keep = "ND1" if rel(nd1) <= rel(ne2) else "NE2"
-            state.warn("P3", start, "both ring N near s-block/f-block metals; "
-                                    f"{keep} treated as coordinating")
+            if _dp(metals_d) != _dp(metals_e):
+                # one d/p-block ion: its contact is the coordinating one
+                keep = "ND1" if _dp(metals_d) else "NE2"
+                state.warn("P2", start, "both ring N in contact with metals, only one of "
+                                        f"them a d/p-block ion; {keep} treated as coordinating")
+            else:
+                # both metals s-block/lanthanide: keep the tighter contact
+                def rel(donor):
+                    return min(c.distance - c.reference_distance
+                               for c in state.contacts_by_donor[donor])
+                keep = "ND1" if rel(nd1) <= rel(ne2) else "NE2"
+                state.warn("P2", start, "both ring N near s-block/f-block metals; "
+                                        f"{keep} treated as coordinating")
             bound = {keep: bound[keep]}
         (atom_name, (donor, metals)), = bound.items()
         other = ne2 if donor == nd1 else nd1
@@ -1051,8 +1116,7 @@ def _apply_water_rule(state, donor, metals, ph):
     # one entry per bound copy: a water between a metal and its symmetry copy bridges
     bridged = [c for c in state.contacts_by_donor.get(donor, [])
                if state.metals[c.metal].free_ion
-               and state.metals[c.metal].metal_class == MetalClass.DP_BLOCK
-               and c.distance - c.reference_distance <= BRIDGE_TOLERANCE]
+               and state.metals[c.metal].metal_class == MetalClass.DP_BLOCK]
     if len(bridged) >= 2:
         state.set_or_note("W2", donor, -1, metals, "bridging hydroxide")
         return
@@ -1128,46 +1192,106 @@ def _is_simple_aromatic_ring(topo, ring):
     return True
 
 
-def _heteroaromatic_nh(state, donor, metals):
-    """Rule L12: N-H of a heteroaromatic ring coordinating a metal.
+def _coordinating_ring_nitrogens(state, a, b):
+    """Of the two N of an azole ring, those treated as coordinating (as P2).
 
-    Returns True if the rule was applied.
+    Both if each binds a d/p-block ion; with two contacts otherwise the N in
+    contact with a d/p-block ion or, without one, the tighter contact
+    (distance minus reference distance).
+    """
+    bound = [x for x in sorted((a, b)) if state.contacts_by_donor.get(x)]
+    if len(bound) < 2:
+        return bound
+    dp = [x for x in bound if _dp(state.metals_of(x))]
+    if len(dp) == 2:
+        return bound
+    if len(dp) == 1:
+        return dp
+
+    def rel(x):
+        return min(c.distance - c.reference_distance for c in state.contacts_by_donor[x])
+    return [min(bound, key=rel)]
+
+
+def _heteroaromatic_n(state, donor, metals):
+    """Rule L12: N of a non-fused heteroaromatic ring coordinating a metal.
+
+    Applied to an N-H donor and, in a five-membered ring with two N, also to
+    an N without hydrogen whose ring has to change (azolate of the earlier
+    steps at a single metal contact). Returns True if the rule was applied.
     """
     topo = state.topo
     charges = state.charges
+    n_h = topo.n_hydrogens(donor, charges)
     ring = topo.ring(donor, max_size=6)
     if ring is None or len(ring) not in (5, 6) or not _is_simple_aromatic_ring(topo, ring):
         return False
     if len(ring) == 6:
-        if charges[donor] > 0:
+        if n_h > 0 and charges[donor] > 0:
             state.set("L12", donor, 0, metals, "cationic aromatic N-H deprotonated")
             return True
         return False
     others = [a for a in ring[1:] if topo.elements[a] == "N"]
     if not others:
         return False
-    # a ring N with a heavy-atom substituent cannot take the H
-    substituted = [a for a in others if topo.substituted(a, ring)]
-    others = [a for a in others if a not in substituted]
-    if not others:
-        state.set_hydrogens("L12", donor, 0, metals, "coordinating ring N without H")
-        for s in substituted:
-            state.set_hydrogens("L12", s, 0, metals,
-                                f"{state.atoms.atom_name[s]} substituted: no H")
-        return True
     protonated = [a for a in others if topo.n_hydrogens(a, charges) > 0]
-    if len(protonated) == 1:
-        p = protonated[0]
-    elif len(others) == 1:
-        p = others[0]
-    else:
-        return False  # ambiguous tautomer (several other ring N)
-    name = state.atoms.atom_name[p]
+    tautomer = "(tautomer encoded in the charges for the bond orders of the component)"
+    if len(others) > 1 or len(topo.neighbors(others[0])) != 2:
+        # triazole, tetrazole or an N-substituted azole: the hydrogen of the
+        # donor can only go to a ring N that is already protonated
+        if n_h == 0 or len(protonated) > 1 or (len(others) > 1 and not protonated):
+            return False  # no N-H at the donor, or an ambiguous tautomer
+        state.set_hydrogens("L12", donor, 0, metals, "coordinating ring N without H")
+        for p in protonated:
+            state.set_hydrogens("L12", p, 1, metals,
+                                f"H on {state.atoms.atom_name[p]} {tautomer}")
+        return True
+    # imidazole, pyrazole: one hydrogen on the two ring N, none if both coordinate
+    other = others[0]
+    coordinating = _coordinating_ring_nitrogens(state, donor, other)
+    if n_h == 0:
+        # a donor without hydrogen: only in a ring that has one N-H when it is
+        # neutral (a pyrrole-type and a pyridine-type N, neither substituted)
+        if (len(topo.neighbors(donor)) != 2
+                or sorted(topo.bond_order_sum(x) for x in (donor, other)) != [2, 3]):
+            return False
+        if donor in coordinating and len(protonated) == int(other not in coordinating):
+            return False  # the ring is already in the state of the rule (L11)
+    donor_name, other_name = state.atoms.atom_name[donor], state.atoms.atom_name[other]
+    if len(coordinating) == 2:
+        state.set_hydrogens("L12", donor, 0, metals,
+                            "bridging azolate: both ring N bind d/p-block ions")
+        return True
+    if state.contacts_by_donor.get(other):
+        keep = donor_name if donor in coordinating else other_name
+        if not any(w.rule == "L12" and w.atom in (donor, other) for w in state.warnings):
+            state.warn("L12", min(donor, other),
+                       "both ring N in contact with metals, at most one of them a "
+                       f"d/p-block ion; {keep} treated as coordinating")
+    if donor not in coordinating:
+        state.set_hydrogens("L12", donor, 1, metals,
+                            f"H on {donor_name}: {other_name} is the coordinating ring N")
+        state.set_hydrogens("L12", other, 0, state.metals_of(other),
+                            "coordinating ring N without H")
+        return True
+    azolate = n_h == 0 and not protonated
     state.set_hydrogens("L12", donor, 0, metals, "coordinating ring N without H")
-    state.set_hydrogens("L12", p, 1, metals,
-                        f"H on {name} (tautomer encoded in the charges for the "
-                        "bond orders of the component)")
+    state.set_hydrogens("L12", other, 1, metals,
+                        f"H on {other_name} {tautomer}"
+                        + ("; the azolate of the earlier steps is not kept, only one "
+                           "ring N binds a metal" if azolate else ""))
     return True
+
+
+def _hydroxamate_rule(state, donor, oxygen, metals):
+    """Hydroxamic acid bound to a metal (rule L3): hydroxamate, -1 on the N-O
+    oxygen; flagged where the state is disputed (HYDROXAMATE_REVIEW)."""
+    state.deprotonate_acid_group("L3", donor, [oxygen], metals)
+    disputed = sorted({_ion_label(m) for m in metals if m.element in HYDROXAMATE_REVIEW})
+    if disputed and not any(w.rule == "L3" and w.atom == oxygen for w in state.warnings):
+        state.warn("L3", oxygen,
+                   f"hydroxamate anion at {', '.join(disputed)}: both the anion and the "
+                   "neutral hydroxamic acid have been reported for zinc enzymes (review)")
 
 
 def _apply_ligand_rule(state, donor, metals):
@@ -1180,6 +1304,16 @@ def _apply_ligand_rule(state, donor, metals):
     def no_hydrogen():
         state.note("L11", donor, metals, "no exchangeable hydrogen"
                    + (" (anion in the input)" if charges[donor] < 0 else ""))
+        if not neighbors and el in SINGLE_ATOM_LIGANDS and charges[donor] == 0:
+            # a single atom without covalent bonds: the hydrogen step completes an
+            # uncharged O as water and adds no hydrogen to an uncharged S or Se
+            hydrogens = ("becomes a water molecule" if el == "O"
+                         else "gets no hydrogen")
+            state.warn("L11", donor,
+                       f"single-atom {el.capitalize()} ligand without a formal charge: "
+                       f"{SINGLE_ATOM_LIGANDS[el]} cannot be told apart; no rule decides its "
+                       f"protonation state, it keeps charge 0 and {hydrogens} in the hydrogen "
+                       "step (review)")
 
     if el in ("S", "SE"):
         anion = "thiolate" if el == "S" else "selenolate"
@@ -1211,13 +1345,13 @@ def _apply_ligand_rule(state, donor, metals):
                     for o_idx, _ in topo.neighbors(n_idx):
                         if (topo.elements[o_idx] == "O"
                                 and len(topo.neighbors(o_idx)) == 1):
-                            state.deprotonate_acid_group("L3", donor, [o_idx], metals)
+                            _hydroxamate_rule(state, donor, o_idx, metals)
                             return
                 return no_hydrogen()  # plain carbonyl
             if n_h > 0:
                 enol = topo.has_double_bond_to(x, {"C", "N"})
                 if topo.is_aromatic(x) or enol:
-                    _acid_rule(state, "L6", donor, metals, GROUP_PKA["phenol"][0],
+                    _acid_rule(state, "L6", donor, metals, "phenol",
                                "phenolate/enolate", "phenol/enol retained")
                 else:
                     _hydroxyl_rule(state, "L7", donor, metals)
@@ -1228,13 +1362,13 @@ def _apply_ligand_rule(state, donor, metals):
             if xel in ("S", "SE") and len(oxygens) < 2:
                 return no_hydrogen()  # sulfoxide etc.
             state.deprotonate_acid_group("L2", donor, oxygens, metals,
-                                         only_coordinated=True)
+                                         pkas=OXOACID_PKA[xel][0])
             return
         if xel == "N":
             acyl = any(topo.elements[c] == "C" and topo.has_double_bond_to(c, {"O"})
                        for c, _ in topo.neighbors(x))
             if acyl:
-                state.deprotonate_acid_group("L3", donor, [donor], metals)
+                _hydroxamate_rule(state, donor, donor, metals)
             elif n_h > 0:
                 state.note("L7", donor, metals, "N-OH retained")
             else:
@@ -1244,23 +1378,29 @@ def _apply_ligand_rule(state, donor, metals):
 
     if el == "N":
         if n_h == 0:
+            if topo.is_aromatic(donor) and _heteroaromatic_n(state, donor, metals):
+                return  # azolate of the earlier steps, second ring contact
             return no_hydrogen()  # pyridine-type or tertiary N
         sulfonyl = [s for s, _ in neighbors if topo.elements[s] == "S"
                     and sum(1 for o, t in topo.neighbors(s)
                             if topo.elements[o] == "O" and t in _DOUBLE_TYPES) >= 2]
         if sulfonyl:
-            _acid_rule(state, "L5", donor, metals, GROUP_PKA["sulfonamide"][0],
+            _acid_rule(state, "L5", donor, metals, "sulfonamide",
                        "sulfonamide anion", "sulfonamide N-H retained")
             return
         if topo.is_aromatic(donor) or topo.ring(donor, 6) is not None:
-            if _heteroaromatic_nh(state, donor, metals):
+            if _heteroaromatic_n(state, donor, metals):
                 return
         all_single = all(t == BondType.SINGLE for _, t in neighbors)
         conjugated = any(topo.has_double_bond_to(c, {"O", "N", "C", "S"})
                          for c, _ in neighbors) or topo.is_aromatic(donor)
         if all_single and not conjugated:
-            state.set_or_note("L8", donor, 0, metals, "neutral amine",
-                              warn=_only_s_block(metals))
+            if _only_s_block(metals):
+                state.note("L8", donor, metals,
+                           "amine in contact with s-block metal(s) only: charge kept",
+                           warn=True)
+            else:
+                state.set_or_note("L8", donor, 0, metals, "neutral amine")
             return
         amide = any(topo.elements[c] == "C" and topo.has_double_bond_to(c, {"O"})
                     for c, _ in neighbors)
@@ -1269,8 +1409,10 @@ def _apply_ligand_rule(state, donor, metals):
             anionic = _already_anionic(state, donor)
             if _amidate_metals(metals) and anionic:
                 state.note("L9", donor, metals, "amidate already in the input (kept)")
+                _amidate_review(state, "L9", donor, metals)
             elif _amidate_metals(metals):
                 state.set("L9", donor, int(charges[donor]) - 1, metals, "amidate")
+                _amidate_review(state, "L9", donor, metals)
             else:
                 state.note("L10", donor, metals,
                            "amide N-H: deprotonation restricted to Cu(II), Ni, Pd, "
@@ -1296,6 +1438,9 @@ def assign_metal_site_charges(
     label=None,
     occupancy=None,
     symmetry=None,
+    anchored_atoms=frozenset(),
+    anchored_residues=frozenset(),
+    ccd_path=None,
 ) -> MetalSiteResult:
     """Formal charges consistent with metal coordination.
 
@@ -1311,9 +1456,9 @@ def assign_metal_site_charges(
         charges are read as oxidation states (rule D1) and never changed.
     ph
         pH of the water/hydroxide decision (W1) and of the estimated pKa of
-        metal-bound acids (P5, P6, L5-L7).
+        metal-bound acids (P4, P5, L5-L7).
     apply_flips
-        Apply probable side-chain flips (rule P11) before the contacts are
+        Apply probable side-chain flips (rule P10) before the contacts are
         evaluated; otherwise they are only reported (neutron structures).
     label
         Function atom index -> label used in messages (default
@@ -1325,8 +1470,15 @@ def assign_metal_site_charges(
     symmetry
         :class:`~.symmetry.CrystalSymmetry` of a crystal structure (default
         None: no symmetry). Donors bound to symmetry copies of the metals are
-        treated like the other donors (rule D7); flips (P11) are detected in
+        treated like the other donors (rule D7); flips (P10) are detected in
         the model only.
+    anchored_atoms, anchored_residues
+        Atom indices of protein groups covalently bound to hetero residues and
+        start indices of their residues (rule P12). Their charges are left
+        unchanged and their side chains are not flipped.
+    ccd_path
+        The pinned CCD file (``HYDRA_CCD_PATH``): radical centres of hetero
+        residues carry no hydrogen (rule L11). None: no radical centres.
 
     Returns
     -------
@@ -1353,6 +1505,12 @@ def assign_metal_site_charges(
         for i in frame.low_occupancy_metals
     ]
     flips = _detect_flips(atoms, frame.metals, frame.residue_starts)
+    for flip in [flip for flip in flips if flip.residue_start in anchored_residues]:
+        warnings.append(RuleWarning(
+            "P12", flip.residue_start,
+            f"probable {flip.res_name} side-chain flip not applied: the residue is "
+            f"covalently bound to a hetero residue (metal {label(flip.metal)}; {flip.reason})"))
+    flips = [flip for flip in flips if flip.residue_start not in anchored_residues]
     if flips and apply_flips:
         atoms = flip_side_chains(atoms, flips)
     flips = [replace(flip, applied=apply_flips) for flip in flips]
@@ -1367,10 +1525,10 @@ def assign_metal_site_charges(
         else:
             message = (f"probable {flip.res_name} side-chain flip not applied, "
                        f"neutron structure (metal {metal}; {flip.reason})")
-        warnings.append(RuleWarning("P11", flip.residue_start, message))
+        warnings.append(RuleWarning("P10", flip.residue_start, message))
 
     metals = frame.metals
-    topo = _Topology(atoms, atoms.bonds, frame.metal_mask)
+    topo = _Topology(atoms, atoms.bonds, frame.metal_mask, _radical_mask(atoms, ccd_path))
     contacts, rejected = _find_contacts(atoms, metals, topo, charges,
                                         frame.residue_index, frame.is_water,
                                         symmetry=symmetry)
@@ -1388,6 +1546,10 @@ def assign_metal_site_charges(
         atom_name = str(atoms.atom_name[donor])
         if frame.is_water[donor]:
             _apply_water_rule(state, donor, metals_d, ph)
+        elif donor in anchored_atoms:
+            state.note("P12", donor, metals_d,
+                       "group covalently bound to a hetero residue: charge left as set "
+                       "by the covalent-anchor rules")
         elif res_name in CANONICAL_AA and not atoms.hetero[donor]:
             # peptide topology: N-termini and C-terminal carboxyl groups
             n_terminal = False
@@ -1408,7 +1570,6 @@ def assign_metal_site_charges(
         else:
             _apply_ligand_rule(state, donor, metals_d)
     his_states = _apply_his_rules(state, his_contacts)
-    _propagate_geometric_alkoxides(state)
 
     for metal in metals:
         if _max_reference_distance(metal.element) == 0.0:
@@ -1428,3 +1589,8 @@ def assign_metal_site_charges(
         his_states=his_states,
         warnings=state.warnings,
     )
+
+
+# Public names of helpers shared with the covalent-anchor rules
+# (services/covalent_anchors); the private names stay for this module.
+Topology = _Topology

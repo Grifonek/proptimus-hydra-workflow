@@ -89,7 +89,8 @@ class MainRunner:
             output_dir=str(self.output_dir)
         )
         self.metal_services = MetalService(
-            output_dir=str(self.output_dir)
+            output_dir=str(self.output_dir),
+            ccd_path=self.ccd_path,
         )
         self.hydrogen_optimisation_service = HydrogenOptimisationService(
             output_path=str(self.output_dir),

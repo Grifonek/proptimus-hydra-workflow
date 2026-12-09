@@ -3,8 +3,8 @@ Hydrogens at metal sites (rules H1-H3), used by the final Hydride step of the
 workflow (run and recompute).
 
 * H1 :func:`orient_metal_site_hydrogens` turns the hydrogens of metal-bound
-  water, hydroxide and rotatable X-H groups away from the metal, with the
-  partial charges of :func:`metal_aware_partial_charges`;
+  water, hydroxide, rotatable X-H groups and secondary amines away from the
+  metal, with the partial charges of :func:`metal_aware_partial_charges`;
 * H2 :func:`check_metal_site_hydrogens` lists hydrogens that still point at a
   coordinated metal;
 * H3 :func:`extended_fragment_library` adds Hydride fragments for protonation
@@ -21,7 +21,7 @@ import hydride
 import numpy as np
 from biotite.structure import BondType
 
-from .data import DEFAULT_MIN_H_ANGLE, METAL_CLASS
+from .data import DEFAULT_MIN_H_ANGLE, H_POINTING_MAX_ANGLE, METAL_CLASS
 
 __all__ = [
     "metal_aware_partial_charges",
@@ -173,15 +173,31 @@ def _rotor_candidates(axis_atom, center, h_coord, step=5):
     return center + np.einsum("kij,hj->khi", rot, rel)
 
 
+def _inversion_candidates(neighbour_1, neighbour_2, center, h_coord):
+    """The hydrogen of an sp3 N-H with two heavy neighbours and its mirror
+    image in the plane of the N and these neighbours (the lone-pair position)."""
+    normal = np.cross(neighbour_1 - center, neighbour_2 - center)
+    length = np.linalg.norm(normal)
+    if length < 1e-6:
+        return None
+    normal = normal / length
+    rel = h_coord - center
+    mirrored = rel - 2.0 * (rel @ normal)[:, None] * normal
+    return center + np.stack([rel, mirrored])
+
+
 def orient_metal_site_hydrogens(atoms, pairs, partial_charges,
                                 min_h_angle=DEFAULT_MIN_H_ANGLE,
                                 cutoff=8.0, sweeps=2, metal_positions=None):
     """Re-orient hydrogens of metal-coordinating donors (rule H1), in place.
 
     ``pairs`` are ``(metal, donor)`` indices into ``atoms``. For metal-bound
-    water/hydroxide all rigid-body orientations (uniform sampling) and for
+    water/hydroxide all rigid-body orientations (uniform sampling), for
     donors with one heavy neighbour all rotations about the X-D bond (5 deg
-    steps) are scored with a Coulomb + soft repulsion energy. Only candidates
+    steps) and for the single hydrogen of an sp3 N with two heavy neighbours
+    its position and the mirror image in the plane of the N and its
+    neighbours (inversion at N) are scored with a Coulomb + soft repulsion
+    energy. Only candidates
     with M-D-H >= ``min_h_angle`` for every coordinated metal are admissible;
     if none is, the candidate maximising the smallest M-D-H angle is chosen.
 
@@ -225,6 +241,13 @@ def orient_metal_site_hydrogens(atoms, pairs, partial_charges,
                   and not (elements[donor] == "N"
                            and _conjugated(heavy[0][0], bonded, elements))):
                 cand = _rotor_candidates(atoms.coord[heavy[0][0]], center, h_coord)
+            elif (len(heavy) == 2 and len(hs) == 1 and elements[donor] == "N"
+                  and all(t in (BondType.SINGLE, BondType.ANY) for _, t in heavy)
+                  and not any(_conjugated(j, bonded, elements) for j, _ in heavy)):
+                cand = _inversion_candidates(atoms.coord[heavy[0][0]],
+                                             atoms.coord[heavy[1][0]], center, h_coord)
+                if cand is None:
+                    continue
             else:
                 continue
             # environment: exclude the donor, its H, and 1-2/1-3 neighbours
@@ -290,7 +313,8 @@ def _conjugated(atom, bonded, elements):
               BondType.AROMATIC_SINGLE) for _, t in bonded(atom))
 
 
-def check_metal_site_hydrogens(atoms, pairs, max_angle=90.0, metal_positions=None):
+def check_metal_site_hydrogens(atoms, pairs, max_angle=H_POINTING_MAX_ANGLE,
+                               metal_positions=None):
     """Hydrogens that point at a coordinated metal (rule H2).
 
     ``metal_positions`` as in :func:`orient_metal_site_hydrogens`. Returns a
