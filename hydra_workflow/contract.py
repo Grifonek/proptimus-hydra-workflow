@@ -2,8 +2,9 @@
 
 The web app runs the workflow only through the ``hydra-workflow`` command; this
 module is the only one it imports, for checks it runs on every request
-(histidine tautomers shown and validated by the API). Everything else in the
-package is internal.
+(histidine tautomers shown and validated by the API). It also offers readers of
+the mmCIF result the bond orders of _struct_conn rows, which biotite ignores.
+Everything else in the package is internal.
 """
 
 from hydra_workflow.services.histidine_tautomers import (
@@ -13,9 +14,11 @@ from hydra_workflow.services.histidine_tautomers import (
     parse_histidine_tautomers,
     substituted_ring_nitrogen,
 )
+from hydra_workflow.services.struct_conn_orders import apply_struct_conn_bond_orders
 
 __all__ = [
     "HISTIDINE_TAUTOMERS_FILENAME",
+    "apply_struct_conn_bond_orders",
     "histidine_h_atom",
     "histidine_rings",
     "parse_histidine_tautomers",

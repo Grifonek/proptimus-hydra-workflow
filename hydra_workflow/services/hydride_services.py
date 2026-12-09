@@ -6,6 +6,7 @@ from typing import Any
 
 from biotite.structure.io.pdb import PDBFile
 from biotite.structure import BondList, BondType
+import biotite.structure as struc
 from rdkit import Chem
 
 import hydride
@@ -51,9 +52,13 @@ from hydra_workflow.services.hydride_warnings import (
     map_hydride_warnings,
     original_identity,
 )
+from hydra_workflow.services.covalent_anchors.core import expected_link_length, shortest_link_length
+from hydra_workflow.services.covalent_anchors.data import LINK_LENGTH_TOLERANCE
 from hydra_workflow.services.input_metadata import (
+    covalent_links_path,
     disulfides_path,
     is_non_metal_element,
+    load_covalent_links,
     load_disulfides,
     load_residue_lookup,
     normalize_ins_code,
@@ -117,6 +122,13 @@ RDKIT_BOND_ORDERS = {Chem.BondType.SINGLE: 1, Chem.BondType.DOUBLE: 2, Chem.Bond
 
 # cap on symmetry-equivalent matches compared in the structure-to-CCD mapping
 MAX_SYMMETRIC_MATCHES = 1000
+
+# bond order of a declared covalent link (_struct_conn.pdbx_value_order)
+DECLARED_LINK_BOND_TYPES = {"doub": BondType.DOUBLE, "trip": BondType.TRIPLE}
+
+# an O this close to the C of an inter-residue C-N bond is its carbonyl O
+# (the criterion of the inter-residual correction)
+CARBONYL_OXYGEN_MAX_DISTANCE = 1.3
 
 # elements of the input hydrogens the ligand step ignores (issue #6)
 HYDROGEN_ELEMENTS_BIOPYTHON = frozenset({"H", "D"})
@@ -609,6 +621,157 @@ class HydrideService:
             sulfur_atom_count=int(disulfide_mask.sum()),
         )
         return disulfide_mask
+
+    def _declared_covalent_bonds(
+        self,
+        structure: Any,
+        short_to_original: dict[str, str],
+    ) -> list[tuple[int, int, BondType]]:
+        """Atom index pairs and bond types of the covalent links the input
+        declares (input_metadata/covalent_links.json), matched by original atom
+        identity: both atoms present, in different residues, of elements with
+        covalent radii (no metals) and at a covalent distance (as rule D1: from
+        the sum of the triple-bond radii to the sum of the single-bond radii
+        plus LINK_LENGTH_TOLERANCE)."""
+
+        links = load_covalent_links(covalent_links_path(self.output_path))
+        if not links:
+            return []
+        residue_lookup = load_residue_lookup(residue_map_path(self.output_path))
+        elements = np.char.upper(np.char.strip(structure.element.astype(str)))
+        identities: dict[tuple[str, int, str], tuple[str, int, str]] = {}
+        index: dict[tuple[str, int, str, str, str], int] = {}
+        for i in range(structure.array_length()):
+            if elements[i] == "H":
+                continue
+            residue = (
+                str(structure.chain_id[i]),
+                int(structure.res_id[i]),
+                normalize_ins_code(structure.ins_code[i]),
+            )
+            if residue not in identities:
+                identities[residue] = original_identity(*residue, short_to_original, residue_lookup)
+            key = (
+                *identities[residue],
+                str(structure.res_name[i]).strip(),
+                str(structure.atom_name[i]).strip(),
+            )
+            index.setdefault(key, i)
+
+        bonds = []
+        for atom_1, atom_2, order in links:
+            i, j = index.get(atom_1), index.get(atom_2)
+            if i is None or j is None or atom_1[:3] == atom_2[:3]:
+                continue
+            shortest = shortest_link_length(elements[i], elements[j])
+            expected = expected_link_length(elements[i], elements[j])
+            if shortest is None or expected is None:
+                continue
+            distance = float(np.linalg.norm(structure.coord[i] - structure.coord[j]))
+            if not shortest <= distance <= expected + LINK_LENGTH_TOLERANCE:
+                logger.add(
+                    "Declared covalent link not added to the bond list: its length is not covalent",
+                    level="INFO",
+                    atom_1=list(atom_1),
+                    atom_2=list(atom_2),
+                    distance=round(distance, 2),
+                )
+                continue
+            bonds.append((i, j, DECLARED_LINK_BOND_TYPES.get(order, BondType.SINGLE)))
+        return bonds
+
+    def _add_declared_covalent_bonds(
+        self,
+        structure: Any,
+        charges: np.ndarray,
+        charged_by_dimorphite: np.ndarray | None,
+        short_to_original: dict[str, str],
+    ) -> int:
+        """Add the covalent links the input declares to the bond list of a
+        hydrogen-free structure (_declared_covalent_bonds) and treat their
+        atoms like the inter-residual correction does: an amide C-N link with
+        a single carbonyl O makes C, N and O neutral, charges set by
+        Dimorphite-DL on the linked atoms are reset. A declared link that is
+        in the bond list with an undefined order (a CONECT record of the
+        PDB-format source structure) gets its declared order, because Hydride
+        ignores atoms with such a bond. Returns the number of declared links
+        found (bonds added or already present)."""
+
+        declared = self._declared_covalent_bonds(structure, short_to_original)
+        if not declared:
+            return 0
+        if structure.bonds is None:
+            structure.bonds = BondList(structure.array_length())
+        existing = {
+            frozenset((int(atom_1), int(atom_2))): int(order)
+            for atom_1, atom_2, order in structure.bonds.as_array()
+        }
+        elements = np.char.upper(np.char.strip(structure.element.astype(str)))
+        oxygens = np.flatnonzero(elements == "O")
+        added = 0
+        for atom_1, atom_2, bond_type in declared:
+            key = frozenset((atom_1, atom_2))
+            if key not in existing:
+                structure.bonds.add_bond(atom_1, atom_2, bond_type)
+                existing[key] = int(bond_type)
+                added += 1
+            elif existing[key] == BondType.ANY:
+                # add_bond on an existing bond only sets its type
+                structure.bonds.add_bond(atom_1, atom_2, bond_type)
+                existing[key] = int(bond_type)
+            if {elements[atom_1], elements[atom_2]} == {"C", "N"}:
+                carbon = atom_1 if elements[atom_1] == "C" else atom_2
+                distances = np.linalg.norm(structure.coord[oxygens] - structure.coord[carbon], axis=1)
+                carbonyl = oxygens[distances <= CARBONYL_OXYGEN_MAX_DISTANCE]
+                if len(carbonyl) == 1:
+                    charges[[atom_1, atom_2, int(carbonyl[0])]] = 0
+            if charged_by_dimorphite is not None:
+                for atom in (atom_1, atom_2):
+                    if charged_by_dimorphite[atom]:
+                        charges[atom] = 0
+        logger.add(
+            "Declared covalent links added to the bond list",
+            level="INFO",
+            declared_link_count=len(declared),
+            added_bond_count=added,
+        )
+        return len(declared)
+
+    def _set_oxt_carbonyls(self, structure: Any, charges: np.ndarray) -> int:
+        """A residue with an OXT but no O whose C is bound to the N of another
+        residue (peptide bond) uses OXT as its carbonyl O: C=OXT is a double
+        bond (the CCD has C=O double, C-OXT single) and OXT is neutral. Returns
+        the number of residues changed."""
+
+        if structure.bonds is None:
+            return 0
+        elements = np.char.upper(np.char.strip(structure.element.astype(str)))
+        starts = struc.get_residue_starts(structure, add_exclusive_stop=True)
+        changed = []
+        for start, stop in zip(starts[:-1], starts[1:]):
+            names = {str(structure.atom_name[k]).strip(): k for k in range(start, stop)}
+            if "OXT" not in names or "O" in names or "C" not in names:
+                continue
+            carbon, oxt = names["C"], names["OXT"]
+            neighbours, bond_types = structure.bonds.get_bonds(carbon)
+            peptide = any(
+                not start <= int(k) < stop and elements[k] == "N" for k in neighbours
+            )
+            oxt_bond = bond_types[neighbours == oxt]
+            if not peptide or not len(oxt_bond) or BondType(int(oxt_bond[0])) == BondType.DOUBLE:
+                continue
+            structure.bonds.add_bond(carbon, oxt, BondType.DOUBLE)
+            charges[oxt] = 0
+            changed.append(
+                f"{structure.chain_id[carbon]}/{structure.res_name[carbon]} {structure.res_id[carbon]}"
+            )
+        if changed:
+            logger.add(
+                "OXT of residues in a peptide bond is their carbonyl O (C=OXT double bond)",
+                level="INFO",
+                residues=changed,
+            )
+        return len(changed)
 
     def _assign_charges_to_residue_instance_from_atom_map(
         self,
@@ -1712,7 +1875,8 @@ class HydrideService:
                 raise
 
         # inter-residue bonds (issue #7): gap and over-long bonds dropped, declared
-        # links and Cys/Sec crosslinks added, charges at the links made consistent
+        # links (with their bond orders) and Cys/Sec crosslinks added, charges at
+        # the links made consistent
         prepare_interresidue_bonds(
             protein,
             formal_charges_arr,
@@ -1720,6 +1884,9 @@ class HydrideService:
             self.output_path,
             WATER_RESIDUE_NAMES,
             stage="final",
+            add_declared_links=lambda: self._add_declared_covalent_bonds(
+                protein, formal_charges_arr, dimorphite_charge_mask, short_to_original
+            ),
         )
         protein.set_annotation("charge", formal_charges_arr)
 
@@ -1794,6 +1961,12 @@ class HydrideService:
             self._apply_interresidual_bond_corrections(*final_interresidual_correction_args)
             protein.set_annotation("charge", correction_charges)
             formal_charges_arr[non_h_mask] = correction_charges
+
+        # OXT as carbonyl O, after the correction above: it may add the peptide bond
+        oxt_charges = np.array(protein.charge, dtype=float)
+        if self._set_oxt_carbonyls(protein, oxt_charges):
+            protein.set_annotation("charge", oxt_charges)
+            formal_charges_arr[non_h_mask] = oxt_charges
 
         # the covalent cutoff again over the final bond list: RDKit proximity bonds
         # of the correction above and anything biotite re-created
@@ -2260,7 +2433,8 @@ class HydrideService:
             for w in warnings:
                 print(w)
 
-        # inter-residue bonds (issue #7); chain IDs are the original ones here
+        # inter-residue bonds (issue #7), declared links with their bond orders;
+        # chain IDs are the original ones here
         prepare_interresidue_bonds(
             protein_without_hydrogens,
             charges,
@@ -2268,6 +2442,9 @@ class HydrideService:
             self.output_path,
             WATER_RESIDUE_NAMES,
             stage="ligands",
+            add_declared_links=lambda: self._add_declared_covalent_bonds(
+                protein_without_hydrogens, charges, charged_by_dimorphite, {}
+            ),
         )
 
         # detect covalent bonds between mapped ligands and their neighbours
@@ -2282,6 +2459,8 @@ class HydrideService:
             cofactor_atoms,
         )
         self._apply_interresidual_bond_corrections(*interresidual_correction_args)
+        # OXT as carbonyl O, after the correction: it may add the peptide bond
+        self._set_oxt_carbonyls(protein_without_hydrogens, charges)
         # the covalent cutoff again, over the RDKit proximity bonds just added
         filter_interresidue_bonds(
             protein_without_hydrogens,

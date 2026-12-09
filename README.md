@@ -213,7 +213,8 @@ recompute still completes (issue #10). The web app copies only the files it list
 must `hydride/ligand_bonds.json` (optional entry; the SDF bonds and no-hydrogen atoms of ligands, see
 [Ligand bonds](#ligand-bonds)). Without it a recompute behaves as before. Likewise
 `input_metadata/pdb_records.pdb` (optional, inherited; PDB jobs since issue #25): without it a recompute of a
-PDB job writes no `LINK`, metal `CONECT` or `TER` records.
+PDB job writes no `LINK`, metal `CONECT` or `TER` records. And `input_metadata/covalent_links.json`
+(optional, inherited): without it a recompute adds no declared covalent links.
 
 ```bash
 hydra-workflow recompute --output-dir out/1h2o-edit --request request.json --parent-dir out/1h2o
@@ -273,7 +274,12 @@ Any other exit code means the process died before it could write the manifest.
 
 `hydra_workflow.contract` is the only module the web app imports (histidine tautomer helpers used by
 the API on every request): `HISTIDINE_TAUTOMERS_FILENAME`, `histidine_h_atom`, `histidine_rings`,
-`parse_histidine_tautomers`, `substituted_ring_nitrogen`. Everything else in the package is internal.
+`parse_histidine_tautomers`, `substituted_ring_nitrogen`. It also offers
+`apply_struct_conn_bond_orders(block, atoms)` for readers of the mmCIF result: biotite 1.2.0 reads every
+`covale` row of `_struct_conn` as a single bond and ignores `pdbx_value_order`; the function sets the
+bond type of every row with `doub`, `trip` or `quad` in `atoms.bonds` (atoms read from that block with
+`include_bonds=True`, author fields; a missing bond is added) and returns the number of bonds set.
+Everything else in the package is internal.
 The command line, the manifest, `request.json` and `contract` are the interface to the web app; change
 them only backward compatibly or together with the app.
 
@@ -371,8 +377,8 @@ and nonstandard residues and ligands from templates built offline from the pinne
 from the record of `HYDRA_CCD_PATH`, atom names and leaving-atom flags from biotite's bundled CCD, used
 only when both describe the same atoms and bonds (otherwise a WARNING and no template). Deuterium is a
 hydrogen there, so no D is added to DOD. Leaving atoms (OXT, the O1 of a sugar) are not added at an atom
-the input links to another residue (declared links of `input_metadata/covalent_links.json`, the same for
-PDB LINK and CIF `_struct_conn`, and the bonds PDBFixer's topology has), and a leaving atom present at a
+the input links to another residue (declared links of `input_metadata/covalent_links.json` without a
+metal partner, the same for PDB LINK and CIF `_struct_conn`, and the bonds PDBFixer's topology has), and a leaving atom present at a
 linked atom stands for the missing non-leaving atom of the same element there (2JT9 ABU/ACA, whose
 carbonyl O is named OXT, get no second O). Added atoms get occupancy 0 and B-factor 0 like every atom
 PDBFixer adds. Side chains PDBFixer adds to standard amino acids are then checked against their
@@ -545,7 +551,8 @@ The rules, their sources and their validation are documented in
 ## Inter-residue bonds
 
 Both Hydride steps (ligands and whole structure, so also recompute) treat the bonds between residues
-in `hydra_workflow/services/interresidue_bonds.py` before Hydride runs (issue #7):
+in `hydra_workflow/services/interresidue_bonds.py` before Hydride runs (issue #7; the declared links in
+`hydra_workflow/services/hydride_services.py`):
 
 - Cutoff: an inter-residue bond between two non-metals longer than r_cov(a) + r_cov(b) + 0.4 Å
   (Cordero 2008 single-bond radii, `COVALENT_RADII` in `services/metal_protonation/data.py`; C–N
@@ -558,19 +565,27 @@ in `hydra_workflow/services/interresidue_bonds.py` before Hydride runs (issue #7
   Declared links to another symmetry copy are not saved.
 - Gap ends: the residues at a gap stay neutral and no atoms are added; Hydride fills the valences
   (C(=O)H at the C end, NH2 at the N end). Each gap is logged.
-- Declared links (`input_metadata/covalent_links.json`) are mapped by original identity to the atoms
-  and added as single bonds, subject to the cutoff; a declared link that is too long or whose atom is
-  missing is skipped with a WARNING.
+- Declared links (`input_metadata/covalent_links.json`) are mapped by original identity (residue name
+  included) to the heavy atoms and added with their bond order (`doub` double, `trip` triple, else
+  single); a bond already there keeps its type, except one of undefined order (a CONECT record read
+  back), which gets the declared order. A link is added only between two residues, between elements with
+  covalent radii (no metal) and at a covalent length: from the sum of the triple-bond radii (Pyykkö
+  2005) to the sum of the single-bond radii plus 0.4 Å (`services/covalent_anchors/data.py`); a link of
+  another length is logged (INFO) and not added. At an amide C–N link with exactly one O within 1.3 Å
+  of the C, the C, N and that O get charge 0; a charge Dimorphite-DL set on a linked atom is reset to 0.
+  Other charges at declared links are kept.
+- OXT as carbonyl O (after the ligand inter-residual correction, which may add the peptide bond): a
+  residue with `OXT` but no `O` whose C is bonded to the N of another residue gets a C=OXT double bond
+  and OXT charge 0 (2JT9 ABU/ACA).
 - Crosslinks by distance: Cys SG or Sec SE within r_cov + r_cov(partner) + 0.2 Å of a C atom of
   another non-water residue (C–S 2.01 Å, e.g. the Cys–Tyr thioether of 1GOF) or of the SG / SE of
   another Cys or Sec (S–Se 2.45 Å, Se–Se 2.60 Å, e.g. the diselenides of 3U5S), not declared and not
   bonded, is bonded and logged as a WARNING; two Cys sulfurs are left to the disulfide step (see
   Disulfides below). Every other undeclared inter-residue contact between non-metal heavy atoms closer
   than the cutoff is only logged as a WARNING in `run_log.json` (whole-structure step), never bonded.
-- At a declared link or an applied crosslink both atoms get formal charge 0, and a link C with exactly
-  one terminal O bonded by a single bond (and at most three heavy neighbours) gets a C=O double bond
-  with the O at charge 0 (a peptide carbonyl O named `OXT` by the depositor). The charge sources do
-  not change.
+- At an applied crosslink both atoms get formal charge 0, and a link C with exactly one terminal O
+  bonded by a single bond (and at most three heavy neighbours) gets a C=O double bond with the O at
+  charge 0. The charge sources do not change.
 - Valence check: after the final Hydride run and the polar-hydrogen steps, every heavy non-metal atom
   with more bonds (hydrogens included, bonds to metals not counted) than its element and formal
   charge allow, every C, N, O, P, S, Se or halogen atom whose bond orders (hydrogens included) sum to
@@ -666,7 +681,8 @@ Fe–S cluster bond the input does not declare: `conn_type_id` `disulf` for
 S–S, `metalc` for a coordination bond, otherwise `covale`, id `<conn_type_id><n>` after the input's ids,
 partner fields from `_atom_site`, symmetry `1_555`, `pdbx_dist_value` and `pdbx_value_order`, every
 other column `?`; a `conn_type_id` new to the input's `_struct_conn_type` gets a row there. Each added
-row is logged. Without input `_struct_conn` rows, it lists the
+row is logged. A copied `covale` row whose bond is a double or triple bond in the final bond list gets
+`pdbx_value_order` `doub` or `trip` (e.g. the C=N of a Schiff base); its other values stay as copied. Without input `_struct_conn` rows, it lists the
 workflow's inter-residue bonds and the HEM N–Fe and Fe–S cluster bonds instead (biotite's columns: id,
 type, order and the label fields of the partners). PDB results keep their CONECT records (remapped to
 the final atom serials) and get the input's `LINK` records with `CONECT` for metal coordination, see
@@ -678,13 +694,24 @@ residue map). The final Hydride step gives their sulfurs no hydrogen, whatever t
 3.5 Å; without a declaration, two cysteine sulfurs at most 2.7 Å apart count as a disulfide (logged as a
 WARNING when not already bonded).
 
-Covalent links: the other covalent bonds the input declares (`_struct_conn` rows of type `covale`,
-`covale_base`, `covale_phosphate` and `covale_sugar` of the chosen conformer, PDB `LINK` records without
-a metal partner) are saved at the start in `input_metadata/covalent_links.json` (version 1: atom pairs
-of original identities `[chain, auth_seq_id, ins_code, comp_id, atom_name]` with their `conn_type`;
-written only when there are any, kept and inherited like the residue map). Both Hydride steps add them
-to the bond list, see [Inter-residue bonds](#inter-residue-bonds). A recompute of a run without the
-file adds no declared links.
+Covalent links: the other covalent bonds the input declares within the asymmetric unit (`_struct_conn`
+rows whose type starts with `covale`, from `preserved_blocks.cif`, so of the chosen conformer; PDB `LINK`
+and `LINKR` records; both partners with symmetry `1_555` or none) are saved at the start in
+`input_metadata/covalent_links.json`, version 2:
+
+```json
+{"version": 2,
+ "links": [{"atom_1": ["A", 216, "", "LYS", "NZ"], "atom_2": ["B", 301, "", "RET", "C15"], "order": "doub"}]}
+```
+
+`atom_1`, `atom_2` are original identities `[chain, auth_seq_id, ins_code, comp_id, atom_name]`, `order`
+is `doub` or `trip` from `_struct_conn.pdbx_value_order`, else `""` (PDB records always `""`). The file
+is written whenever the input can declare links, also with an empty list; it is missing when it cannot
+(a CIF `_struct_conn` without author fields of both partners). Links with a metal partner are in the
+file; its users leave them out. It is kept and inherited like the residue map. Both Hydride steps add
+the links to the bond list, see [Inter-residue bonds](#inter-residue-bonds). A recompute of a run
+without the file adds no declared links. A version 1 file (develop only, never deployed: `conn_type` in
+place of `order`, no metal partners) is read with order `""`.
 
 B-factors: every heavy atom of the input keeps its input B-factor, matched by its original identity and
 saved at the start in `input_metadata/atom_b_factors.json` (kept and inherited like the residue map).

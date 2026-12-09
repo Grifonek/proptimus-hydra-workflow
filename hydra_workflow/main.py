@@ -155,8 +155,10 @@ class MainRunner:
         capture_atom_anisotrop(structure_path, suffix, self.output_dir)
         # declared disulfide bonds, kept free of hydrogens by the final Hydride step
         save_disulfides(structure_path, suffix, self.output_dir)
-        # other declared covalent links (covale rows, LINK records), added to the
-        # bond list by both Hydride steps (services/interresidue_bonds.py)
+        # other declared covalent links (covale rows, LINK/LINKR records) with their
+        # bond orders, added to the bond list by both Hydride steps; after
+        # save_preserved_blocks, whose struct_conn rows it reads
+        # (services/hydride_services.py)
         save_covalent_links(structure_path, suffix, self.output_dir)
         # only model 1 is used; warn about the dropped ones
         model_count = count_input_models(structure_path, suffix)
