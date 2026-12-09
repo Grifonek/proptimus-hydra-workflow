@@ -4,7 +4,7 @@
 # output is the reference run; compare_port.py compares it with ce29a87's output.
 #
 #   test_structures/make_reference_trees.sh [COMMIT...]     (default: ce29a87 f8625f2)
-#   env: PY, HYDRA_CCD_PATH, JOBS as for run_workflow.sh
+#   env: PY, HYDRA_CCD_PATH, JOBS as for run_workflow.sh (always the full set, FULL=1)
 #
 # For each commit, a clean export (git archive, not this checkout) is unpacked into
 # reference/src-<commit>/, this checkout's run_workflow.sh (develop's parameters, pH 7.2) is
@@ -53,7 +53,7 @@ for c in "${commits[@]}"; do
     mkdir -p "$src/test_structures"
     cp "$HERE/run_workflow.sh" "$src/test_structures/run_workflow.sh"
     echo "== $c: running the test set into $REF/$c"
-    INPUTS="$HERE/inputs" "$src/test_structures/run_workflow.sh" "$REF/$c" >/dev/null
+    FULL=1 INPUTS="$HERE/inputs" "$src/test_structures/run_workflow.sh" "$REF/$c" >/dev/null
     {
         echo "commit $full"
         echo "subject $(git -C "$REPO" log -1 --format=%s "$full")"

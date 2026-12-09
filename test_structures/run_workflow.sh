@@ -7,7 +7,9 @@
 #   test_structures/run_workflow.sh [OUT]        (default OUT: test_structures/after)
 #   env: PY (python with the workflow's dependencies, default: python3)
 #        HYDRA_CCD_PATH (default: CCD/components-pub.sdf in the repo root)
-#        JOBS (parallel runs, default 4)
+#        JOBS (parallel runs, default 6)
+#        FULL (1: also run the slow entries of SLOW_ENTRIES; default: a routine run leaves them
+#              out and lists them as SKIPPED in summary.txt; a new baseline needs FULL=1)
 #        INPUTS (folder with one subfolder <ID>/ per entry, default: test_structures/inputs;
 #                another folder is used by docs/covalent_rules/extended_validation.py)
 #
@@ -21,7 +23,11 @@ REPO=$(cd "$HERE/.." && pwd)
 PY=${PY:-python3}
 HYDRA_CCD_PATH=${HYDRA_CCD_PATH:-$REPO/CCD/components-pub.sdf}
 OUT=$(realpath -m "${1:-$HERE/after}")
-JOBS=${JOBS:-4}
+JOBS=${JOBS:-6}
+FULL=${FULL:-0}
+# 6YFN (deposited mmCIF, 90 chains) is the only input of the chunked protein path and takes
+# about 20 minutes, as long as all the other runs together.
+SLOW_ENTRIES="6YFN"
 INPUTS=$(realpath "${INPUTS:-$HERE/inputs}")
 
 if [ ! -f "$HYDRA_CCD_PATH" ]; then
@@ -63,6 +69,21 @@ run_one() {
 export -f run_one
 export HERE REPO PY OUT HYDRA_CCD_PATH
 
-find "$INPUTS" -type f \( -name '*.pdb' -o -name '*.cif' \) | sort \
-    | xargs -P "$JOBS" -I{} bash -c 'run_one "$@"' _ {} | tee "$OUT/summary.txt"
+# Largest input first, so the slowest runs start at once instead of last; the order
+# changes nothing in the outputs, only the wall time.
+inputs=$(find "$INPUTS" -type f \( -name '*.pdb' -o -name '*.cif' \) -printf '%s\t%p\n' \
+    | sort -t "$(printf '\t')" -k1,1nr -k2,2 | cut -f2-)
+: >"$OUT/summary.txt"
+if [ "$FULL" != 1 ]; then
+    for id in $SLOW_ENTRIES; do
+        while IFS= read -r input; do
+            [ "$(basename "$(dirname "$input")")" = "$id" ] || continue
+            ext=${input##*.}
+            echo "SKIPPED $id/$(basename "$input" ."$ext")_$ext" | tee -a "$OUT/summary.txt"
+        done <<<"$inputs"
+        inputs=$(grep -v "/$id/[^/]*$" <<<"$inputs" || true)
+    done
+fi
+[ -z "$inputs" ] || printf '%s\n' "$inputs" \
+    | xargs -P "$JOBS" -I{} bash -c 'run_one "$@"' _ {} | tee -a "$OUT/summary.txt"
 rm -rf "$HERE/.work"

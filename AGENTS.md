@@ -37,7 +37,11 @@ develop.
   `rm -rf test_structures/after && PY=python test_structures/run_workflow.sh`, then
   `test_structures/compare.sh`, then `python test_structures/check_invariants.py`. `compare.sh` must
   print `IDENTICAL` and `check_invariants.py` must print `INVARIANTS PASSED`, every run in
-  `after/summary.txt` must be `ok`, and no run may print `WROTE TO CWD`. If it needs the CCD file or the environment and they are
+  `after/summary.txt` must be `ok` (or `SKIPPED`), and no run may print `WROTE TO CWD`. Always run this
+  routine check: it leaves out the slow 6YFN (the only input of the chunked protein path). Run the
+  full check (`FULL=1` in front of `run_workflow.sh`) only when the user asks for it in chat; if a
+  change can reach the protein charge step or its chunked path, say so in the report and leave the
+  decision to the user. If it needs the CCD file or the environment and they are
   missing, tell the user instead of skipping silently.
 - Never overwrite or delete `test_structures/baseline/`; only the user accepts a new baseline.
 - Never add lines to `test_structures/known_violations.tsv` or change their reasons on your own; only

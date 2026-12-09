@@ -828,7 +828,7 @@ gitignored; the first `baseline/` was made with the code from before the split o
 From the repository root, with the environment active:
 
 ```bash
-PY=python test_structures/run_workflow.sh      # writes test_structures/after/
+PY=python test_structures/run_workflow.sh      # writes test_structures/after/ (FULL=1: with 6YFN)
 test_structures/compare.sh                     # compares baseline/ with after/
 python test_structures/check_invariants.py     # checks after/ against known_violations.tsv
 python -m unittest discover -s tests           # unit tests of the rule modules
@@ -850,9 +850,16 @@ After a change of the ligand step (`charges_services.py`, the ligand part of
 the web app's parameters (radius 12.0, pH 7.2, PDBFixer on, no hydrogen optimisation, auxiliary files
 kept) and stores each output dir as `OUT/<ID>/<file>_<ext>/` with its manifest
 (`<file>_<ext>.result.json`) and console output (`<file>_<ext>.stdout.log`); `OUT/summary.txt` lists
-`ok`/`FAILED` per run. It refuses an existing `OUT`, so remove `after/` first. Environment: `PY`
+`ok`/`FAILED` per run. It refuses an existing `OUT`, so remove `after/` first. It starts the runs
+largest input first, so the slowest ones start at once instead of last; the order does not change the
+outputs. A routine run leaves out the slow entries of `SLOW_ENTRIES` in the script (now `6YFN`, about
+20 minutes, as long as all other runs together) and lists their runs as `SKIPPED` in `summary.txt`;
+`FULL=1` runs them too. The routine run is the regression check; the maintainer decides when a
+`FULL=1` run is needed (for example after a change that can reach the chunked protein path), and a
+tree that is to become the baseline must be a `FULL=1` run.
+Environment: `PY`
 (Python with the workflow's dependencies, default `python3`), `HYDRA_CCD_PATH` (default
-`CCD/components-pub.sdf`), `JOBS` (parallel runs, default 4), `INPUTS` (folder with one subfolder
+`CCD/components-pub.sdf`), `JOBS` (parallel runs, default 6), `FULL` (see above), `INPUTS` (folder with one subfolder
 `<ID>/` per entry, default `test_structures/inputs`; another folder is used by
 `docs/covalent_rules/extended_validation.py`). The package is taken from this checkout
 (`PYTHONPATH`), not from an installed copy. Every run starts in its own empty working directory, and a
@@ -897,10 +904,13 @@ compared:
 - the `"source_structure"` line of `formal_charges/protein_atom_audit.json` (absolute path of the run's
   output dir); the rest of the file is compared;
 - the `REMARK   1 CREATED WITH OPENMM <version>, <date>` line of `fixed_structure/pdbfixer.pdb` (date
-  of the run); the rest of the file is compared.
+  of the run); the rest of the file is compared;
+- the entries a routine run left out (`SKIPPED` in the `summary.txt` of either tree): it names them in
+  a `SKIPPED <IDs>` line before the result.
 
 When a change in results is intended, review the differences, then make the new output the baseline
-(replace `baseline/` with `after/`).
+(replace `baseline/` with `after/`). Only a `FULL=1` run may become the baseline: a routine run lacks
+6YFN.
 
 ### Port of f8625f2: three trees
 
@@ -926,7 +936,8 @@ script no longer uses pH 7.2), runs it on this checkout's `inputs/` into `refere
 removes the export. Next to each tree, `reference/<commit>.commit` records the full commit, the commit
 of `run_workflow.sh`, the inputs, the CCD and the date, and `reference/<commit>.failed` lists the
 runs that `FAILED` or `WROTE TO CWD` (empty when none). It refuses an existing `reference/<commit>/`.
-Environment as for `run_workflow.sh` (`PY`, `HYDRA_CCD_PATH`, `JOBS`).
+Environment as for `run_workflow.sh` (`PY`, `HYDRA_CCD_PATH`, `JOBS`); the trees always hold the
+full set (`FULL=1`).
 
 After the regression check of a port ticket:
 
@@ -949,7 +960,8 @@ with one label:
 - `REGRESSION`: anything else.
 
 It ends with the counts per label and exits 1 when there is a regression, else 0; when the two trees
-do not differ it prints `NO DIFFERENCE: <n> files`. Exit 2 when a tree is missing. `--baseline`,
+do not differ it prints `NO DIFFERENCE: <n> files`. Entries a routine run left out are not compared
+and are named in a `SKIPPED` line, as in `compare.sh`. Exit 2 when a tree is missing. `--baseline`,
 `--port`, `--before` and `--reference` take other trees (defaults `baseline/`, `after/`,
 `reference/ce29a87/`, `reference/f8625f2/`). A port PR lists the three groups.
 
