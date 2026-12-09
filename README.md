@@ -111,7 +111,9 @@ git). Its path comes from `--ccd-path` or the environment variable `HYDRA_CCD_PA
 relative to the working directory. The usual place for development is `CCD/components-pub.sdf` in this
 repository's root (gitignored; `test_structures/run_workflow.sh` uses it by default). A run indexes the
 file once in memory (record offsets by component code, `hydra_workflow/services/ccd_records.py`) and
-reads only the records of its ligands; it writes no cache or index file.
+reads only the records of its ligands; it writes no cache or index file. The radical centres of hetero
+residues also come from this file (see [Radicals](#radicals)); a recompute reads it from
+`HYDRA_CCD_PATH`.
 
 Use the pinned snapshot from the app project's GitLab Generic Package Registry (package `ccd`, version
 `2025.11.14`; the app's CI downloads it the same way, see `.gitlab-ci.yml` in `proptimus-hydra`), with a
@@ -214,7 +216,9 @@ must `hydride/ligand_bonds.json` (optional entry; the SDF bonds and no-hydrogen 
 [Ligand bonds](#ligand-bonds)). Without it a recompute behaves as before. Likewise
 `input_metadata/pdb_records.pdb` (optional, inherited; PDB jobs since issue #25): without it a recompute of a
 PDB job writes no `LINK`, metal `CONECT` or `TER` records. And `input_metadata/covalent_links.json`
-(optional, inherited): without it a recompute adds no declared covalent links.
+(optional, inherited): without it a recompute adds no declared covalent links. A recompute finds the
+radical centres of hetero residues in the CCD file of `HYDRA_CCD_PATH` (as a run, see [Radicals](#radicals));
+without it a `WARNING` is logged and Hydride may add hydrogens to them.
 
 ```bash
 hydra-workflow recompute --output-dir out/1h2o-edit --request request.json --parent-dir out/1h2o
@@ -687,6 +691,17 @@ workflow's inter-residue bonds and the HEM N–Fe and Fe–S cluster bonds inste
 type, order and the label fields of the partners). PDB results keep their CONECT records (remapped to
 the final atom serials) and get the input's `LINK` records with `CONECT` for metal coordination, see
 [Output: numbering and preserved input data](#output-numbering-and-preserved-input-data).
+
+<a id="radicals"></a>Radicals: a hetero residue whose CCD component has an odd number of electrons (nitric oxide `NO`,
+nitrogen dioxide `2NO`, nitroxide spin labels, ...) keeps its unpaired electron: its radical centre, the
+atom whose valence the CCD definition leaves unsatisfied (no hydrogen and fewer bonds than its valence
+for its formal charge), gets no hydrogen from the final Hydride step of a run and of a recompute
+(`hydra_workflow/services/radicals.py`, logged as INFO). Without this, Hydride would turn NO into HNO.
+The definition is the component's record in the pinned CCD file (`HYDRA_CCD_PATH`): elements, formal
+charges, bond orders and hydrogens. Atom names come from biotite's CCD, only when it has the same atoms
+and bonds as the record (as for the PDBFixer templates); a radical component whose atoms cannot be
+named this way gets a WARNING and is not masked. The valence check still logs such a centre as a
+radical (see [Inter-residue bonds](#inter-residue-bonds)).
 
 Disulfides: the disulfide bonds the input declares (`_struct_conn` rows of type `disulf`, PDB `SSBOND`
 records) are saved at the start in `input_metadata/disulfides.json` (kept and inherited like the

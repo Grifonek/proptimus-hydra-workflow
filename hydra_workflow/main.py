@@ -95,7 +95,8 @@ class MainRunner:
             output_path=str(self.output_dir),
         )
         self.hydride_services = HydrideService(
-            output_path=str(self.output_dir)
+            output_path=str(self.output_dir),
+            ccd_path=self.ccd_path,
         )
         self.output_finalizer = OutputFinalizer()
 

@@ -110,17 +110,12 @@ def _biotite_ccd_entry(
     return names, symbols, leaving, bonds
 
 
-def ccd_template(name: str, record: str) -> tuple[tuple[Any, Any, list[bool]] | None, str]:
-    """PDBFixer template (topology, positions, terminal flags) of a residue, and the reason
-    when there is none. Geometry, elements and bonds from the SDF record, atom names and
-    leaving flags from biotite's CCD when both describe the same atoms and bonds."""
-
-    from openmm import Vec3, app, unit
-
-    graph = sdf_record_graph(record)
-    if graph is None:
-        return None, "the CCD SDF record cannot be read"
-    elements, coordinates, sdf_bonds = graph
+def sdf_atom_names(
+    name: str, elements: list[str], sdf_bonds: set[frozenset[int]]
+) -> tuple[tuple[list[str], list[bool]] | None, str]:
+    """(atom names, leaving flags) of the atoms of a CCD SDF record, in record order, and
+    the reason when there are none: from biotite's CCD, only when it has the same atoms in
+    the same order (elements) and the same bonds as the record."""
 
     named = _biotite_ccd_entry(name)
     if named is None:
@@ -133,6 +128,25 @@ def ccd_template(name: str, record: str) -> tuple[tuple[Any, Any, list[bool]] | 
         return None, "biotite's CCD entry has duplicate or unknown atom names"
     if {frozenset((index[a], index[b])) for a, b in named_bonds} != sdf_bonds:
         return None, "the bonds of the CCD SDF record and of biotite's CCD differ"
+    return (names, leaving), ""
+
+
+def ccd_template(name: str, record: str) -> tuple[tuple[Any, Any, list[bool]] | None, str]:
+    """PDBFixer template (topology, positions, terminal flags) of a residue, and the reason
+    when there is none. Geometry, elements and bonds from the SDF record, atom names and
+    leaving flags from biotite's CCD when both describe the same atoms and bonds."""
+
+    from openmm import Vec3, app, unit
+
+    graph = sdf_record_graph(record)
+    if graph is None:
+        return None, "the CCD SDF record cannot be read"
+    elements, coordinates, sdf_bonds = graph
+
+    named, reason = sdf_atom_names(name, elements, sdf_bonds)
+    if named is None:
+        return None, reason
+    names, leaving = named
 
     try:
         element_objects = [app.Element.getBySymbol(symbol.capitalize()) for symbol in elements]
