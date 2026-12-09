@@ -1,5 +1,6 @@
 from pathlib import Path
 from math import dist
+import functools
 import string
 import json
 from typing import Any
@@ -29,6 +30,8 @@ import io
 import tempfile
 from hydra_workflow.services.logger_services import logger, original_residue_fields
 from hydra_workflow.services.pdb_alignment import align_biopython_pdb_text
+from hydra_workflow.services.ccd_records import ccd_records, normalize_ccd_name
+from hydra_workflow.services.ccd_templates import sdf_atom_names, sdf_record_graph
 from hydra_workflow.services.charges_services import COFACTOR_TABLE_TOOL
 from hydra_workflow.services.charge_sources import (
     CHARGE_SOURCES_FILENAME,
@@ -162,6 +165,40 @@ def heavy_residue_atoms(residue: Any) -> list[Any]:
         ),
         key=lambda x: x.serial_number,
     )
+
+
+@functools.lru_cache(maxsize=None)
+def _component_heavy_atoms(
+    residue_name: str, ccd_path: str
+) -> dict[str, frozenset[str]] | None:
+    """Heavy atoms of a CCD component in the pinned CCD ``ccd_path`` (ADR-0004): atom
+    name -> names of the heavy atoms bonded to it. Elements and bonds come from the
+    SDF record, the atom names from biotite's CCD when it describes the same atoms and
+    bonds (services/ccd_templates.py, issue #26). None when the component is unknown
+    or its atoms cannot be named."""
+
+    records = ccd_records(ccd_path, [normalize_ccd_name(residue_name)])
+    if not records:
+        return None
+    graph = sdf_record_graph(records[0])
+    if graph is None:
+        return None
+    # deuterium (heavy water DOD) is a hydrogen: sdf_record_graph reads it as H
+    elements, _coordinates, bonds = graph
+    named, _reason = sdf_atom_names(normalize_ccd_name(residue_name), elements, bonds)
+    if named is None:
+        return None
+    names = named[0]
+    heavy = [element != "H" for element in elements]
+    bonded: dict[str, set[str]] = {
+        name: set() for name, is_heavy in zip(names, heavy) if is_heavy
+    }
+    for bond in bonds:
+        atom_1, atom_2 = tuple(bond)
+        if heavy[atom_1] and heavy[atom_2]:
+            bonded[names[atom_1]].add(names[atom_2])
+            bonded[names[atom_2]].add(names[atom_1])
+    return {name: frozenset(partners) for name, partners in bonded.items()}
 
 
 def build_short_chain_id_map(chain_ids: Any) -> dict[str, str] | None:
@@ -745,6 +782,72 @@ class HydrideService:
             added_bond_count=added,
         )
         return len(declared)
+
+    def _log_incomplete_hetero_residues(
+        self, structure: Any, ligands_dict: dict[str, dict[str, object]]
+    ) -> int:
+        """WARNINGs for the hetero residues (residues of ligands_dict) of a
+        hydrogen-free structure that lack heavy atoms of their component in the
+        pinned CCD. Hetero residues are not completed by default (ADR-0004,
+        --add-missing-heteroatoms). Atoms are compared by name. A missing atom
+        whose CCD neighbour is bonded to another residue gets a warning of its
+        own: the link probably replaced it (leaving atom, e.g. OXT of a residue
+        inside a chain or the Cl of an alkylating ligand). A residue with at least
+        as many heavy atoms as its component only uses other atom names and is
+        not reported. Returns the number of warnings."""
+
+        if not self.ccd_path:
+            return 0
+        n_atoms = structure.array_length()
+        starts = struc.get_residue_starts(structure, add_exclusive_stop=True)
+        residue_of_atom = np.searchsorted(starts[:-1], np.arange(n_atoms), side="right") - 1
+        linked = np.zeros(n_atoms, dtype=bool)
+        if structure.bonds is not None:
+            for atom_1, atom_2 in structure.bonds.as_array()[:, :2]:
+                if residue_of_atom[atom_1] != residue_of_atom[atom_2]:
+                    linked[[atom_1, atom_2]] = True
+
+        warning_count = 0
+        for start, stop in zip(starts[:-1], starts[1:]):
+            residue_name = str(structure.res_name[start]).strip().upper()
+            if residue_name not in ligands_dict or residue_name in {"UNX", "UNL"}:
+                continue
+            component = _component_heavy_atoms(residue_name, str(self.ccd_path))
+            if component is None:
+                continue
+            atom_names = [str(name).strip().upper() for name in structure.atom_name[start:stop]]
+            if len(atom_names) >= len(component):
+                continue
+            linked_names = {
+                name for name, is_linked in zip(atom_names, linked[start:stop]) if is_linked
+            }
+            missing = [name for name in component if name not in atom_names]
+            leaving = [name for name in missing if component[name] & linked_names]
+            not_modelled = [name for name in missing if name not in leaving]
+            messages = []
+            if not_modelled:
+                messages.append(
+                    f"Heavy atom(s) {' '.join(not_modelled)} of the component are missing in the "
+                    "structure and were not added."
+                )
+            if leaving:
+                messages.append(
+                    f"Heavy atom(s) {' '.join(leaving)} of the component are missing next to a bond "
+                    "to another residue (probably leaving atoms) and were not added."
+                )
+            for message in messages:
+                warning_count += 1
+                logger.add(
+                    message,
+                    level="WARNING",
+                    residue_name=residue_name,
+                    chain_id=str(structure.chain_id[start]),
+                    residue_id=int(structure.res_id[start]),
+                    log_type="residue",
+                    residue_status="warning",
+                    assignment_tool=str(ligands_dict[residue_name].get("source_tool") or "CCD"),
+                )
+        return warning_count
 
     def _set_oxt_carbonyls(self, structure: Any, charges: np.ndarray) -> int:
         """A residue with an OXT but no O whose C is bound to the N of another
@@ -2530,6 +2633,9 @@ class HydrideService:
             self.output_path,
             stage="ligands",
         )
+        # hetero residues are not completed by default (ADR-0004); after the links are
+        # in the bond list, so atoms replaced by a link are reported as leaving atoms
+        self._log_incomplete_hetero_residues(protein_without_hydrogens, ligands_dict)
 
         # phosphates of ligand-step nucleotides (modified nucleotides) by the rule of the
         # protein step, in place of their CCD / Dimorphite-DL charges (issue #34)

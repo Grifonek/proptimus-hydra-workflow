@@ -132,11 +132,14 @@ class MainRunner:
         return structure_path
 
     @timed_step("fix_structure")
-    def fix_structure(self, structure_path: str, suffix: str) -> str:
+    def fix_structure(
+        self, structure_path: str, suffix: str, add_missing_heteroatoms: bool = False
+    ) -> str:
         return self.protein_services.fix_structure(
             structure_path=structure_path,
             suffix=suffix,
             ccd_path=self.ccd_path,
+            add_missing_heteroatoms=add_missing_heteroatoms,
         )
 
     @timed_step("capture_input_metadata")
@@ -420,6 +423,7 @@ class MainRunner:
         hydrogens_optimization_enabled: bool = False,
         keep_auxiliary_files: bool = True,
         mmcif_validation_enabled: bool = False,
+        add_missing_heteroatoms: bool = False,
     ) -> dict[str, object]:
         # making sure that specific results dir exists
         os.makedirs(self.output_dir, exist_ok=True)
@@ -442,6 +446,7 @@ class MainRunner:
                 "fix_enabled": PDBFixer_enabled,
                 "optimize_hydrogens_enabled": hydrogens_optimization_enabled,
                 "mmcif_validation_enabled": mmcif_validation_enabled,
+                "add_missing_heteroatoms": add_missing_heteroatoms,
                 "pH": pH,
                 "cutoff_radius": cutoff_radius,
             }
@@ -491,6 +496,7 @@ class MainRunner:
                 main_protein_path = self.fix_structure(
                     structure_path=main_protein_path,
                     suffix=internal_suffix,
+                    add_missing_heteroatoms=add_missing_heteroatoms,
                 )
 
             # --------- unique internal residue numbering + residue_map.json ---------

@@ -113,8 +113,10 @@ relative to the working directory. The usual place for development is `CCD/compo
 repository's root (gitignored; `test_structures/run_workflow.sh` uses it by default). A run indexes the
 file once in memory (record offsets by component code, `hydra_workflow/services/ccd_records.py`) and
 reads only the records of its ligands; it writes no cache or index file. The radical centres of hetero
-residues (see [Radicals](#radicals)) and the components the covalent-anchor rules read (see
-[Output: covalent anchors](#output-covalent-anchors)) also come from this file; a recompute reads it from
+residues (see [Radicals](#radicals)), the components the covalent-anchor rules read (see
+[Output: covalent anchors](#output-covalent-anchors)) and the heavy atoms the warning about incomplete
+hetero residues compares with (see [One internal format, no network](#one-internal-format-no-network))
+also come from this file; a recompute reads it from
 `HYDRA_CCD_PATH`.
 
 Use the pinned snapshot from the app project's GitLab Generic Package Registry (package `ccd`, version
@@ -153,13 +155,15 @@ hydra-workflow run --input-protein 1h2o.cif --output-dir out/1h2o --ccd-path CCD
 | `--no-fix` | PDBFixer on | skip the PDBFixer structure repair |
 | `--optimize-hydrogens` | off | run the xtb hydrogen optimisation |
 | `--validate-mmcif` | off | run the mmCIF validation gate on CIF results, see [Validating mmCIF results](#validating-mmcif-results) |
+| `--add-missing-heteroatoms` | off | let PDBFixer also add the missing heavy atoms of hetero residues, from the CCD file, offline (also accepted as `--add_missing_heteroatoms`), see [One internal format, no network](#one-internal-format-no-network) |
 | `--keep-auxiliary-files` | default | keep all intermediate files |
 | `--delete-auxiliary-files` | | after a successful run, delete the generated files that neither the web app nor a later recompute needs |
 | `--run-id ID` | output dir name | id of the run in `analysis/run_log.json` and `analysis/benchmark.json` |
 | `--manifest M` | `<output-dir>/result.json` | path of the manifest |
 
-The web app runs it with radius 12.0, pH 7.2, PDBFixer on, no hydrogen optimisation and no mmCIF
-validation.
+The web app runs it with radius 12.0, pH 7.2, PDBFixer on, no hydrogen optimisation, no mmCIF
+validation and no completion of hetero residues. `analysis/run_log.json` records the options in its
+metadata (`add_missing_heteroatoms` for the last one).
 
 Only model 1 of a multi-model input is used; `analysis/run_log.json` then has a WARNING with the number
 of models and of dropped models. An input whose suffix is not exactly `.cif` or `.pdb` (`.mmcif`,
@@ -379,8 +383,22 @@ metadata are saved, a PDB input is converted with gemmi to `input_metadata/<inpu
 (residue map, B-factors, occupancies, ANISOU, CRYST1/SCALE, LINK/TER, disulfides, covalent links) are still read from the input-format
 copy, and the result keeps the input's format.
 
-The pipeline makes no network access. PDBFixer completes standard residues from its own templates
-and nonstandard residues and ligands from templates built offline from the pinned CCD (issue #26,
+The pipeline makes no network access. PDBFixer completes standard residues from its own templates (and
+adds a missing C-terminal OXT). By default a hetero residue (nonstandard residue, ligand) keeps the atoms
+of the input (ADR-0004); Hydride fills its open valences with hydrogens. Each hetero residue of the ligand
+step of Hydride that lacks heavy atoms of its CCD component gets a WARNING in `analysis/run_log.json`
+(`Heavy atom(s) ... of the component are missing in the structure and were not added.`, with
+`residue_id` in the internal numbering like the other warnings of that step). Atoms are compared by name
+with the component in `HYDRA_CCD_PATH` (atom names as for the templates below; a component that cannot
+be named is not checked). Missing atoms next to an atom bonded to another residue get a warning of their
+own (`... are missing next to a bond to another residue (probably leaving atoms) and were not added.`):
+the link probably replaced them (OXT of a modified residue inside a chain, O1 of a linked sugar, the
+leaving Cl of the covalently bound ligand of 6Y7A). A residue with at least as many heavy atoms as its
+component is not reported. These atoms were not modelled by the depositor: they can be leaving atoms
+that are no longer there, and large added parts can overlap the protein.
+
+With `--add-missing-heteroatoms` (`add_missing_heteroatoms=True` in `MainRunner.run`) PDBFixer also
+completes nonstandard residues and ligands, for PDB and mmCIF input alike, from templates built offline from the pinned CCD (issue #26,
 `hydra_workflow/services/ccd_templates.py`): coordinates (CCD ideal coordinates), elements and bonds
 from the record of `HYDRA_CCD_PATH`, atom names and leaving-atom flags from biotite's bundled CCD, used
 only when both describe the same atoms and bonds (otherwise a WARNING and no template). Deuterium is a
@@ -395,7 +413,7 @@ ideal geometry (issue #30, `hydra_workflow/services/added_atom_relaxation.py`). 
 atoms overlap another atom or are distorted gets them rebuilt with the template's bond lengths and
 angles and the side-chain rotamer of least overlap. Only added atoms move, and the search is
 deterministic; one INFO event per rebuilt residue gives the largest overlap before and after.
-Ligand charges of incomplete instances that PDBFixer still cannot complete come from the
+Ligand charges of incomplete instances that PDBFixer does not complete come from the
 per-instance mapping to the CCD. Duplicate atom names in a residue keep the first atom, with one WARNING
 per residue. The former PDB-only PDBFixer steps (Biopython re-save with record realignment, Biopython +
 biotite round trip) are kept, unused, in `hydra_workflow/services/pdbfixer_optional.py`, whose
