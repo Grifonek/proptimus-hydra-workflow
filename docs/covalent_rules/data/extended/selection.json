@@ -1,0 +1,2889 @@
+{
+ "date": "2026-12-05",
+ "expectations_sha256": "9797a466d20d04008b12447b897f551f015a12cd1fc64483abe4a9562029fbc4",
+ "search": {
+  "filters": [
+   [
+    "rcsb_entry_info.experimental_method",
+    "exact_match",
+    "X-ray"
+   ],
+   [
+    "rcsb_entry_info.resolution_combined",
+    "less_or_equal",
+    2.5
+   ],
+   [
+    "rcsb_entry_info.deposited_model_count",
+    "equals",
+    1
+   ],
+   [
+    "rcsb_entry_info.deposited_hydrogen_atom_count",
+    "equals",
+    0
+   ],
+   [
+    "rcsb_entry_info.deposited_atom_count",
+    "less_or_equal",
+    20000
+   ],
+   [
+    "rcsb_polymer_instance_feature_summary.type",
+    "exact_match",
+    "LIGAND_COVALENT_LINKAGE"
+   ]
+  ],
+  "entries": 11647,
+  "covalent_links": 29449,
+  "classes": {
+   "amine_multi": {
+    "links": 10,
+    "entries": 2
+   },
+   "amine_other": {
+    "links": 19,
+    "entries": 10
+   },
+   "formyl_cys": {
+    "links": 190,
+    "entries": 109
+   },
+   "formyl_ser": {
+    "links": 701,
+    "entries": 428
+   },
+   "heme_c_hec": {
+    "links": 4309,
+    "entries": 609
+   },
+   "heme_c_hem": {
+    "links": 274,
+    "entries": 51
+   },
+   "his_metal": {
+    "links": 0,
+    "entries": 0
+   },
+   "his_nd1_flavin": {
+    "links": 133,
+    "entries": 89
+   },
+   "his_ne2_flavin": {
+    "links": 80,
+    "entries": 48
+   },
+   "his_other": {
+    "links": 194,
+    "entries": 136
+   },
+   "nitrile_cys": {
+    "links": 26,
+    "entries": 20
+   }
+  }
+ },
+ "limits": {
+  "aldehyde_min_co": 1.33,
+  "acyl_max_co": 1.3
+ },
+ "per_type_limit": 4,
+ "excluded": [
+  "1A6M",
+  "1A8E",
+  "1AAY",
+  "1ALF",
+  "1ATP",
+  "1C3W",
+  "1CXP",
+  "1EXP",
+  "1EXR",
+  "1GOF",
+  "1H2O",
+  "1IRO",
+  "1K4C",
+  "1LZN",
+  "1PLC",
+  "1PPB",
+  "1RLA",
+  "1T69",
+  "1T6U",
+  "1UZV",
+  "1WVF",
+  "21FE",
+  "2AHJ",
+  "2JT9",
+  "2KAU",
+  "2PWS",
+  "2QXI",
+  "2SOD",
+  "2W8T",
+  "2YZ4",
+  "2ZOI",
+  "3BYC",
+  "3CWH",
+  "3FHP",
+  "3HGN",
+  "3HS4",
+  "3I03",
+  "3KAN",
+  "3KS3",
+  "3L45",
+  "3Q3L",
+  "3U5S",
+  "4AOC",
+  "4AZU",
+  "4BD1",
+  "5A93",
+  "5CG5",
+  "5INH",
+  "5JPR",
+  "5KSC",
+  "5MNZ",
+  "5P21",
+  "5TKI",
+  "6D54",
+  "6GCH",
+  "6H5G",
+  "6KK8",
+  "6L46",
+  "6L9C",
+  "6Y7A",
+  "7GCH",
+  "7KKS",
+  "7KKW",
+  "7KML",
+  "7QOV",
+  "8AFB",
+  "8RK1",
+  "8W6X",
+  "9SYN"
+ ],
+ "types": {
+  "aldehyde_ser": {
+   "selected": [
+    "4OOY",
+    "6N6V",
+    "3NDE",
+    "1H2Y"
+   ],
+   "skipped": [
+    {
+     "pdb": "2ZQA",
+     "reasons": [],
+     "confirmed_types": [
+      "acyl_formyl"
+     ]
+    },
+    {
+     "pdb": "6MZ1",
+     "reasons": [],
+     "confirmed_types": [
+      "acyl_formyl"
+     ]
+    },
+    {
+     "pdb": "6FM7",
+     "reasons": [],
+     "confirmed_types": [
+      "acyl_formyl"
+     ]
+    },
+    {
+     "pdb": "5A92",
+     "reasons": [],
+     "confirmed_types": [
+      "acyl_formyl"
+     ]
+    },
+    {
+     "pdb": "2ZQ9",
+     "reasons": [],
+     "confirmed_types": [
+      "acyl_formyl"
+     ]
+    },
+    {
+     "pdb": "2ZQC",
+     "reasons": [],
+     "confirmed_types": [
+      "acyl_formyl"
+     ]
+    },
+    {
+     "pdb": "4HBU",
+     "reasons": [],
+     "confirmed_types": [
+      "acyl_formyl"
+     ]
+    },
+    {
+     "pdb": "1ONG",
+     "reasons": [],
+     "confirmed_types": [
+      "acyl_formyl"
+     ]
+    },
+    {
+     "pdb": "5KMW",
+     "reasons": [],
+     "confirmed_types": [
+      "acyl_formyl"
+     ]
+    },
+    {
+     "pdb": "4GOG",
+     "reasons": [],
+     "confirmed_types": [
+      "acyl_formyl"
+     ]
+    },
+    {
+     "pdb": "4JPM",
+     "reasons": [],
+     "confirmed_types": [
+      "acyl_formyl"
+     ]
+    },
+    {
+     "pdb": "2ZQD",
+     "reasons": [],
+     "confirmed_types": [
+      "acyl_formyl"
+     ]
+    },
+    {
+     "pdb": "24JW",
+     "reasons": [],
+     "confirmed_types": [
+      "acyl_formyl"
+     ]
+    },
+    {
+     "pdb": "3RXW",
+     "reasons": [],
+     "confirmed_types": [
+      "acyl_formyl"
+     ]
+    },
+    {
+     "pdb": "8G2T",
+     "reasons": [],
+     "confirmed_types": [
+      "acyl_formyl"
+     ]
+    },
+    {
+     "pdb": "2H5S",
+     "reasons": [],
+     "confirmed_types": [
+      "acyl_formyl"
+     ]
+    },
+    {
+     "pdb": "6VHS",
+     "reasons": [],
+     "confirmed_types": [
+      "acyl_formyl"
+     ]
+    },
+    {
+     "pdb": "7A72",
+     "reasons": [],
+     "confirmed_types": [
+      "acyl_formyl"
+     ]
+    },
+    {
+     "pdb": "3M6B",
+     "reasons": [],
+     "confirmed_types": [
+      "acyl_formyl"
+     ]
+    },
+    {
+     "pdb": "4EV4",
+     "reasons": [],
+     "confirmed_types": [
+      "acyl_formyl"
+     ]
+    },
+    {
+     "pdb": "6M5Q",
+     "reasons": [],
+     "confirmed_types": [
+      "acyl_formyl"
+     ]
+    },
+    {
+     "pdb": "6UNB",
+     "reasons": [],
+     "confirmed_types": [
+      "acyl_formyl"
+     ]
+    },
+    {
+     "pdb": "2A3U",
+     "reasons": [],
+     "confirmed_types": [
+      "acyl_formyl"
+     ]
+    },
+    {
+     "pdb": "6V7T",
+     "reasons": [],
+     "confirmed_types": [
+      "acyl_formyl"
+     ]
+    },
+    {
+     "pdb": "5CTN",
+     "reasons": [],
+     "confirmed_types": [
+      "acyl_formyl"
+     ]
+    },
+    {
+     "pdb": "4R3B",
+     "reasons": [],
+     "confirmed_types": [
+      "acyl_formyl"
+     ]
+    },
+    {
+     "pdb": "4MLL",
+     "reasons": [],
+     "confirmed_types": [
+      "acyl_formyl"
+     ]
+    },
+    {
+     "pdb": "1ONH",
+     "reasons": [],
+     "confirmed_types": [
+      "acyl_formyl"
+     ]
+    },
+    {
+     "pdb": "5F83",
+     "reasons": [],
+     "confirmed_types": [
+      "acyl_formyl"
+     ]
+    },
+    {
+     "pdb": "9BZR",
+     "reasons": [],
+     "confirmed_types": [
+      "acyl_formyl"
+     ]
+    },
+    {
+     "pdb": "7VVI",
+     "reasons": [],
+     "confirmed_types": [
+      "acyl_formyl"
+     ]
+    },
+    {
+     "pdb": "5U53",
+     "reasons": [],
+     "confirmed_types": [
+      "acyl_formyl"
+     ]
+    },
+    {
+     "pdb": "7K2W",
+     "reasons": [],
+     "confirmed_types": [
+      "acyl_formyl"
+     ]
+    },
+    {
+     "pdb": "3N8L",
+     "reasons": [],
+     "confirmed_types": [
+      "acyl_formyl"
+     ]
+    },
+    {
+     "pdb": "3ISG",
+     "reasons": [],
+     "confirmed_types": [
+      "acyl_formyl"
+     ]
+    },
+    {
+     "pdb": "6WHF",
+     "reasons": [],
+     "confirmed_types": [
+      "acyl_formyl"
+     ]
+    },
+    {
+     "pdb": "4QU3",
+     "reasons": [],
+     "confirmed_types": [
+      "acyl_formyl"
+     ]
+    },
+    {
+     "pdb": "3N8R",
+     "reasons": [],
+     "confirmed_types": [
+      "acyl_formyl"
+     ]
+    },
+    {
+     "pdb": "4X69",
+     "reasons": [],
+     "confirmed_types": [
+      "acyl_formyl"
+     ]
+    },
+    {
+     "pdb": "2A49",
+     "reasons": [],
+     "confirmed_types": [
+      "acyl_formyl"
+     ]
+    },
+    {
+     "pdb": "6J2B",
+     "reasons": [],
+     "confirmed_types": [
+      "acyl_formyl"
+     ]
+    },
+    {
+     "pdb": "6J2K",
+     "reasons": [],
+     "confirmed_types": [
+      "acyl_formyl"
+     ]
+    },
+    {
+     "pdb": "6B1F",
+     "reasons": [],
+     "confirmed_types": [
+      "acyl_formyl"
+     ]
+    },
+    {
+     "pdb": "7C8L",
+     "reasons": [],
+     "confirmed_types": [
+      "acyl_formyl"
+     ]
+    },
+    {
+     "pdb": "3V50",
+     "reasons": [],
+     "confirmed_types": [
+      "acyl_formyl"
+     ]
+    },
+    {
+     "pdb": "6B1X",
+     "reasons": [],
+     "confirmed_types": [
+      "acyl_formyl"
+     ]
+    },
+    {
+     "pdb": "4MBK",
+     "reasons": [],
+     "confirmed_types": [
+      "acyl_formyl"
+     ]
+    },
+    {
+     "pdb": "6T7L",
+     "reasons": [],
+     "confirmed_types": [
+      "acyl_formyl"
+     ]
+    },
+    {
+     "pdb": "1GGD",
+     "reasons": [
+      "formyl_ser SER OG - FAF CW: FAF OW of the reacting group missing"
+     ],
+     "confirmed_types": []
+    },
+    {
+     "pdb": "3NC8",
+     "reasons": [],
+     "confirmed_types": [
+      "acyl_formyl"
+     ]
+    },
+    {
+     "pdb": "3MZF",
+     "reasons": [],
+     "confirmed_types": [
+      "acyl_formyl"
+     ]
+    },
+    {
+     "pdb": "6PXX",
+     "reasons": [],
+     "confirmed_types": [
+      "acyl_formyl"
+     ]
+    },
+    {
+     "pdb": "5YOF",
+     "reasons": [],
+     "confirmed_types": [
+      "acyl_formyl"
+     ]
+    },
+    {
+     "pdb": "8PTC",
+     "reasons": [],
+     "confirmed_types": [
+      "acyl_formyl"
+     ]
+    },
+    {
+     "pdb": "9SSD",
+     "reasons": [],
+     "confirmed_types": [
+      "acyl_formyl"
+     ]
+    },
+    {
+     "pdb": "9H12",
+     "reasons": [],
+     "confirmed_types": [
+      "acyl_formyl"
+     ]
+    },
+    {
+     "pdb": "7RPE",
+     "reasons": [],
+     "confirmed_types": [
+      "acyl_formyl"
+     ]
+    },
+    {
+     "pdb": "4GD6",
+     "reasons": [],
+     "confirmed_types": [
+      "acyl_formyl"
+     ]
+    },
+    {
+     "pdb": "4MBF",
+     "reasons": [],
+     "confirmed_types": [
+      "acyl_formyl"
+     ]
+    },
+    {
+     "pdb": "3D4F",
+     "reasons": [],
+     "confirmed_types": [
+      "acyl_formyl"
+     ]
+    },
+    {
+     "pdb": "8PTQ",
+     "reasons": [],
+     "confirmed_types": [
+      "acyl_formyl"
+     ]
+    },
+    {
+     "pdb": "7ZUJ",
+     "reasons": [],
+     "confirmed_types": [
+      "acyl_formyl"
+     ]
+    },
+    {
+     "pdb": "6Y6U",
+     "reasons": [],
+     "confirmed_types": [
+      "acyl_formyl"
+     ]
+    },
+    {
+     "pdb": "7ZUI",
+     "reasons": [],
+     "confirmed_types": [
+      "acyl_formyl"
+     ]
+    },
+    {
+     "pdb": "5TW4",
+     "reasons": [],
+     "confirmed_types": [
+      "acyl_formyl"
+     ]
+    },
+    {
+     "pdb": "4GD8",
+     "reasons": [],
+     "confirmed_types": [
+      "acyl_formyl"
+     ]
+    },
+    {
+     "pdb": "1GA0",
+     "reasons": [],
+     "confirmed_types": [
+      "acyl_formyl"
+     ]
+    },
+    {
+     "pdb": "2EX6",
+     "reasons": [],
+     "confirmed_types": [
+      "acyl_formyl"
+     ]
+    },
+    {
+     "pdb": "2EX8",
+     "reasons": [],
+     "confirmed_types": [
+      "acyl_formyl"
+     ]
+    },
+    {
+     "pdb": "6B1J",
+     "reasons": [],
+     "confirmed_types": [
+      "acyl_formyl"
+     ]
+    },
+    {
+     "pdb": "9MTW",
+     "reasons": [],
+     "confirmed_types": [
+      "acyl_formyl"
+     ]
+    },
+    {
+     "pdb": "5TXI",
+     "reasons": [],
+     "confirmed_types": [
+      "acyl_formyl"
+     ]
+    },
+    {
+     "pdb": "6ZRI",
+     "reasons": [],
+     "confirmed_types": [
+      "acyl_formyl"
+     ]
+    },
+    {
+     "pdb": "7K2Y",
+     "reasons": [],
+     "confirmed_types": [
+      "acyl_formyl"
+     ]
+    },
+    {
+     "pdb": "8V9G",
+     "reasons": [],
+     "confirmed_types": [
+      "acyl_formyl"
+     ]
+    },
+    {
+     "pdb": "1RCJ",
+     "reasons": [],
+     "confirmed_types": [
+      "acyl_formyl"
+     ]
+    },
+    {
+     "pdb": "7ZUK",
+     "reasons": [],
+     "confirmed_types": [
+      "acyl_formyl"
+     ]
+    },
+    {
+     "pdb": "6I1E",
+     "reasons": [],
+     "confirmed_types": [
+      "acyl_formyl"
+     ]
+    },
+    {
+     "pdb": "9SSI",
+     "reasons": [],
+     "confirmed_types": [
+      "acyl_formyl"
+     ]
+    },
+    {
+     "pdb": "9SGE",
+     "reasons": [],
+     "confirmed_types": [
+      "acyl_formyl"
+     ]
+    },
+    {
+     "pdb": "2FX4",
+     "reasons": [],
+     "confirmed_types": [
+      "acyl_formyl"
+     ]
+    },
+    {
+     "pdb": "3OPR",
+     "reasons": [],
+     "confirmed_types": [
+      "acyl_formyl"
+     ]
+    },
+    {
+     "pdb": "3NIA",
+     "reasons": [],
+     "confirmed_types": [
+      "acyl_formyl"
+     ]
+    },
+    {
+     "pdb": "2EX9",
+     "reasons": [],
+     "confirmed_types": [
+      "acyl_formyl"
+     ]
+    },
+    {
+     "pdb": "6LC9",
+     "reasons": [],
+     "confirmed_types": [
+      "acyl_formyl"
+     ]
+    },
+    {
+     "pdb": "4JXG",
+     "reasons": [],
+     "confirmed_types": [
+      "acyl_formyl"
+     ]
+    },
+    {
+     "pdb": "7U48",
+     "reasons": [],
+     "confirmed_types": [
+      "acyl_formyl"
+     ]
+    },
+    {
+     "pdb": "5TX9",
+     "reasons": [],
+     "confirmed_types": [
+      "acyl_formyl"
+     ]
+    },
+    {
+     "pdb": "1RXP",
+     "reasons": [],
+     "confirmed_types": [
+      "acyl_formyl"
+     ]
+    },
+    {
+     "pdb": "1QGF",
+     "reasons": [],
+     "confirmed_types": [
+      "acyl_formyl"
+     ]
+    },
+    {
+     "pdb": "1E38",
+     "reasons": [],
+     "confirmed_types": [
+      "acyl_formyl"
+     ]
+    },
+    {
+     "pdb": "1ELF",
+     "reasons": [],
+     "confirmed_types": [
+      "acyl_formyl"
+     ]
+    },
+    {
+     "pdb": "1E36",
+     "reasons": [],
+     "confirmed_types": [
+      "acyl_formyl"
+     ]
+    },
+    {
+     "pdb": "1HV7",
+     "reasons": [],
+     "confirmed_types": [
+      "acyl_formyl"
+     ]
+    },
+    {
+     "pdb": "1FQG",
+     "reasons": [],
+     "confirmed_types": [
+      "acyl_formyl"
+     ]
+    },
+    {
+     "pdb": "9XFY",
+     "reasons": [],
+     "confirmed_types": [
+      "acyl_formyl"
+     ]
+    },
+    {
+     "pdb": "3CG5",
+     "reasons": [],
+     "confirmed_types": [
+      "acyl_formyl"
+     ]
+    },
+    {
+     "pdb": "3N7W",
+     "reasons": [],
+     "confirmed_types": [
+      "acyl_formyl"
+     ]
+    },
+    {
+     "pdb": "2H0Y",
+     "reasons": [],
+     "confirmed_types": [
+      "acyl_formyl"
+     ]
+    },
+    {
+     "pdb": "2EXA",
+     "reasons": [],
+     "confirmed_types": [
+      "acyl_formyl"
+     ]
+    },
+    {
+     "pdb": "3PBQ",
+     "reasons": [],
+     "confirmed_types": [
+      "acyl_formyl"
+     ]
+    },
+    {
+     "pdb": "1I2W",
+     "reasons": [],
+     "confirmed_types": [
+      "acyl_formyl"
+     ]
+    },
+    {
+     "pdb": "6Y6Z",
+     "reasons": [],
+     "confirmed_types": [
+      "acyl_formyl"
+     ]
+    },
+    {
+     "pdb": "5TY2",
+     "reasons": [],
+     "confirmed_types": [
+      "acyl_formyl"
+     ]
+    },
+    {
+     "pdb": "2JBF",
+     "reasons": [],
+     "confirmed_types": [
+      "acyl_formyl"
+     ]
+    },
+    {
+     "pdb": "5ZQC",
+     "reasons": [],
+     "confirmed_types": [
+      "acyl_formyl"
+     ]
+    },
+    {
+     "pdb": "4OLG",
+     "reasons": [],
+     "confirmed_types": [
+      "acyl_formyl"
+     ]
+    },
+    {
+     "pdb": "9UL0",
+     "reasons": [],
+     "confirmed_types": [
+      "acyl_formyl"
+     ]
+    },
+    {
+     "pdb": "5TW8",
+     "reasons": [],
+     "confirmed_types": [
+      "acyl_formyl"
+     ]
+    },
+    {
+     "pdb": "8B2V",
+     "reasons": [],
+     "confirmed_types": [
+      "acyl_formyl"
+     ]
+    },
+    {
+     "pdb": "1JVJ",
+     "reasons": [],
+     "confirmed_types": [
+      "acyl_formyl"
+     ]
+    },
+    {
+     "pdb": "6B1W",
+     "reasons": [],
+     "confirmed_types": [
+      "acyl_formyl"
+     ]
+    },
+    {
+     "pdb": "3PBO",
+     "reasons": [],
+     "confirmed_types": [
+      "acyl_formyl"
+     ]
+    },
+    {
+     "pdb": "4WEK",
+     "reasons": [],
+     "confirmed_types": [
+      "acyl_formyl"
+     ]
+    },
+    {
+     "pdb": "5FAS",
+     "reasons": [],
+     "confirmed_types": [
+      "acyl_formyl"
+     ]
+    },
+    {
+     "pdb": "6P55",
+     "reasons": [],
+     "confirmed_types": [
+      "acyl_formyl"
+     ]
+    },
+    {
+     "pdb": "6ZRP",
+     "reasons": [],
+     "confirmed_types": [
+      "acyl_formyl"
+     ]
+    },
+    {
+     "pdb": "7ZUL",
+     "reasons": [],
+     "confirmed_types": [
+      "acyl_formyl"
+     ]
+    },
+    {
+     "pdb": "1E37",
+     "reasons": [],
+     "confirmed_types": [
+      "acyl_formyl"
+     ]
+    },
+    {
+     "pdb": "2H10",
+     "reasons": [],
+     "confirmed_types": [
+      "acyl_formyl"
+     ]
+    },
+    {
+     "pdb": "5CXW",
+     "reasons": [],
+     "confirmed_types": [
+      "acyl_formyl"
+     ]
+    },
+    {
+     "pdb": "2EXB",
+     "reasons": [],
+     "confirmed_types": [
+      "acyl_formyl"
+     ]
+    },
+    {
+     "pdb": "1XKZ",
+     "reasons": [],
+     "confirmed_types": [
+      "acyl_formyl"
+     ]
+    },
+    {
+     "pdb": "1GHP",
+     "reasons": [],
+     "confirmed_types": [
+      "acyl_formyl"
+     ]
+    },
+    {
+     "pdb": "6VJE",
+     "reasons": [],
+     "confirmed_types": [
+      "acyl_formyl"
+     ]
+    },
+    {
+     "pdb": "5L2F",
+     "reasons": [],
+     "confirmed_types": [
+      "acyl_formyl"
+     ]
+    },
+    {
+     "pdb": "8B2W",
+     "reasons": [],
+     "confirmed_types": [
+      "acyl_formyl"
+     ]
+    }
+   ],
+   "candidates": 428,
+   "search_classes": [
+    "formyl_ser"
+   ],
+   "links": 701,
+   "entries": 428
+  },
+  "aldehyde_cys": {
+   "selected": [
+    "3VYP",
+    "4ITB",
+    "8KH9",
+    "3OVX"
+   ],
+   "skipped": [
+    {
+     "pdb": "7DNC",
+     "reasons": [],
+     "confirmed_types": [
+      "acyl_formyl"
+     ]
+    }
+   ],
+   "candidates": 109,
+   "search_classes": [
+    "formyl_cys"
+   ],
+   "links": 190,
+   "entries": 109
+  },
+  "acyl_formyl": {
+   "selected": [
+    "2ZQA",
+    "6MZ1",
+    "1ONG",
+    "4GOG"
+   ],
+   "skipped": [],
+   "candidates": 537,
+   "search_classes": [
+    "formyl_ser",
+    "formyl_cys"
+   ],
+   "links": 891,
+   "entries": 537
+  },
+  "nitrile_cys": {
+   "selected": [
+    "4WX4",
+    "3I06",
+    "6EZP",
+    "3KWZ"
+   ],
+   "skipped": [],
+   "candidates": 20,
+   "search_classes": [
+    "nitrile_cys"
+   ],
+   "links": 26,
+   "entries": 20
+  },
+  "heme_c_hec": {
+   "selected": [
+    "4EIC",
+    "3ZTM",
+    "1J0P",
+    "1M1Q"
+   ],
+   "skipped": [],
+   "candidates": 609,
+   "search_classes": [
+    "heme_c_hec"
+   ],
+   "links": 4309,
+   "entries": 609
+  },
+  "heme_c_hem": {
+   "selected": [
+    "2EWI",
+    "4JEA",
+    "3DR0",
+    "3CU4"
+   ],
+   "skipped": [],
+   "candidates": 51,
+   "search_classes": [
+    "heme_c_hem"
+   ],
+   "links": 274,
+   "entries": 51
+  },
+  "his_nd1_flavin": {
+   "selected": [
+    "2VFR",
+    "9KP8",
+    "3FW9",
+    "7ZZK"
+   ],
+   "skipped": [],
+   "candidates": 89,
+   "search_classes": [
+    "his_nd1_flavin"
+   ],
+   "links": 133,
+   "entries": 89
+  },
+  "his_ne2_flavin": {
+   "selected": [
+    "2F5V",
+    "3FDY",
+    "4H7U",
+    "7PBG"
+   ],
+   "skipped": [],
+   "candidates": 48,
+   "search_classes": [
+    "his_ne2_flavin"
+   ],
+   "links": 80,
+   "entries": 48
+  },
+  "his_metal": {
+   "selected": [],
+   "skipped": [],
+   "candidates": 0,
+   "search_classes": [
+    "his_metal"
+   ],
+   "links": 0,
+   "entries": 0
+  },
+  "his_other": {
+   "selected": [
+    "2GZ5",
+    "8VJP",
+    "9I24",
+    "2X5X"
+   ],
+   "skipped": [],
+   "candidates": 133,
+   "search_classes": [
+    "his_other"
+   ],
+   "links": 194,
+   "entries": 136
+  },
+  "amine_multi": {
+   "selected": [
+    "2B5Z",
+    "1W3T"
+   ],
+   "skipped": [],
+   "candidates": 2,
+   "search_classes": [
+    "amine_multi"
+   ],
+   "links": 10,
+   "entries": 2
+  },
+  "amine_other": {
+   "selected": [
+    "7ATM",
+    "4CZS",
+    "7XRL",
+    "6S3M"
+   ],
+   "skipped": [
+    {
+     "pdb": "6GU5",
+     "reasons": [
+      "amine_other HIS N - 8M0 O12: backbone N bound to the C of another residue (not N-terminal)"
+     ],
+     "confirmed_types": []
+    }
+   ],
+   "candidates": 10,
+   "search_classes": [
+    "amine_other"
+   ],
+   "links": 19,
+   "entries": 10
+  }
+ },
+ "entries": [
+  {
+   "pdb": "1H2Y",
+   "resolution": 1.78,
+   "atoms": 6535,
+   "protein": "PROLYL ENDOPEPTIDASE",
+   "uniprot": "P23687",
+   "selected_for": [
+    "aldehyde_ser"
+   ],
+   "links": [
+    {
+     "type": "aldehyde_ser",
+     "protein": "A/SER 554/OG",
+     "partner": "A/ZPR 791/C1",
+     "partner_comp": "ZPR",
+     "group": [
+      "O2"
+     ],
+     "length": 1.427,
+     "group_distance": 1.435
+    }
+   ],
+   "unconfirmed": []
+  },
+  {
+   "pdb": "1J0P",
+   "resolution": 0.91,
+   "atoms": 1412,
+   "protein": "Cytochrome c3",
+   "uniprot": "P00132",
+   "selected_for": [
+    "heme_c_hec"
+   ],
+   "links": [
+    {
+     "type": "heme_c_hec",
+     "protein": "A/CYS 30/SG",
+     "partner": "A/HEC 1001/CAB",
+     "partner_comp": "HEC",
+     "group": [
+      "CBB",
+      "C3B"
+     ],
+     "length": 1.802,
+     "group_distance": 1.528
+    },
+    {
+     "type": "heme_c_hec",
+     "protein": "A/CYS 33/SG",
+     "partner": "A/HEC 1001/CAC",
+     "partner_comp": "HEC",
+     "group": [
+      "CBC",
+      "C3C"
+     ],
+     "length": 1.853,
+     "group_distance": 1.511
+    },
+    {
+     "type": "heme_c_hec",
+     "protein": "A/CYS 46/SG",
+     "partner": "A/HEC 1002/CAB",
+     "partner_comp": "HEC",
+     "group": [
+      "CBB",
+      "C3B"
+     ],
+     "length": 1.827,
+     "group_distance": 1.502
+    },
+    {
+     "type": "heme_c_hec",
+     "protein": "A/CYS 51/SG",
+     "partner": "A/HEC 1002/CAC",
+     "partner_comp": "HEC",
+     "group": [
+      "CBC",
+      "C3C"
+     ],
+     "length": 1.86,
+     "group_distance": 1.481
+    },
+    {
+     "type": "heme_c_hec",
+     "protein": "A/CYS 79/SG",
+     "partner": "A/HEC 1003/CAB",
+     "partner_comp": "HEC",
+     "group": [
+      "CBB",
+      "C3B"
+     ],
+     "length": 1.838,
+     "group_distance": 1.516
+    },
+    {
+     "type": "heme_c_hec",
+     "protein": "A/CYS 82/SG",
+     "partner": "A/HEC 1003/CAC",
+     "partner_comp": "HEC",
+     "group": [
+      "CBC",
+      "C3C"
+     ],
+     "length": 1.809,
+     "group_distance": 1.497
+    },
+    {
+     "type": "heme_c_hec",
+     "protein": "A/CYS 100/SG",
+     "partner": "A/HEC 1004/CAB",
+     "partner_comp": "HEC",
+     "group": [
+      "CBB",
+      "C3B"
+     ],
+     "length": 1.855,
+     "group_distance": 1.503
+    },
+    {
+     "type": "heme_c_hec",
+     "protein": "A/CYS 105/SG",
+     "partner": "A/HEC 1004/CAC",
+     "partner_comp": "HEC",
+     "group": [
+      "CBC",
+      "C3C"
+     ],
+     "length": 1.812,
+     "group_distance": 1.499
+    }
+   ],
+   "unconfirmed": []
+  },
+  {
+   "pdb": "1M1Q",
+   "resolution": 0.97,
+   "atoms": 1243,
+   "protein": "small tetraheme cytochrome c",
+   "uniprot": "Q8EDL6",
+   "selected_for": [
+    "heme_c_hec"
+   ],
+   "links": [
+    {
+     "type": "heme_c_hec",
+     "protein": "A/CYS 15/SG",
+     "partner": "A/HEC 801/CAB",
+     "partner_comp": "HEC",
+     "group": [
+      "CBB",
+      "C3B"
+     ],
+     "length": 1.833,
+     "group_distance": 1.506
+    },
+    {
+     "type": "heme_c_hec",
+     "protein": "A/CYS 18/SG",
+     "partner": "A/HEC 801/CAC",
+     "partner_comp": "HEC",
+     "group": [
+      "CBC",
+      "C3C"
+     ],
+     "length": 1.85,
+     "group_distance": 1.485
+    },
+    {
+     "type": "heme_c_hec",
+     "protein": "A/CYS 35/SG",
+     "partner": "A/HEC 802/CAB",
+     "partner_comp": "HEC",
+     "group": [
+      "CBB",
+      "C3B"
+     ],
+     "length": 1.83,
+     "group_distance": 1.534
+    },
+    {
+     "type": "heme_c_hec",
+     "protein": "A/CYS 38/SG",
+     "partner": "A/HEC 802/CAC",
+     "partner_comp": "HEC",
+     "group": [
+      "CBC",
+      "C3C"
+     ],
+     "length": 1.838,
+     "group_distance": 1.51
+    },
+    {
+     "type": "heme_c_hec",
+     "protein": "A/CYS 58/SG",
+     "partner": "A/HEC 803/CAB",
+     "partner_comp": "HEC",
+     "group": [
+      "CBB",
+      "C3B"
+     ],
+     "length": 1.826,
+     "group_distance": 1.528
+    },
+    {
+     "type": "heme_c_hec",
+     "protein": "A/CYS 61/SG",
+     "partner": "A/HEC 803/CAC",
+     "partner_comp": "HEC",
+     "group": [
+      "CBC",
+      "C3C"
+     ],
+     "length": 1.842,
+     "group_distance": 1.499
+    },
+    {
+     "type": "heme_c_hec",
+     "protein": "A/CYS 75/SG",
+     "partner": "A/HEC 804/CAB",
+     "partner_comp": "HEC",
+     "group": [
+      "CBB",
+      "C3B"
+     ],
+     "length": 1.819,
+     "group_distance": 1.519
+    },
+    {
+     "type": "heme_c_hec",
+     "protein": "A/CYS 78/SG",
+     "partner": "A/HEC 804/CAC",
+     "partner_comp": "HEC",
+     "group": [
+      "CBC",
+      "C3C"
+     ],
+     "length": 1.857,
+     "group_distance": 1.526
+    }
+   ],
+   "unconfirmed": []
+  },
+  {
+   "pdb": "1ONG",
+   "resolution": 1.1,
+   "atoms": 2513,
+   "protein": "BETA-LACTAMASE SHV-1",
+   "uniprot": "P0AD64",
+   "selected_for": [
+    "acyl_formyl"
+   ],
+   "links": [
+    {
+     "type": "acyl_formyl",
+     "protein": "A/SER 70/OG",
+     "partner": "A/WY4 400/C7",
+     "partner_comp": "WY4",
+     "group": [
+      "O8"
+     ],
+     "length": 1.361,
+     "group_distance": 1.212
+    }
+   ],
+   "unconfirmed": []
+  },
+  {
+   "pdb": "1W3T",
+   "resolution": 2.1,
+   "atoms": 10322,
+   "protein": "2-KETO-3-DEOXY GLUCONATE ALDOLASE",
+   "uniprot": "O54288",
+   "selected_for": [
+    "amine_multi"
+   ],
+   "links": [
+    {
+     "type": "amine_multi",
+     "protein": "A/LYS 155/NZ",
+     "partner": "A/RSH 1295/C2",
+     "partner_comp": "RSH",
+     "group": [],
+     "length": 1.294
+    },
+    {
+     "type": "amine_multi",
+     "protein": "A/LYS 155/NZ",
+     "partner": "A/PYR 1296/CA",
+     "partner_comp": "PYR",
+     "group": [],
+     "length": 1.367
+    },
+    {
+     "type": "amine_multi",
+     "protein": "B/LYS 155/NZ",
+     "partner": "B/RSH 1295/C2",
+     "partner_comp": "RSH",
+     "group": [],
+     "length": 1.354
+    },
+    {
+     "type": "amine_multi",
+     "protein": "B/LYS 155/NZ",
+     "partner": "B/PYR 1296/CA",
+     "partner_comp": "PYR",
+     "group": [],
+     "length": 1.324
+    },
+    {
+     "type": "amine_multi",
+     "protein": "C/LYS 155/NZ",
+     "partner": "C/RSH 1295/C2",
+     "partner_comp": "RSH",
+     "group": [],
+     "length": 1.357
+    },
+    {
+     "type": "amine_multi",
+     "protein": "C/LYS 155/NZ",
+     "partner": "C/PYR 1296/CA",
+     "partner_comp": "PYR",
+     "group": [],
+     "length": 1.292
+    },
+    {
+     "type": "amine_multi",
+     "protein": "D/LYS 155/NZ",
+     "partner": "D/RSH 1295/C2",
+     "partner_comp": "RSH",
+     "group": [],
+     "length": 1.336
+    },
+    {
+     "type": "amine_multi",
+     "protein": "D/LYS 155/NZ",
+     "partner": "D/PYR 1296/CA",
+     "partner_comp": "PYR",
+     "group": [],
+     "length": 1.274
+    }
+   ],
+   "unconfirmed": []
+  },
+  {
+   "pdb": "2B5Z",
+   "resolution": 1.6,
+   "atoms": 1148,
+   "protein": "Lysozyme C",
+   "uniprot": "P00698",
+   "selected_for": [
+    "amine_multi"
+   ],
+   "links": [
+    {
+     "type": "his_other",
+     "protein": "A/HIS 15/NE2",
+     "partner": "A/BGS 151/CS",
+     "partner_comp": "BGS",
+     "group": [],
+     "length": 1.381
+    },
+    {
+     "type": "amine_multi",
+     "protein": "A/LYS 96/NZ",
+     "partner": "A/BGS 961/CS",
+     "partner_comp": "BGS",
+     "group": [],
+     "length": 1.466
+    },
+    {
+     "type": "amine_multi",
+     "protein": "A/LYS 96/NZ",
+     "partner": "A/BGS 962/CS",
+     "partner_comp": "BGS",
+     "group": [],
+     "length": 1.461
+    }
+   ],
+   "unconfirmed": []
+  },
+  {
+   "pdb": "2EWI",
+   "resolution": 1.0,
+   "atoms": 1335,
+   "protein": "Cytochrome c3",
+   "uniprot": "P00132",
+   "selected_for": [
+    "heme_c_hem"
+   ],
+   "links": [
+    {
+     "type": "heme_c_hem",
+     "protein": "A/CYS 30/SG",
+     "partner": "A/HEM 1001/CAB",
+     "partner_comp": "HEM",
+     "group": [
+      "CBB",
+      "C3B"
+     ],
+     "length": 1.874,
+     "group_distance": 1.505
+    },
+    {
+     "type": "heme_c_hem",
+     "protein": "A/CYS 33/SG",
+     "partner": "A/HEM 1001/CAC",
+     "partner_comp": "HEM",
+     "group": [
+      "CBC",
+      "C3C"
+     ],
+     "length": 1.854,
+     "group_distance": 1.509
+    },
+    {
+     "type": "heme_c_hem",
+     "protein": "A/CYS 46/SG",
+     "partner": "A/HEM 1002/CAB",
+     "partner_comp": "HEM",
+     "group": [
+      "CBB",
+      "C3B"
+     ],
+     "length": 1.857,
+     "group_distance": 1.519
+    },
+    {
+     "type": "heme_c_hem",
+     "protein": "A/CYS 51/SG",
+     "partner": "A/HEM 1002/CAC",
+     "partner_comp": "HEM",
+     "group": [
+      "CBC",
+      "C3C"
+     ],
+     "length": 1.897,
+     "group_distance": 1.496
+    },
+    {
+     "type": "heme_c_hem",
+     "protein": "A/CYS 79/SG",
+     "partner": "A/HEM 1003/CAB",
+     "partner_comp": "HEM",
+     "group": [
+      "CBB",
+      "C3B"
+     ],
+     "length": 1.866,
+     "group_distance": 1.508
+    },
+    {
+     "type": "heme_c_hem",
+     "protein": "A/CYS 82/SG",
+     "partner": "A/HEM 1003/CAC",
+     "partner_comp": "HEM",
+     "group": [
+      "CBC",
+      "C3C"
+     ],
+     "length": 1.878,
+     "group_distance": 1.501
+    },
+    {
+     "type": "heme_c_hem",
+     "protein": "A/CYS 100/SG",
+     "partner": "A/HEM 1004/CAB",
+     "partner_comp": "HEM",
+     "group": [
+      "CBB",
+      "C3B"
+     ],
+     "length": 1.861,
+     "group_distance": 1.48
+    },
+    {
+     "type": "heme_c_hem",
+     "protein": "A/CYS 105/SG",
+     "partner": "A/HEM 1004/CAC",
+     "partner_comp": "HEM",
+     "group": [
+      "CBC",
+      "C3C"
+     ],
+     "length": 1.858,
+     "group_distance": 1.515
+    }
+   ],
+   "unconfirmed": []
+  },
+  {
+   "pdb": "2F5V",
+   "resolution": 1.41,
+   "atoms": 5434,
+   "protein": "Pyranose 2-oxidase",
+   "uniprot": "Q8J136",
+   "selected_for": [
+    "his_ne2_flavin"
+   ],
+   "links": [
+    {
+     "type": "his_ne2_flavin",
+     "protein": "A/HIS 167/NE2",
+     "partner": "A/FAD 1625/C8M",
+     "partner_comp": "FAD",
+     "group": [
+      "C8"
+     ],
+     "length": 1.567,
+     "group_distance": 1.534
+    }
+   ],
+   "unconfirmed": []
+  },
+  {
+   "pdb": "2GZ5",
+   "resolution": 1.1,
+   "atoms": 2827,
+   "protein": "Methionine aminopeptidase 1",
+   "uniprot": "P53582",
+   "selected_for": [
+    "his_other"
+   ],
+   "links": [
+    {
+     "type": "his_other",
+     "protein": "A/HIS 212/NE2",
+     "partner": "A/OVA 480/C11",
+     "partner_comp": "OVA",
+     "group": [],
+     "length": 1.526
+    }
+   ],
+   "unconfirmed": []
+  },
+  {
+   "pdb": "2VFR",
+   "resolution": 1.1,
+   "atoms": 4187,
+   "protein": "XYLITOL OXIDASE",
+   "uniprot": "Q9ZBU1",
+   "selected_for": [
+    "his_nd1_flavin"
+   ],
+   "links": [
+    {
+     "type": "his_nd1_flavin",
+     "protein": "A/HIS 46/ND1",
+     "partner": "A/FAD 1418/C8M",
+     "partner_comp": "FAD",
+     "group": [
+      "C8"
+     ],
+     "length": 1.307,
+     "group_distance": 1.496
+    }
+   ],
+   "unconfirmed": []
+  },
+  {
+   "pdb": "2X5X",
+   "resolution": 1.2,
+   "atoms": 3204,
+   "protein": "PHB DEPOLYMERASE PHAZ7",
+   "uniprot": "Q939Q9",
+   "selected_for": [
+    "his_other"
+   ],
+   "links": [
+    {
+     "type": "his_other",
+     "protein": "A/HIS 306/NE2",
+     "partner": "A/SO2 1349/S",
+     "partner_comp": "SO2",
+     "group": [],
+     "length": 1.663
+    }
+   ],
+   "unconfirmed": []
+  },
+  {
+   "pdb": "2ZQA",
+   "resolution": 0.95,
+   "atoms": 2776,
+   "protein": "Beta-lactamase Toho-1",
+   "uniprot": "Q47066",
+   "selected_for": [
+    "acyl_formyl"
+   ],
+   "links": [
+    {
+     "type": "acyl_formyl",
+     "protein": "A/SER 70/OG",
+     "partner": "A/CEF 301/C8",
+     "partner_comp": "CEF",
+     "group": [
+      "O3"
+     ],
+     "length": 1.344,
+     "group_distance": 1.217
+    }
+   ],
+   "unconfirmed": []
+  },
+  {
+   "pdb": "3CU4",
+   "resolution": 1.3,
+   "atoms": 738,
+   "protein": "Cytochrome c family protein",
+   "uniprot": "Q74AE4",
+   "selected_for": [
+    "heme_c_hem"
+   ],
+   "links": [
+    {
+     "type": "heme_c_hem",
+     "protein": "A/CYS 35/SG",
+     "partner": "A/HEM 199/CAB",
+     "partner_comp": "HEM",
+     "group": [
+      "CBB",
+      "C3B"
+     ],
+     "length": 1.816,
+     "group_distance": 1.522
+    },
+    {
+     "type": "heme_c_hem",
+     "protein": "A/CYS 38/SG",
+     "partner": "A/HEM 199/CAC",
+     "partner_comp": "HEM",
+     "group": [
+      "CBC",
+      "C3C"
+     ],
+     "length": 1.816,
+     "group_distance": 1.523
+    }
+   ],
+   "unconfirmed": []
+  },
+  {
+   "pdb": "3DR0",
+   "resolution": 1.23,
+   "atoms": 2745,
+   "protein": "Cytochrome c6",
+   "uniprot": "O30881",
+   "selected_for": [
+    "heme_c_hem"
+   ],
+   "links": [
+    {
+     "type": "heme_c_hem",
+     "protein": "A/CYS 14/SG",
+     "partner": "A/HEM 94/CAB",
+     "partner_comp": "HEM",
+     "group": [
+      "CBB",
+      "C3B"
+     ],
+     "length": 1.802,
+     "group_distance": 1.446
+    },
+    {
+     "type": "heme_c_hem",
+     "protein": "A/CYS 17/SG",
+     "partner": "A/HEM 94/CAC",
+     "partner_comp": "HEM",
+     "group": [
+      "CBC",
+      "C3C"
+     ],
+     "length": 1.853,
+     "group_distance": 1.4
+    },
+    {
+     "type": "heme_c_hem",
+     "protein": "B/CYS 14/SG",
+     "partner": "B/HEM 94/CAB",
+     "partner_comp": "HEM",
+     "group": [
+      "CBB",
+      "C3B"
+     ],
+     "length": 1.835,
+     "group_distance": 1.436
+    },
+    {
+     "type": "heme_c_hem",
+     "protein": "B/CYS 17/SG",
+     "partner": "B/HEM 94/CAC",
+     "partner_comp": "HEM",
+     "group": [
+      "CBC",
+      "C3C"
+     ],
+     "length": 1.871,
+     "group_distance": 1.419
+    },
+    {
+     "type": "heme_c_hem",
+     "protein": "C/CYS 14/SG",
+     "partner": "C/HEM 94/CAB",
+     "partner_comp": "HEM",
+     "group": [
+      "CBB",
+      "C3B"
+     ],
+     "length": 1.824,
+     "group_distance": 1.408
+    },
+    {
+     "type": "heme_c_hem",
+     "protein": "C/CYS 17/SG",
+     "partner": "C/HEM 94/CAC",
+     "partner_comp": "HEM",
+     "group": [
+      "CBC",
+      "C3C"
+     ],
+     "length": 1.867,
+     "group_distance": 1.362
+    }
+   ],
+   "unconfirmed": []
+  },
+  {
+   "pdb": "3FDY",
+   "resolution": 1.55,
+   "atoms": 5073,
+   "protein": "Pyranose oxidase (Pyranose 2-oxidase)",
+   "uniprot": "Q7ZA32",
+   "selected_for": [
+    "his_ne2_flavin"
+   ],
+   "links": [
+    {
+     "type": "his_ne2_flavin",
+     "protein": "A/HIS 167/NE2",
+     "partner": "A/FAD 801/C8M",
+     "partner_comp": "FAD",
+     "group": [
+      "C8"
+     ],
+     "length": 1.669,
+     "group_distance": 1.491
+    }
+   ],
+   "unconfirmed": []
+  },
+  {
+   "pdb": "3FW9",
+   "resolution": 1.489,
+   "atoms": 4757,
+   "protein": "Reticuline oxidase",
+   "uniprot": "P30986",
+   "selected_for": [
+    "his_nd1_flavin"
+   ],
+   "links": [
+    {
+     "type": "his_nd1_flavin",
+     "protein": "A/HIS 104/ND1",
+     "partner": "A/FAD 1/C8M",
+     "partner_comp": "FAD",
+     "group": [
+      "C8"
+     ],
+     "length": 1.643,
+     "group_distance": 1.498
+    }
+   ],
+   "unconfirmed": []
+  },
+  {
+   "pdb": "3I06",
+   "resolution": 1.1,
+   "atoms": 2057,
+   "protein": "Cruzipain",
+   "uniprot": "P25779",
+   "selected_for": [
+    "nitrile_cys"
+   ],
+   "links": [
+    {
+     "type": "nitrile_cys",
+     "protein": "A/CYS 25/SG",
+     "partner": "A/QL2 220/CAS",
+     "partner_comp": "QL2",
+     "group": [
+      "N2"
+     ],
+     "length": 1.756,
+     "group_distance": 1.279
+    }
+   ],
+   "unconfirmed": []
+  },
+  {
+   "pdb": "3KWZ",
+   "resolution": 1.49,
+   "atoms": 1885,
+   "protein": "Cathepsin K",
+   "uniprot": "P43235",
+   "selected_for": [
+    "nitrile_cys"
+   ],
+   "links": [
+    {
+     "type": "nitrile_cys",
+     "protein": "A/CYS 25/SG",
+     "partner": "A/KWZ 222/C26",
+     "partner_comp": "KWZ",
+     "group": [
+      "N27"
+     ],
+     "length": 1.783,
+     "group_distance": 1.262
+    }
+   ],
+   "unconfirmed": []
+  },
+  {
+   "pdb": "3NDE",
+   "resolution": 1.7,
+   "atoms": 2299,
+   "protein": "Beta-lactamase",
+   "uniprot": "P9WKD3",
+   "selected_for": [
+    "aldehyde_ser"
+   ],
+   "links": [
+    {
+     "type": "aldehyde_ser",
+     "protein": "A/SER 84/OG",
+     "partner": "A/9EP 308/CAO",
+     "partner_comp": "9EP",
+     "group": [
+      "OAP"
+     ],
+     "length": 1.397,
+     "group_distance": 1.398
+    }
+   ],
+   "unconfirmed": []
+  },
+  {
+   "pdb": "3OVX",
+   "resolution": 1.49,
+   "atoms": 3871,
+   "protein": "Cathepsin S",
+   "uniprot": "P25774",
+   "selected_for": [
+    "aldehyde_cys"
+   ],
+   "links": [
+    {
+     "type": "aldehyde_cys",
+     "protein": "A/CYS 25/SG",
+     "partner": "A/O64 218/C12",
+     "partner_comp": "O64",
+     "group": [
+      "O13"
+     ],
+     "length": 1.753,
+     "group_distance": 1.438
+    },
+    {
+     "type": "aldehyde_cys",
+     "protein": "B/CYS 25/SG",
+     "partner": "B/O64 218/C12",
+     "partner_comp": "O64",
+     "group": [
+      "O13"
+     ],
+     "length": 1.755,
+     "group_distance": 1.428
+    }
+   ],
+   "unconfirmed": []
+  },
+  {
+   "pdb": "3VYP",
+   "resolution": 1.4,
+   "atoms": 5076,
+   "protein": "Probable conserved lipoprotein LPPS",
+   "uniprot": "I6Y9J2",
+   "selected_for": [
+    "aldehyde_cys"
+   ],
+   "links": [
+    {
+     "type": "aldehyde_cys",
+     "protein": "A/CYS 354/SG",
+     "partner": "A/MXR 502/C1",
+     "partner_comp": "MXR",
+     "group": [
+      "O6"
+     ],
+     "length": 1.781,
+     "group_distance": 1.392
+    },
+    {
+     "type": "aldehyde_cys",
+     "protein": "B/CYS 354/SG",
+     "partner": "B/MXR 502/C1",
+     "partner_comp": "MXR",
+     "group": [
+      "O6"
+     ],
+     "length": 1.798,
+     "group_distance": 1.389
+    }
+   ],
+   "unconfirmed": []
+  },
+  {
+   "pdb": "3ZTM",
+   "resolution": 0.9,
+   "atoms": 1497,
+   "protein": "CYTOCHROME C'",
+   "uniprot": "P00138",
+   "selected_for": [
+    "heme_c_hec"
+   ],
+   "links": [
+    {
+     "type": "heme_c_hec",
+     "protein": "A/CYS 116/SG",
+     "partner": "A/HEC 128/CAB",
+     "partner_comp": "HEC",
+     "group": [
+      "CBB",
+      "C3B"
+     ],
+     "length": 1.84,
+     "group_distance": 1.549
+    },
+    {
+     "type": "heme_c_hec",
+     "protein": "A/CYS 119/SG",
+     "partner": "A/HEC 128/CAC",
+     "partner_comp": "HEC",
+     "group": [
+      "CBC",
+      "C3C"
+     ],
+     "length": 1.83,
+     "group_distance": 1.514
+    }
+   ],
+   "unconfirmed": []
+  },
+  {
+   "pdb": "4CZS",
+   "resolution": 1.73,
+   "atoms": 8528,
+   "protein": "MAN-WYD",
+   "uniprot": null,
+   "selected_for": [
+    "amine_other"
+   ],
+   "links": [
+    {
+     "type": "amine_other",
+     "protein": "E/GLY 2/N",
+     "partner": "E/8LR 101/OAF",
+     "partner_comp": "8LR",
+     "group": [],
+     "length": 1.398
+    },
+    {
+     "type": "amine_other",
+     "protein": "F/GLY 2/N",
+     "partner": "F/8LR 101/OAF",
+     "partner_comp": "8LR",
+     "group": [],
+     "length": 1.399
+    },
+    {
+     "type": "amine_other",
+     "protein": "G/GLY 2/N",
+     "partner": "G/8LR 101/OAF",
+     "partner_comp": "8LR",
+     "group": [],
+     "length": 1.393
+    },
+    {
+     "type": "amine_other",
+     "protein": "H/GLY 2/N",
+     "partner": "H/8LR 101/OAF",
+     "partner_comp": "8LR",
+     "group": [],
+     "length": 1.398
+    }
+   ],
+   "unconfirmed": []
+  },
+  {
+   "pdb": "4EIC",
+   "resolution": 0.84,
+   "atoms": 870,
+   "protein": "Cytochrome c6",
+   "uniprot": "O30881",
+   "selected_for": [
+    "heme_c_hec"
+   ],
+   "links": [
+    {
+     "type": "heme_c_hec",
+     "protein": "A/CYS 14/SG",
+     "partner": "A/HEC 101/CAB",
+     "partner_comp": "HEC",
+     "group": [
+      "CBB",
+      "C3B"
+     ],
+     "length": 1.832,
+     "group_distance": 1.52
+    },
+    {
+     "type": "heme_c_hec",
+     "protein": "A/CYS 17/SG",
+     "partner": "A/HEC 101/CAC",
+     "partner_comp": "HEC",
+     "group": [
+      "CBC",
+      "C3C"
+     ],
+     "length": 1.836,
+     "group_distance": 1.524
+    }
+   ],
+   "unconfirmed": []
+  },
+  {
+   "pdb": "4GOG",
+   "resolution": 1.1,
+   "atoms": 5145,
+   "protein": "Beta-lactamase GES-1",
+   "uniprot": "Q9KJY7",
+   "selected_for": [
+    "acyl_formyl"
+   ],
+   "links": [
+    {
+     "type": "acyl_formyl",
+     "protein": "A/SER 64/OG",
+     "partner": "A/IM2 501/C7",
+     "partner_comp": "IM2",
+     "group": [
+      "O7"
+     ],
+     "length": 1.423,
+     "group_distance": 1.21
+    },
+    {
+     "type": "acyl_formyl",
+     "protein": "B/SER 64/OG",
+     "partner": "B/IM2 501/C7",
+     "partner_comp": "IM2",
+     "group": [
+      "O7"
+     ],
+     "length": 1.423,
+     "group_distance": 1.208
+    }
+   ],
+   "unconfirmed": []
+  },
+  {
+   "pdb": "4H7U",
+   "resolution": 1.6,
+   "atoms": 5014,
+   "protein": "Pyranose dehydrogenase",
+   "uniprot": "Q3L245",
+   "selected_for": [
+    "his_ne2_flavin"
+   ],
+   "links": [
+    {
+     "type": "his_ne2_flavin",
+     "protein": "A/HIS 103/NE2",
+     "partner": "A/FED 801/C8M",
+     "partner_comp": "FED",
+     "group": [
+      "C8"
+     ],
+     "length": 1.465,
+     "group_distance": 1.54
+    }
+   ],
+   "unconfirmed": []
+  },
+  {
+   "pdb": "4ITB",
+   "resolution": 1.4,
+   "atoms": 7779,
+   "protein": "Succinate-semialdehyde dehydrogenase",
+   "uniprot": "B1XMM6",
+   "selected_for": [
+    "aldehyde_cys"
+   ],
+   "links": [
+    {
+     "type": "aldehyde_cys",
+     "protein": "A/CYS 262/SG",
+     "partner": "A/SSN 502/C4",
+     "partner_comp": "SSN",
+     "group": [
+      "O4"
+     ],
+     "length": 1.897,
+     "group_distance": 1.388
+    },
+    {
+     "type": "aldehyde_cys",
+     "protein": "B/CYS 262/SG",
+     "partner": "B/SSN 502/C4",
+     "partner_comp": "SSN",
+     "group": [
+      "O4"
+     ],
+     "length": 1.899,
+     "group_distance": 1.386
+    }
+   ],
+   "unconfirmed": []
+  },
+  {
+   "pdb": "4JEA",
+   "resolution": 1.22,
+   "atoms": 4088,
+   "protein": "soluble cytochrome b562",
+   "uniprot": "P0ABE7",
+   "selected_for": [
+    "heme_c_hem"
+   ],
+   "links": [
+    {
+     "type": "heme_c_hem",
+     "protein": "A/CYS 98/SG",
+     "partner": "A/HEM 201/CAB",
+     "partner_comp": "HEM",
+     "group": [
+      "CBB",
+      "C3B"
+     ],
+     "length": 1.921,
+     "group_distance": 1.442
+    },
+    {
+     "type": "heme_c_hem",
+     "protein": "A/CYS 101/SG",
+     "partner": "A/HEM 201/CAC",
+     "partner_comp": "HEM",
+     "group": [
+      "CBC",
+      "C3C"
+     ],
+     "length": 1.921,
+     "group_distance": 1.476
+    },
+    {
+     "type": "heme_c_hem",
+     "protein": "B/CYS 98/SG",
+     "partner": "B/HEM 201/CAB",
+     "partner_comp": "HEM",
+     "group": [
+      "CBB",
+      "C3B"
+     ],
+     "length": 1.992,
+     "group_distance": 1.413
+    },
+    {
+     "type": "heme_c_hem",
+     "protein": "B/CYS 101/SG",
+     "partner": "B/HEM 201/CAC",
+     "partner_comp": "HEM",
+     "group": [
+      "CBC",
+      "C3C"
+     ],
+     "length": 1.964,
+     "group_distance": 1.447
+    },
+    {
+     "type": "heme_c_hem",
+     "protein": "C/CYS 98/SG",
+     "partner": "C/HEM 201/CAB",
+     "partner_comp": "HEM",
+     "group": [
+      "CBB",
+      "C3B"
+     ],
+     "length": 1.944,
+     "group_distance": 1.432
+    },
+    {
+     "type": "heme_c_hem",
+     "protein": "C/CYS 101/SG",
+     "partner": "C/HEM 201/CAC",
+     "partner_comp": "HEM",
+     "group": [
+      "CBC",
+      "C3C"
+     ],
+     "length": 1.939,
+     "group_distance": 1.465
+    },
+    {
+     "type": "heme_c_hem",
+     "protein": "D/CYS 98/SG",
+     "partner": "D/HEM 201/CAB",
+     "partner_comp": "HEM",
+     "group": [
+      "CBB",
+      "C3B"
+     ],
+     "length": 1.972,
+     "group_distance": 1.386
+    },
+    {
+     "type": "heme_c_hem",
+     "protein": "D/CYS 101/SG",
+     "partner": "D/HEM 201/CAC",
+     "partner_comp": "HEM",
+     "group": [
+      "CBC",
+      "C3C"
+     ],
+     "length": 1.943,
+     "group_distance": 1.444
+    }
+   ],
+   "unconfirmed": []
+  },
+  {
+   "pdb": "4OOY",
+   "resolution": 1.1,
+   "atoms": 3375,
+   "protein": "Beta-lactamase",
+   "uniprot": "P24735",
+   "selected_for": [
+    "aldehyde_ser"
+   ],
+   "links": [
+    {
+     "type": "aldehyde_ser",
+     "protein": "A/SER 90/OG",
+     "partner": "A/NXL 401/CAN",
+     "partner_comp": "NXL",
+     "group": [
+      "OAC"
+     ],
+     "length": 1.328,
+     "group_distance": 1.407
+    }
+   ],
+   "unconfirmed": []
+  },
+  {
+   "pdb": "4WX4",
+   "resolution": 1.03,
+   "atoms": 2046,
+   "protein": "Protease",
+   "uniprot": "B9A5C1",
+   "selected_for": [
+    "nitrile_cys"
+   ],
+   "links": [
+    {
+     "type": "nitrile_cys",
+     "protein": "A/CYS 122/SG",
+     "partner": "A/3VF 301/C9",
+     "partner_comp": "3VF",
+     "group": [
+      "N10"
+     ],
+     "length": 1.79,
+     "group_distance": 1.216
+    }
+   ],
+   "unconfirmed": []
+  },
+  {
+   "pdb": "6EZP",
+   "resolution": 1.37,
+   "atoms": 1930,
+   "protein": "Cathepsin L1",
+   "uniprot": "P07711",
+   "selected_for": [
+    "nitrile_cys"
+   ],
+   "links": [
+    {
+     "type": "nitrile_cys",
+     "protein": "A/CYS 25/SG",
+     "partner": "A/C3E 301/CAE",
+     "partner_comp": "C3E",
+     "group": [
+      "NAA"
+     ],
+     "length": 1.832,
+     "group_distance": 1.321
+    }
+   ],
+   "unconfirmed": []
+  },
+  {
+   "pdb": "6MZ1",
+   "resolution": 1.0,
+   "atoms": 5114,
+   "protein": "Beta-lactamase",
+   "uniprot": "Q9L5C7",
+   "selected_for": [
+    "acyl_formyl"
+   ],
+   "links": [
+    {
+     "type": "acyl_formyl",
+     "protein": "A/SER 70/OG",
+     "partner": "A/NXL 301/CAN",
+     "partner_comp": "NXL",
+     "group": [
+      "OAC"
+     ],
+     "length": 1.376,
+     "group_distance": 1.199
+    },
+    {
+     "type": "acyl_formyl",
+     "protein": "B/SER 70/OG",
+     "partner": "B/NXL 301/CAN",
+     "partner_comp": "NXL",
+     "group": [
+      "OAC"
+     ],
+     "length": 1.381,
+     "group_distance": 1.198
+    }
+   ],
+   "unconfirmed": []
+  },
+  {
+   "pdb": "6N6V",
+   "resolution": 1.55,
+   "atoms": 2013,
+   "protein": "Beta-lactamase",
+   "uniprot": "Q9L4P2",
+   "selected_for": [
+    "aldehyde_ser"
+   ],
+   "links": [
+    {
+     "type": "aldehyde_ser",
+     "protein": "A/SER 79/OG",
+     "partner": "A/KE1 301/C7",
+     "partner_comp": "KE1",
+     "group": [
+      "O7"
+     ],
+     "length": 1.395,
+     "group_distance": 1.42
+    }
+   ],
+   "unconfirmed": []
+  },
+  {
+   "pdb": "6S3M",
+   "resolution": 2.113,
+   "atoms": 7527,
+   "protein": "PIF1 helicase",
+   "uniprot": "K7RJ88",
+   "selected_for": [
+    "amine_other"
+   ],
+   "links": [
+    {
+     "type": "amine_other",
+     "protein": "A/LYS 97/NZ",
+     "partner": "A/ADP 1001/O1B",
+     "partner_comp": "ADP",
+     "group": [],
+     "length": 1.322
+    }
+   ],
+   "unconfirmed": []
+  },
+  {
+   "pdb": "7ATM",
+   "resolution": 1.582,
+   "atoms": 3926,
+   "protein": "Peptidoglycan D,D-transpeptidase FtsI",
+   "uniprot": "G3XD46",
+   "selected_for": [
+    "amine_other"
+   ],
+   "links": [
+    {
+     "type": "amine_other",
+     "protein": "A/LYS 484/NZ",
+     "partner": "A/RY2 2102/B",
+     "partner_comp": "RY2",
+     "group": [],
+     "length": 1.515
+    }
+   ],
+   "unconfirmed": []
+  },
+  {
+   "pdb": "7PBG",
+   "resolution": 1.6,
+   "atoms": 9232,
+   "protein": "FAD-binding oxidoreductase",
+   "uniprot": "A0A7J5BGR1",
+   "selected_for": [
+    "his_ne2_flavin"
+   ],
+   "links": [
+    {
+     "type": "his_ne2_flavin",
+     "protein": "A/HIS 395/NE2",
+     "partner": "A/FAD 601/C8M",
+     "partner_comp": "FAD",
+     "group": [
+      "C8"
+     ],
+     "length": 1.357,
+     "group_distance": 1.498
+    },
+    {
+     "type": "his_ne2_flavin",
+     "protein": "B/HIS 395/NE2",
+     "partner": "B/FAD 601/C8M",
+     "partner_comp": "FAD",
+     "group": [
+      "C8"
+     ],
+     "length": 1.353,
+     "group_distance": 1.489
+    }
+   ],
+   "unconfirmed": []
+  },
+  {
+   "pdb": "7XRL",
+   "resolution": 1.75,
+   "atoms": 15201,
+   "protein": "Diol dehydrase beta subunit",
+   "uniprot": "Q59471",
+   "selected_for": [
+    "amine_other"
+   ],
+   "links": [
+    {
+     "type": "amine_other",
+     "protein": "E/LYS 135/NZ",
+     "partner": "E/B12 301/O5",
+     "partner_comp": "B12",
+     "group": [],
+     "length": 1.302
+    }
+   ],
+   "unconfirmed": []
+  },
+  {
+   "pdb": "7ZZK",
+   "resolution": 1.5,
+   "atoms": 9058,
+   "protein": "N-acetyl-D-hexosamine oxidase",
+   "uniprot": "A3RXB7",
+   "selected_for": [
+    "his_nd1_flavin"
+   ],
+   "links": [
+    {
+     "type": "his_nd1_flavin",
+     "protein": "A/HIS 64/ND1",
+     "partner": "A/FAD 602/C8M",
+     "partner_comp": "FAD",
+     "group": [
+      "C8"
+     ],
+     "length": 1.507,
+     "group_distance": 1.516
+    },
+    {
+     "type": "his_nd1_flavin",
+     "protein": "B/HIS 64/ND1",
+     "partner": "B/FAD 602/C8M",
+     "partner_comp": "FAD",
+     "group": [
+      "C8"
+     ],
+     "length": 1.52,
+     "group_distance": 1.524
+    }
+   ],
+   "unconfirmed": []
+  },
+  {
+   "pdb": "8KH9",
+   "resolution": 1.42,
+   "atoms": 2736,
+   "protein": "Fibroblast growth factor receptor 4",
+   "uniprot": "P22455",
+   "selected_for": [
+    "aldehyde_cys"
+   ],
+   "links": [
+    {
+     "type": "aldehyde_cys",
+     "protein": "A/CYS 552/SG",
+     "partner": "A/VVW 903/C3",
+     "partner_comp": "VVW",
+     "group": [
+      "O6"
+     ],
+     "length": 1.696,
+     "group_distance": 1.42
+    }
+   ],
+   "unconfirmed": []
+  },
+  {
+   "pdb": "8VJP",
+   "resolution": 1.13,
+   "atoms": 1572,
+   "protein": "Induced myeloid leukemia cell differentiation protein Mcl-1",
+   "uniprot": "Q07820",
+   "selected_for": [
+    "his_other"
+   ],
+   "links": [
+    {
+     "type": "his_other",
+     "protein": "A/HIS 252/NE2",
+     "partner": "A/A1AJE 401/SDQ",
+     "partner_comp": "A1AJE",
+     "group": [],
+     "length": 1.562
+    }
+   ],
+   "unconfirmed": []
+  },
+  {
+   "pdb": "9I24",
+   "resolution": 1.2,
+   "atoms": 2754,
+   "protein": "Activated factor Xa heavy chain",
+   "uniprot": "P00742",
+   "selected_for": [
+    "his_other"
+   ],
+   "links": [
+    {
+     "type": "his_other",
+     "protein": "H/HIS 57/NE2",
+     "partner": "H/0GJ 305/C3",
+     "partner_comp": "0GJ",
+     "group": [],
+     "length": 1.528
+    }
+   ],
+   "unconfirmed": []
+  },
+  {
+   "pdb": "9KP8",
+   "resolution": 1.179,
+   "atoms": 4288,
+   "protein": "alpha-glucosidase,Beta-cyclopiazonate dehydrogenase",
+   "uniprot": "A0AA49QBA5",
+   "selected_for": [
+    "his_nd1_flavin"
+   ],
+   "links": [
+    {
+     "type": "his_nd1_flavin",
+     "protein": "A/HIS 373/ND1",
+     "partner": "A/FAD 501/C8M",
+     "partner_comp": "FAD",
+     "group": [
+      "C8"
+     ],
+     "length": 1.46,
+     "group_distance": 1.506
+    }
+   ],
+   "unconfirmed": []
+  }
+ ],
+ "literature_l3": [
+  "7GCH",
+  "6GCH",
+  "1PPB"
+ ],
+ "files_sha256": {
+  "1H2Y": "37c671a7a752cc84b7a62f52e3b44552514e22bb61345ce20d32fd0247737227",
+  "1J0P": "1170c45c8ca77da1cad8b8529d8e355145271686b5ffc96d3da61a8bdb6ecd21",
+  "1M1Q": "da56ed516531d47f44badc14cddb58b35334c8539e138a3d0fc29ab990ab7692",
+  "1ONG": "28d6efd93c13a0f9d7362a010ee2b94bab3b558fa8e918ea7a9584c1c1c35755",
+  "1PPB": "e5da0fc7bd4d32d1ecacf065c2d3be301f561b9e8132d5109fbdd412ebb27496",
+  "1W3T": "43a0a00cb5888d93237a810b638f32da00dc783a3f3a369783ccba24c9ae4ad8",
+  "2B5Z": "1dd0846825318193119c1a19869777b23651302d234e940ad909f90952b68bc7",
+  "2EWI": "ebf409fe74a6271c63ad4fb7552fb079894b63bd8c885b2f59cceca3d339d803",
+  "2F5V": "24a679cc83325e76621ff1db792a97503457e6c7ae2882e38d5e9eb35d4c65fc",
+  "2GZ5": "73dd50505c7fd12dbbfb051fce72b1d700fbcebfd53a3aeb43dcb5e004a552a5",
+  "2VFR": "1a9854c9a754aed06b5b6bed497bf1382a2ea4f2e5a35d2b4d3391a1b5bb889b",
+  "2X5X": "b33b5e3187e93a1b0c9770f2d4af5609253646c4b119a608fbf1e3692363bd1c",
+  "2ZQA": "0a5ff98a26b11e62cb5024a7c4031bb1d1bcd68da77420f469b2059b3aefdd3d",
+  "3CU4": "3d93ff84e0323d8e526ed2aa8490d398a461efa64f65627af1c9f0543399e8dd",
+  "3DR0": "84563e0930989e039b2f2edf6d7e13f2ef846dd7cd21493e4a73f6f9da14ccdb",
+  "3FDY": "a87292812211c5950116bc01bd65032c85dba29756faf989eada0db5ae95fa72",
+  "3FW9": "d7ffd5f41914df4cbc73fb93478f6d4cde44172a0339fa1c3fb25766a4803dfd",
+  "3I06": "955aa510c88699b4aebc558e3ceb776e3fd6bfddbb7a68dd5a1265252a3eb2ae",
+  "3KWZ": "9ca24c53d13b877adb0f6d85972c9673fa2f9d77286840e178531fc9894701e0",
+  "3NDE": "72f87bd6c0ee98561c4aea71f5e0cdc14b95aba90dbe61c875af03bed788890b",
+  "3OVX": "aae9a733335d01f3ef0ef43a0fec89e6c88505d4329015d4ee883e72cb848432",
+  "3VYP": "aa9be5e4ddeed52eaea4e573a5f0136fb286b8319b5058a888a258bb8c6cf23b",
+  "3ZTM": "bfcf69bc8aaf79052965d2820a6f2354e170d555b91fc15210b73e3340783f4a",
+  "4CZS": "647547a4e0be380c58f91a4835c30de326de1c921b68b24fc8b90d6378b1da01",
+  "4EIC": "4e94ed02d8077c4c2768a9b050fb240a206843da287e65256870f2b7d6a24070",
+  "4GOG": "c5ed46c42ab1783819944470faa75db352e1d6083b5a44c0f68295c6c53a2a2d",
+  "4H7U": "260a95d9c20cd41df7f6396c36852c90c7813d430e3c0f6d79acfbe33a365a80",
+  "4ITB": "9bf7e568dc3228721cfe63d311dd08f151ed59a4915afc358679d6f533ba682a",
+  "4JEA": "40f6f2a5c9cfe7faa74dd0b78a43807388e943a416eeb50f4c125cc725c4c5d6",
+  "4OOY": "b099a8e84c9da28ff5be59e6ee87bbbdfec155cc9e6de78ddd6620df9730fbaf",
+  "4WX4": "6b2e89ee97e414b2986887d988bb8d5affc7b369e4d5189491c8034d332a0aab",
+  "6EZP": "9d3c1e136e280625e3496ad74912a0b54828e0524682bc7b9fce8405572245f5",
+  "6GCH": "c589fbbe161ed509cc5b6e6613c93b21d3bac222407a2dda93b9f6a7ccc6b8bf",
+  "6MZ1": "4b71aa05738cf4c5a4ca656e3fd5eaaca5c19f0db358f9f861758391bdae6458",
+  "6N6V": "da7ae48a5f34fae8aa35538b90844948ba8b97f7e6d6bbf66b4a1539309afc65",
+  "6S3M": "203c0d3c75ec18277f48eb53b541127b1e93638fe0f22792ed2e1762e7214046",
+  "7ATM": "993c4b25d15106bc5869feacee165a8ff93042eaa5a62fc6cae1ed302e83c6ff",
+  "7GCH": "a0e50212a1ddb28bb2f3885915ffa1c177d8f0aff71a455c624719d8fb14ec96",
+  "7PBG": "ed0ba978d51373ccf07f6eb348330014fbb3300adb879d92397d4a7b2f215909",
+  "7XRL": "e80e209b84261e11b6732d95a9e72023fb43bd00f85c08662687bb9001c61b33",
+  "7ZZK": "d9939f0dc659c358a106b7411f31808db8adf21c42a195aed06bafbebc4038d0",
+  "8KH9": "b801e343bebd3254b7cef269dd62565c7bed85959c4bedc5a2274df03e1e063d",
+  "8VJP": "330a3b65a4354e2b8f90e56934188732d503e905456419259a78218663419e01",
+  "9I24": "d59b2e8cea0ee8e9ba68173bdcd21c8981c5b34f32c1f2a13092896425e2b2cb",
+  "9KP8": "5a82057fb9e997e360a01c134146455b595d5126e3002560f89f263271d4f4fd"
+ }
+}

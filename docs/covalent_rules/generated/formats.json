@@ -1,0 +1,132 @@
+[
+ {
+  "pdb": "2QXI",
+  "anchors_cif": 2,
+  "anchors_pdb": 2,
+  "same_anchors": true,
+  "rejected_cif": 0,
+  "rejected_pdb": 0,
+  "removed_cif": 0,
+  "removed_pdb": 0
+ },
+ {
+  "pdb": "3I03",
+  "anchors_cif": 1,
+  "anchors_pdb": 1,
+  "same_anchors": true,
+  "rejected_cif": 0,
+  "rejected_pdb": 0,
+  "removed_cif": 0,
+  "removed_pdb": 0
+ },
+ {
+  "pdb": "1CXP",
+  "anchors_cif": 12,
+  "anchors_pdb": 12,
+  "same_anchors": true,
+  "rejected_cif": 0,
+  "rejected_pdb": 0,
+  "removed_cif": 0,
+  "removed_pdb": 0
+ },
+ {
+  "pdb": "6Y7A",
+  "anchors_cif": 1,
+  "anchors_pdb": 1,
+  "same_anchors": true,
+  "rejected_cif": 0,
+  "rejected_pdb": 0,
+  "removed_cif": 0,
+  "removed_pdb": 0
+ },
+ {
+  "pdb": "1EXP",
+  "anchors_cif": 1,
+  "anchors_pdb": 1,
+  "same_anchors": true,
+  "rejected_cif": 0,
+  "rejected_pdb": 0,
+  "removed_cif": 0,
+  "removed_pdb": 0
+ },
+ {
+  "pdb": "1C3W",
+  "anchors_cif": 1,
+  "anchors_pdb": 1,
+  "same_anchors": true,
+  "rejected_cif": 0,
+  "rejected_pdb": 0,
+  "removed_cif": 0,
+  "removed_pdb": 0
+ },
+ {
+  "pdb": "2W8T",
+  "anchors_cif": 1,
+  "anchors_pdb": 1,
+  "same_anchors": true,
+  "rejected_cif": 0,
+  "rejected_pdb": 0,
+  "removed_cif": 0,
+  "removed_pdb": 0
+ },
+ {
+  "pdb": "9SYN",
+  "anchors_cif": 1,
+  "anchors_pdb": 1,
+  "same_anchors": true,
+  "rejected_cif": 0,
+  "rejected_pdb": 0,
+  "removed_cif": 0,
+  "removed_pdb": 0
+ },
+ {
+  "pdb": "6H5G",
+  "anchors_cif": 1,
+  "anchors_pdb": 1,
+  "same_anchors": true,
+  "rejected_cif": 0,
+  "rejected_pdb": 0,
+  "removed_cif": 0,
+  "removed_pdb": 0
+ },
+ {
+  "pdb": "5INH",
+  "anchors_cif": 4,
+  "anchors_pdb": 4,
+  "same_anchors": true,
+  "rejected_cif": 0,
+  "rejected_pdb": 0,
+  "removed_cif": 0,
+  "removed_pdb": 0
+ },
+ {
+  "pdb": "8AFB",
+  "anchors_cif": 1,
+  "anchors_pdb": 1,
+  "same_anchors": true,
+  "rejected_cif": 0,
+  "rejected_pdb": 0,
+  "removed_cif": 0,
+  "removed_pdb": 0
+ },
+ {
+  "pdb": "1WVF",
+  "anchors_cif": 1,
+  "anchors_pdb": 1,
+  "same_anchors": true,
+  "rejected_cif": 0,
+  "rejected_pdb": 0,
+  "removed_cif": 0,
+  "removed_pdb": 0
+ },
+ {
+  "pdb": "3KAN",
+  "anchors_cif": 3,
+  "anchors_pdb": 3,
+  "same_anchors": true,
+  "rejected_cif": 0,
+  "rejected_pdb": 0,
+  "removed_cif": 0,
+  "removed_pdb": 0
+ }
+]

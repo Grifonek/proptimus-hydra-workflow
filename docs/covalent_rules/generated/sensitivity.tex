@@ -1,0 +1,13 @@
+\begin{longtable}{@{}>{\raggedright\arraybackslash}p{4.4cm}l>{\raggedright\arraybackslash}p{2.7cm}>{\raggedright\arraybackslash}p{7.4cm}@{}}
+\caption{Sensitivity of the decisions to their thresholds: the covalent-anchor step re-run on its stored inputs with one value changed at a time (\texttt{sensitivity.py}). Changed decisions: anchors and partner classes, contacts removed as overlaps, bond changes and formal charges that differ from the run with the default values (entry and runs).}\label{tab:sensitivity}\\
+\toprule Quantity & Rule & Default; tested & Changed decisions \\ \midrule \endfirsthead
+\toprule Quantity & Rule & Default; tested & Changed decisions \\ \midrule \endhead
+\bottomrule \endfoot
+Link length minus the sum of the single-bond covalent radii & D1 & $\le$0.40~Å; 0.30, 0.35, 0.45, 0.50 & none \\
+Lower limit of the link length: sum of the triple-bond radii plus & D1 & 0~Å; -0.10, -0.05, +0.05, +0.10 & $+0$.10: 1CXP (CIF, PDB): C/MET 243/SD - C/HEM 601/CBB: anchor alkyl $\rightarrow$ not an anchor \newline $+0$.10: 1CXP (CIF, PDB): D/MET 243/SD - D/HEM 601/CBB: anchor alkyl $\rightarrow$ not an anchor \newline $+0$.10: 1CXP (CIF, PDB): C/MET 243/SD (P8) $+1$ $\rightarrow$ 0 \newline $+0$.10: 1CXP (CIF, PDB): D/MET 243/SD (P8) $+1$ $\rightarrow$ 0 \newline $+0$.10: 1CXP (CIF, PDB): C/MET 243/SD - C/HEM 601/CBB: removed contact kept $\rightarrow$ removed \newline $+0$.10: 1CXP (CIF, PDB): D/MET 243/SD - D/HEM 601/CBB: removed contact kept $\rightarrow$ removed \\
+Tetrahedral partner carbon from the plane of its neighbours & L1 & $\ge$0.25~Å; 0.15, 0.20, 0.30, 0.35 & none \\
+N--H donors of an oxyanion & L3 & $\ge$2; 1, 3 & 3: 3HGN (CIF): A/FRW 246/O32 (L3) $-1$ $\rightarrow$ 0 \\
+Halogens of a fluoroalkyl substituent (also P3, P5) & L3 & $\ge$2; 1, 3 & none \\
+Hydrogen bond N$\cdots$O & P2, L3 & $\le$3.2~Å; 3.0, 3.1, 3.3, 3.4 & none \\
+Angle between the N--H direction and N$\rightarrow$O & P2, L3 & $\le$40°; 30, 35, 45, 50 & none \\
+\end{longtable}

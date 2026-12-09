@@ -1,0 +1,308 @@
+[
+ {
+  "pdb": "5A93",
+  "title": "Toho-1 \u03b2-lactamase-cefotaxime acyl-enzyme (Ser OG)",
+  "resolution": 2.2,
+  "anchors": 1,
+  "atoms": [
+   {
+    "atom": "A/SER 70/OG",
+    "side": "protein",
+    "category": "Ser/Thr/Tyr O",
+    "rules": [
+     "P8"
+    ],
+    "observed": 0,
+    "occupancies": [],
+    "ambiguous": false,
+    "predicted": 0,
+    "naive": 0,
+    "trivial": true,
+    "discriminating": false,
+    "charge_with": 0,
+    "charge_without": 0
+   }
+  ],
+  "valence_errors_with": [],
+  "valence_errors_without": []
+ },
+ {
+  "pdb": "5KSC",
+  "title": "Toho-1 \u03b2-lactamase-aztreonam acyl-enzyme (Ser OG)",
+  "resolution": 2.1,
+  "anchors": 1,
+  "atoms": [],
+  "valence_errors_with": [],
+  "valence_errors_without": []
+ },
+ {
+  "pdb": "4BD1",
+  "title": "Toho-1 \u03b2-lactamase-boronic acid (Ser OG-B)",
+  "resolution": 2.002,
+  "anchors": 1,
+  "atoms": [
+   {
+    "atom": "A/SER 70/OG",
+    "side": "protein",
+    "category": "Ser/Thr/Tyr O",
+    "rules": [
+     "P8"
+    ],
+    "observed": 0,
+    "occupancies": [],
+    "ambiguous": false,
+    "predicted": 0,
+    "naive": 0,
+    "trivial": true,
+    "discriminating": false,
+    "charge_with": 0,
+    "charge_without": 0
+   }
+  ],
+  "valence_errors_with": [],
+  "valence_errors_without": [
+   "A/BZB 300/B"
+  ]
+ },
+ {
+  "pdb": "3HGN",
+  "title": "Elastase-trifluoromethyl ketone hemiketal (Ser OG)",
+  "resolution": 1.65,
+  "anchors": 1,
+  "atoms": [
+   {
+    "atom": "A/SER 195/OG",
+    "side": "protein",
+    "category": "Ser/Thr/Tyr O",
+    "rules": [
+     "P8"
+    ],
+    "observed": 0,
+    "occupancies": [],
+    "ambiguous": false,
+    "predicted": 0,
+    "naive": 0,
+    "trivial": true,
+    "discriminating": false,
+    "charge_with": 0,
+    "charge_without": 0
+   },
+   {
+    "atom": "A/FRW 246/C31",
+    "side": "partner",
+    "category": "partner",
+    "rules": [
+     "L1"
+    ],
+    "observed": 0,
+    "occupancies": [],
+    "ambiguous": false,
+    "predicted": 0,
+    "naive": 0,
+    "trivial": true,
+    "discriminating": false,
+    "charge_with": 0,
+    "charge_without": 0
+   },
+   {
+    "atom": "A/FRW 246/O32",
+    "side": "partner",
+    "category": "partner",
+    "rules": [
+     "L1",
+     "L3"
+    ],
+    "observed": 0,
+    "occupancies": [],
+    "ambiguous": false,
+    "predicted": 0,
+    "naive": 0,
+    "trivial": false,
+    "discriminating": false,
+    "charge_with": -1,
+    "charge_without": 0
+   }
+  ],
+  "valence_errors_with": [],
+  "valence_errors_without": [
+   "A/FRW 246/C31"
+  ]
+ },
+ {
+  "pdb": "2ZOI",
+  "title": "Photoactive yellow protein (Cys SG thioester)",
+  "resolution": 1.5,
+  "anchors": 1,
+  "atoms": [
+   {
+    "atom": "A/CYS 69/SG",
+    "side": "protein",
+    "category": "Cys SG",
+    "rules": [
+     "P8"
+    ],
+    "observed": 0,
+    "occupancies": [],
+    "ambiguous": false,
+    "predicted": 0,
+    "naive": 0,
+    "trivial": true,
+    "discriminating": false,
+    "charge_with": 0,
+    "charge_without": 0
+   },
+   {
+    "atom": "A/HC4 169/C1",
+    "side": "partner",
+    "category": "partner",
+    "rules": [],
+    "observed": 0,
+    "occupancies": [],
+    "ambiguous": false,
+    "predicted": 0,
+    "naive": 0,
+    "trivial": true,
+    "discriminating": false,
+    "charge_with": 0,
+    "charge_without": 0
+   },
+   {
+    "atom": "A/HC4 169/O1",
+    "side": "partner",
+    "category": "partner",
+    "rules": [],
+    "observed": 0,
+    "occupancies": [],
+    "ambiguous": false,
+    "predicted": 0,
+    "naive": 0,
+    "trivial": true,
+    "discriminating": false,
+    "charge_with": 0,
+    "charge_without": 0
+   }
+  ],
+  "valence_errors_with": [],
+  "valence_errors_without": []
+ },
+ {
+  "pdb": "7TDU",
+  "title": "SARS-CoV-2 main protease-BBH-1 hemithioketal (Cys SG)",
+  "resolution": 2.2,
+  "anchors": 1,
+  "atoms": [
+   {
+    "atom": "A/CYS 145/SG",
+    "side": "protein",
+    "category": "Cys SG",
+    "rules": [
+     "P8"
+    ],
+    "observed": 0,
+    "occupancies": [],
+    "ambiguous": false,
+    "predicted": 0,
+    "naive": 0,
+    "trivial": true,
+    "discriminating": false,
+    "charge_with": 0,
+    "charge_without": 0
+   },
+   {
+    "atom": "A/I1W 401/C2",
+    "side": "partner",
+    "category": "partner",
+    "rules": [],
+    "observed": 0,
+    "occupancies": [],
+    "ambiguous": false,
+    "predicted": 0,
+    "naive": 0,
+    "trivial": true,
+    "discriminating": false,
+    "charge_with": 0,
+    "charge_without": 0
+   },
+   {
+    "atom": "A/I1W 401/O1",
+    "side": "partner",
+    "category": "partner",
+    "rules": [
+     "L3"
+    ],
+    "observed": 0,
+    "occupancies": [],
+    "ambiguous": false,
+    "predicted": 1,
+    "naive": 1,
+    "trivial": false,
+    "discriminating": false,
+    "charge_with": 0,
+    "charge_without": 0
+   }
+  ],
+  "valence_errors_with": [],
+  "valence_errors_without": []
+ },
+ {
+  "pdb": "7LB7",
+  "title": "SARS-CoV-2 main protease-telaprevir hemithioketal (Cys SG)",
+  "resolution": 2.4,
+  "anchors": 1,
+  "atoms": [
+   {
+    "atom": "A/CYS 145/SG",
+    "side": "protein",
+    "category": "Cys SG",
+    "rules": [
+     "P8"
+    ],
+    "observed": 0,
+    "occupancies": [],
+    "ambiguous": false,
+    "predicted": 0,
+    "naive": 0,
+    "trivial": true,
+    "discriminating": false,
+    "charge_with": 0,
+    "charge_without": 0
+   },
+   {
+    "atom": "A/SV6 401/CAI",
+    "side": "partner",
+    "category": "partner",
+    "rules": [],
+    "observed": 0,
+    "occupancies": [],
+    "ambiguous": false,
+    "predicted": 0,
+    "naive": 0,
+    "trivial": true,
+    "discriminating": false,
+    "charge_with": 0,
+    "charge_without": 0
+   },
+   {
+    "atom": "A/SV6 401/OBR",
+    "side": "partner",
+    "category": "partner",
+    "rules": [
+     "L3"
+    ],
+    "observed": 1,
+    "occupancies": [
+     1.0
+    ],
+    "ambiguous": false,
+    "predicted": 1,
+    "naive": 1,
+    "trivial": false,
+    "discriminating": false,
+    "charge_with": 0,
+    "charge_without": 0
+   }
+  ],
+  "valence_errors_with": [],
+  "valence_errors_without": []
+ }
+]

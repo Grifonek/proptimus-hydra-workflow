@@ -134,8 +134,8 @@
   "donors_unique": 36,
   "charge_changes": 0,
   "rules": [
-   "P4",
-   "P10",
+   "P3",
+   "P9",
    "W1"
   ],
   "naive_differ": 0,
@@ -160,10 +160,10 @@
   "contacts": 6,
   "donors": 6,
   "donors_unique": 6,
-  "charge_changes": 1,
+  "charge_changes": 2,
   "rules": [
    "L2",
-   "P6",
+   "P5",
    "W1"
   ],
   "naive_differ": 1,
@@ -173,13 +173,15 @@
   "rules_pointing": 0,
   "flips": 0,
   "warnings": 0,
-  "noncoord_changed": 0,
-  "noncoord_differ": 0,
-  "noncoord_differ_unique": 0,
+  "noncoord_changed": 1,
+  "noncoord_differ": 1,
+  "noncoord_differ_unique": 1,
   "differ_by_category": {
+   "changed, not coordinating": 1,
    "ligand": 1
   },
   "differ_by_category_unique": {
+   "changed, not coordinating": 1,
    "ligand": 1
   },
   "pointing_by_category": {}
@@ -196,7 +198,6 @@
   "rules": [
    "P2",
    "P3",
-   "P4",
    "W1"
   ],
   "naive_differ": 5,
@@ -231,8 +232,8 @@
   "rules": [
    "L1",
    "P2",
-   "P4",
-   "P5"
+   "P3",
+   "P4"
   ],
   "naive_differ": 3,
   "naive_differ_unique": 3,
@@ -245,12 +246,12 @@
   "noncoord_differ": 0,
   "noncoord_differ_unique": 0,
   "differ_by_category": {
-   "Tyr O": 2,
-   "His N": 1
+   "His N": 1,
+   "Tyr O": 2
   },
   "differ_by_category_unique": {
-   "Tyr O": 2,
-   "His N": 1
+   "His N": 1,
+   "Tyr O": 2
   },
   "pointing_by_category": {
    "His N": 1
@@ -295,8 +296,8 @@
   "rules": [
    "P1",
    "P2",
-   "P7",
-   "P8"
+   "P6",
+   "P7"
   ],
   "naive_differ": 38,
   "naive_differ_unique": 8,
@@ -309,18 +310,103 @@
   "noncoord_differ": 0,
   "noncoord_differ_unique": 0,
   "differ_by_category": {
-   "backbone N": 24,
+   "Cys S": 12,
    "His N": 2,
-   "Cys S": 12
+   "backbone N": 24
   },
   "differ_by_category_unique": {
-   "backbone N": 4,
+   "Cys S": 3,
    "His N": 1,
-   "Cys S": 3
+   "backbone N": 4
   },
   "pointing_by_category": {
-   "backbone N": 24,
-   "His N": 2
+   "His N": 2,
+   "backbone N": 24
+  }
+ },
+ {
+  "pdb": "2AHJ",
+  "title": "Nitrile hydratase (Fe(III) amidate)",
+  "resolution": 1.7,
+  "metals": 4,
+  "contacts": 19,
+  "donors": 19,
+  "donors_unique": 11,
+  "charge_changes": 4,
+  "rules": [
+   "L9",
+   "L11",
+   "P1",
+   "P2",
+   "P3",
+   "P6",
+   "W1"
+  ],
+  "naive_differ": 6,
+  "naive_differ_unique": 3,
+  "naive_pointing": 6,
+  "naive_pointing_unique": 3,
+  "rules_pointing": 0,
+  "flips": 0,
+  "warnings": 8,
+  "noncoord_changed": 0,
+  "noncoord_differ": 0,
+  "noncoord_differ_unique": 0,
+  "differ_by_category": {
+   "His N": 2,
+   "backbone N": 2,
+   "ligand": 2
+  },
+  "differ_by_category_unique": {
+   "His N": 1,
+   "backbone N": 1,
+   "ligand": 1
+  },
+  "pointing_by_category": {
+   "His N": 2,
+   "backbone N": 2,
+   "ligand": 2
+  }
+ },
+ {
+  "pdb": "7QOV",
+  "title": "Nitrile hydratase (Co(III) amidate)",
+  "resolution": 1.4,
+  "metals": 1,
+  "contacts": 6,
+  "donors": 6,
+  "donors_unique": 6,
+  "charge_changes": 3,
+  "rules": [
+   "L9",
+   "L11",
+   "P1",
+   "P6",
+   "W1"
+  ],
+  "naive_differ": 3,
+  "naive_differ_unique": 3,
+  "naive_pointing": 2,
+  "naive_pointing_unique": 2,
+  "rules_pointing": 0,
+  "flips": 0,
+  "warnings": 5,
+  "noncoord_changed": 0,
+  "noncoord_differ": 0,
+  "noncoord_differ_unique": 0,
+  "differ_by_category": {
+   "backbone N": 1,
+   "ligand": 1,
+   "water": 1
+  },
+  "differ_by_category_unique": {
+   "backbone N": 1,
+   "ligand": 1,
+   "water": 1
+  },
+  "pointing_by_category": {
+   "backbone N": 1,
+   "ligand": 1
   }
  },
  {
@@ -334,7 +420,7 @@
   "charge_changes": 9,
   "rules": [
    "P2",
-   "P4",
+   "P3",
    "W2"
   ],
   "naive_differ": 9,
@@ -360,44 +446,6 @@
   }
  },
  {
-  "pdb": "1ALK",
-  "title": "Alkaline phosphatase (2 Zn, Mg)",
-  "resolution": 2.0,
-  "metals": 6,
-  "contacts": 32,
-  "donors": 31,
-  "donors_unique": 18,
-  "charge_changes": 3,
-  "rules": [
-   "L2",
-   "P2",
-   "P4",
-   "P6",
-   "W1"
-  ],
-  "naive_differ": 3,
-  "naive_differ_unique": 2,
-  "naive_pointing": 1,
-  "naive_pointing_unique": 1,
-  "rules_pointing": 0,
-  "flips": 0,
-  "warnings": 3,
-  "noncoord_changed": 0,
-  "noncoord_differ": 0,
-  "noncoord_differ_unique": 0,
-  "differ_by_category": {
-   "Ser/Thr O": 2,
-   "ligand": 1
-  },
-  "differ_by_category_unique": {
-   "Ser/Thr O": 1,
-   "ligand": 1
-  },
-  "pointing_by_category": {
-   "Ser/Thr O": 1
-  }
- },
- {
   "pdb": "2KAU",
   "title": "Urease (2 Ni, carbamylated Lys)",
   "resolution": 2.0,
@@ -409,7 +457,7 @@
   "rules": [
    "L1",
    "P2",
-   "P4"
+   "P3"
   ],
   "naive_differ": 0,
   "naive_differ_unique": 0,
@@ -437,7 +485,7 @@
   "rules": [
    "P1",
    "P2",
-   "P10"
+   "P9"
   ],
   "naive_differ": 2,
   "naive_differ_unique": 2,
@@ -508,10 +556,10 @@
   "rules": [
    "L1",
    "P2",
+   "P3",
    "P4",
    "P5",
-   "P6",
-   "P10"
+   "P9"
   ],
   "naive_differ": 1,
   "naive_differ_unique": 1,
@@ -519,7 +567,7 @@
   "naive_pointing_unique": 0,
   "rules_pointing": 0,
   "flips": 0,
-  "warnings": 0,
+  "warnings": 1,
   "noncoord_changed": 0,
   "noncoord_differ": 0,
   "noncoord_differ_unique": 0,
@@ -543,7 +591,7 @@
   "rules": [
    "L3",
    "P2",
-   "P4"
+   "P3"
   ],
   "naive_differ": 3,
   "naive_differ_unique": 3,
@@ -551,7 +599,7 @@
   "naive_pointing_unique": 2,
   "rules_pointing": 0,
   "flips": 0,
-  "warnings": 0,
+  "warnings": 1,
   "noncoord_changed": 0,
   "noncoord_differ": 0,
   "noncoord_differ_unique": 0,
@@ -566,8 +614,8 @@
    "ligand": 1
   },
   "pointing_by_category": {
-   "carboxylate O": 1,
-   "His N": 1
+   "His N": 1,
+   "carboxylate O": 1
   }
  },
  {
@@ -581,8 +629,8 @@
   "charge_changes": 0,
   "rules": [
    "L2",
-   "P4",
-   "P10",
+   "P3",
+   "P9",
    "W1"
   ],
   "naive_differ": 0,
@@ -609,8 +657,8 @@
   "donors_unique": 8,
   "charge_changes": 0,
   "rules": [
-   "P6",
-   "P10",
+   "P5",
+   "P9",
    "W1"
   ],
   "naive_differ": 0,

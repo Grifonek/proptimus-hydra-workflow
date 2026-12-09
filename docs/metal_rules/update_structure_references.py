@@ -1,7 +1,8 @@
 """
 Collect the primary citations of the structures used for validation.
 
-For every PDB entry of ``validation.py`` the DOI of the primary citation
+For every PDB entry of ``validation.py`` and of the extended set
+(``data/extended/selection.json``) the DOI of the primary citation
 is taken from the RCSB Data API and the bibliographic record from Crossref
 (entries without DOI use the RCSB record). The result is written to
 ``data/structure_references.json``, which ``build_docs.py`` typesets.
@@ -9,11 +10,13 @@ This script needs network access; the documentation build does not.
 
 Usage::
 
-    python docs/metal_rules/update_structure_references.py
+    python docs/metal_rules/update_structure_references.py [--only-missing]
 """
 
 from __future__ import annotations
 
+import argparse
+import html
 import json
 import re
 import sys
@@ -51,10 +54,12 @@ AUTHOR_FIXES = {"Trevor Forsyth V": "Forsyth VT"}
 
 
 def _clean(text):
-    text = re.sub(r"</?(sub|sup)>", "", text or "")       # Cys<sub>x</sub> -> Cysx
+    text = html.unescape(text or "")                       # &amp; -> &
+    text = re.sub(r"</?(sub|sup)>", "", text)              # Cys<sub>x</sub> -> Cysx
     text = re.sub(r"<[^>]+>", " ", text)                   # italics: keep word breaks
     text = re.sub(r"\s+", " ", text).strip()
-    return re.sub(r"\s+([,.;:])", r"\1", text)
+    text = re.sub(r"\s+([,.;:])", r"\1", text)
+    return re.sub(r"[,;]+$", "", text)                     # footnote marks left a trailing comma
 
 
 def _initials(given):
@@ -89,9 +94,26 @@ def from_rcsb(citation):
     }
 
 
+def extended_entries():
+    """PDB IDs of the extended set"""
+    path = DOCS / "data" / "extended" / "selection.json"
+    if not path.exists():
+        return []
+    return [e["pdb"] for e in json.loads(path.read_text())["entries"]]
+
+
 def main():
+    parser = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
+    parser.add_argument("--only-missing", action="store_true",
+                        help="keep the records already in the file, look up new entries only")
+    args = parser.parse_args()
+    out = DOCS / "data" / "structure_references.json"
+    known = json.loads(out.read_text()) if args.only_missing and out.exists() else {}
     records = {}
-    for pdb_id in list(XRAY) + list(NEUTRON):
+    for pdb_id in dict.fromkeys(list(XRAY) + list(NEUTRON) + extended_entries()):
+        if pdb_id in known:
+            records[pdb_id] = known[pdb_id]
+            continue
         entry = _get(f"https://data.rcsb.org/rest/v1/core/entry/{pdb_id}")
         citation = entry.get("rcsb_primary_citation", {})
         doi = citation.get("pdbx_database_id_DOI") or DOI_FALLBACK.get(pdb_id)
@@ -107,7 +129,6 @@ def main():
         print(pdb_id, record["authors"].split(",")[0], record["year"], record["doi"] or "(no DOI)",
               f"title overlap {overlap:.2f}")
         time.sleep(0.3)
-    out = DOCS / "data" / "structure_references.json"
     out.write_text(json.dumps(records, indent=1, ensure_ascii=False))
     print("written", out)
 
