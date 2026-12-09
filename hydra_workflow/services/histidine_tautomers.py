@@ -13,7 +13,7 @@ which keeps single bonds while the other N gets the double bond and no H):
   like formal_charges.npy; inherited and updated by manual recomputes.
 
 A His bound to a metal gets its tautomer from the metal-site step before
-(services/metal_services.py, rules P2 and P3): the coordinating N carries no H,
+(services/metal_services.py, rule P2): the coordinating N carries no H,
 encoded in the charges as above (HID = ND1 +1 / NE2 -1, HIE = ND1 0 / NE2 0).
 """
 

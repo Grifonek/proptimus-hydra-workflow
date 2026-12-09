@@ -2077,7 +2077,9 @@ class HydrideService:
 
         # hydrogens of metal-bound donors turned away from the metal (rules H1, H2);
         # after the water update, which would overwrite them
-        metal_donors = place_metal_site_hydrogens(protein_h, self.output_path, short_to_original)
+        metal_donors = place_metal_site_hydrogens(
+            protein_h, self.output_path, short_to_original, ccd_path=self.ccd_path
+        )
 
         # every other rotatable terminal group relaxed around that network; contacts left are warned about
         relax_polar_network(

@@ -2,14 +2,14 @@
 Checks of the metal-site rules on an output tree of ``test_structures/run_workflow.sh`` (issue #13).
 
 For every ``<ID>/<run>/`` of the tree with ``formal_charges/metal_sites.json``, the source structure
-of the final Hydride step (``hydride/protein_w_hs_on_ligands.*``, flips of rule P11 already applied)
+of the final Hydride step (``hydride/protein_w_hs_on_ligands.*``, flips of rule P10 already applied)
 is read as the metal step reads it (heavy atoms, bonds, input occupancy of the metals, crystal symmetry
 of rule D7), and:
 
-1. P11 sensitivity (mmCIF runs of X-ray structures, one run per structure): each His bound to a
+1. P10 sensitivity (mmCIF runs of X-ray structures, one run per structure): each His bound to a
    d/p-block metal through ND1 or NE2 and each Asn/Gln bound through OD1/OE1 (accepted contacts,
-   rules D1-D6) is flipped by 180 deg on its own (the atom pairs of P11 exchange positions), the
-   rules are applied, and the site counts as restored when P11 flips exactly that residue back to the
+   rules D1-D6) is flipped by 180 deg on its own (the atom pairs of P10 exchange positions), the
+   rules are applied, and the site counts as restored when P10 flips exactly that residue back to the
    original positions. Prints the recall per residue type and every site that is not restored. Gate:
    every site of 1ALK is restored.
 2. Idempotence: the rules applied to their own result (charges and coordinates) change no charge and
@@ -27,6 +27,7 @@ Usage (from the repository root, environment of the workflow active)::
 
 import collections
 import json
+import os
 import sys
 from pathlib import Path
 
@@ -50,8 +51,8 @@ from hydra_workflow.services.metal_services import (  # noqa: E402
 )
 
 PH = 7.2
-PINNED_P11_STRUCTURE = "1ALK"
-# residue -> (coordinating atoms, atom pairs exchanged by P11), core._FLIP_DEFS
+PINNED_P10_STRUCTURE = "1ALK"
+# residue -> (coordinating atoms, atom pairs exchanged by P10), core._FLIP_DEFS
 FLIP_PAIRS = {
     "HIS": (("ND1", "NE2"), (("ND1", "CD2"), ("NE2", "CE1"))),
     "ASN": (("OD1",), (("OD1", "ND2"),)),
@@ -79,20 +80,22 @@ class Run:
         self.occupancy = identity.metal_occupancy(run_dir)
         self.symmetry = crystal_symmetry(run_dir)
         self.heavy_charges = np.rint(self.charges[self.heavy_indices]).astype(int)
+        # radical centres of hetero residues from the pinned CCD, as in the run (rule L11)
+        self.ccd_path = os.environ.get("HYDRA_CCD_PATH")
 
     def apply(self, atoms, charges):
         return assign_metal_site_charges(
             atoms, charges, PH, apply_flips=True, label=self.label, occupancy=self.occupancy,
-            symmetry=self.symmetry,
+            symmetry=self.symmetry, ccd_path=self.ccd_path,
         )
 
 
-def p11_sites(run: Run):
-    """(residue start, residue name) of each His/Asn/Gln site P11 could restore"""
+def p10_sites(run: Run):
+    """(residue start, residue name) of each His/Asn/Gln site P10 could restore"""
 
     atoms = run.heavy
     elements = np.char.upper(atoms.element.astype(str))
-    pairs = find_metal_contacts(atoms, run.heavy_charges, run.occupancy)
+    pairs = find_metal_contacts(atoms, run.heavy_charges, run.occupancy, ccd_path=run.ccd_path)
     sites = {}
     for metal, donor in pairs:
         res_name = str(atoms.res_name[donor])
@@ -101,7 +104,7 @@ def p11_sites(run: Run):
         if str(atoms.atom_name[donor]) not in FLIP_PAIRS[res_name][0]:
             continue
         if res_name == "HIS" and METAL_CLASS[str(elements[metal])] != MetalClass.DP_BLOCK:
-            continue  # P11 flips His only at d/p-block ions
+            continue  # P10 flips His only at d/p-block ions
         same = (atoms.chain_id == atoms.chain_id[donor]) & (atoms.res_id == atoms.res_id[donor]) & (
             atoms.ins_code == atoms.ins_code[donor]
         )
@@ -109,10 +112,10 @@ def p11_sites(run: Run):
     return sorted(sites.items())
 
 
-def check_p11(run: Run) -> tuple[collections.Counter, collections.Counter, list[str]]:
+def check_p10(run: Run) -> tuple[collections.Counter, collections.Counter, list[str]]:
     total, restored, missed = collections.Counter(), collections.Counter(), []
     atoms = run.heavy
-    for start, res_name in p11_sites(run):
+    for start, res_name in p10_sites(run):
         names = {}
         i = start
         while i < atoms.array_length() and atoms.res_id[i] == atoms.res_id[start] and (
@@ -184,18 +187,18 @@ def main() -> int:
     for run_dir in run_dirs:
         run = Run(run_dir)
         if run_dir.name.endswith("_cif") and not run.audit["neutron_structure"]:
-            t, r, m = check_p11(run)
+            t, r, m = check_p10(run)
             total += t
             restored += r
             missed += m
-            if run_dir.parent.name.upper() == PINNED_P11_STRUCTURE and (sum(t.values()) == 0 or m):
+            if run_dir.parent.name.upper() == PINNED_P10_STRUCTURE and (sum(t.values()) == 0 or m):
                 pinned_missed.append(run.name)
         idempotence += check_idempotence(run)
         n, problems = check_audit(run)
         audit_atoms += n
         audit += problems
 
-    print(f"1. P11 sensitivity ({PINNED_P11_STRUCTURE} gated):")
+    print(f"1. P10 sensitivity ({PINNED_P10_STRUCTURE} gated):")
     for res_name in FLIP_PAIRS:
         if total[res_name]:
             print(f"   {res_name}: {restored[res_name]}/{total[res_name]} flipped sites restored")
@@ -209,7 +212,7 @@ def main() -> int:
         print(f"   {line}")
 
     gates = {
-        f"P11 ({PINNED_P11_STRUCTURE})": not pinned_missed and total["HIS"] > 0,
+        f"P10 ({PINNED_P10_STRUCTURE})": not pinned_missed and total["HIS"] > 0,
         "idempotence": not idempotence,
         "audit": not audit,
     }
