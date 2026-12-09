@@ -128,7 +128,8 @@ def write_bonds(
     every other final inter-residue bond (issue #20), or, if no input row is
     left, from the final inter-residue bonds. The bonds of
     _COORDINATION_BONDS are written as metalc rows of _struct_conn
-    (issues #21, #22)."""
+    (issues #21, #22). A covale row of the input whose bond is a double or
+    triple bond in the final bond list gets that pdbx_value_order."""
 
     atom_site = block["atom_site"]
     if atoms is not None:
@@ -157,6 +158,7 @@ def write_bonds(
                 struct_conn, struct_conn_type, atom_site, atoms
             )
             _warn_hydrogens_at_copied_bonds(struct_conn, atom_site, atoms)
+            _set_link_value_orders(struct_conn, atom_site, atoms)
         if struct_conn_type is not None:
             block["struct_conn_type"] = struct_conn_type
     elif atoms is not None:
@@ -646,6 +648,67 @@ def _warn_hydrogens_at_copied_bonds(struct_conn: Any, atom_site: Any, atoms: Any
                     f"Copied struct_conn row {row_ids[row]}: partner atom {identity[4]} carries a hydrogen the bond forbids",
                     **_partner_residue_fields(identity, use_auth),
                 )
+
+
+#: pdbx_value_order of a copied covale row whose bond is a multiple bond in the final bond list
+_LINK_VALUE_ORDERS = {
+    struc.BondType.DOUBLE: "doub",
+    struc.BondType.AROMATIC_DOUBLE: "doub",
+    struc.BondType.TRIPLE: "trip",
+    struc.BondType.AROMATIC_TRIPLE: "trip",
+}
+
+
+def _set_link_value_orders(struct_conn: Any, atom_site: Any, atoms: Any) -> None:
+    """Set pdbx_value_order of copied covale rows whose bond is a double or
+    triple bond in the final bond list (the C=N link of a Schiff base,
+    covalent-anchor rule H1). Other rows and values are left as copied."""
+
+    conn_types = struct_conn["conn_type_id"].as_array(str)
+    rows = [row for row, conn_type in enumerate(conn_types) if str(conn_type).lower().startswith("covale")]
+    if not rows:
+        return
+    indices = []
+    for partner in (1, 2):
+        partners, use_auth = struct_conn_partners(struct_conn, partner)
+        index = {
+            identity: i
+            for i, identity in reversed(list(enumerate(atom_site_identities(atom_site, use_auth))))
+        }
+        indices.append([index.get(identity) for identity in partners])
+    updates: dict[int, str] = {}
+    for row in rows:
+        atom_1, atom_2 = indices[0][row], indices[1][row]
+        if atom_1 is None or atom_2 is None:
+            continue
+        neighbours, bond_types = atoms.bonds.get_bonds(atom_1)
+        match = bond_types[neighbours == atom_2]
+        if len(match):
+            order = _LINK_VALUE_ORDERS.get(struc.BondType(int(match[0])))
+            if order is not None:
+                updates[row] = order
+    if not updates:
+        return
+    count = struct_conn.row_count
+    if "pdbx_value_order" in struct_conn:
+        column = struct_conn["pdbx_value_order"]
+        values = np.asarray(column.data.array).astype(str).astype(object)
+        mask = (
+            np.asarray(column.mask.array, dtype=np.uint8).copy()
+            if column.mask is not None
+            else np.full(count, pdbx.MaskValue.PRESENT, dtype=np.uint8)
+        )
+    else:
+        values = np.full(count, "", dtype=object)
+        mask = np.full(count, pdbx.MaskValue.MISSING, dtype=np.uint8)
+    for row, order in updates.items():
+        values[row] = order
+        mask[row] = pdbx.MaskValue.PRESENT
+    struct_conn["pdbx_value_order"] = pdbx.CIFColumn(pdbx.CIFData(values.astype(str)), mask)
+    logger.add(
+        "Value order of covalent struct_conn rows set from the final bonds",
+        row_count=len(updates),
+    )
 
 
 def _partner_residue_fields(identity: tuple[str, str, str, str, str], use_auth: bool) -> dict[str, object]:
