@@ -110,14 +110,14 @@ class EsterTest(unittest.TestCase):
 
     def test_bound_double_bonded_oxygen(self):
         atoms = self.build("OD1")  # CCD: CG=OD1
-        result = assign_covalent_anchor_charges(atoms, charges_of(atoms, ASP_OD2=-1), 7.2)
+        result = assign_covalent_anchor_charges(atoms, charges_of(atoms, ASP_OD2=-1), 7.0)
         self.assertEqual(result.charges[index(atoms, "ASP", "OD1")], 1)
         self.assertEqual(result.charges[index(atoms, "ASP", "OD2")], -1)
         self.assertEqual(check_link_valences(self.with_charges(atoms, result.charges)), [])
 
     def test_bound_single_bonded_oxygen(self):
         atoms = self.build("OD2")
-        result = assign_covalent_anchor_charges(atoms, charges_of(atoms, ASP_OD2=-1), 7.2)
+        result = assign_covalent_anchor_charges(atoms, charges_of(atoms, ASP_OD2=-1), 7.0)
         self.assertEqual(result.charges[index(atoms, "ASP", "OD1")], 0)
         self.assertEqual(result.charges[index(atoms, "ASP", "OD2")], 0)
         self.assertEqual(check_link_valences(self.with_charges(atoms, result.charges)), [])
@@ -158,9 +158,9 @@ class HistidineTest(unittest.TestCase):
 
     def test_neutral_nd1_substituted_keeps_ccd_bonds(self):
         atoms = self.build("ND1")
-        result = assign_covalent_anchor_charges(atoms, charges_of(atoms, HIS_ND1=1, HIS_NE2=-1), 7.2)
+        result = assign_covalent_anchor_charges(atoms, charges_of(atoms, HIS_ND1=1, HIS_NE2=-1), 7.0)
         nd1, ne2 = index(atoms, "HIS", "ND1"), index(atoms, "HIS", "NE2")
-        self.assertEqual((result.charges[nd1], result.charges[ne2]), (1, -1))  # pKa 6.2 < 7.2
+        self.assertEqual((result.charges[nd1], result.charges[ne2]), (1, -1))  # pKa 6.2 < 7.0
         atoms.set_annotation("charge", result.charges)
         keep = substituted_histidines_to_keep(atoms, result.anchors)
         self.assertEqual(keep, {("A", 1, "")})
@@ -176,7 +176,7 @@ class HistidineTest(unittest.TestCase):
 
     def test_neutral_ne2_substituted(self):
         atoms = self.build("NE2")
-        result = assign_covalent_anchor_charges(atoms, charges_of(atoms), 7.2)
+        result = assign_covalent_anchor_charges(atoms, charges_of(atoms), 7.0)
         nd1, ne2 = index(atoms, "HIS", "ND1"), index(atoms, "HIS", "NE2")
         self.assertEqual((result.charges[nd1], result.charges[ne2]), (0, 0))
 
@@ -277,7 +277,7 @@ class HistidineTest(unittest.TestCase):
         atoms = self.with_acceptor(self.build("NE2"), anionic=True)
         charges = np.zeros(atoms.array_length(), dtype=int)
         charges[np.flatnonzero((atoms.res_id == 9) & (atoms.atom_name == "O2"))[0]] = -1
-        result = assign_covalent_anchor_charges(atoms, charges, 7.2)
+        result = assign_covalent_anchor_charges(atoms, charges, 7.0)
         nd1, ne2 = index(atoms, "HIS", "ND1"), index(atoms, "HIS", "NE2")
         self.assertEqual((result.charges[nd1], result.charges[ne2]), (1, 0))
         self.assertEqual(application(result, atoms, "HIS", "ND1").rule, "P2")
@@ -290,13 +290,13 @@ class HistidineTest(unittest.TestCase):
         charges = np.zeros(atoms.array_length(), dtype=int)
         charges[np.flatnonzero(acceptor & (atoms.atom_name == "O1"))[0]] = -1
         charges[np.flatnonzero(acceptor & (atoms.atom_name == "O2"))[0]] = 1
-        result = assign_covalent_anchor_charges(atoms, charges, 7.2)
+        result = assign_covalent_anchor_charges(atoms, charges, 7.0)
         self.assertEqual(application(result, atoms, "HIS", "ND1").rule, "P3")
 
     def test_neutral_acceptor_of_the_free_n_leaves_the_pka_to_decide(self):
         # a carbonyl O in the same geometry: P3 with a warning
         atoms = self.with_acceptor(self.build("NE2"), anionic=False)
-        charges, warnings, result = self.state(atoms, 7.2)
+        charges, warnings, result = self.state(atoms, 7.0)
         self.assertEqual(charges, (0, 0))
         self.assertEqual(application(result, atoms, "HIS", "ND1").rule, "P3")
         self.assertEqual(len(warnings), 1)
@@ -318,7 +318,7 @@ class HistidineTest(unittest.TestCase):
     def test_metal_at_free_nd1_gives_neutral_his(self):
         # P1: NE2 substituted, ND1 coordinates the metal: no H on either N
         atoms = self.with_zinc(self.build("NE2"), "ND1")
-        result = assign_covalent_anchor_charges(atoms, charges_of(atoms, ZN_ZN=2), 7.2)
+        result = assign_covalent_anchor_charges(atoms, charges_of(atoms, ZN_ZN=2), 7.0)
         nd1, ne2 = index(atoms, "HIS", "ND1"), index(atoms, "HIS", "NE2")
         self.assertEqual((result.charges[nd1], result.charges[ne2]), (0, 0))
         self.assertEqual(application(result, atoms, "HIS", "ND1").rule, "P1")
@@ -337,7 +337,7 @@ class HistidineTest(unittest.TestCase):
         direction = exterior(atoms, ne2, index(atoms, "HIS", "CD2"), index(atoms, "HIS", "CE1"))
         atoms = atoms + ligand([("C1", "C", atoms.coord[ne2] + 1.47 * direction)], [], res_id=2)
         link(atoms, ne2, index(atoms, "UNL", "C1", res_id=2))
-        result = assign_covalent_anchor_charges(atoms, charges_of(atoms), 7.2)
+        result = assign_covalent_anchor_charges(atoms, charges_of(atoms), 7.0)
         nd1 = index(atoms, "HIS", "ND1")
         self.assertEqual((result.charges[nd1], result.charges[ne2]), (1, 0))
         self.assertIn("both ring N", application(result, atoms, "HIS", "ND1").message)
@@ -362,9 +362,9 @@ class AmineTest(unittest.TestCase):
     def test_pka_decides_alkylated_lysine(self):
         atoms = self.build(1)
         nz = index(atoms, "LYS", "NZ")
-        charged = assign_covalent_anchor_charges(atoms, charges_of(atoms, LYS_NZ=1), 7.2)
+        charged = assign_covalent_anchor_charges(atoms, charges_of(atoms, LYS_NZ=1), 7.0)
         neutral = assign_covalent_anchor_charges(atoms, charges_of(atoms, LYS_NZ=1), 11.0)
-        self.assertEqual(charged.charges[nz], 1)   # pH 7.2 < 10.5
+        self.assertEqual(charged.charges[nz], 1)   # pH 7.0 < 10.5
         self.assertEqual(neutral.charges[nz], 0)
 
     def phosphorylated(self, ester):
@@ -392,7 +392,7 @@ class AmineTest(unittest.TestCase):
         # a phosphoramidate ester (as Lys-AMP) is not
         for ester, warnings in ((False, 1), (True, 0)):
             atoms = self.phosphorylated(ester)
-            result = assign_covalent_anchor_charges(atoms, charges_of(atoms, LYS_NZ=1), 7.2)
+            result = assign_covalent_anchor_charges(atoms, charges_of(atoms, LYS_NZ=1), 7.0)
             self.assertEqual(result.anchors[0].partner_kind, "sulfonyl/phosphoryl")
             self.assertEqual(application(result, atoms, "LYS", "NZ").rule, "P4")
             self.assertEqual(result.charges[index(atoms, "LYS", "NZ")], 0)
@@ -405,7 +405,7 @@ class AmineTest(unittest.TestCase):
 
     def test_schiff_base(self):
         atoms = self.build(1, distance=1.30)
-        result = assign_covalent_anchor_charges(atoms, charges_of(atoms), 7.2)
+        result = assign_covalent_anchor_charges(atoms, charges_of(atoms), 7.0)
         nz, c1 = index(atoms, "LYS", "NZ"), index(atoms, "UNL", "C1")
         self.assertEqual(result.charges[nz], 1)
         self.assertEqual([(c.rule, c.new_type) for c in result.bond_changes],
@@ -465,7 +465,7 @@ class AmineTest(unittest.TestCase):
         self.assertEqual(result.charges[index(atoms, "UNL", "O3")], -1)
         self.assertEqual(application(result, atoms, "UNL", "O3").rule, "P6")
         # a phenolate of the earlier steps is kept
-        result = assign_covalent_anchor_charges(atoms, charges_of(atoms, UNL_O3=-1), 7.2)
+        result = assign_covalent_anchor_charges(atoms, charges_of(atoms, UNL_O3=-1), 7.0)
         self.assertEqual(result.charges[index(atoms, "UNL", "O3")], -1)
 
     def test_schiff_base_inside_a_modified_lysine(self):
@@ -553,7 +553,7 @@ class PartnerTest(unittest.TestCase):
         atoms = self.serine_adduct(self.KETONE, self.KETONE_BONDS)
         changes = partner_bond_changes(atoms, find_links(atoms)[0])
         self.assertEqual([(c.rule, c.new_type) for c in changes], [("L1", int(BondType.SINGLE))])
-        result = assign_covalent_anchor_charges(atoms, charges_of(atoms), 7.2)
+        result = assign_covalent_anchor_charges(atoms, charges_of(atoms), 7.0)
         self.assertEqual(result.charges[index(atoms, "UNL", "O2")], 0)
 
     TRIFLUOROMETHYL = KETONE + [("F1", "F", [-1.3, -1.4, 1.5]), ("F2", "F", [-2.3, -0.2, 0.5]),
@@ -563,13 +563,13 @@ class PartnerTest(unittest.TestCase):
 
     def test_trifluoromethyl_hemiketal_in_oxyanion_hole(self):
         atoms = self.serine_adduct(self.TRIFLUOROMETHYL, self.TRIFLUOROMETHYL_BONDS, donors=2)
-        result = assign_covalent_anchor_charges(atoms, charges_of(atoms), 7.2)
+        result = assign_covalent_anchor_charges(atoms, charges_of(atoms), 7.0)
         self.assertEqual(result.charges[index(atoms, "UNL", "O2")], -1)
         self.assertIn("fluoroalkyl", application(result, atoms, "UNL", "O2").message)
 
     def test_oxyanion_needs_two_donors(self):
         atoms = self.serine_adduct(self.TRIFLUOROMETHYL, self.TRIFLUOROMETHYL_BONDS, donors=1)
-        result = assign_covalent_anchor_charges(atoms, charges_of(atoms), 7.2)
+        result = assign_covalent_anchor_charges(atoms, charges_of(atoms), 7.0)
         self.assertEqual(result.charges[index(atoms, "UNL", "O2")], 0)
 
     def test_carbonyl_substituent_is_not_fluoroalkyl(self):
@@ -578,13 +578,13 @@ class PartnerTest(unittest.TestCase):
         bonds = self.KETONE_BONDS + [(0, 4, BondType.DOUBLE), (0, 5, BondType.SINGLE)]
         atoms = self.serine_adduct(specs, bonds, donors=2)
         o2 = index(atoms, "UNL", "O2")
-        self.assertEqual(assign_covalent_anchor_charges(atoms, charges_of(atoms), 7.2).charges[o2], 0)
+        self.assertEqual(assign_covalent_anchor_charges(atoms, charges_of(atoms), 7.0).charges[o2], 0)
         self.assertEqual(assign_covalent_anchor_charges(atoms, charges_of(atoms), 8.5).charges[o2], -1)
 
     def test_hemithioketal_stays_hydroxyl_with_warning(self):
         atoms = self.serine_adduct(self.TRIFLUOROMETHYL, self.TRIFLUOROMETHYL_BONDS, donors=2,
                                    distance=1.81, residue=("CYS", "SG"))
-        result = assign_covalent_anchor_charges(atoms, charges_of(atoms), 7.2)
+        result = assign_covalent_anchor_charges(atoms, charges_of(atoms), 7.0)
         o2 = index(atoms, "UNL", "O2")
         self.assertEqual(result.charges[o2], 0)
         self.assertIn(("L3", o2), [(w.rule, w.atom) for w in result.warnings])
@@ -592,7 +592,7 @@ class PartnerTest(unittest.TestCase):
     def test_plain_hemiketal_needs_two_donors_and_ph_above_pka(self):
         atoms = self.serine_adduct(self.KETONE, self.KETONE_BONDS, donors=2)
         o2 = index(atoms, "UNL", "O2")
-        self.assertEqual(assign_covalent_anchor_charges(atoms, charges_of(atoms), 7.2).charges[o2], 0)
+        self.assertEqual(assign_covalent_anchor_charges(atoms, charges_of(atoms), 7.0).charges[o2], 0)
         self.assertEqual(assign_covalent_anchor_charges(atoms, charges_of(atoms), 8.5).charges[o2], -1)
 
     def l3_warnings(self, atoms, ph):
@@ -603,12 +603,12 @@ class PartnerTest(unittest.TestCase):
         # chloromethyl ketone adducts: 7.04-8.9; pH 7.0 is below all of them
         atoms = self.serine_adduct(self.KETONE, self.KETONE_BONDS, donors=2)
         self.assertEqual(self.l3_warnings(atoms, 7.0), [])
-        self.assertEqual(len(self.l3_warnings(atoms, 7.2)), 1)
+        self.assertEqual(len(self.l3_warnings(atoms, 7.2)), 1)  # inside the range
         self.assertIn("7.04 to 8.9", self.l3_warnings(atoms, 8.5)[0])
         self.assertEqual(self.l3_warnings(atoms, 9.5), [])
         # without the oxyanion hole the pKa does not decide
         one_donor = self.serine_adduct(self.KETONE, self.KETONE_BONDS, donors=1)
-        self.assertEqual(self.l3_warnings(one_donor, 7.2), [])
+        self.assertEqual(self.l3_warnings(one_donor, 7.2), [])  # inside the range, not flagged
 
     def test_hydroxyl_next_to_a_carbonyl_is_flagged(self):
         # alpha-keto amide: hydroxyl by the pKa of chloromethyl ketone adducts
@@ -686,7 +686,7 @@ class PartnerTest(unittest.TestCase):
                  ("O2", "O", [1.3, -0.6, 0.3]), ("C1", "C", [-1.4, -0.6, 0.3])]
         bonds = [(0, 1, BondType.SINGLE), (0, 2, BondType.SINGLE), (0, 3, BondType.SINGLE)]
         atoms = self.serine_adduct(specs, bonds, partner="B1", distance=1.48)
-        result = assign_covalent_anchor_charges(atoms, charges_of(atoms), 7.2)
+        result = assign_covalent_anchor_charges(atoms, charges_of(atoms), 7.0)
         self.assertEqual(result.charges[index(atoms, "UNL", "B1")], -1)
         self.assertEqual(result.charges[index(atoms, "SER", "OG")], 0)
 
@@ -849,7 +849,7 @@ class AcylOxygenTest(unittest.TestCase):
 
     def test_amide_with_the_carbonyl_oxygen_of_the_component(self):
         atoms = self.build("LYS", "NZ", "O2", 1.33)
-        result = assign_covalent_anchor_charges(atoms, charges_of(atoms, LYS_NZ=1), 7.2,
+        result = assign_covalent_anchor_charges(atoms, charges_of(atoms, LYS_NZ=1), 7.0,
                                                 ccd_path=CCD_PATH)
         self.assertEqual(result.bond_changes, [])
         self.assertEqual(application(result, atoms, "LYS", "NZ").rule, "P4")
@@ -858,7 +858,7 @@ class AcylOxygenTest(unittest.TestCase):
         # without L5 the missing C=O oxygen would make the link a Schiff base
         atoms = self.build("LYS", "NZ", "O1", 1.33)
         charges = charges_of(atoms, LYS_NZ=1, MYR_O2=-1)
-        result = assign_covalent_anchor_charges(atoms, charges, 7.2, ccd_path=CCD_PATH)
+        result = assign_covalent_anchor_charges(atoms, charges, 7.0, ccd_path=CCD_PATH)
         c1, o2 = index(atoms, "MYR", "C1"), index(atoms, "MYR", "O2")
         self.assertEqual([(c.rule, c.atom_1, c.atom_2, c.new_type) for c in result.bond_changes],
                          [("L5", c1, o2, int(BondType.DOUBLE))])
@@ -916,7 +916,7 @@ class DetectionTest(unittest.TestCase):
                                                    index(met, "MET", "CE"))
         atoms = met + ligand([("C1", "C", position)], [])
         link(atoms, sd, index(atoms, "UNL", "C1"))
-        result = assign_covalent_anchor_charges(atoms, charges_of(atoms), 7.2)
+        result = assign_covalent_anchor_charges(atoms, charges_of(atoms), 7.0)
         self.assertEqual(result.charges[sd], 1)
         self.assertEqual(application(result, atoms, "MET", "SD").rule, "P8")
 
