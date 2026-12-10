@@ -12,8 +12,8 @@
 #              out and lists them as SKIPPED in summary.txt; a new baseline needs FULL=1)
 #        INPUTS (folder with one subfolder <ID>/ per entry, default: test_structures/inputs;
 #                another folder is used by docs/covalent_rules/extended_validation.py)
-#        PH (pH of the runs, default 7.0, the CLI default; the reference trees of the port of
-#            f8625f2 and the trees of the rule docs are made at PH=7.2, see the README)
+#        PH (pH of the runs, default 7.0, the CLI default and the pH of the baseline; only the
+#            reference trees of the finished port of f8625f2 were made at PH=7.2, see the README)
 #
 # The package is taken from this checkout (PYTHONPATH), not from an installed copy.
 # Every run starts in its own empty working directory under .work/, so a run that

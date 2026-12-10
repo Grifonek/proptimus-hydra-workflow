@@ -1,5 +1,5 @@
 {
- "tree": "/home/maxous/programko/muni_dev/hydra-78/E_cov",
+ "tree": "/home/maxous/programko/muni_dev/hydra-86/cov_ext70",
  "expectations_sha256": "9797a466d20d04008b12447b897f551f015a12cd1fc64483abe4a9562029fbc4",
  "expectations_unchanged_since_selection": true,
  "selection_date": "2026-12-05",
@@ -41,7 +41,7 @@
      "workflow_charge": -1,
      "workflow_hydrogens": 0,
      "workflow_rule": "L3",
-     "message": "oxyanion of the tetrahedral adduct of G/SER 195/OG: fluoroalkyl C1, pKa 4.9 < pH 7.2, N-H donors G/GLY 193/N 2.75 A, G/SER 195/N 2.74 A",
+     "message": "oxyanion of the tetrahedral adduct of G/SER 195/OG: fluoroalkyl C1, pKa 4.9 < pH 7, N-H donors G/GLY 193/N 2.75 A, G/SER 195/N 2.74 A",
      "state_agrees": true,
      "structure_agrees": true,
      "workflow_substituent": "fluoroalkyl",
@@ -128,7 +128,7 @@
      "workflow_charge": -1,
      "workflow_hydrogens": 0,
      "workflow_rule": "L3",
-     "message": "oxyanion of the tetrahedral adduct of G/SER 195/OG: fluoroalkyl C1, pKa 4.9 < pH 7.2, N-H donors G/GLY 193/N 2.57 A, G/SER 195/N 2.75 A",
+     "message": "oxyanion of the tetrahedral adduct of G/SER 195/OG: fluoroalkyl C1, pKa 4.9 < pH 7, N-H donors G/GLY 193/N 2.57 A, G/SER 195/N 2.75 A",
      "state_agrees": true,
      "structure_agrees": true,
      "workflow_substituent": "fluoroalkyl",
@@ -4301,9 +4301,7 @@
     "P8 no hydrogen (Cys, Ser, Thr, Tyr)"
    ],
    "h2_warnings": [],
-   "warnings": [
-    "tetrahedral adduct of A/SER 90/OG: pKa 7.9 is that of a chloromethyl ketone adduct of trypsin; the measured values of such adducts range from 7.04 to 8.9, which includes pH 7.2 (review)"
-   ],
+   "warnings": [],
    "links": [
     {
      "type": "aldehyde_ser",
@@ -5033,9 +5031,7 @@
     "P8 no hydrogen (Cys, Ser, Thr, Tyr)"
    ],
    "h2_warnings": [],
-   "warnings": [
-    "tetrahedral adduct of H/SER 195/OG: pKa 7.9 is that of a chloromethyl ketone adduct of trypsin; the measured values of such adducts range from 7.04 to 8.9, which includes pH 7.2 (review)"
-   ],
+   "warnings": [],
    "links": [
     {
      "type": "his_other",

@@ -10,7 +10,7 @@ on both ring N are skipped. "Near a metal": a ring N within 3.0 A of a metal ato
 
 Gate (issues #2, #31): the His agreement, overall and away from metals, at least the
 naive baseline; near metals at least NEAR_METAL_MIN; both HIE and HIP predicted away
-from metals. The HIP recall is printed but not gated (at pH 7.2 PROPKA puts few of the
+from metals. The HIP recall is printed but not gated (at pH 7.0 PROPKA puts few of the
 neutron HIP above the pH; see metal_protonation_rules.tex).
 
 Usage (from the repository root, environment of the workflow active)::

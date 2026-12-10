@@ -418,10 +418,10 @@ its exterior bisector (both ring N: HIP; ND1 alone, without a donor-only atom fa
 otherwise HIE). The tautomer chosen by pdb2pqr's H-bond optimisation, used before, was worse than
 the naive baseline (37.7\,\% vs.\ 51.5\,\%, difference $-$13.8 points, $-$24.2 to $-$2.3):
 histidines the optimiser leaves undecided default to HID, and it accepts N$\cdots$acceptor
-contacts up to about 4.3~Å. The HIP recall stays low (7 of 46 neutron HIP in the His benchmark,
-5 before): at pH \webph{} PROPKA puts few of them above the pH, and the pK$_a$ separates the
-neutron HIP from the neutral His poorly (a threshold of 6.3 at pH 7.2 would find 18 of 46 but
-also make about as many neutral His HIP; it is not used). Asn/Gln side-chain flips of the pdb2pqr optimisation are not
+contacts up to about 4.3~Å. The HIP recall stays low (8 of 46 neutron HIP in the His benchmark;
+5 with the tautomers of pdb2pqr): at pH \webph{} PROPKA puts few of them above the pH, and the pK$_a$
+separates the neutron HIP from the neutral His poorly (a pK$_a$ threshold of 6.3 instead of the pH
+would find 18 of 46 but also make about as many neutral His HIP; it is not used). Asn/Gln side-chain flips of the pdb2pqr optimisation are not
 applied: all 37 amide flips it proposes in these entries that the deposited deuterium positions
 decide contradict them.
 
@@ -673,15 +673,15 @@ at Cu(II), \R{P4} flags every tyrosinate it assigns there (Section~\ref{sec:lim}
   \R{L12}. For ligands outside its curated table the ligand step compares the pH with the class
   values of Dimorphite-DL~2.0.2,
   p$K_\mathrm{a}$ 7.07 for every phenol and 7.17 for every aromatic N--H other than that of pyrrole
-  and indole, without a margin. Below these values the groups are neutral; from pH 7.07
-  and 7.17 upwards, and so at the default pH of \webph{}, phenols, catechols, imidazoles,
-  triazoles, tetrazoles and the N--H of purines and pyrimidines are anions, although phenol
-  itself has a p$K_\mathrm{a}$ of 10.0~\bib{lide2003}. The class values work in both
+  and indole, without a margin. At the default pH of \webph{} these groups are neutral; from pH
+  7.07 and 7.17 upwards phenols, catechols, imidazoles, triazoles, tetrazoles and the N--H of
+  purines and pyrimidines are anions, although phenol itself has a p$K_\mathrm{a}$ of
+  10.0~\bib{lide2003} (the default was 7.2 until December 2026). The class values work in both
   directions: a group of these classes that is more acidic than its class value stays neutral
-  below it. Above these values a ligand phenol in contact with Na$^+$ or Mg$^{2+}$, which
+  at pH \webph{}. Above these values a ligand phenol in contact with Na$^+$ or Mg$^{2+}$, which
   \R{L6} would keep protonated, stays a phenolate, and fused rings and rings with three or four
   N keep the state of the ligand step, including a charge placed on a ring N that carries no
-  hydrogen in the Kekulé structure of the component (the tetrazole of 7UYA).
+  hydrogen in the Kekulé structure of the component (the tetrazole of 7UYA at pH 7.2).
 \item \textbf{Crystal symmetry}: contacts with symmetry copies of the metals are found by
   \R{D7} (6D54: water DOD236 2.14~Å from the Mg of a symmetry copy; 6L46: Glu53 of a symmetry
   copy 1.96~Å from Cu403, His294 of the neighbouring subunit 1.96~Å from Cu402). Only the metal

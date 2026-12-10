@@ -732,7 +732,7 @@
     "ambiguous": false,
     "class": "zero, uninformative",
     "predicted": 0,
-    "naive": 0,
+    "naive": 1,
     "threshold_sensitive": false,
     "threshold_margins": []
    },

@@ -32,3 +32,12 @@ written to the working directory.
   `python -m unittest discover -s tests` joins the checks in AGENTS.md and the README (first
   ticket, with the exception of ADR-0005). An assertion is changed only where ADR-0003 or ADR-0004
   requires it, and each changed assertion is named in the PR.
+
+## Status after the port (#86)
+
+The port is finished; this decision is a record. The baseline and `known_violations.tsv` are made at
+pH 7.0, the only pH of the project, and so are the rule docs; the app's `DEFAULT_PH` moves to 7.0 in
+a coordinated change. The tools of this decision (`test_structures/make_reference_trees.sh`,
+`compare_port.py` and its unit test, the trees `reference/ce29a87/` and `reference/f8625f2/`) were
+made at pH 7.2 by design and stay at 7.2. They are kept for the record and are not part of the
+regression check.
