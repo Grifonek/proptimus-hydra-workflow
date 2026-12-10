@@ -718,8 +718,12 @@ stages; heavy atoms never move:
    optimises are taken from the `systemPrepare` run with `opt=True`
    (`formal_charges/after_system_prepare_optimised.pdb`): water/DOD (the two H, matched by residue,
    only when the two O are within 0.1 Å; the O stays),
-   Ser/Thr/Tyr/Cys OH/SH, ASH/GLH and C-terminal COOH. A hydrogen is transferred only when both
-   structures have the same number of hydrogens on the same parent heavy atom (residue key and the
+   Ser/Thr/Tyr/Cys OH/SH, ASH/GLH and C-terminal COOH. For these groups only the direction of each
+   X–H bond is taken from that run; the hydrogen keeps the bond length Hydride placed from the CCD
+   (S–H 1.34 Å, O–H 0.97 Å), since pdb2pqr builds every polar X–H at 1.00 Å (issue #84); a
+   group whose optimised hydrogen sits on its parent keeps Hydride's placement. A hydrogen is
+   transferred only when both structures have the same number of hydrogens on the same parent heavy
+   atom (residue key and the
    parent's position within 0.01 Å, not its name: pdb2pqr swaps the names of the two carboxyl O when it
    protonates the first one, issue #33); otherwise Hydride's placement stays (e.g. a metal-site
    thiolate or a changed Asp). His, Asn
