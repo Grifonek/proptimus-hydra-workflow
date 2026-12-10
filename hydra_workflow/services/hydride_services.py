@@ -170,24 +170,25 @@ def heavy_residue_atoms(residue: Any) -> list[Any]:
 @functools.lru_cache(maxsize=None)
 def _component_heavy_atoms(
     residue_name: str, ccd_path: str
-) -> dict[str, frozenset[str]] | None:
+) -> tuple[dict[str, frozenset[str]] | None, str]:
     """Heavy atoms of a CCD component in the pinned CCD ``ccd_path`` (ADR-0004): atom
-    name -> names of the heavy atoms bonded to it. Elements and bonds come from the
-    SDF record, the atom names from biotite's CCD when it describes the same atoms and
-    bonds (services/ccd_templates.py, issue #26). None when the component is unknown
-    or its atoms cannot be named."""
+    name -> names of the heavy atoms bonded to it, and the reason when there are none.
+    Elements and bonds come from the SDF record, the atom names from biotite's CCD when
+    it describes the same atoms and bonds (services/ccd_templates.py, issue #26).
+    (None, reason) when the component is unknown or its atoms cannot be named; the
+    reason is "" otherwise."""
 
     records = ccd_records(ccd_path, [normalize_ccd_name(residue_name)])
     if not records:
-        return None
+        return None, "not in the pinned CCD"
     graph = sdf_record_graph(records[0])
     if graph is None:
-        return None
+        return None, "its record in the pinned CCD cannot be read"
     # deuterium (heavy water DOD) is a hydrogen: sdf_record_graph reads it as H
     elements, _coordinates, bonds = graph
-    named, _reason = sdf_atom_names(normalize_ccd_name(residue_name), elements, bonds)
+    named, reason = sdf_atom_names(normalize_ccd_name(residue_name), elements, bonds)
     if named is None:
-        return None
+        return None, f"its atoms could not be named from the pinned CCD ({reason})"
     names = named[0]
     heavy = [element != "H" for element in elements]
     bonded: dict[str, set[str]] = {
@@ -198,7 +199,7 @@ def _component_heavy_atoms(
         if heavy[atom_1] and heavy[atom_2]:
             bonded[names[atom_1]].add(names[atom_2])
             bonded[names[atom_2]].add(names[atom_1])
-    return {name: frozenset(partners) for name, partners in bonded.items()}
+    return {name: frozenset(partners) for name, partners in bonded.items()}, ""
 
 
 def build_short_chain_id_map(chain_ids: Any) -> dict[str, str] | None:
@@ -794,7 +795,9 @@ class HydrideService:
         own: the link probably replaced it (leaving atom, e.g. OXT of a residue
         inside a chain or the Cl of an alkylating ligand). A residue with at least
         as many heavy atoms as its component only uses other atom names and is
-        not reported. Returns the number of warnings."""
+        not reported. A component that is not in the pinned CCD, or whose atoms
+        cannot be named, is not checked and gets one warning per component name.
+        Returns the number of warnings."""
 
         if not self.ccd_path:
             return 0
@@ -808,12 +811,23 @@ class HydrideService:
                     linked[[atom_1, atom_2]] = True
 
         warning_count = 0
+        warned_components: set[str] = set()
         for start, stop in zip(starts[:-1], starts[1:]):
             residue_name = str(structure.res_name[start]).strip().upper()
             if residue_name not in ligands_dict or residue_name in {"UNX", "UNL"}:
                 continue
-            component = _component_heavy_atoms(residue_name, str(self.ccd_path))
+            assignment_tool = str(ligands_dict[residue_name].get("source_tool") or "CCD")
+            component, reason = _component_heavy_atoms(residue_name, str(self.ccd_path))
             if component is None:
+                if residue_name not in warned_components:
+                    warned_components.add(residue_name)
+                    warning_count += 1
+                    logger.add(
+                        f"Component {residue_name} was not checked for missing atoms: {reason}.",
+                        level="WARNING",
+                        residue_name=residue_name,
+                        assignment_tool=assignment_tool,
+                    )
                 continue
             atom_names = [str(name).strip().upper() for name in structure.atom_name[start:stop]]
             if len(atom_names) >= len(component):
@@ -845,7 +859,7 @@ class HydrideService:
                     residue_id=int(structure.res_id[start]),
                     log_type="residue",
                     residue_status="warning",
-                    assignment_tool=str(ligands_dict[residue_name].get("source_tool") or "CCD"),
+                    assignment_tool=assignment_tool,
                 )
         return warning_count
 

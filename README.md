@@ -391,9 +391,12 @@ of the input (ADR-0004); Hydride fills its open valences with hydrogens. Each he
 step of Hydride that lacks heavy atoms of its CCD component gets a WARNING in `analysis/run_log.json`
 (`Heavy atom(s) ... of the component are missing in the structure and were not added.`, with
 `residue_id` in the internal numbering like the other warnings of that step). Atoms are compared by name
-with the component in `HYDRA_CCD_PATH` (atom names as for the templates below; a component that cannot
-be named is not checked). Missing atoms next to an atom bonded to another residue get a warning of their
-own (`... are missing next to a bond to another residue (probably leaving atoms) and were not added.`):
+with the component in `HYDRA_CCD_PATH` (atom names as for the templates below). A component that is not
+in that file, or whose atoms cannot be named, is not checked and gets one WARNING per component name
+(`Component XYZ was not checked for missing atoms: not in the pinned CCD.`, or `...: its atoms could
+not be named from the pinned CCD (<reason>).`); UNX and UNL are not checked and get none. Missing atoms
+next to an atom bonded to another residue get a warning of their own
+(`... are missing next to a bond to another residue (probably leaving atoms) and were not added.`):
 the link probably replaced them (OXT of a modified residue inside a chain, O1 of a linked sugar, the
 leaving Cl of the covalently bound ligand of 6Y7A). A residue with at least as many heavy atoms as its
 component is not reported. These atoms were not modelled by the depositor: they can be leaving atoms
