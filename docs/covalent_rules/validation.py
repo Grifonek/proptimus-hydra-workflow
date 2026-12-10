@@ -38,7 +38,10 @@ original identity (chain/RES number/ATOM), which the result files keep.
 
 Usage (from the repository root, environment of the workflow active)::
 
-    python docs/covalent_rules/validation.py --with test_structures/after --without OTHER_TREE
+    HYDRA_CCD_PATH=... python docs/covalent_rules/validation.py --with test_structures/after --without OTHER_TREE
+
+``HYDRA_CCD_PATH`` (the pinned CCD) lets the check of rule H2 compare the
+hydrogens of aromatic ring carbons with the CCD; without it that part is skipped.
 """
 
 from __future__ import annotations
@@ -47,6 +50,7 @@ import argparse
 import gzip
 import io
 import json
+import os
 import warnings
 from collections import Counter
 from pathlib import Path
@@ -64,6 +68,10 @@ sys.path.insert(0, str(HERE.parents[1]))
 
 from hydra_workflow.contract import apply_struct_conn_bond_orders  # noqa: E402
 from hydra_workflow.services.covalent_anchors import check_link_valences  # noqa: E402
+from hydra_workflow.services.histidine_tautomers import (  # noqa: E402
+    HISTIDINE_RESIDUE_NAMES,
+    RING_ATOM_NAMES,
+)
 
 #: X-ray structures: one entry per anchor type (see covalent_anchor_rules.tex,
 #: section Validation, for the selection).
@@ -120,6 +128,49 @@ _BOND_ORDER = {
 }
 
 
+#: Bonds of the His ring; the written mmCIF gives all five as AROM (one HIS
+#: component for every tautomer), biotite reads them as BondType.AROMATIC.
+_HIS_RING_BONDS = (("CG", "ND1"), ("CG", "CD2"), ("ND1", "CE1"), ("CD2", "NE2"), ("CE1", "NE2"))
+
+
+def kekulize_histidines(atoms):
+    """Give every His ring with AROMATIC bonds a Kekulé form from its written
+    charges and atoms (in place): CG=CD2, CE1=N on the ring N with formal
+    charge +1, else on the ring N with no H and no non-ring heavy neighbour,
+    all other ring bonds single. A ring where this picks no single N stays as
+    it is. The check of rule H2 counts an AROMATIC bond as order 1, so a
+    substituted imidazolium N would otherwise look one bond short."""
+    bonds = atoms.bonds
+    if bonds is None:
+        return
+    charges = np.rint(np.asarray(atoms.charge, dtype=float)).astype(int)
+    starts = struc.get_residue_starts(atoms, add_exclusive_stop=True)
+    for start, stop in zip(starts[:-1], starts[1:]):
+        if str(atoms.res_name[start]) not in HISTIDINE_RESIDUE_NAMES:
+            continue
+        names = {str(atoms.atom_name[i]): int(i) for i in range(start, stop)}
+        if any(n not in names for n in RING_ATOM_NAMES):
+            continue
+        ring = {names[n] for n in RING_ATOM_NAMES}
+        ring_bond_types = []
+        for a, b in _HIS_RING_BONDS:
+            neighbours, bond_types = bonds.get_bonds(names[a])
+            ring_bond_types += [t for j, t in zip(neighbours, bond_types) if j == names[b]]
+        if len(ring_bond_types) != len(_HIS_RING_BONDS) or struc.BondType.AROMATIC not in ring_bond_types:
+            continue
+        imine_n = [n for n in ("ND1", "NE2") if charges[names[n]] == 1]
+        if not imine_n:
+            # no H and no non-ring heavy neighbour: bound only to the ring
+            imine_n = [n for n in ("ND1", "NE2")
+                       if all(int(j) in ring for j in bonds.get_bonds(names[n])[0])]
+        if len(imine_n) != 1:
+            continue
+        for a, b in _HIS_RING_BONDS:
+            double = (a, b) == ("CG", "CD2") or {a, b} == {"CE1", imine_n[0]}
+            bonds.add_bond(names[a], names[b], struc.BondType.AROMATIC_DOUBLE if double
+                           else struc.BondType.AROMATIC_SINGLE)
+
+
 def parse_label(label):
     """chain/RES number[ins]/ATOM (covalent_anchors.json) -> (chain, res_name, number, ins, atom)"""
     chain, residue, atom = label.split("/")
@@ -164,6 +215,7 @@ class Result:
                 block = pdbx.CIFFile.read(str(path)).block
                 atoms = pdbx.get_structure(block, model=1, include_bonds=True, extra_fields=["charge"])
                 apply_struct_conn_bond_orders(block, atoms)  # biotite ignores pdbx_value_order
+                kekulize_histidines(atoms)  # the His ring is written as AROM
             else:
                 atoms = strucio.load_structure(str(path), model=1, extra_fields=["charge"])
         if isinstance(atoms, struc.AtomArrayStack):
@@ -234,7 +286,8 @@ class Result:
         their hydrogens and bond orders (check of rule H2), None without bonds"""
         if self.atoms.bonds is None:
             return None
-        return sorted({self.label(w.atom) for w in check_link_valences(self.atoms)})
+        ccd_path = os.environ.get("HYDRA_CCD_PATH")
+        return sorted({self.label(w.atom) for w in check_link_valences(self.atoms, ccd_path=ccd_path)})
 
     def residue_charge(self, label):
         """Sum of the formal charges of the residue of an atom (None if absent)"""
