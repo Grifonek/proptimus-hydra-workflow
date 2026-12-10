@@ -1994,7 +1994,7 @@
     "atom": "A/FRW 246/O32",
     "anchor": "A/SER 195/OG",
     "charge": -1,
-    "message": "oxyanion of the tetrahedral adduct of A/SER 195/OG: fluoroalkyl C33, pKa 4.9 < pH 7.2, N-H donors A/GLY 193/N 2.67 A, A/SER 195/N 2.65 A",
+    "message": "oxyanion of the tetrahedral adduct of A/SER 195/OG: fluoroalkyl C33, pKa 4.9 < pH 7, N-H donors A/GLY 193/N 2.67 A, A/SER 195/N 2.65 A",
     "donors": "A/GLY 193/N 2.67 A, A/SER 195/N 2.65 A"
    },
    {

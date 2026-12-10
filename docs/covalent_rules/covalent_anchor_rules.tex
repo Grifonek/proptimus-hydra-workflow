@@ -196,9 +196,9 @@ p$K_\mathrm{a}$ fix: \R{L3} keeps both as hydroxyls and flags them, which agrees
 observed with telaprevir (7LB7) and disagrees with the oxygen without deuterium observed with BBH-1
 (7TDU), the one disagreement of the table; the version without the rules gives the same hydroxyls.
 Atoms away from the links are not decided by these rules: the phenolic oxygen of the chromophore of
-photoactive yellow protein (2ZOI) keeps the state of the ligand step, at pH 7.2 a phenolate (the
-class value of Dimorphite-DL for phenols is 7.07; a phenol at pH 7.0), and the deposited model has no
-deuterium on it (those next to it are modelled on Glu46 and Tyr42).
+photoactive yellow protein (2ZOI) keeps the state of the ligand step, a phenol at pH 7.0 (the class
+value of Dimorphite-DL for phenols is 7.07), whereas the deposited model has no deuterium on it (those
+next to it are modelled on Glu46 and Tyr42).
 \input{generated/neutron.tex}
 
 \subsection{Effect on X-ray structures}
@@ -209,8 +209,8 @@ count of \valdiffer{} atoms of anchored groups and partner residues differ from 
 step. Atoms at protein--hetero bonds whose charge disagrees with their hydrogens and bond orders in the
 written result: \valvalwith{} with the step, \valvalwithout{} without it. The rules issued \valwarnings{}
 warnings, the valence check \R{H2} \valhtwo{}. Commit \texttt{ce29a87} also lacks fixes of other steps made
-since, so some differences do not come from the rules (the charges of the heme of 1CXP, of FAD N3 of
-1WVF and of PLP of 2W8T). The written mmCIF gives the five bonds of every His ring as aromatic, because
+since, so some differences do not come from the rules (the charges of the heme of 1CXP and of PLP of
+2W8T). The written mmCIF gives the five bonds of every His ring as aromatic, because
 all tautomers share one HIS component; before the check the validation gives each such ring the Kekulé
 structure of its written charges (CG=CD2, and CE1=N on the ring N with formal charge $+1$ or, in a neutral
 His, on the ring N with neither hydrogen nor substituent), so that a substituted imidazolium N is not
@@ -248,7 +248,9 @@ donors; for $\alpha$-thrombin with D-Phe-Pro-Arg chloromethyl ketone (1PPB)~\sbi
 trypsin, the hemiketal hydroxyl (p$K_\mathrm{a}$ 7.88--8.67, above the pH of the run) without a fluoroalkyl
 substituent but with the two donors of the oxyanion hole, and the imidazolium of His57 alkylated at NE2.
 His57 of the trifluoromethyl ketone complexes is protonated as well, but it is not an anchor: its state
-comes from the protein step and is listed for information only.
+comes from the protein step and is listed for information only. The expectations were written for the
+first run at pH 7.2 and are kept unchanged (their hash is checked), so the expected 1PPB state in
+Table~\ref{tab:literature} names pH 7.2; at pH 7.0 the hydroxyl is expected all the more.
 
 All \litstateagree{} atoms of Table~\ref{tab:literature} have the expected state. In the
 trifluoromethyl ketone complexes \R{L1} turns the ketone into the hemiketal, \R{L3} finds the fluoroalkyl
@@ -258,7 +260,7 @@ finds the hydrogen bond of His57 ND1 to Asp102 (2.71~Å) and gives the imidazoli
 oxygen is a hydroxyl. The structural expectation is not met there (\litstructureagree{} of \litstructure{}
 adduct oxygens agree): \R{L3} counts one donor, Ser195 N (3.16~Å), because Gly193 N lies 3.22~Å from the
 oxygen, 0.02~Å beyond the limit of a moderate hydrogen bond, although its N--H points at the oxygen
-(18°); kallikrein~7 (2QXI) has the same geometry (3.22~Å, 28°). At the pH of the run (7.2) the
+(18°); kallikrein~7 (2QXI) has the same geometry (3.22~Å, 28°). At the pH of the run (7.0) the
 p$K_\mathrm{a}$ (7.9) keeps these oxygens hydroxyls whatever the donors; above it the rule would keep
 them hydroxyls, whereas the NMR studies of trypsin and chymotrypsin find the oxyanion. The limit was not
 changed after this test.
@@ -309,8 +311,9 @@ declared in \texttt{\_struct\_conn}, both atoms without alternate locations, a l
 were excluded (4EIC was added to the regression inputs later). Every link of a type found in a selected entry is checked: it must be an anchor of \R{D1},
 the atoms at the link must have formal charges that agree with their hydrogens and bond orders in the
 written result (the check of \R{H2}), and the bond orders, hydrogens and charges must be those of its type.
-The workflow ran with the parameters of the regression check on the CIF files, at pH 7.2, the default
-of the workflow, in the first run and for the results given here.
+The workflow ran with the parameters of the regression check on the CIF files: at pH 7.2, the default
+at that time, in the first run, and at pH 7.0 with the rules of this document for the results given
+here.
 
 Of the checks of the \extlinks{} links in \extentries{} entries, \extpassed{} passed, \extfailed{}
 failed and \extna{} did not apply (the valence at the \R{P10} links, whose chemistry no rule covers);

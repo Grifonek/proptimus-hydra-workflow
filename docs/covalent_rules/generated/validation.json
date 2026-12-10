@@ -457,17 +457,18 @@
     "new_order": "double"
    }
   ],
-  "charge_changes": 1,
-  "charge_changes_unique": 1,
+  "charge_changes": 2,
+  "charge_changes_unique": 2,
   "charge_changes_atoms": [
-   "A/PLP 1265/N1"
+   "A/PLP 1265/N1",
+   "A/PLP 1265/O3"
   ],
   "rules": [
    "P6"
   ],
   "histidines": [],
-  "hydrogens_differ": 3,
-  "hydrogens_differ_unique": 3,
+  "hydrogens_differ": 4,
+  "hydrogens_differ_unique": 4,
   "residue_charges": [
    {
     "residue": "A/LYS 265",
@@ -480,7 +481,7 @@
    {
     "residue": "A/PLP 1265",
     "with": -2,
-    "without": -3
+    "without": -2
    }
   ],
   "valence_errors_with": [],
@@ -491,7 +492,8 @@
   "hydride_warnings_without": 0,
   "differ_by_category": {
    "Lys NZ": 1,
-   "partner": 2
+   "partner": 2,
+   "other": 1
   }
  },
  {
@@ -741,17 +743,15 @@
    "FAD"
   ],
   "bond_changes": [],
-  "charge_changes": 1,
-  "charge_changes_unique": 1,
-  "charge_changes_atoms": [
-   "A/FAD 599/N3"
-  ],
+  "charge_changes": 0,
+  "charge_changes_unique": 0,
+  "charge_changes_atoms": [],
   "rules": [
    "P8"
   ],
   "histidines": [],
-  "hydrogens_differ": 1,
-  "hydrogens_differ_unique": 1,
+  "hydrogens_differ": 0,
+  "hydrogens_differ_unique": 0,
   "residue_charges": [
    {
     "residue": "A/TYR 384",
@@ -764,7 +764,7 @@
    {
     "residue": "A/FAD 599",
     "with": -2,
-    "without": -3
+    "without": -2
    }
   ],
   "valence_errors_with": [],
@@ -772,10 +772,8 @@
   "warnings": 0,
   "h2_warnings": 0,
   "hydride_warnings_with": 0,
-  "hydride_warnings_without": 1,
-  "differ_by_category": {
-   "partner": 1
-  }
+  "hydride_warnings_without": 0,
+  "differ_by_category": {}
  },
  {
   "pdb": "3KAN",

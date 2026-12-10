@@ -1,5 +1,5 @@
 {
- "commit": "ee96e287948efda19335c32a11c96076c49c35a1",
+ "commit": "9cb2bfbff251e4bf46a2c7b64ad73beb0031759e",
  "comparator": "the same commit with the metal-site step bypassed (python_without_rules)",
  "bootstrap": {
   "resamples": 10000,
@@ -134,28 +134,28 @@
  "noncoord_all": 1,
  "with_uninformative": {
   "n": 232,
-  "b": 33,
+  "b": 34,
   "c": 2,
-  "both_right": 193,
+  "both_right": 192,
   "both_wrong": 4,
   "correct_with": 226,
-  "correct_without": 195,
+  "correct_without": 194,
   "acc_with": 97.41,
-  "acc_without": 84.05,
-  "diff": 13.36,
-  "mcnemar_p": 3.6729034036397934e-08,
+  "acc_without": 83.62,
+  "diff": 13.79,
+  "mcnemar_p": 1.941225491464138e-08,
   "bootstrap": {
    "a": [
     94.59,
     99.3
    ],
    "b": [
-    73.51,
-    92.13
+    73.25,
+    91.63
    ],
    "diff": [
-    5.24,
-    24.04
+    5.77,
+    24.35
    ]
   }
  },

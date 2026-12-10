@@ -20,9 +20,9 @@ baseline:
   C-terminus COO-; Cys and Tyr neutral;
 * split: groups with a titratable heavy atom within 3.0 A of a metal vs farther.
 
-Two settings: A, the regression tree at pH 7.2 (``--with``); B, the tree at each
+Two settings: A, the regression tree at pH 7.0 (``--with``); B, the tree at each
 entry's crystal growth pH (``--crystal``, run_validation_trees.sh crystal-ph;
-``_exptl_crystal_grow.pH`` of the deposited file, no pD correction, 7.2 where
+``_exptl_crystal_grow.pH`` of the deposited file, no pD correction, 7.0 where
 none is recorded). Accuracies and HYDRA - naive differences with the cluster
 bootstrap over the 21 entries of validation.py. Results: ``generated/pipeline.json``.
 
@@ -56,7 +56,7 @@ from validation import (
 )
 
 NEAR_METAL = 3.0  # A
-DEFAULT_PH = 7.2
+DEFAULT_PH = 7.0
 GROUPS = ("His", "Asp/Glu", "Lys", "Cys", "Tyr", "Arg", "N-terminus", "C-terminus")
 SIDE_CHAINS = {
     "HIS": ("His", ("ND1", "NE2")),
@@ -70,7 +70,7 @@ SIDE_CHAINS = {
 #: Naive state: hydrogens per group (His: H on (ND1, NE2)).
 NAIVE = {"His": (False, True), "Asp/Glu": 0, "Lys": 3, "Cys": 1, "Tyr": 1, "Arg": 5,
          "N-terminus": 3, "C-terminus": 0}
-SETTINGS = {"A": "pH 7.2", "B": "crystal pH"}
+SETTINGS = {"A": "pH 7.0", "B": "crystal pH"}
 
 
 def residues(deposited):
@@ -199,7 +199,7 @@ def summarise(items_by_entry, setting, informative_only):
 def main():
     parser = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     parser.add_argument("--with", dest="with_tree", required=True,
-                        help="output tree of run_workflow.sh (pH 7.2)")
+                        help="output tree of run_workflow.sh (pH 7.0)")
     parser.add_argument("--crystal", dest="crystal_tree", required=True,
                         help="output tree of run_validation_trees.sh crystal-ph")
     args = parser.parse_args()
