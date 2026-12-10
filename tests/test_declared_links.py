@@ -209,12 +209,12 @@ class IncompleteHeteroResidueTest(unittest.TestCase):
     """The warning of the ligand step for a hetero residue that lacks heavy
     atoms of its CCD component (ethanol EOH: C1, C2, O)."""
 
-    def warnings(self, structure):
+    def warnings(self, structure, ligands=("EOH",)):
         from hydra_workflow.services.logger_services import logger
 
         logger.start_run()
         count = HydrideService(output_path=".", ccd_path=CCD_PATH)._log_incomplete_hetero_residues(
-            structure, {"EOH": {"source_tool": "CCD"}}
+            structure, {name: {"source_tool": "CCD"} for name in ligands}
         )
         messages = [event["message"] for event in logger._events if event["level"] == "WARNING"]
         self.assertEqual(count, len(messages))
@@ -251,11 +251,39 @@ class IncompleteHeteroResidueTest(unittest.TestCase):
     def test_deuterium_is_not_a_heavy_atom(self):
         from hydra_workflow.services.hydride_services import _component_heavy_atoms
 
-        self.assertEqual(set(_component_heavy_atoms("DOD", CCD_PATH)), {"O"})
+        self.assertEqual(set(_component_heavy_atoms("DOD", CCD_PATH)[0]), {"O"})
 
     def test_residue_outside_the_ligand_step_is_not_reported(self):
         gly = residue("GLY", 4, [("CA", "C", [0.0, 0.0, 0.0])])
         self.assertEqual(self.warnings(gly), [])
+
+    def test_component_whose_atoms_cannot_be_named_is_reported_once(self):
+        from unittest import mock
+
+        from hydra_workflow.services.hydride_services import _component_heavy_atoms
+
+        structure = self.ethanol([("C2", "C", [0.0, 0.0, 0.0]), ("C1", "C", [1.5, 0.0, 0.0])])
+        second = self.ethanol([("C2", "C", [5.0, 0.0, 0.0]), ("C1", "C", [6.5, 0.0, 0.0])])
+        second.res_id[:] = 6
+        _component_heavy_atoms.cache_clear()
+        self.addCleanup(_component_heavy_atoms.cache_clear)
+        with mock.patch(
+            "hydra_workflow.services.hydride_services.sdf_atom_names",
+            return_value=(None, "test reason"),
+        ):
+            messages = self.warnings(structure + second)
+        self.assertEqual(messages, [
+            "Component EOH was not checked for missing atoms: its atoms could not be named "
+            "from the pinned CCD (test reason)."
+        ])
+
+    def test_component_not_in_the_ccd_is_reported_once(self):
+        # ZZZZZ: no component of the CCD has this name
+        first = residue("ZZZZZ", 5, [("C1", "C", [0.0, 0.0, 0.0])], hetero=True)
+        second = residue("ZZZZZ", 6, [("C1", "C", [5.0, 0.0, 0.0])], hetero=True)
+        self.assertEqual(self.warnings(first + second, ligands=("ZZZZZ",)), [
+            "Component ZZZZZ was not checked for missing atoms: not in the pinned CCD."
+        ])
 
 
 class OxtCarbonylTest(unittest.TestCase):
