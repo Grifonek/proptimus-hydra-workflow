@@ -210,10 +210,11 @@ step. Atoms at protein--hetero bonds whose charge disagrees with their hydrogens
 written result: \valvalwith{} with the step, \valvalwithout{} without it. The rules issued \valwarnings{}
 warnings, the valence check \R{H2} \valhtwo{}. Commit \texttt{ce29a87} also lacks fixes of other steps made
 since, so some differences do not come from the rules (the charges of the heme of 1CXP, of FAD N3 of
-1WVF and of PLP of 2W8T). The atoms with the step are His ND1 of the substituted histidines of 2QXI and
-3I03: the rules give the right charges and hydrogens, but the final hydrogen step writes the bond orders
-of the ring for an unsubstituted His, so the ring N has one bond too few in the written result (the
-same holds for every substituted His of the extended set, Section~\ref{sec:ext}).
+1WVF and of PLP of 2W8T). The written mmCIF gives the five bonds of every His ring as aromatic, because
+all tautomers share one HIS component; before the check the validation gives each such ring the Kekulé
+structure of its written charges (CG=CD2, and CE1=N on the ring N with formal charge $+1$ or, in a neutral
+His, on the ring N with neither hydrogen nor substituent), so that a substituted imidazolium N is not
+counted one bond short. The check compares the hydrogens of aromatic ring carbons with the pinned CCD.
 \input{generated/validation.tex}
 
 \subsection{Literature test of rule L3}
@@ -249,9 +250,7 @@ substituent but with the two donors of the oxyanion hole, and the imidazolium of
 His57 of the trifluoromethyl ketone complexes is protonated as well, but it is not an anchor: its state
 comes from the protein step and is listed for information only.
 
-All \litstateagree{} atoms of Table~\ref{tab:literature} have the expected state; in 1PPB the written
-bond orders of the alkylated His57 fail the valence check (see the substituted histidines in
-Section~\ref{sec:ext}). In the
+All \litstateagree{} atoms of Table~\ref{tab:literature} have the expected state. In the
 trifluoromethyl ketone complexes \R{L1} turns the ketone into the hemiketal, \R{L3} finds the fluoroalkyl
 group and the two N--H donors of the oxyanion hole (Gly193 N and Ser195 N, 2.57--2.75~Å) and gives the
 oxyanion, and His57, which the protein step decides, is an imidazolium, as measured. In thrombin \R{P2}
@@ -344,12 +343,6 @@ remaining failures:
   alternate locations and overlap each other. In chains B--D \R{D1} accepts the bond to the pyruvate
   and \R{P6} makes the Schiff base; the bond to RSH is not an anchor, so the checks of the type (two
   substituents) fail; in chain A neither bond is an anchor and Lys155 stays an amine.
-\item \emph{Substituted histidines} (all \R{P3} links of the flavin and other His types, and 2B5Z): the
-  rules give the expected charges and hydrogens (the checks of the rule and of the encoding pass), but
-  the final hydrogen step of the workflow writes the bond orders of the ring as for an unsubstituted
-  His, so the ring N has one bond too few in the written result and the valence check fails. These
-  checks passed with the rules on the workflow before their port (commit \texttt{f8625f2}); the defect
-  came with the port and is not a decision of the rules.
 \item Two runs failed outside the step: 4WX4 in MoleculeKit (``Unable to find residue VAL 1 C after
   preparation'', as 9LPV) and 8VJP, whose five-character component name A1AJE cannot be written to the
   PDB-format intermediate files of the workflow.
@@ -360,7 +353,7 @@ of cathepsins and cruzipain), the tetrahedral branch of \R{L1} for aldehyde addu
 the regression inputs since 4EIC was added to them), the
 \R{L3} hydroxyl decided by the p$K_\mathrm{a}$ and the flagged hemithioacetal, the neutral His of \R{P3},
 the neutral His substituted on ND1 (8$\alpha$-N1-histidyl flavins: ND1~$+1$ / NE2~$-1$, no hydrogen on
-either N; the written bond orders fail the valence check, see above) and \R{P10} (among its four entries the boronate of Lys484 of 7ATM, whose
+either N) and \R{P10} (among its four entries the boronate of Lys484 of 7ATM, whose
 boron \R{L4} makes a boronate); the dialkylated Lys of 2B5Z is an ammonium (\R{P5}). \covnoreal{} branches
 have no deposited example in either set: no searched entry has a His bound to a ligand whose other ring N
 coordinates a metal (\R{P1}), an imidazolium decided by the p$K_\mathrm{a}$ of \R{P3}, a His with both

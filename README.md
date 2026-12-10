@@ -1372,7 +1372,7 @@ its expectations and selection) and on the literature test of rule L3: `generate
 `extended.json`.
 
 ```bash
-python docs/covalent_rules/validation.py --with test_structures/after \
+HYDRA_CCD_PATH=... python docs/covalent_rules/validation.py --with test_structures/after \
     --without test_structures/reference/ce29a87
 python docs/covalent_rules/sensitivity.py --tree test_structures/after
 PH=7.2 python docs/covalent_rules/extended_validation.py --tree /tmp/cov-extended --run \

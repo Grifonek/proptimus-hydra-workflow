@@ -51,9 +51,7 @@
     "without": 0
    }
   ],
-  "valence_errors_with": [
-   "A/HIS 57/ND1"
-  ],
+  "valence_errors_with": [],
   "valence_errors_without": [
    "A/HIS 57/ND1"
   ],
@@ -107,9 +105,7 @@
     "without": 0
    }
   ],
-  "valence_errors_with": [
-   "A/HIS 47/ND1"
-  ],
+  "valence_errors_with": [],
   "valence_errors_without": [
    "A/HIS 47/ND1",
    "A/HIS 47/NE2"

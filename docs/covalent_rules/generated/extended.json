@@ -1,5 +1,5 @@
 {
- "tree": "/home/maxous/programko/muni_dev/hydra-tmp-65/E_cov",
+ "tree": "/home/maxous/programko/muni_dev/hydra-78/E_cov",
  "expectations_sha256": "9797a466d20d04008b12447b897f551f015a12cd1fc64483abe4a9562029fbc4",
  "expectations_unchanged_since_selection": true,
  "selection_date": "2026-12-05",
@@ -268,9 +268,7 @@
    ],
    "outside_rules": [],
    "h2_warnings": [],
-   "valence_errors": [
-    "H/HIS 57/ND1"
-   ],
+   "valence_errors": [],
    "agrees": false
   }
  ],
@@ -459,46 +457,9 @@
    ],
    "links": 5,
    "checks": {
-    "passed": 25,
-    "failed": 5
+    "passed": 30
    },
-   "failures": [
-    {
-     "pdb": "2VFR",
-     "protein": "A/HIS 46/ND1",
-     "partner": "A/FAD 1418/C8M",
-     "check": "valence",
-     "detail": "A/HIS 46/ND1"
-    },
-    {
-     "pdb": "3FW9",
-     "protein": "A/HIS 104/ND1",
-     "partner": "A/FAD 1/C8M",
-     "check": "valence",
-     "detail": "A/HIS 104/ND1"
-    },
-    {
-     "pdb": "7ZZK",
-     "protein": "A/HIS 64/ND1",
-     "partner": "A/FAD 602/C8M",
-     "check": "valence",
-     "detail": "A/HIS 64/ND1"
-    },
-    {
-     "pdb": "7ZZK",
-     "protein": "B/HIS 64/ND1",
-     "partner": "B/FAD 602/C8M",
-     "check": "valence",
-     "detail": "B/HIS 64/ND1"
-    },
-    {
-     "pdb": "9KP8",
-     "protein": "A/HIS 373/ND1",
-     "partner": "A/FAD 501/C8M",
-     "check": "valence",
-     "detail": "A/HIS 373/ND1"
-    }
-   ]
+   "failures": []
   },
   "his_ne2_flavin": {
    "entries": [
@@ -509,46 +470,9 @@
    ],
    "links": 5,
    "checks": {
-    "passed": 25,
-    "failed": 5
+    "passed": 30
    },
-   "failures": [
-    {
-     "pdb": "2F5V",
-     "protein": "A/HIS 167/NE2",
-     "partner": "A/FAD 1625/C8M",
-     "check": "valence",
-     "detail": "A/HIS 167/ND1"
-    },
-    {
-     "pdb": "3FDY",
-     "protein": "A/HIS 167/NE2",
-     "partner": "A/FAD 801/C8M",
-     "check": "valence",
-     "detail": "A/HIS 167/ND1"
-    },
-    {
-     "pdb": "4H7U",
-     "protein": "A/HIS 103/NE2",
-     "partner": "A/FED 801/C8M",
-     "check": "valence",
-     "detail": "A/HIS 103/ND1"
-    },
-    {
-     "pdb": "7PBG",
-     "protein": "A/HIS 395/NE2",
-     "partner": "A/FAD 601/C8M",
-     "check": "valence",
-     "detail": "A/HIS 395/ND1"
-    },
-    {
-     "pdb": "7PBG",
-     "protein": "B/HIS 395/NE2",
-     "partner": "B/FAD 601/C8M",
-     "check": "valence",
-     "detail": "B/HIS 395/ND1"
-    }
-   ]
+   "failures": []
   },
   "his_metal": {
    "entries": [],
@@ -566,44 +490,16 @@
    ],
    "links": 5,
    "checks": {
-    "passed": 16,
-    "failed": 5
+    "passed": 20,
+    "failed": 1
    },
    "failures": [
-    {
-     "pdb": "2B5Z",
-     "protein": "A/HIS 15/NE2",
-     "partner": "A/BGS 151/CS",
-     "check": "valence",
-     "detail": "A/HIS 15/ND1"
-    },
-    {
-     "pdb": "2GZ5",
-     "protein": "A/HIS 212/NE2",
-     "partner": "A/OVA 480/C11",
-     "check": "valence",
-     "detail": "A/HIS 212/ND1"
-    },
-    {
-     "pdb": "2X5X",
-     "protein": "A/HIS 306/NE2",
-     "partner": "A/SO2 1349/S",
-     "check": "valence",
-     "detail": "A/HIS 306/ND1"
-    },
     {
      "pdb": "8VJP",
      "protein": "A/HIS 252/NE2",
      "partner": "A/A1AJE 401/SDQ",
      "check": "run",
      "detail": "run failed or missing"
-    },
-    {
-     "pdb": "9I24",
-     "protein": "H/HIS 57/NE2",
-     "partner": "H/0GJ 305/C3",
-     "check": "valence",
-     "detail": "H/HIS 57/ND1"
     }
    ]
   },
@@ -1856,8 +1752,8 @@
        "detail": "anchor"
       },
       "valence": {
-       "passed": false,
-       "detail": "A/HIS 15/ND1"
+       "passed": true,
+       "detail": "none"
       },
       "his_rule": {
        "passed": true,
@@ -2327,8 +2223,8 @@
        "detail": "anchor"
       },
       "valence": {
-       "passed": false,
-       "detail": "A/HIS 167/ND1"
+       "passed": true,
+       "detail": "none"
       },
       "his_rule": {
        "passed": true,
@@ -2381,8 +2277,8 @@
        "detail": "anchor"
       },
       "valence": {
-       "passed": false,
-       "detail": "A/HIS 212/ND1"
+       "passed": true,
+       "detail": "none"
       },
       "his_rule": {
        "passed": true,
@@ -2435,8 +2331,8 @@
        "detail": "anchor"
       },
       "valence": {
-       "passed": false,
-       "detail": "A/HIS 46/ND1"
+       "passed": true,
+       "detail": "none"
       },
       "his_rule": {
        "passed": true,
@@ -2489,8 +2385,8 @@
        "detail": "anchor"
       },
       "valence": {
-       "passed": false,
-       "detail": "A/HIS 306/ND1"
+       "passed": true,
+       "detail": "none"
       },
       "his_rule": {
        "passed": true,
@@ -2967,8 +2863,8 @@
        "detail": "anchor"
       },
       "valence": {
-       "passed": false,
-       "detail": "A/HIS 167/ND1"
+       "passed": true,
+       "detail": "none"
       },
       "his_rule": {
        "passed": true,
@@ -3029,8 +2925,8 @@
        "detail": "anchor"
       },
       "valence": {
-       "passed": false,
-       "detail": "A/HIS 104/ND1"
+       "passed": true,
+       "detail": "none"
       },
       "his_rule": {
        "passed": true,
@@ -3899,8 +3795,8 @@
        "detail": "anchor"
       },
       "valence": {
-       "passed": false,
-       "detail": "A/HIS 103/ND1"
+       "passed": true,
+       "detail": "none"
       },
       "his_rule": {
        "passed": true,
@@ -4819,8 +4715,8 @@
        "detail": "anchor"
       },
       "valence": {
-       "passed": false,
-       "detail": "A/HIS 395/ND1"
+       "passed": true,
+       "detail": "none"
       },
       "his_rule": {
        "passed": true,
@@ -4856,8 +4752,8 @@
        "detail": "anchor"
       },
       "valence": {
-       "passed": false,
-       "detail": "B/HIS 395/ND1"
+       "passed": true,
+       "detail": "none"
       },
       "his_rule": {
        "passed": true,
@@ -4964,8 +4860,8 @@
        "detail": "anchor"
       },
       "valence": {
-       "passed": false,
-       "detail": "A/HIS 64/ND1"
+       "passed": true,
+       "detail": "none"
       },
       "his_rule": {
        "passed": true,
@@ -5001,8 +4897,8 @@
        "detail": "anchor"
       },
       "valence": {
-       "passed": false,
-       "detail": "B/HIS 64/ND1"
+       "passed": true,
+       "detail": "none"
       },
       "his_rule": {
        "passed": true,
@@ -5158,8 +5054,8 @@
        "detail": "anchor"
       },
       "valence": {
-       "passed": false,
-       "detail": "H/HIS 57/ND1"
+       "passed": true,
+       "detail": "none"
       },
       "his_rule": {
        "passed": true,
@@ -5216,8 +5112,8 @@
        "detail": "anchor"
       },
       "valence": {
-       "passed": false,
-       "detail": "A/HIS 373/ND1"
+       "passed": true,
+       "detail": "none"
       },
       "his_rule": {
        "passed": true,
