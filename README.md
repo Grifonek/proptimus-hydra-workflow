@@ -1161,7 +1161,9 @@ A byte-identical result keeps its errors too, so `check_invariants.py [TREE]` (d
 
 The thresholds are loose on purpose: this is an impossibility check, not a clash score. Clashes
 exclude bonded pairs, 1–3 pairs (metal coordination bonds do not count) and every pair with a metal. Bonds of a CIF result come from
-`_chem_comp_bond` and `_struct_conn`; a PDB result has no bond orders and CONECT only for HETATM, so
+`_chem_comp_bond` and `_struct_conn`, whose `pdbx_value_order` (e.g. the C=N of a Schiff base) is
+applied with `apply_struct_conn_bond_orders` because biotite reads every link as single; a PDB
+result has no bond orders and CONECT only for HETATM, so
 its bonds are the templates of the CCD bundled with biotite (`connect_via_residue_names`) plus
 CONECT. Peptide and phosphodiester links join residues that are consecutive by `label_seq_id` (CIF)
 or by their order in a PDB chain, also across a numbering skip. Bonds are never inferred from

@@ -76,6 +76,7 @@ from scipy.spatial import cKDTree
 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parent))
+from hydra_workflow.contract import apply_struct_conn_bond_orders  # noqa: E402
 from hydra_workflow.services.metal_protonation.data import METAL_CLASS  # noqa: E402
 
 KNOWN = HERE / "known_violations.tsv"
@@ -218,15 +219,17 @@ def polymer_links(atoms, sequence) -> struc.BondList:
 
 
 def read_result(path: Path) -> struc.AtomArray:
-    """Model 1 of a result with its bonds: CIF from _chem_comp_bond and _struct_conn; PDB from
-    CONECT plus the templates of biotite's CCD under the CCD residue names. Polymer links follow
-    label_seq_id (CIF) or the residue order of a chain (PDB, used for clashes only)."""
+    """Model 1 of a result with its bonds: CIF from _chem_comp_bond and _struct_conn (orders from
+    pdbx_value_order, which biotite ignores); PDB from CONECT plus the templates of biotite's CCD
+    under the CCD residue names. Polymer links follow label_seq_id (CIF) or the residue order of a
+    chain (PDB, used for clashes only)."""
     with warnings.catch_warnings():
         warnings.simplefilter("ignore")
         if path.suffix == ".cif":
             block = pdbx.CIFFile.read(str(path)).block
             atoms = pdbx.get_structure(block, model=1, include_bonds=True,
                                        extra_fields=["charge"], use_author_fields=True)
+            apply_struct_conn_bond_orders(block, atoms)  # biotite ignores pdbx_value_order
             label = block["atom_site"]["label_seq_id"].as_array(str)
             if len(label) != atoms.array_length():
                 raise UsageError(f"{path}: atom_site rows do not match model 1")
