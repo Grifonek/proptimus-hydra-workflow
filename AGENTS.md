@@ -64,6 +64,7 @@ From the repository root, with the environment active:
 - `python -m compileall -q hydra_workflow`.
 - `python -c "import hydra_workflow.main, hydra_workflow.recompute, hydra_workflow.cli, hydra_workflow.contract"`.
 - `python -m unittest discover -s tests` (unittest only); every test must pass.
+- `python -m pyflakes hydra_workflow tests`; it must report nothing.
 - After a change in `hydra_workflow/` or in a dependency pin, the regression check (README,
   "Regression check"): `rm -rf test_structures/after && PY=python test_structures/run_workflow.sh`,
   then `test_structures/compare.sh`, then `python test_structures/check_invariants.py`. It passes when

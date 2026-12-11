@@ -10,7 +10,6 @@ from __future__ import annotations
 import io
 import unittest
 
-import biotite.structure as struc
 import biotite.structure.io.pdbx as pdbx
 from biotite.structure import BondType
 
