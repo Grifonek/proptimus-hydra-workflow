@@ -14,7 +14,7 @@ from hydra_workflow.services.logger_services import logger
 
 # curated ligand protonation table, shipped with the package
 LIGAND_TABLE_PATH = Path(__file__).resolve().parent.parent / "data" / "ligand_protonation_table_v1.json"
-# curated cofactor charges (issue #6), shipped with the package; takes precedence over the table above
+# curated cofactor charges, shipped with the package; takes precedence over the table above
 COFACTOR_TABLE_PATH = Path(__file__).resolve().parent.parent / "data" / "cofactor_charges_v1.json"
 COFACTOR_TABLE_KEYS = ("name", "state", "atom_charges", "total_charge", "sources", "note")
 # the cofactor table describes the state at physiological pH; outside this range each instance is warned about
@@ -324,7 +324,7 @@ class ChargesService:
         """
 
         results: dict[str, dict[str, Any]] = {}
-        # SDF records of the scanned ligands, for their bonds (issue #6)
+        # SDF records of the scanned ligands, for their bonds
         sdf_records: dict[str, str] = {}
 
         for CCD_mol_sdf in ccd_records(ccd_path, ligands_list):
@@ -349,7 +349,7 @@ class ChargesService:
                     "ligand": None,
                     "source_tool": "CCD",
                     "message": "The molecule cannot be loaded by RDKit and therefore the residue is left neutral.",
-                    # bonds only (issue #6), for residues missing from biotite's CCD
+                    # bonds only, for residues missing from biotite's CCD
                     "sdf_mol": None if mol_name in {"UNX", "UNL"} else sdf_bond_mol(CCD_mol_sdf),
                 }
                 continue
@@ -555,7 +555,7 @@ class ChargesService:
             }
 
         # the ligand's SDF molecule as the file gives its bonds: the Hydride ligand stage
-        # takes the bonds of residues missing from biotite's CCD from it (issue #6)
+        # takes the bonds of residues missing from biotite's CCD from it
         for mol_name, record in sdf_records.items():
             if mol_name in results and "sdf_mol" not in results[mol_name]:
                 results[mol_name]["sdf_mol"] = sdf_bond_mol(record)

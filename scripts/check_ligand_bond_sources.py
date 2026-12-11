@@ -1,5 +1,5 @@
 """
-Do biotite's bundled CCD and the pinned CCD SDF give the same bonds? (issue #23)
+Do biotite's bundled CCD and the pinned CCD SDF give the same bonds?
 
 The ligand step takes a residue's formal charges from the pinned CCD SDF (``HYDRA_CCD_PATH``), but the
 bonds of a residue biotite's bundled CCD knows come from biotite (``services/ligand_bonds.py``); only

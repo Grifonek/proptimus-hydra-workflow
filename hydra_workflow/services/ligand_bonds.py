@@ -1,4 +1,4 @@
-"""Bonds of ligand-step residues missing from biotite's bundled CCD (issue #6).
+"""Bonds of ligand-step residues missing from biotite's bundled CCD.
 
 Biotite gives a residue it does not know no intra-residue bonds and no
 warning. The ligand step takes the bonds of such a residue from the pinned

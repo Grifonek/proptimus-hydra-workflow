@@ -141,7 +141,7 @@ class Run:
         for index, charge in before.items():
             charges[index] = charge
         # formal_charges.npy and metal_sites.json write a neutral His with the H on ND1 as
-        # ND1 0 / NE2 0 (issue #13); the step receives the protein step's ND1 +1 / NE2 -1
+        # ND1 0 / NE2 0; the step receives the protein step's ND1 +1 / NE2 -1
         h_atoms = load_histidine_tautomers(folder / "formal_charges" / HISTIDINE_TAUTOMERS_FILENAME)
         for ring in histidine_rings(atoms):
             nd1, ne2 = ring["ND1"], ring["NE2"]
@@ -173,7 +173,7 @@ class Run:
         """Differences between a default run and the workflow's audit ([] if none)"""
         audit, index = self.audit, self.indices
         problems = []
-        # charges as metal_sites.json writes them (MetalService, issue #13)
+        # charges as metal_sites.json writes them (MetalService)
         shown = _ChargesAsWritten(self.heavy, self.charges, result.charges)
         mine = Counter((a.rule, int(index[a.atom]), shown.application(a)[1]) for a in result.applications)
         stored = Counter((a["rule"], a["atom_index"], a["new_charge"]) for a in audit["applications"])

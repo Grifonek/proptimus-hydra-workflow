@@ -30,7 +30,7 @@ from hydra_workflow.services.covalent_anchors import (
 )
 from hydra_workflow.services.histidine_tautomers import prepare_histidines
 
-#: Pinned CCD for the partner components (ADR-0004): HYDRA_CCD_PATH, or
+#: Pinned CCD for the partner components: HYDRA_CCD_PATH, or
 #: CCD/components-pub.sdf of the repository when it is not set.
 CCD_PATH = os.environ.get("HYDRA_CCD_PATH") or str(
     Path(__file__).resolve().parents[1] / "CCD" / "components-pub.sdf"

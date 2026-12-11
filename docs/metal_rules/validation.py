@@ -8,8 +8,7 @@ script compares two output trees of the same commit on the same inputs:
   test_structures/run_workflow.sh);
 * ``--without``: the same commit with only the metal-site step bypassed
   (``python_without_rules``; tree written by ``run_validation_trees.sh without``).
-  The two runs therefore differ in exactly that step. (Earlier versions of this
-  document compared against commit 0018ec7, from before the step was added.)
+  The two runs therefore differ in exactly that step.
 
 1. **Neutron structures** (inputs without their H/D atoms; the deposited files
    with H/D are in ``data/neutron``). For every metal-donor contact of

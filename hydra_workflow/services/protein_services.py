@@ -139,7 +139,7 @@ def _log_pdbfixer_additions(fixer: Any) -> None:
 
 def _log_duplicate_atoms(fixer: Any) -> None:
     """One WARNING per residue with duplicate atom names; the Biopython re-save of the
-    mmCIF keeps only the first (same for PDB and CIF inputs, issue #8)"""
+    mmCIF keeps only the first (same for PDB and CIF inputs)"""
 
     for residue in fixer.topology.residues():
         names = [atom.name for atom in residue.atoms()]
@@ -229,9 +229,9 @@ class ProteinService:
     def __init__(self, output_dir: str = "./results") -> None:
         self.output_dir = Path(output_dir)
         self.prepared_structure_path: str | None = None
-        # systemPrepare result with opt=True (issue #12), set by assign_formal_charges_to_protein
+        # systemPrepare result with opt=True, set by assign_formal_charges_to_protein
         self.optimised_structure_path: str | None = None
-        # chain chunks of the last chunked systemPrepare run (issue #8), None on the whole-structure path
+        # chain chunks of the last chunked systemPrepare run, None on the whole-structure path
         self.system_prepare_chunks: list[Chunk] | None = None
 
     def __ensure_dir(self, path: str | Path) -> None:
@@ -555,7 +555,7 @@ class ProteinService:
     def __relax_added_atoms(
         self, fixer: PDBFixer, existing_atoms: set[tuple[int, str]], cif_path: str
     ) -> None:
-        """Re-place clashing or distorted side chains added by PDBFixer and log them (#30)."""
+        """Re-place clashing or distorted side chains added by PDBFixer and log them."""
 
         added_atoms = {
             atom.index for atom in fixer.topology.atoms()
@@ -1557,12 +1557,12 @@ class ProteinService:
         """
         Assign formal charges to a structure that does not fit one systemPrepare input
         (the mmCIF intermediate): the whole-structure method run on chain chunks with a
-        context shell of cutoff_radius (Å), services/system_prepare_chunks.py (issue #8).
+        context shell of cutoff_radius (Å), services/system_prepare_chunks.py.
         The states of the chunks' core residues are merged and read as in
         __assign_charges_to_pdb.
 
         max_core_chains, chain_id_map_path: only when the chunked path is forced for
-        testing (FORCE_CHUNKS_ENV, issue #27) on the PDB intermediate.
+        testing (FORCE_CHUNKS_ENV) on the PDB intermediate.
         """
 
         self.prepared_structure_path = None
@@ -1714,7 +1714,7 @@ class ProteinService:
         runs on each residue's neighbourhood within cutoff_radius (Å).
         Hydride-masked (ligand) atoms take their charges from charges_path.
 
-        Not used since issue #8: it gave other states than the whole-structure method
+        No longer used: it gave other states than the whole-structure method
         and was 35-70x slower. Structures that do not fit one systemPrepare input use
         __assign_charges_in_chunks. Kept to compare against.
         """
@@ -2135,7 +2135,7 @@ class ProteinService:
 
         try:
             self.system_prepare_chunks = None
-            # testing only (issue #27): the chunked path for every structure
+            # testing only: the chunked path for every structure
             forced_chains = forced_chunk_chains()
             if forced_chains is not None:
                 logger.add_warning(
@@ -2155,7 +2155,7 @@ class ProteinService:
             else:
                 # the mmCIF intermediate (>= 100,000 atoms or > 62 chains), or any structure
                 # when FORCE_CHUNKS_ENV is set (testing): chain chunks;
-                # the per-residue method (__assign_charges_to_cif) is no longer used (issue #8)
+                # the per-residue method (__assign_charges_to_cif) is no longer used
                 formal_charges = self.__assign_charges_in_chunks(
                     path=structure_path,
                     hydride_mask_path=hydride_mask_path,
@@ -2166,8 +2166,8 @@ class ProteinService:
                     chain_id_map_path=chain_id_map_path,
                 )
 
-            # His states (HID/HIE/HIP) from pdb2pqr's H-bond network optimisation on a copy (issue #2);
-            # its H positions are saved for the final Hydride step (issue #12)
+            # His states (HID/HIE/HIP) from pdb2pqr's H-bond network optimisation on a copy;
+            # its H positions are saved for the final Hydride step
             optimised_path = f"{res_dir}/{OPTIMISED_STRUCTURE_FILENAME}"
             self.optimised_structure_path = None
             charges = apply_optimised_histidine_states(
@@ -2198,14 +2198,14 @@ class ProteinService:
         ccd_path: str,
         add_missing_heteroatoms: bool = False,
     ) -> str:
-        """Run a structure through PDBFixer, always as mmCIF (issue #8).
+        """Run a structure through PDBFixer, always as mmCIF.
 
         PDBFixer (https://github.com/openmm/pdbfixer) fills in missing heavy atoms. A PDB
         file is converted to the internal mmCIF first (services/internal_format.py; the
         pipeline does that before this step), so PDB and CIF take the same branch.
         Standard residues use PDBFixer's own templates. Hetero residues are completed
-        only with ``add_missing_heteroatoms`` (ADR-0004), from templates built offline
-        from the pinned CCD file ``ccd_path`` (services/ccd_templates.py, issue #26);
+        only with ``add_missing_heteroatoms``, from templates built offline
+        from the pinned CCD file ``ccd_path`` (services/ccd_templates.py);
         without it they keep their atoms and the ligand step of Hydride warns about the
         incomplete ones. Nothing is downloaded. The former PDB-only steps are kept,
         unused, in services/pdbfixer_optional.py.
@@ -2234,10 +2234,10 @@ class ProteinService:
             restore_author_chain_ids(fixer.topology, cif_for_pdbfixer)
             set_of_resnames = set([x.name for x in fixer.topology.residues()])
             if add_missing_heteroatoms:
-                # templates of nonstandard residues from the pinned CCD (issue #26)
+                # templates of nonstandard residues from the pinned CCD
                 ccd_template_names = register_ccd_templates(fixer, ccd_path)
             else:
-                # without a template PDBFixer adds nothing to a hetero residue (ADR-0004)
+                # without a template PDBFixer adds nothing to a hetero residue
                 ccd_template_names = set()
                 logger.add("Hetero residues are not completed (--add-missing-heteroatoms not set)")
 
@@ -2260,7 +2260,7 @@ class ProteinService:
                 (atom.residue.index, atom.name) for atom in fixer.topology.atoms()}
             fixer.addMissingAtoms(seed=PDBFIXER_SEED)
             self.__fix_added_oxt_geometry(fixer, added_oxt)
-            # added side chains: clashes incl. symmetry copies, distorted geometry (#30)
+            # added side chains: clashes incl. symmetry copies, distorted geometry
             self.__relax_added_atoms(fixer, existing_atoms, cif_for_pdbfixer)
             # duplicate atom names (from the input or PDBFixer): the Biopython re-save
             # below keeps the first atom of each name in a residue

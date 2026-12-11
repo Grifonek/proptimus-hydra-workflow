@@ -1,4 +1,4 @@
-"""His states (HID, HIE, HIP) and the pdb2pqr H-bond network optimisation (issues #2, #31).
+"""His states (HID, HIE, HIP) and the pdb2pqr H-bond network optimisation.
 
 The MoleculeKit patch (README) turns pdb2pqr's optimisation off (opt=False) for the
 charge runs, so they give HID for every neutral His. The state of each His is set here:
@@ -10,7 +10,7 @@ charge runs, so they give HID for every neutral His. The state of each His is se
   HBOND_ANGLE off its exterior bisector. Both ring N -> HIP; ND1 only, with no
   donor-only atom (backbone N, Lys NZ, Arg NE/NH1/NH2, Asn ND2, Gln NE2, Trp NE1) facing
   it -> HID; otherwise HIE. pdb2pqr's own choice was worse than "every His HIE" against
-  the neutron structures (docs/metal_rules, issue #31): its undecided His default to HID
+  the neutron structures (docs/metal_rules): its undecided His default to HID
   and it accepts N...acceptor contacts up to ~4.3 A;
 - a His with a ring N within METAL_DISTANCE of a metal atom, or of a symmetry copy of one
   (rule D7), keeps pdb2pqr's state (the metal-site step decides it afterwards).
@@ -20,9 +20,9 @@ His of the first two kinds held at its state (force_protonation and no_opt: no r
 optimises the rest of the H-bond network around them. Nothing is flipped in the result:
 pdb2pqr's Asn/Gln flips contradict the deuterium positions of the neutron structures.
 The prepared molecule is saved (OPTIMISED_STRUCTURE_FILENAME): the final Hydride step
-takes the H of the optimised groups from it (services/polar_hydrogens.py, issue #12).
+takes the H of the optimised groups from it (services/polar_hydrogens.py).
 A structure that does not fit one systemPrepare input is prepared in the same chain chunks
-as the charge run (services/system_prepare_chunks.py, issue #8).
+as the charge run (services/system_prepare_chunks.py).
 The formal charges of ND1/NE2 are overwritten with the encoding of
 protein_services.HISTIDINE_VARIANT_ATOM_CHARGES (HID = ND1 +1 / NE2 -1, HIE = 0 / 0,
 HIP = +1 / 0). The metal-site step runs afterwards and overrides His at metal sites.
@@ -51,7 +51,7 @@ HIS_NAMES = frozenset({"HIS", "HID", "HIE", "HIP"})
 # in formal_charges/; kept by --delete-auxiliary-files and inherited by recomputes
 OPTIMISED_STRUCTURE_FILENAME = "after_system_prepare_optimised.pdb"
 
-# geometric tautomer rule (issue #31); far-from-metal His of the neutron benchmark: 57.6 %
+# geometric tautomer rule; far-from-metal His of the neutron benchmark: 57.6 %
 # here, 56.1-58.3 % for 2.9-3.2 A and 25-35 deg
 HBOND_DISTANCE = 3.0  # Angstrom, ring N ... acceptor/donor heavy atom
 HBOND_ANGLE = 35.0  # degrees between N -> partner and the exterior bisector of the ring N

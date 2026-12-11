@@ -52,7 +52,7 @@ from hydra_workflow.services.metal_protonation.data import (
 )
 
 PH = 7.0
-#: Pinned CCD for the radical centres (ADR-0004): HYDRA_CCD_PATH, or
+#: Pinned CCD for the radical centres: HYDRA_CCD_PATH, or
 #: CCD/components-pub.sdf of the repository when it is not set.
 CCD_PATH = os.environ.get("HYDRA_CCD_PATH") or str(
     Path(__file__).resolve().parents[1] / "CCD" / "components-pub.sdf"
@@ -182,8 +182,7 @@ class MetalSiteTestCase(unittest.TestCase):
 
     @staticmethod
     def without_redox(warnings):
-        """Warnings without develop's oxidation-state dependency warnings
-        (issue #6, kept under ADR-0003)"""
+        """Warnings without the oxidation-state dependency warnings of the metal rules"""
         return [w for w in warnings if "depends on the oxidation state" not in w.message]
 
     def assertMetalChargesKept(self, result, atoms, charges):
@@ -567,8 +566,7 @@ class AnchoredDonorTest(MetalSiteTestCase):
 
 
 # ---------------------------------------------------------------------------
-# Low-occupancy ions (D6) and crystal symmetry (D7), develop's rules kept by
-# ADR-0003; not in f8625f2's tests
+# Low-occupancy ions (D6) and crystal symmetry (D7)
 # ---------------------------------------------------------------------------
 class OccupancyAndSymmetryTest(MetalSiteTestCase):
     def test_low_occupancy_ion_is_not_a_metal_centre(self):
@@ -792,7 +790,7 @@ class LigandTest(MetalSiteTestCase):
     @unittest.skipUnless(Path(CCD_PATH).is_file(), f"no pinned CCD file at {CCD_PATH}")
     def test_radical_centre(self):
         # L11: the N of nitric oxide carries no H (not an N-H donor); radical
-        # centres from the pinned CCD (ADR-0004)
+        # centres from the pinned CCD
         result = self.run_rules(with_ion(residue("NO"), "NO:N", "FE", 2, 1.75, res_name="FE2"),
                                 ccd_path=CCD_PATH)
         self.assertCharges(result, NO_N=0)

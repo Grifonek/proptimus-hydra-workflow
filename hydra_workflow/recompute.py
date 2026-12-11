@@ -130,10 +130,10 @@ def recompute(
         log_events              optional, events copied to the start of run_log.json
 
     The H of waters and of the OH/SH groups come from the inherited
-    formal_charges/after_system_prepare_optimised.pdb (issue #12). Without it (older
+    formal_charges/after_system_prepare_optimised.pdb. Without it (older
     jobs), only the water hydrogens are updated, from after_system_prepare.pdb or, failing
     that, from the result in parent_dir (the earlier run's output dir), matched through the
-    residue map and checked by the O-O distance (issue #10); heavy atoms never move. Either
+    residue map and checked by the O-O distance; heavy atoms never move. Either
     way the other hydrogens are relaxed afterwards.
     """
 
@@ -260,7 +260,7 @@ def recompute(
         source_hydride_dir = source_structure_path.parent
         chain_id_map_path = source_hydride_dir / "chain_id_map.json"
         dimorphite_charge_mask_path = source_hydride_dir / "dimorphite_charge_mask.npy"
-        # SDF ligand bonds and no-hydrogen atoms of the run (issue #6); older runs lack it
+        # SDF ligand bonds and no-hydrogen atoms of the run; older runs lack it
         ligand_bonds_path = source_hydride_dir / LIGAND_BONDS_FILENAME
         # without the prepared file (older runs), the original result (author numbering)
         # is the water-coordinate reference

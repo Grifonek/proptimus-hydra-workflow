@@ -1,4 +1,4 @@
-"""Carboxyl H and H in short contacts of heavy atoms (issue #33).
+"""Carboxyl H and H in short contacts of heavy atoms.
 
 Runs after the Hydride relax of polar_hydrogens.relax_polar_network, before the waters are
 oriented. Only the single H of an OH/SH group whose O/S has one heavy neighbour (rotatable about

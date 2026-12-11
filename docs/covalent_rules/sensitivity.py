@@ -92,7 +92,7 @@ OPTIMISED = Path("formal_charges") / OPTIMISED_STRUCTURE_FILENAME
 
 def with_histidine_states(folder, source, charges):
     """The charges the protein step returns: protein_charge_debug_full.json is written
-    before the His states are set (issues #2, #31), so they are set here as
+    before the His states are set, so they are set here as
     histidine_optimisation.apply_optimised_histidine_states sets them: H-bond geometry,
     else the variant of the saved optimised run (His near a metal)."""
     from moleculekit.molecule import Molecule

@@ -52,10 +52,10 @@ def _metal_ligand_pairs(
 
 
 # comp_id -> its intra-residue metal-ligand bonds written as metalc rows of
-# _struct_conn instead of SING in _chem_comp_bond (issue #21): the CCD
+# _struct_conn instead of SING in _chem_comp_bond: the CCD
 # Kekule form of HEM fits the porphyrinate charges of the cofactor table
 # (NA/NC -1, NB=C4B and ND=C1D 0) only without the four covalent N-Fe bonds.
-# The Fe-S clusters (issue #22): the ionic charges of the cofactor table
+# The Fe-S clusters: the ionic charges of the cofactor table
 # (S2-, Fe2+/Fe3+) fit only without the covalent Fe-S bonds of the CCD; every
 # Fe-S name pair is listed, only the bonds the structure has are moved
 _COORDINATION_BONDS = {
@@ -125,11 +125,10 @@ def write_bonds(
 ) -> None:
     """_chem_comp_bond from the final bonds; _struct_conn from the
     input rows whose partners exist (with _struct_conn_type) plus a row for
-    every other final inter-residue bond (issue #20), or, if no input row is
+    every other final inter-residue bond, or, if no input row is
     left, from the final inter-residue bonds. The bonds of
-    _COORDINATION_BONDS are written as metalc rows of _struct_conn
-    (issues #21, #22). A covale row of the input whose bond is a double or
-    triple bond in the final bond list gets that pdbx_value_order."""
+    _COORDINATION_BONDS are written as metalc rows of _struct_conn. A covale row of
+    the input whose bond is a double or triple bond in the final bond list gets that pdbx_value_order."""
 
     atom_site = block["atom_site"]
     if atoms is not None:
@@ -441,9 +440,9 @@ def _add_missing_struct_conn_rows(
 ) -> tuple[Any | None, Any | None]:
     """(struct_conn, struct_conn_type) with one row more per final
     inter-residue bond and per intra-residue coordination bond
-    (_COORDINATION_BONDS, issue #21) that no struct_conn row declares (the
+    (_COORDINATION_BONDS) that no struct_conn row declares (the
     inter-residue ones are the bonds the PDB result has as CONECT records:
-    crosslinks found by distance, diselenides, issue #20); coordination_only:
+    crosslinks found by distance, diselenides); coordination_only:
     the intra-residue coordination bonds alone. Peptide / phosphodiester
     links between adjacent canonical residues get no row, as in biotite's
     writer. conn_type_id: disulf for S-S, otherwise biotite's type for the

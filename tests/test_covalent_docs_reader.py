@@ -1,4 +1,4 @@
-"""docs/covalent_rules/validation.py: the reader of written results (issue #78).
+"""docs/covalent_rules/validation.py: the reader of written results.
 
 The written mmCIF gives every His ring bond as AROM (biotite: BondType.AROMATIC);
 the docs reader must give the ring a Kekulé form from the written charges before

@@ -12,10 +12,10 @@ would turn such an atom into an X-H group (NO into HNO). The final hydrogen
 step gives radical centres no hydrogen.
 
 The definition is the component's record in the pinned CCD file
-(``HYDRA_CCD_PATH``, ADR-0004): elements, formal charges, bonds with their
+(``HYDRA_CCD_PATH``): elements, formal charges, bonds with their
 (Kekulé) orders and hydrogens. The record has no atom names; they come from
 biotite's CCD only when it has the same atoms and bonds as the record
-(services/ccd_templates.py, issue #26), and the atoms of a residue are
+(services/ccd_templates.py), and the atoms of a residue are
 matched by these names. Atoms of canonical amino acids, water, components
 without a record in the pinned CCD and components with metals or other
 elements outside _ATOMIC_NUMBER (whose electron count the definition does

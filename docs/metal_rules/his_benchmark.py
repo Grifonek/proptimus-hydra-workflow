@@ -1,5 +1,5 @@
 """
-His states of a workflow output tree against the neutron structures (issue #2 gate).
+His states of a workflow output tree against the neutron structures (a pass/fail gate).
 
 For every His of the 21 neutron entries (``validation.NEUTRON``) with modelled H/D on
 its ring, the state of the deposited model (HID, HIE or HIP: H/D positions within
@@ -8,7 +8,7 @@ result of the CIF run (``<ID>/<ID>_cif/main_results/MAIN_RESULT.*``) and with th
 naive "every His is HIE". His with an ambiguous occupancy (0.35-0.65) or without H/D
 on both ring N are skipped. "Near a metal": a ring N within 3.0 A of a metal atom.
 
-Gate (issues #2, #31): the His agreement, overall and away from metals, at least the
+Gate: the His agreement, overall and away from metals, at least the
 naive baseline; near metals at least NEAR_METAL_MIN; both HIE and HIP predicted away
 from metals. The HIP recall is printed but not gated (at pH 7.0 PROPKA puts few of the
 neutron HIP above the pH; see metal_protonation_rules.tex).
@@ -42,7 +42,7 @@ METALS = {
 }
 HIS = ("HIS", "HID", "HIE", "HIP")
 METAL_CUTOFF = 3.0
-#: near-metal His agreement of the metal rules before issue #31; must not get worse
+#: near-metal His agreement before the geometric tautomer rule; must not get worse
 NEAR_METAL_MIN = 0.977
 
 

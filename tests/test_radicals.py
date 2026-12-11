@@ -4,7 +4,7 @@ Run from the repository root with the environment of the workflow active:
 
     python -m unittest discover -s tests
 
-The radical centres come from the pinned CCD (ADR-0004): ``HYDRA_CCD_PATH``, or
+The radical centres come from the pinned CCD: ``HYDRA_CCD_PATH``, or
 ``CCD/components-pub.sdf`` of the repository when it is not set.
 """
 

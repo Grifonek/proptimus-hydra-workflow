@@ -1,6 +1,5 @@
 """
-Compares the chunked systemPrepare path with the whole-structure path on the same structures
-(issue #27).
+Compares the chunked systemPrepare path with the whole-structure path on the same structures.
 
 Structures with >= 100,000 atoms or more than 62 chains are prepared by systemPrepare in chain
 chunks with a context shell of ``--cutoff-radius`` (hydra_workflow/services/system_prepare_chunks.py).

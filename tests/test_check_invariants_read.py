@@ -1,4 +1,4 @@
-"""read_result of test_structures/check_invariants.py keeps _struct_conn bond orders (#79).
+"""read_result of test_structures/check_invariants.py keeps _struct_conn bond orders.
 
 Run from the repository root with the environment of the workflow active:
 

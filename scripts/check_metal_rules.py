@@ -1,5 +1,5 @@
 """
-Checks of the metal-site rules on an output tree of ``test_structures/run_workflow.sh`` (issue #13).
+Checks of the metal-site rules on an output tree of ``test_structures/run_workflow.sh``.
 
 For every ``<ID>/<run>/`` of the tree with ``formal_charges/metal_sites.json``, the source structure
 of the final Hydride step (``hydride/protein_w_hs_on_ligands.*``, flips of rule P10 already applied)

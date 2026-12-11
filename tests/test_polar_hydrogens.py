@@ -1,5 +1,5 @@
 """Unit tests of the polar-hydrogen transfer from the MoleculeKit opt=True result
-(services/polar_hydrogens.transfer_optimised_hydrogens, issues #12 and #84).
+(services/polar_hydrogens.transfer_optimised_hydrogens).
 
 Run from the repository root with the environment of the workflow active:
 

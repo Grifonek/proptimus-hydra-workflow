@@ -1,4 +1,4 @@
-"""PDBFixer templates for nonstandard residues, built offline from the pinned CCD (issue #26).
+"""PDBFixer templates for nonstandard residues, built offline from the pinned CCD.
 
 PDBFixer completes a residue only from a registered template. Standard residues have
 built-in ones; every other residue name gets one here:

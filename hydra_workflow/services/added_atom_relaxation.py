@@ -1,4 +1,4 @@
-"""Relaxation of side-chain atoms added by PDBFixer (issue #30).
+"""Relaxation of side-chain atoms added by PDBFixer.
 
 PDBFixer places missing heavy atoms from its templates and minimises them with a
 soft force field that knows neither the crystal's symmetry copies nor good

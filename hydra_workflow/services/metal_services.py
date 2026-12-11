@@ -283,7 +283,7 @@ class MetalService:
                     [(identity.key(a), identity.key(b)) for flip in applied for a, b in flip.swap],
                 )
 
-            # charges as formal_charges.npy holds them (neutral His 0/0, issue #13)
+            # charges as formal_charges.npy holds them (neutral His 0/0)
             shown = _ChargesAsWritten(heavy, old, result.charges)
             _log_result(result, identity, old, shown)
             metal_sites_path = self.output_dir / "formal_charges" / METAL_SITES_FILENAME
@@ -316,7 +316,7 @@ class _ChargesAsWritten:
     NE2 -1); the final Hydride step (histidine_tautomers.prepare_histidines)
     writes it as ND1 0 / NE2 0 with the H in histidine_tautomers.json. The
     log and metal_sites.json show the written values, so they match
-    formal_charges.npy (issue #13)."""
+    formal_charges.npy."""
 
     def __init__(self, atoms: Any, old_charges: np.ndarray, new_charges: np.ndarray) -> None:
         self.old = np.asarray(old_charges, dtype=int).copy()

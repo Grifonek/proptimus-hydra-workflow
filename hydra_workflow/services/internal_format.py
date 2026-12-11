@@ -1,4 +1,4 @@
-"""The internal structure format of the pipeline (issue #8).
+"""The internal structure format of the pipeline.
 
 From PDBFixer on, every input goes through one code path in mmCIF: a PDB input is
 converted right after the input metadata are captured (``MainRunner.run``), a CIF input

@@ -26,7 +26,7 @@ from hydra_workflow.services.input_metadata import (
     save_preserved_blocks,
 )
 
-#: Pinned CCD for the component heavy atoms (ADR-0004): HYDRA_CCD_PATH, or
+#: Pinned CCD for the component heavy atoms: HYDRA_CCD_PATH, or
 #: CCD/components-pub.sdf of the repository.
 CCD_PATH = os.environ.get("HYDRA_CCD_PATH") or str(
     Path(__file__).resolve().parents[1] / "CCD" / "components-pub.sdf"

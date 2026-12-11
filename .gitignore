@@ -1,55 +1,29 @@
+# Python
 __pycache__/
 *.pyc
-
-tmp/
-results/
-
-.vscode/
-.DS_Store
-.venv/
-venv/
-
-test.py
-CCD/
-mmCIFs/
-PDBs/
-all_results/
-cif_charges/
-comparison/structures/
-pdb_charges_reff/
-
-*.txt
-*.json
-!ligand_protonation_table.json
-!hydra_workflow/data/*.json
-!docs/metal_rules/data/*.json
-!docs/metal_rules/generated/*.json
-!docs/metal_rules/data/extended/*.json
-!docs/covalent_rules/data/*.json
-!docs/covalent_rules/data/extended/*.json
-!docs/covalent_rules/generated/*.json
-*.log
-
-protein_structures/
-
-hydride_services_before_chainid1.py
-
-EXAMPLE.py
-ARGS_EXAMPLE.py
-friend_analysis_7KML/
-experiments/
-minimal_example_pdbfixer_max/
-proteiny_analyza/
-
-# packaging
 *.egg-info/
 build/
 dist/
+.venv/
+venv/
+
+# editors and OS
+.vscode/
+.idea/
+.DS_Store
+
+# logs
+*.log
 
 # regression check outputs (inputs and scripts are tracked)
-test_structures/baseline/
 test_structures/after/
 test_structures/.work/
-test_structures/ref-develop/
-test_structures/new-entries-develop/
-test_structures/reference/
+test_structures/baseline/
+
+# outputs of compare_two_structures.py
+comparison/*.json
+
+# LaTeX build files of the rule PDFs
+docs/**/*.aux
+docs/**/*.out
+docs/**/*.toc

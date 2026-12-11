@@ -1,4 +1,4 @@
-"""Default pH of the command line and of recompute (issue #66): 7.0, an explicit --ph wins."""
+"""Default pH of the command line and of recompute: 7.0, an explicit --ph wins."""
 
 import unittest
 

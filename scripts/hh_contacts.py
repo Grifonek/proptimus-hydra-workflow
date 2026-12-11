@@ -1,5 +1,5 @@
 """
-H...H contacts under 1.5 A per 1000 H: HYDRA output tree against the deposited neutron models (issue #12).
+H...H contacts under 1.5 A per 1000 H: HYDRA output tree against the deposited neutron models.
 
 The same definition is applied to both sides: first model, first altloc, D counted as H, no
 symmetry copies. The parent of an H is the nearest heavy atom within 1.3 A (an H without one is its

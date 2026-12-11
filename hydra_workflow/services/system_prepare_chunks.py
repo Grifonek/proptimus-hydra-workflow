@@ -1,4 +1,4 @@
-"""Whole-structure MoleculeKit systemPrepare on chain chunks (issue #8).
+"""Whole-structure MoleculeKit systemPrepare on chain chunks.
 
 systemPrepare hands its input to pdb2pqr as a temporary PDB file. That file holds at most
 99,999 atoms (larger serials become ``*****`` and pdb2pqr fails) and one-character chain
@@ -20,7 +20,7 @@ The prepared core residues of all chunks are merged into one molecule with the o
 chain IDs. write_prepared_molecule writes it as PDB with the full chain ID in SEGID;
 prepared_chain_ids reads it back.
 
-For testing only (issue #27), the environment variable FORCE_CHUNKS_ENV set to a positive
+For testing only, the environment variable FORCE_CHUNKS_ENV set to a positive
 integer N sends every structure through the chunked path, with at most N core chains per
 chunk, so it can be compared with the whole-structure path on the same structure
 (scripts/compare_chunked_path.py). It is not a CLI option and the web app never sets it.

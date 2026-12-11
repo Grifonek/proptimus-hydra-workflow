@@ -1,4 +1,4 @@
-"""Bonds between residues (issue #7).
+"""Bonds between residues.
 
 The bond list Hydride gets holds inter-residue bonds from three trusted sources:
 
@@ -10,7 +10,7 @@ The bond list Hydride gets holds inter-residue bonds from three trusted sources:
 - a narrow class of crosslinks found by distance: Cys SG or Sec SE bonded to a
   C atom of another non-water residue (e.g. the Cys-Tyr thioether of 1GOF) or
   to the SG / SE of another Cys or Sec (diselenides and Cys-Sec S-Se bonds, e.g.
-  3U5S, issue #20; Cys-Cys disulfides are the disulfide step's).
+  3U5S; Cys-Cys disulfides are the disulfide step's).
 
 Every inter-residue bond between two non-metals is checked against the
 covalent cutoff r_cov(a) + r_cov(b) + COVALENT_TOLERANCE (Cordero 2008 radii,

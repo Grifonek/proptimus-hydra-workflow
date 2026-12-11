@@ -125,7 +125,7 @@ class MainRunner:
     @timed_step("convert_to_internal_format")
     def convert_to_internal_format(self, structure_path: str, suffix: str) -> str:
         """mmCIF copy of a PDB input (input_metadata/<stem>.internal.cif), so PDB and CIF
-        inputs take the same code path from PDBFixer on (issue #8); a CIF input is used as it is."""
+        inputs take the same code path from PDBFixer on; a CIF input is used as it is."""
 
         if suffix == "pdb":
             return pdb_to_internal_cif(structure_path, self.output_dir)
@@ -543,7 +543,7 @@ class MainRunner:
                 structure_path=prot_w_hydrogenated_ligs["full_protein"],
                 formal_charges_arr=source_formal_charges,
                 pH=pH,
-                # an unassigned ligand atom MoleculeKit gave a charge is from MoleculeKit (issue #6)
+                # an unassigned ligand atom MoleculeKit gave a charge is from MoleculeKit
                 charge_sources=unassigned_to_moleculekit(
                     prot_w_hydrogenated_ligs.get("charge_sources"), source_formal_charges
                 ),

@@ -120,7 +120,7 @@ WATER_RESIDUE_NAMES = frozenset({
     "SPC",
 })
 
-# largest O-O distance (Angstrom) between a water and its reference water (issue #10); true
+# largest O-O distance (Angstrom) between a water and its reference water; true
 # partners differ only by the 3-decimal rounding of the files, distinct waters are > 2 A apart
 WATER_OXYGEN_TOLERANCE = 0.1
 # waters named in the run log warning about unmatched waters
@@ -140,14 +140,14 @@ DECLARED_LINK_BOND_TYPES = {"doub": BondType.DOUBLE, "trip": BondType.TRIPLE}
 # (the criterion of the inter-residual correction)
 CARBONYL_OXYGEN_MAX_DISTANCE = 1.3
 
-# elements of the input hydrogens the ligand step ignores (issue #6)
+# elements of the input hydrogens the ligand step ignores
 HYDROGEN_ELEMENTS_BIOPYTHON = frozenset({"H", "D"})
 
 
 def anionic_selenium_mask(atoms: Any, charges: np.ndarray) -> np.ndarray:
     """Se atoms with a negative formal charge. Hydride's fragment library adds
     an H to a selenolate (C-Se-) as to a selenol, so these atoms are kept out
-    of its mask (issue #6); a thiolate needs no such exclusion."""
+    of its mask; a thiolate needs no such exclusion."""
 
     return (
         np.char.upper(np.char.strip(np.asarray(atoms.element).astype(str))) == "SE"
@@ -171,10 +171,10 @@ def heavy_residue_atoms(residue: Any) -> list[Any]:
 def _component_heavy_atoms(
     residue_name: str, ccd_path: str
 ) -> tuple[dict[str, frozenset[str]] | None, str]:
-    """Heavy atoms of a CCD component in the pinned CCD ``ccd_path`` (ADR-0004): atom
+    """Heavy atoms of a CCD component in the pinned CCD ``ccd_path``: atom
     name -> names of the heavy atoms bonded to it, and the reason when there are none.
     Elements and bonds come from the SDF record, the atom names from biotite's CCD when
-    it describes the same atoms and bonds (services/ccd_templates.py, issue #26).
+    it describes the same atoms and bonds (services/ccd_templates.py).
     (None, reason) when the component is unknown or its atoms cannot be named; the
     reason is "" otherwise."""
 
@@ -636,7 +636,7 @@ class HydrideService:
             if atom_1 not in used_sulfur_indices and atom_2 not in used_sulfur_indices:
                 selected_pairs.append((atom_1, atom_2))
                 used_sulfur_indices.update((atom_1, atom_2))
-                # neither declared nor bonded: found by distance only (issue #20)
+                # neither declared nor bonded: found by distance only
                 identity = _Identity(structure, short_to_original or {}, self.output_path)
                 logger.add(
                     f"Undeclared disulfide applied: {identity.label(atom_1)} - "
@@ -789,7 +789,7 @@ class HydrideService:
     ) -> int:
         """WARNINGs for the hetero residues (residues of ligands_dict) of a
         hydrogen-free structure that lack heavy atoms of their component in the
-        pinned CCD. Hetero residues are not completed by default (ADR-0004,
+        pinned CCD. Hetero residues are not completed by default (only with
         --add-missing-heteroatoms). Atoms are compared by name. A missing atom
         whose CCD neighbour is bonded to another residue gets a warning of its
         own: the link probably replaced it (leaving atom, e.g. OXT of a residue
@@ -1143,7 +1143,7 @@ class HydrideService:
         sdf_bonds: list[tuple[int, int, int]],
         topology_warned: set[str],
     ) -> None:
-        """Bonds of one residue instance from the pinned SDF molecule (issue #6).
+        """Bonds of one residue instance from the pinned SDF molecule.
 
         A multi-atom residue missing from biotite's CCD gets the bonds of the SDF
         molecule, with their orders, through the atom map of the charge
@@ -1257,7 +1257,7 @@ class HydrideService:
 
         At such a bond, charges introduced by Dimorphite-DL are reset to 0, and so are
         cofactor-table charges (cofactor_charged) when both atoms are non-metals
-        (e.g. a diselenide Sec SE; issue #6), so a bond to a metal keeps them.
+        (e.g. a diselenide Sec SE), so a bond to a metal keeps them.
 
         Biopython provides residue hierarchy and spatial search; Biotite owns the
         bond list passed to Hydride. The arrays use Biotite's atom order, so serial
@@ -1396,7 +1396,7 @@ class HydrideService:
                 continue
 
             selector.full_ids = {atom.full_id for atom in substructure_atoms}
-            # the substructure as PDB text in memory (issue #17)
+            # the substructure as PDB text in memory
             handle = io.StringIO()
             try:
                 pdbio.save(
@@ -1531,7 +1531,7 @@ class HydrideService:
                     charges[global_idx_1] = 0
                 if charged_by_dimorphite[global_idx_2]:
                     charges[global_idx_2] = 0
-                # and cofactor-table charges at a bond between two non-metals (issue #6)
+                # and cofactor-table charges at a bond between two non-metals
                 if cofactor_charged is not None and all(
                     is_non_metal_element(str(protein.element[index]).strip().upper())
                     for index in (global_idx_1, global_idx_2)
@@ -1658,7 +1658,7 @@ class HydrideService:
     ) -> list[int]:
         """Replace the water hydrogens with MoleculeKit coordinates; return the updated water H.
 
-        Only hydrogens are written, never the oxygen (issue #10). A water takes the two H of its
+        Only hydrogens are written, never the oxygen. A water takes the two H of its
         reference partner only when the partner's O lies within WATER_OXYGEN_TOLERANCE of its own O.
         prepared_structure_path: a systemPrepare result in the internal numbering
         (after_system_prepare*.pdb). result_reference_path: used when there is none, a result
@@ -1753,8 +1753,8 @@ class HydrideService:
                     )
 
                 if prepared_structure is not None:
-                    # full chain ID from SEGID when set in a prepared PDB file (chunked path,
-                    # issue #8), else the chain column; MoleculeKit fills SEGID of an mmCIF
+                    # full chain ID from SEGID when set in a prepared PDB file (chunked path),
+                    # else the chain column; MoleculeKit fills SEGID of an mmCIF
                     # from label_asym_id, so it is not used for those
                     if (
                         coordinate_source == "existing systemPrepare result"
@@ -1944,7 +1944,7 @@ class HydrideService:
         ligand_bonds_path: hydride/ligand_bonds.json of the ligand step (services/ligand_bonds.py):
         bonds set on the source structure and atoms that get no hydrogens; no file, nothing changes.
         result_water_reference_path: result of an earlier run (main_results/MAIN_RESULT.*, original
-        numbering), the water reference of a recompute without either prepared file (issue #10).
+        numbering), the water reference of a recompute without either prepared file.
         """
 
         logger.add("Adding hydrogens to full structure")
@@ -1964,7 +1964,7 @@ class HydrideService:
 
         n_atoms = protein.array_length()
 
-        # ligand bonds from the pinned CCD (issue #6): the PDB intermediate keeps them
+        # ligand bonds from the pinned CCD: the PDB intermediate keeps them
         # only as untyped CONECT records, the CIF intermediate not at all
         no_hydrogen_mask = apply_ligand_bonds(protein, load_ligand_bonds(ligand_bonds_path))
 
@@ -2031,7 +2031,7 @@ class HydrideService:
             else np.zeros(n_atoms, dtype=bool)
         )
 
-        # inter-residue bonds (issue #7): gap and over-long bonds dropped, declared
+        # inter-residue bonds: gap and over-long bonds dropped, declared
         # links (with their bond orders) and Cys/Sec crosslinks added, charges at
         # the links made consistent
         prepare_interresidue_bonds(
@@ -2051,9 +2051,9 @@ class HydrideService:
         mask = np.ones(n_atoms, dtype=bool)
         disulfide_mask = self._prepare_disulfide_bonds(protein, short_to_original)
         mask[disulfide_mask] = False
-        # ligands without bond information (issue #6)
+        # ligands without bond information
         mask[no_hydrogen_mask] = False
-        # selenolates: Hydride's library gives an anionic Se an H (issue #6)
+        # selenolates: Hydride's library gives an anionic Se an H
         mask[anionic_selenium_mask(protein, formal_charges_arr)] = False
         # radical centres of hetero residues (e.g. the N of nitric oxide, which became HNO;
         # services/radicals.py)
@@ -2214,7 +2214,7 @@ class HydrideService:
                 "Skipped MoleculeKit water coordinate update; no water detected",
                 level="INFO",
             )
-        # OH/SH hydrogens of the groups pdb2pqr optimises (issue #12)
+        # OH/SH hydrogens of the groups pdb2pqr optimises
         if use_optimised:
             try:
                 transferred_hydrogens += transfer_optimised_hydrogens(
@@ -2421,7 +2421,7 @@ class HydrideService:
         successfully_mapped_ligand_residues = []
         has_water = False
 
-        # issue #6: per-atom flags of the hydrogen-free array, the SDF bonds of
+        # per-atom flags of the hydrogen-free array, the SDF bonds of
         # residues missing from biotite's CCD and the atoms that get no hydrogens
         identity = _Identity(protein_without_hydrogens, {}, self.output_path)
         cofactor_atoms = np.zeros(n_atoms, dtype=bool)
@@ -2452,7 +2452,7 @@ class HydrideService:
 
             ligand_obj = ligands_dict[resname]
 
-            # input hydrogens are not in the hydrogen-free array (issue #6)
+            # input hydrogens are not in the hydrogen-free array
             res_atoms = heavy_residue_atoms(residue)
 
             residue_atom_indices = []
@@ -2512,7 +2512,7 @@ class HydrideService:
                     atom_map_out=atom_map,
                 )
 
-                # bonds of a residue missing from biotite's CCD, from the pinned SDF (issue #6),
+                # bonds of a residue missing from biotite's CCD, from the pinned SDF,
                 # set before the charge consistency check and the inter-residue preparation
                 self._apply_sdf_bonds(
                     protein_without_hydrogens,
@@ -2561,7 +2561,7 @@ class HydrideService:
                 continue
             first_index = residue_atom_indices[0]
 
-            # no bond information anywhere: no hydrogens, charge 0 (issue #6)
+            # no bond information anywhere: no hydrogens, charge 0
             if (
                 len(res_atoms) > 1
                 and not biotite_knows_residue(resname)
@@ -2612,7 +2612,7 @@ class HydrideService:
             for w in warnings:
                 print(w)
 
-        # inter-residue bonds (issue #7), declared links with their bond orders;
+        # inter-residue bonds, declared links with their bond orders;
         # chain IDs are the original ones here
         prepare_interresidue_bonds(
             protein_without_hydrogens,
@@ -2647,12 +2647,12 @@ class HydrideService:
             self.output_path,
             stage="ligands",
         )
-        # hetero residues are not completed by default (ADR-0004); after the links are
+        # hetero residues are not completed by default (--add-missing-heteroatoms); after the links are
         # in the bond list, so atoms replaced by a link are reported as leaving atoms
         self._log_incomplete_hetero_residues(protein_without_hydrogens, ligands_dict)
 
         # phosphates of ligand-step nucleotides (modified nucleotides) by the rule of the
-        # protein step, in place of their CCD / Dimorphite-DL charges (issue #34)
+        # protein step, in place of their CCD / Dimorphite-DL charges
         phosphate_charges = nucleic_acid_phosphate_charges(
             protein_without_hydrogens.chain_id,
             protein_without_hydrogens.res_id,
@@ -2833,7 +2833,7 @@ class HydrideService:
         np.save(str(hydride_mask_path), new_hydride_mask)
         np.save(str(charges_path), new_charges)
 
-        # SDF bonds and no-hydrogen atoms (issue #6), in the order of the saved file,
+        # SDF bonds and no-hydrogen atoms, in the order of the saved file,
         # read again by the final Hydride step of the run and of a recompute
         if sdf_bonds or no_hydrogen_atoms.any():
             mapped_bonds = [

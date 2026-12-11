@@ -1,11 +1,11 @@
-"""Charge-source labels: "Covalent rule" is appended as code 8 (ADR-0003),
+"""Charge-source labels: "Covalent rule" is appended as code 8,
 so the labels of an older charge_sources.json stay a prefix."""
 
 import unittest
 
 from hydra_workflow.services.charge_sources import CHARGE_SOURCE_LABELS, COVALENT_RULE
 
-#: labels of develop before the port of f8625f2 (codes 0-7)
+#: labels before the covalent-anchor rules were added (codes 0-7)
 DEVELOP_LABELS = (
     "MoleculeKit", "Curated table", "CCD", "Dimorphite-DL", "Manual", "Empirical rule",
     "Cofactor table", "Unassigned",

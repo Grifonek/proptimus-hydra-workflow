@@ -1,5 +1,5 @@
 """
-Fast check of the ligand-step paths no regression input reaches (issue #23).
+Fast check of the ligand-step paths no regression input reaches.
 
 Builds one input from ``inputs/1IRO/1IRO.pdb`` (rubredoxin, a few seconds per run) with three HETATM
 residues added far from the protein and from each other, runs ``python -m hydra_workflow run`` on it
@@ -63,7 +63,7 @@ BASE_INPUT = HERE / "inputs" / "1IRO" / "1IRO.pdb"
 SDF_CODE = "ZI0"  # in the pinned SDF, not in biotite's CCD
 NO_BONDS_CODE = "XAB"  # in neither
 NO_BONDS_ATOMS = (("C1", "C"), ("C2", "C"), ("O3", "O"))
-COFACTOR_CODE = "PLP"  # cofactor table entry of issue #23
+COFACTOR_CODE = "PLP"  # an entry of the cofactor table
 RDKIT_ORDERS = {Chem.BondType.SINGLE: 1, Chem.BondType.DOUBLE: 2, Chem.BondType.TRIPLE: 3}
 
 

@@ -347,14 +347,14 @@ def _aromatic_bonds(res_name: str) -> set[frozenset[str]]:
 @functools.lru_cache(maxsize=None)
 def _ccd_component(res_name: str, ccd_path: str | None):
     """Atoms of a component in the pinned CCD file ``ccd_path``
-    (``HYDRA_CCD_PATH``, ADR-0004): atom name -> (heavy neighbours ((name,
+    (``HYDRA_CCD_PATH``): atom name -> (heavy neighbours ((name,
     element, BondType), ...), number of hydrogens); None if the component is
     unknown, its atoms cannot be named or there is no CCD file.
 
     Elements, hydrogens and the (Kekule) bond orders come from the record of
     the pinned CCD. The record has no atom names and no aromatic flags: they
     come from biotite's CCD only when it has the same atoms and bonds as the
-    record (the rule of services/ccd_templates.py, issue #26); a flagged bond
+    record (the rule of services/ccd_templates.py); a flagged bond
     gets the aromatic type of its order (AROMATIC_SINGLE, AROMATIC_DOUBLE)."""
     if not ccd_path:
         return None
