@@ -28,6 +28,8 @@ import traceback
 from pathlib import Path
 from typing import Any
 
+from hydra_workflow.run_record import relative_path
+
 MANIFEST_FILENAME = "result.json"
 EXIT_MANIFEST_WRITE_FAILED = 3
 CCD_PATH_ENV = "HYDRA_CCD_PATH"
@@ -160,10 +162,6 @@ def _parser() -> argparse.ArgumentParser:
     return parser
 
 
-def _relative(output_dir: Path, path: str | Path) -> str:
-    return Path(path).resolve().relative_to(output_dir.resolve()).as_posix()
-
-
 def _as_list(values: Any) -> list[Any] | None:
     if values is None:
         return None
@@ -211,9 +209,9 @@ def _run(args: argparse.Namespace, output_dir: Path) -> dict[str, Any]:
     benchmark_path = output_dir / "analysis" / "benchmark.json"
     return {
         "status": "completed",
-        "result_path": _relative(output_dir, result["result_path"]),
-        "source_structure_path": _relative(output_dir, result["source_structure_path"]),
-        "formal_charges_path": _relative(output_dir, result["formal_charges_path"]),
+        "result_path": relative_path(output_dir, result["result_path"]),
+        "source_structure_path": relative_path(output_dir, result["source_structure_path"]),
+        "formal_charges_path": relative_path(output_dir, result["formal_charges_path"]),
         "formal_charges": _as_list(formal_charges),
         "hydride_warnings": list(result.get("hydride_warnings", [])),
         "benchmark": json.loads(benchmark_path.read_text(encoding="utf-8"))

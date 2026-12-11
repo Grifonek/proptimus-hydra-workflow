@@ -3,7 +3,7 @@
 The rules are in services/metal_protonation (registry: rules.py) and are
 documented in docs/metal_rules/metal_protonation_rules.pdf.
 
-- MetalService.assign_formal_charges_to_metal_sites: step of MainRunner.run
+- MetalService.assign_formal_charges_to_metal_sites: step of MainRunner._run_steps
   after the protein formal charges and before the final Hydride step. It
   changes the charges of metal-binding groups only (rules D, P, W, L), in the
   convention of the protein step (HID = ND1 +1 / NE2 -1), marks the changed

@@ -1,7 +1,7 @@
 """The internal structure format of the pipeline.
 
 From PDBFixer on, every input goes through one code path in mmCIF: a PDB input is
-converted right after the input metadata are captured (``MainRunner.run``), a CIF input
+converted right after the input metadata are captured (``MainRunner._run_steps``), a CIF input
 is used as it is. mmCIF, not PDB, because PDB cannot hold every structure (one-character
 chain IDs, atom serials up to 99,999).
 
@@ -23,6 +23,15 @@ def internal_cif_path(output_dir: str | Path, stem: str) -> Path:
     """input_metadata/<stem>.internal.cif: the internal copy of a PDB input (auxiliary file)."""
 
     return Path(output_dir) / "input_metadata" / f"{stem}.internal.cif"
+
+
+def to_internal_format(structure_path: str, suffix: str, output_dir: str | Path) -> str:
+    """mmCIF copy of a PDB input (input_metadata/<stem>.internal.cif), so PDB and CIF
+    inputs take the same code path from PDBFixer on; a CIF input is used as it is."""
+
+    if suffix == "pdb":
+        return pdb_to_internal_cif(structure_path, output_dir)
+    return structure_path
 
 
 def pdb_to_internal_cif(pdb_path: str | Path, output_dir: str | Path) -> str:

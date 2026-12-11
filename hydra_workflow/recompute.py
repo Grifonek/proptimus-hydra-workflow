@@ -13,7 +13,6 @@ import json
 import os
 import traceback
 from contextlib import contextmanager
-from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
@@ -21,6 +20,7 @@ import numpy as np
 import biotite.structure.io as strucio
 from Bio.PDB import MMCIFParser, PDBParser
 
+from hydra_workflow.run_record import RunRecord, relative_path
 from hydra_workflow.services.logger_services import logger
 from hydra_workflow.services.hydride_services import HydrideService
 from hydra_workflow.services.output_finalizer import OutputFinalizer
@@ -59,12 +59,6 @@ def pushd(path: Path):
         yield
     finally:
         os.chdir(previous)
-
-
-def _relative(output_dir: Path, path: str | Path) -> str:
-    """Path of a file inside output_dir, relative to it"""
-
-    return Path(path).resolve().relative_to(output_dir.resolve()).as_posix()
 
 
 def _structure_suffix(path: Path) -> str:
@@ -138,28 +132,15 @@ def recompute(
     """
 
     output_dir = output_dir.resolve()
-    run_started_at = datetime.now(timezone.utc)
-    timings: dict[str, float] = {}
-    benchmark_status = "success"
-    benchmark_error: str | None = None
+    record = RunRecord(run_id=run_id or output_dir.name, output_dir=output_dir)
     error_traceback: str | None = None
     error_detail: str | None = None
-    analysis_dir = output_dir / "analysis"
     source_structure_path: Path | None = None
     output_structure_path: Path | None = None
     charges: np.ndarray | None = None
     hydride_warnings: list[dict[str, Any]] = []
     selected_atom_indices = request.get("selected_atom_indices")
     formal_charges = request.get("formal_charges")
-
-    def timed_step(step_name: str, fn, *args, **kwargs):
-        step_start = datetime.now(timezone.utc)
-        result = fn(*args, **kwargs)
-        timings[step_name] = round(
-            (datetime.now(timezone.utc) - step_start).total_seconds(),
-            6,
-        )
-        return result
 
     try:
         if not isinstance(selected_atom_indices, list) or not isinstance(formal_charges, list):
@@ -176,7 +157,7 @@ def recompute(
         prepared_structure_path = output_dir / "formal_charges" / "after_system_prepare.pdb"
         optimised_structure_path = output_dir / "formal_charges" / OPTIMISED_STRUCTURE_FILENAME
 
-        analysis_dir.mkdir(parents=True, exist_ok=True)
+        record.analysis_dir.mkdir(parents=True, exist_ok=True)
 
         logger.start_run(
             run_id=run_id or output_dir.name,
@@ -187,14 +168,13 @@ def recompute(
         logger.add("Starting selective hydrogenation job")
 
         source_suffix = _structure_suffix(source_structure_path)
-        source_structure = timed_step(
-            "load_source_structure",
-            strucio.load_structure,
-            str(source_structure_path),
-            model=1,
-            include_bonds=True,
-            extra_fields=["b_factor", "occupancy", "charge"],
-        )
+        with record.step("load_source_structure"):
+            source_structure = strucio.load_structure(
+                str(source_structure_path),
+                model=1,
+                include_bonds=True,
+                extra_fields=["b_factor", "occupancy", "charge"],
+            )
 
         if hasattr(source_structure, "element") and source_structure.element is not None:
             source_non_h_mask = np.asarray(source_structure.element) != "H"
@@ -287,10 +267,8 @@ def recompute(
         if output_format not in {"pdb", "cif"}:
             output_format = _input_format(output_dir) or source_suffix
 
-        with pushd(output_dir):
-            hydride_result = timed_step(
-                "add_hydrogens",
-                hydride_service.add_hs_with_hydride,
+        with pushd(output_dir), record.step("add_hydrogens"):
+            hydride_result = hydride_service.add_hs_with_hydride(
                 structure_path=str(source_structure_path),
                 formal_charges_arr=charges,
                 suffix=output_format,
@@ -331,30 +309,28 @@ def recompute(
         # charges after the covalent-link correction, still aligned with the source structure
         charges = np.asarray(hydride_result["formal_charges_arr"], dtype=float)
         hydride_warnings = list(hydride_result.get("hydride_warnings", []))
-        output_structure_path = Path(
-            timed_step(
-                "finalize_output",
-                OutputFinalizer().finalize,
-                hydride_result["result_path"],
-                atom_charges=hydride_result["final_atom_charges"],
-                bonds=hydride_result["final_bonds"],
-                atom_charge_sources=hydride_result.get("final_atom_charge_sources"),
-                residue_map_path=residue_map_path(output_dir),
-                preserved_blocks_path=preserved_blocks_path(output_dir),
-                atom_b_factors_path=atom_b_factors_path(output_dir),
-                cryst1_path=cryst1_path(output_dir),
-                atom_anisotrop_path=atom_anisotrop_path(output_dir),
-                pdb_records_path=pdb_records_path(output_dir),
+        with record.step("finalize_output"):
+            output_structure_path = Path(
+                OutputFinalizer().finalize(
+                    hydride_result["result_path"],
+                    atom_charges=hydride_result["final_atom_charges"],
+                    bonds=hydride_result["final_bonds"],
+                    atom_charge_sources=hydride_result.get("final_atom_charge_sources"),
+                    residue_map_path=residue_map_path(output_dir),
+                    preserved_blocks_path=preserved_blocks_path(output_dir),
+                    atom_b_factors_path=atom_b_factors_path(output_dir),
+                    cryst1_path=cryst1_path(output_dir),
+                    atom_anisotrop_path=atom_anisotrop_path(output_dir),
+                    pdb_records_path=pdb_records_path(output_dir),
+                )
             )
-        )
 
         logger.add(
             "Selective hydrogenation completed successfully",
             result_protein_path=str(output_structure_path.resolve()),
         )
     except Exception as exc:
-        benchmark_status = "failed"
-        benchmark_error = str(exc)
+        record.fail(exc)
         error_detail = f"{type(exc).__name__}: {exc}"
         error_traceback = traceback.format_exc()
         try:
@@ -363,45 +339,34 @@ def recompute(
             pass
 
     try:
-        log_path = logger.dump_json(output_dir)
+        log_path = record.dump_run_log()
         print(f"--- Run log saved to: {log_path} ---")
     except Exception:
         pass
-    total_runtime_seconds = round((datetime.now(timezone.utc) - run_started_at).total_seconds(), 6)
-    benchmark_payload = {
-        "run_id": run_id or output_dir.name,
-        "status": benchmark_status,
-        "error": benchmark_error,
-        "total_runtime_seconds": total_runtime_seconds,
-        "step_runtime_seconds": timings,
-    }
+    benchmark_payload = record.benchmark()
     try:
-        analysis_dir.mkdir(parents=True, exist_ok=True)
-        (analysis_dir / "benchmark.json").write_text(
-            json.dumps(benchmark_payload, indent=2),
-            encoding="utf-8",
-        )
-        print(f"--- Benchmark saved to: {analysis_dir / 'benchmark.json'} ---")
+        benchmark_path = record.write_benchmark(benchmark_payload)
+        print(f"--- Benchmark saved to: {benchmark_path} ---")
     except Exception:
         pass
 
     if (
-        benchmark_status == "success"
+        record.status == "success"
         and source_structure_path is not None
         and output_structure_path is not None
         and charges is not None
     ):
         return {
             "status": "completed",
-            "result_path": _relative(output_dir, output_structure_path),
-            "source_structure_path": _relative(output_dir, source_structure_path),
+            "result_path": relative_path(output_dir, output_structure_path),
+            "source_structure_path": relative_path(output_dir, source_structure_path),
             "formal_charges": charges.tolist(),
             "hydride_warnings": hydride_warnings,
             "benchmark": benchmark_payload,
         }
     return {
         "status": "failed",
-        "error": benchmark_error or "Workflow failed",
+        "error": record.error or "Workflow failed",
         "error_detail": error_detail,
         "traceback": error_traceback,
         "benchmark": benchmark_payload,

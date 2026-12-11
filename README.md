@@ -168,8 +168,15 @@ change only backward compatibly.
 Repository layout:
 
 ```text
-hydra_workflow/          the package (cli.py, main.py, recompute.py, contract.py, services/ = pipeline steps,
-                         data/ = ligand and cofactor charge tables, dictionaries/ = PDBx/mmCIF dictionary)
+hydra_workflow/          the package:
+  cli.py                 the command line (hydra-workflow run|recompute) and the manifest
+  main.py                MainRunner: run() does the bookkeeping, _run_steps() lists the pipeline steps
+  recompute.py           hydra-workflow recompute
+  run_record.py          step timings, analysis/benchmark.json and the run log of run and recompute
+  mmcif_gate.py          the optional mmCIF validation gate (--validate-mmcif)
+  contract.py            the names the web app imports
+  services/              the pipeline steps
+  data/, dictionaries/   ligand and cofactor charge tables, PDBx/mmCIF dictionary
 tests/                   unit tests
 test_structures/         regression check (inputs, scripts, known violations)
 scripts/                 dev tools (valence, H...H contacts, metal rules, chunked path, ligand table PDF)

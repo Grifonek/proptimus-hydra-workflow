@@ -5,7 +5,7 @@ The rules are in services/covalent_anchors (registry: rules.py) and are
 documented in docs/covalent_rules/covalent_anchor_rules.pdf.
 
 - CovalentService.assign_formal_charges_to_covalent_anchors: step of
-  MainRunner.run after the protein formal charges and before the metal-site
+  MainRunner._run_steps after the protein formal charges and before the metal-site
   rules. It finds the covalent anchors (rule D1) of the source structure of
   the final Hydride step and decides the charges of the anchored protein
   groups (rules P) and of the partner atoms (rules L) in the convention of
