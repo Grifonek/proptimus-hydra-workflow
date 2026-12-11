@@ -5,20 +5,16 @@ import string
 import json
 from typing import Any
 
-from biotite.structure.io.pdb import PDBFile
 from biotite.structure import BondList, BondType
 import biotite.structure as struc
 from rdkit import Chem
 
-import hydride
 import numpy as np
 import os
-import sys
 import biotite.structure.io as strucio
 from moleculekit.molecule import Molecule
 from moleculekit.tools.preparation import systemPrepare
 
-from rdkit import Chem
 from rdkit.Chem import rdFMCS
 from Bio.PDB import NeighborSearch, PDBParser, PDBIO, Polypeptide, Select
 from Bio.PDB.Chain import Chain
@@ -1445,8 +1441,6 @@ class HydrideService:
             for bond in rdkit_bonds:
                 ba1_serial_number = bond.GetBeginAtom().GetPDBResidueInfo().GetSerialNumber()
                 ba2_serial_number = bond.GetEndAtom().GetPDBResidueInfo().GetSerialNumber()
-                ba1_zero_based_index = ba1_serial_number - 1
-                ba2_zero_based_index = ba2_serial_number - 1
 
                 # Biopython/RDKit serial numbers and Biotite atom_id values
                 # are one-based; use the same serial number for every lookup.

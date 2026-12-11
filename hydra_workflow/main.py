@@ -5,7 +5,6 @@ import numpy as np
 
 from functools import wraps
 from pathlib import Path
-from pprint import pprint
 from typing import Any, Callable
 
 from hydra_workflow.mmcif_gate import MMCIF_VALIDATION_FILENAME, check_result
@@ -674,7 +673,6 @@ class MainRunner:
                         final_result_path,
                         prot_w_hydrogenated_ligs["full_protein"],
                         result_protein["formal_charges_path"],
-                        self.output_dir / "formal_charges" / "formal_charges.json",
                         self.output_dir / "formal_charges" / "after_system_prepare.pdb",
                         self.output_dir / "formal_charges" / OPTIMISED_STRUCTURE_FILENAME,
                         self.output_dir / "formal_charges" / CHARGE_SOURCES_FILENAME,

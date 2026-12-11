@@ -182,6 +182,7 @@ compare_two_structures.py, run_pdb_cif_comparison.py, comparison/   result compa
 
 ```bash
 python -m unittest discover -s tests     # from the repository root
+python -m pyflakes hydra_workflow tests  # no unused imports or locals (pyflakes is in the dev extra)
 ```
 
 ### Regression check
