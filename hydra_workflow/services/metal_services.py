@@ -43,19 +43,22 @@ from hydra_workflow.services.charge_sources import EMPIRICAL_RULE
 from hydra_workflow.services.covalent_anchors import anchored_group_atoms
 from hydra_workflow.services.histidine_tautomers import histidine_rings
 from hydra_workflow.services.hydride_warnings import original_identity
-from hydra_workflow.services.input_metadata import (
+from hydra_workflow.output_layout import (
     atom_anisotrop_path,
     atom_b_factors_path,
     cryst1_path,
+    formal_charges_dir,
+    pdb_records_path,
+    preserved_blocks_path,
+    residue_map_path,
+)
+from hydra_workflow.services.input_metadata import (
     load_atom_occupancies,
     load_residue_lookup,
     normalize_ins_code,
     PDB_LINK_NAMES,
     PDB_LINK_RECORD,
     pdb_link_partners,
-    pdb_records_path,
-    preserved_blocks_path,
-    residue_map_path,
     struct_conn_partners,
 )
 from hydra_workflow.services.logger_services import logger, original_residue_fields
@@ -192,7 +195,7 @@ Identity = _Identity
 class MetalService:
     """Formal charges of metal-binding groups (empirical rules, see module docstring)."""
 
-    def __init__(self, output_dir: str = "./results", ccd_path: str | None = None) -> None:
+    def __init__(self, output_dir: str, ccd_path: str | None = None) -> None:
         self.output_dir = Path(output_dir)
         # pinned CCD: radical centres of hetero residues carry no hydrogen (rule L11),
         # partner components of the covalent anchors (rule P12)
@@ -286,7 +289,7 @@ class MetalService:
             # charges as formal_charges.npy holds them (neutral His 0/0)
             shown = _ChargesAsWritten(heavy, old, result.charges)
             _log_result(result, identity, old, shown)
-            metal_sites_path = self.output_dir / "formal_charges" / METAL_SITES_FILENAME
+            metal_sites_path = formal_charges_dir(self.output_dir) / METAL_SITES_FILENAME
             _write_audit(metal_sites_path, result, identity, heavy_indices, pH, neutron, shown)
         except Exception as exc:
             logger.add_exception(exc, message="Failed to assign formal charges to metal sites")

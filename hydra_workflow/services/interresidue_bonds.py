@@ -44,11 +44,8 @@ from hydra_workflow.services.histidine_tautomers import (
     HISTIDINE_RESIDUE_NAMES,
     RING_ATOM_NAMES,
 )
-from hydra_workflow.services.input_metadata import (
-    disulfides_path,
-    is_non_metal_element,
-    load_disulfides,
-)
+from hydra_workflow.output_layout import disulfides_path
+from hydra_workflow.services.input_metadata import is_non_metal_element, load_disulfides
 from hydra_workflow.services.logger_services import logger
 from hydra_workflow.services.metal_protonation.data import COVALENT_RADII, METAL_CLASS
 

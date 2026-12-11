@@ -44,7 +44,8 @@ from hydra_workflow.services.covalent_anchors import (
     check_link_valences,
     prepare_partner_bonds,
 )
-from hydra_workflow.services.input_metadata import covalent_links_path, load_covalent_links
+from hydra_workflow.output_layout import covalent_links_path, formal_charges_dir
+from hydra_workflow.services.input_metadata import load_covalent_links
 from hydra_workflow.services.logger_services import logger
 from hydra_workflow.services.metal_protonation.core import CANONICAL_AA, WATER_NAMES
 from hydra_workflow.services.metal_protonation.data import METAL_CLASS
@@ -57,7 +58,7 @@ COVALENT_ANCHORS_VERSION = 2
 class CovalentService:
     """Formal charges at covalent links (see module docstring)."""
 
-    def __init__(self, output_dir: str = "./results", ccd_path: str | None = None) -> None:
+    def __init__(self, output_dir: str, ccd_path: str | None = None) -> None:
         self.output_dir = Path(output_dir)
         # pinned CCD (HYDRA_CCD_PATH): bond orders and hydrogens of the partner
         # components, radical centres of hetero residues
@@ -125,7 +126,7 @@ class CovalentService:
                 codes[heavy_indices[changed]] = COVALENT_RULE
 
             _log_result(result, identity, old, declared_available, declared, missing)
-            path = self.output_dir / "formal_charges" / COVALENT_ANCHORS_FILENAME
+            path = formal_charges_dir(self.output_dir) / COVALENT_ANCHORS_FILENAME
             _write_audit(path, result, identity, pH, heavy_indices,
                          declared_available, declared, missing)
         except Exception as exc:

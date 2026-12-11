@@ -26,8 +26,6 @@ import numpy as np
 from hydra_workflow.services.input_metadata import HYDROGEN_ELEMENTS
 
 
-CHARGE_SOURCES_FILENAME = "charge_sources.json"
-
 MOLECULEKIT = 0
 CURATED_TABLE = 1
 CCD = 2

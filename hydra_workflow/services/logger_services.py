@@ -65,10 +65,11 @@ class GlobalLogger:
         if not silence:
             print(message, end=end)
 
-    def dump_json(self, output_dir: str | Path, filename: str = "run_log.json") -> str:
-        output_dir = Path(output_dir)
-        analysis_dir = output_dir / "analysis"
-        analysis_dir.mkdir(parents=True, exist_ok=True)
+    def dump_json(self, output_path: str | Path) -> str:
+        """Write the run log to output_path (analysis/run_log.json of a run); return its path"""
+
+        output_path = Path(output_path)
+        output_path.parent.mkdir(parents=True, exist_ok=True)
 
         payload = {
             "run_id": self._run_id,
@@ -77,7 +78,6 @@ class GlobalLogger:
             "events": self._events,
         }
 
-        output_path = analysis_dir / filename
         with open(output_path, "w", encoding="utf-8") as f:
             json.dump(payload, f, indent=2)
 

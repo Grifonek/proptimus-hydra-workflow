@@ -6,6 +6,7 @@ from collections.abc import Iterable
 from pathlib import Path
 from typing import Any
 
+import hydra_workflow.output_layout as layout
 from hydra_workflow.services.input_metadata import (
     load_atom_anisotrop,
     load_atom_b_factors,
@@ -15,7 +16,7 @@ from hydra_workflow.services.input_metadata import (
     load_preserved_categories,
     load_residue_lookup,
 )
-from hydra_workflow.services.charge_sources import CHARGE_SOURCES_FILENAME, write_charge_sources
+from hydra_workflow.services.charge_sources import write_charge_sources
 from hydra_workflow.services.logger_services import logger
 from hydra_workflow.services.output_finalizer_cif import finalize_cif
 from hydra_workflow.services.output_finalizer_pdb import finalize_pdb
@@ -46,31 +47,27 @@ class OutputFinalizer:
     def finalize(
         self,
         result_path: str | Path,
+        output_dir: str | Path,
         atom_charges: Iterable[tuple[AtomKey, float]] | None = None,
-        residue_map_path: str | Path | None = None,
-        preserved_blocks_path: str | Path | None = None,
         bonds: Iterable[BondEntry] | None = None,
-        atom_b_factors_path: str | Path | None = None,
-        cryst1_path: str | Path | None = None,
         atom_charge_sources: Iterable[tuple[AtomKey, int]] | None = None,
-        atom_anisotrop_path: str | Path | None = None,
-        pdb_records_path: str | Path | None = None,
     ) -> str:
         """
         Post-process the final result file in place and return its path.
+
+        output_dir: the run's output dir; the input metadata below are read from its
+        input_metadata/ (paths from hydra_workflow.output_layout).
 
         atom_charges: final formal charge per atom key, as returned by the
         hydride step ("final_atom_charges"). When given, the charges are
         written to the file; hydrogens and unmatched atoms get 0.
 
-        residue_map_path: input_metadata/residue_map.json of the run. When it
-        exists, the original residue numbering, insertion codes and author
+        input_metadata/residue_map.json: when it exists, the original residue numbering, insertion codes and author
         chain IDs are restored; otherwise the step is skipped. For CIF
         input, the label_asym_id, label_entity_id and label_seq_id columns
         are restored from it as well.
 
-        preserved_blocks_path: input_metadata/preserved_blocks.cif of the run
-        (CIF input only). When it exists, its entity categories are copied
+        input_metadata/preserved_blocks.cif (CIF input only): when it exists, its entity categories are copied
         into a CIF result, and its struct_conn rows whose partner atoms
         exist replace the result's struct_conn, with struct_conn_type.
         Its _entry, _struct, _cell, _symmetry and _atom_sites are copied verbatim, its
@@ -79,13 +76,11 @@ class OutputFinalizer:
         Its _pdbx_poly_seq_scheme, _pdbx_nonpoly_scheme and _pdbx_branch_scheme are reconciled
         with the result's atom_site. PDB results ignore it.
 
-        cryst1_path: input_metadata/cryst1.pdb of the run (PDB input only).
-        When it exists, its CRYST1 and SCALE1-SCALE3 lines are written verbatim
+        input_metadata/cryst1.pdb (PDB input only): when it exists, its CRYST1 and SCALE1-SCALE3 lines are written verbatim
         into a PDB result before the first MODEL/ATOM/HETATM record, replacing
         any CRYST1/SCALEn there. CIF results ignore it.
 
-        pdb_records_path: input_metadata/pdb_records.pdb of the run (PDB input
-        only). When it exists, a PDB result gets its LINK records whose two
+        input_metadata/pdb_records.pdb (PDB input only): when it exists, a PDB result gets its LINK records whose two
         partner atoms exist (verbatim, before CRYST1), CONECT records for those
         of them with a metal partner and the same symmetry operator on both
         sides, and a TER record after the last atom of each residue a saved
@@ -99,10 +94,9 @@ class OutputFinalizer:
         the atom_site atoms per comp_id), and, when the input has no
         struct_conn, a struct_conn of the inter-residue bonds. Both formats
         use it for the hydrogen B-factors; PDB CONECT records stay as written
-        (remapped to the final serials), plus the metal ones of pdb_records_path.
+        (remapped to the final serials), plus the metal ones of pdb_records.pdb.
 
-        atom_b_factors_path: input_metadata/atom_b_factors.json of the run.
-        When it exists, heavy atoms get their input B-factor, matched by the
+        input_metadata/atom_b_factors.json: when it exists, heavy atoms get their input B-factor, matched by the
         original atom identity (after the residue restore); hydrogens get the
         B-factor of their bonded heavy atom (from bonds). Unknown values
         (atoms added by PDBFixer, missing input values, hydrogens without a
@@ -113,8 +107,7 @@ class OutputFinalizer:
         atom. Without the file or with a version 1 file (runs before the
         occupancy was captured) every atom gets 1.00, as before.
 
-        atom_anisotrop_path: input_metadata/atom_anisotrop.json of the run.
-        When it exists, heavy atoms matched by the original atom identity get
+        input_metadata/atom_anisotrop.json: when it exists, heavy atoms matched by the original atom identity get
         the input's anisotropic data copied verbatim: a CIF result gets
         _atom_site_anisotrop (identity columns from its atom_site), a PDB
         result an ANISOU record after each matched ATOM/HETATM record.
@@ -130,6 +123,12 @@ class OutputFinalizer:
 
         path = Path(result_path)
         suffix = path.suffix.lower()
+        residue_map_path = layout.residue_map_path(output_dir)
+        preserved_blocks_path = layout.preserved_blocks_path(output_dir)
+        atom_b_factors_path = layout.atom_b_factors_path(output_dir)
+        cryst1_path = layout.cryst1_path(output_dir)
+        atom_anisotrop_path = layout.atom_anisotrop_path(output_dir)
+        pdb_records_path = layout.pdb_records_path(output_dir)
         try:
             charge_lookup = (
                 self._charge_lookup(atom_charges) if atom_charges is not None else None
@@ -173,7 +172,7 @@ class OutputFinalizer:
             else:
                 raise ValueError(f"Unsupported result file format: {path.name}")
             if charge_sources is not None:
-                write_charge_sources(path.parent / CHARGE_SOURCES_FILENAME, charge_sources)
+                write_charge_sources(layout.result_charge_sources_path(path), charge_sources)
         except Exception as exc:
             logger.add_exception(exc, message="Failed to finalize the result file")
             raise

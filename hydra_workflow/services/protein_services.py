@@ -56,7 +56,6 @@ from hydra_workflow.services.input_normalization import INPUT_SUFFIXES
 from hydra_workflow.services.internal_format import pdb_to_internal_cif
 from hydra_workflow.services.metal_services import crystal_symmetry
 from hydra_workflow.services.histidine_optimisation import (
-    OPTIMISED_STRUCTURE_FILENAME,
     apply_optimised_histidine_states,
 )
 from hydra_workflow.services.system_prepare_chunks import (
@@ -89,17 +88,22 @@ from hydra_workflow.services.pdbfixer_helpers import (
     restore_author_chain_ids,
     write_first_model_cif,
 )
+from hydra_workflow.output_layout import (
+    covalent_links_path,
+    disulfides_path,
+    formal_charges_dir,
+    optimised_structure_path,
+    prepared_structure_path,
+    residue_map_path,
+)
 from hydra_workflow.services.input_metadata import (
     RESIDUE_MAP_VERSION,
     build_residue_map,
-    covalent_links_path,
-    disulfides_path,
     internal_residue_ids,
     load_covalent_links,
     load_disulfides,
     load_residue_lookup,
     normalize_ins_code,
-    residue_map_path,
     write_residue_map,
 )
 
@@ -217,7 +221,7 @@ class ProteinService:
     Service responsible for loading and adding hydrogens to proteins using moleculekit.
     """
 
-    def __init__(self, output_dir: str = "./results") -> None:
+    def __init__(self, output_dir: str) -> None:
         self.output_dir = Path(output_dir)
         self.prepared_structure_path: str | None = None
         # systemPrepare result with opt=True, set by assign_formal_charges_to_protein
@@ -1216,7 +1220,7 @@ class ProteinService:
 
         self.prepared_structure_path = None
 
-        res_dir = f"{self.output_dir}/formal_charges"
+        res_dir = str(formal_charges_dir(self.output_dir))
         self.__ensure_dir(res_dir)
 
         hydride_mask = np.load(hydride_mask_path)
@@ -1253,7 +1257,7 @@ class ProteinService:
             ignore_ns=True # ignore non-standard residues
         )
 
-        tmp_pdb = f"{res_dir}/after_system_prepare.pdb"
+        tmp_pdb = str(prepared_structure_path(self.output_dir))
         protein_cp_prepped.write(str(tmp_pdb))
         self.prepared_structure_path = tmp_pdb
 
@@ -1480,7 +1484,7 @@ class ProteinService:
         self.prepared_structure_path = None
         self.system_prepare_chunks = None
 
-        res_dir = f"{self.output_dir}/formal_charges"
+        res_dir = str(formal_charges_dir(self.output_dir))
         self.__ensure_dir(res_dir)
 
         hydride_mask = np.load(hydride_mask_path)
@@ -1529,7 +1533,7 @@ class ProteinService:
             protein_cp, chunks, prepare, "system_prepare", chunk_dir=f"{res_dir}/chunks"
         )
 
-        tmp_pdb = f"{res_dir}/after_system_prepare.pdb"
+        tmp_pdb = str(prepared_structure_path(self.output_dir))
         write_prepared_molecule(protein_cp_prepped, tmp_pdb)
         self.prepared_structure_path = tmp_pdb
 
@@ -1577,7 +1581,7 @@ class ProteinService:
 
         logger.add("Assigning formal charges to full protein")
 
-        res_dir = f"{self.output_dir}/formal_charges"
+        res_dir = str(formal_charges_dir(self.output_dir))
         self.__ensure_dir(res_dir)
 
         try:
@@ -1614,7 +1618,7 @@ class ProteinService:
 
             # His states (HID/HIE/HIP) from pdb2pqr's H-bond network optimisation on a copy;
             # its H positions are saved for the final Hydride step
-            optimised_path = f"{res_dir}/{OPTIMISED_STRUCTURE_FILENAME}"
+            optimised_path = str(optimised_structure_path(self.output_dir))
             self.optimised_structure_path = None
             charges = apply_optimised_histidine_states(
                 structure_path,

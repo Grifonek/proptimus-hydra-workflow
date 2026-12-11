@@ -101,6 +101,11 @@ Main outputs:
 | `analysis/run_log.json`, `analysis/benchmark.json` | run log with warnings, step timings |
 | `hydrogen_optimization/final/MAIN_RESULT_optimized.*` | the result with `--optimize-hydrogens` |
 
+`hydra_workflow/output_layout.py` defines every path of this layout that another step, `recompute` or
+the web app reads, and `not_auxiliary_files`, the files `--delete-auxiliary-files` keeps (the result
+and its `charge_sources.json`, the source structure, the `formal_charges/`, `hydride/` and
+`input_metadata/` inputs of `recompute`, the normalised input and the `analysis/` files).
+
 ### `hydra-workflow recompute`
 
 Recomputes the hydrogens of an earlier run with changed formal charges (e.g. after a manual
@@ -173,6 +178,7 @@ hydra_workflow/          the package:
   main.py                MainRunner: run() does the bookkeeping, _run_steps() lists the pipeline steps
   recompute.py           hydra-workflow recompute
   run_record.py          step timings, analysis/benchmark.json and the run log of run and recompute
+  output_layout.py       the output dir layout (paths read across steps) and the files that are not auxiliary
   mmcif_gate.py          the optional mmCIF validation gate (--validate-mmcif)
   contract.py            the names the web app imports
   services/              the pipeline steps

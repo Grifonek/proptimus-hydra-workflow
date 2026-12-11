@@ -20,35 +20,19 @@ import numpy as np
 import biotite.structure.io as strucio
 from Bio.PDB import MMCIFParser, PDBParser
 
+import hydra_workflow.output_layout as layout
 from hydra_workflow.run_record import RunRecord, relative_path
 from hydra_workflow.services.logger_services import logger
 from hydra_workflow.services.hydride_services import HydrideService
 from hydra_workflow.services.output_finalizer import OutputFinalizer
-from hydra_workflow.services.charge_sources import CHARGE_SOURCES_FILENAME, MANUAL, load_charge_sources
-from hydra_workflow.services.histidine_optimisation import OPTIMISED_STRUCTURE_FILENAME
-from hydra_workflow.services.ligand_bonds import LIGAND_BONDS_FILENAME
+from hydra_workflow.services.charge_sources import MANUAL, load_charge_sources
 from hydra_workflow.services.histidine_tautomers import (
-    HISTIDINE_TAUTOMERS_FILENAME,
     histidine_h_atom,
     histidine_rings,
     load_histidine_tautomers,
 )
-from hydra_workflow.services.input_metadata import (
-    atom_anisotrop_path,
-    atom_b_factors_path,
-    cryst1_path,
-    pdb_records_path,
-    preserved_blocks_path,
-    residue_map_path,
-)
 
 DEFAULT_PH = 7.0
-
-# source structure of the final Hydride step, as the main run writes it
-SOURCE_STRUCTURE_PATHS = (
-    "hydride/protein_w_hs_on_ligands.pdb",
-    "hydride/protein_w_hs_on_ligands.cif",
-)
 
 
 @contextmanager
@@ -70,7 +54,7 @@ def _input_format(output_dir: Path) -> str | None:
     input_metadata/residue_map.json; None when the file or the field is missing"""
 
     try:
-        payload = json.loads(residue_map_path(output_dir).read_text(encoding="utf-8"))
+        payload = json.loads(layout.residue_map_path(output_dir).read_text(encoding="utf-8"))
     except (OSError, ValueError):
         return None
     input_format = payload.get("input_format") if isinstance(payload, dict) else None
@@ -78,12 +62,13 @@ def _input_format(output_dir: Path) -> str | None:
 
 
 def _interresidual_target_keys(
+    output_dir: Path,
     source_structure_path: Path,
     hydride_service: HydrideService,
 ) -> list[tuple[str, str, int, str, str]]:
     """Return the ligand residues whose covalent links the main pipeline corrected"""
 
-    targets_path = source_structure_path.parent / "interresidual_targets.json"
+    targets_path = layout.interresidual_targets_path(output_dir)
     if targets_path.is_file():
         return [
             tuple(key)
@@ -148,14 +133,15 @@ def recompute(
 
         source_formal_charges = request.get("parent_formal_charges") or []
 
+        # source structure of the final Hydride step, as the main run writes it
         source_structure_path = next(
-            (output_dir / key for key in SOURCE_STRUCTURE_PATHS if (output_dir / key).is_file()),
+            (path for path in layout.source_structure_candidates(output_dir) if path.is_file()),
             None,
         )
         if source_structure_path is None:
             raise FileNotFoundError("Source structure file is missing on the server")
-        prepared_structure_path = output_dir / "formal_charges" / "after_system_prepare.pdb"
-        optimised_structure_path = output_dir / "formal_charges" / OPTIMISED_STRUCTURE_FILENAME
+        prepared_structure_path = layout.prepared_structure_path(output_dir)
+        optimised_structure_path = layout.optimised_structure_path(output_dir)
 
         record.analysis_dir.mkdir(parents=True, exist_ok=True)
 
@@ -200,9 +186,7 @@ def recompute(
 
         # inherited from the parent (older parents lack it: no sources for this job either);
         # selected atoms whose charge the user changed are now from "Manual"
-        charge_sources = load_charge_sources(
-            output_dir / "formal_charges" / CHARGE_SOURCES_FILENAME
-        )
+        charge_sources = load_charge_sources(layout.charge_sources_path(output_dir))
         if charge_sources is not None and len(charge_sources) != len(charges):
             charge_sources = None
         if charge_sources is not None:
@@ -215,9 +199,7 @@ def recompute(
 
         # the parent's tautomers (from its charges and file, as resolve-atom shows them),
         # replaced by the ones chosen in the request
-        parent_h_atoms = load_histidine_tautomers(
-            output_dir / "formal_charges" / HISTIDINE_TAUTOMERS_FILENAME
-        )
+        parent_h_atoms = load_histidine_tautomers(layout.histidine_tautomers_path(output_dir))
         parent_charges = (
             source_formal_charges if len(source_formal_charges) == len(charges) else charges
         )
@@ -237,24 +219,16 @@ def recompute(
                 histidine_h_atoms.add(parent_h_atom)
 
         # The step inputs are in the inherited hydride folder.
-        source_hydride_dir = source_structure_path.parent
-        chain_id_map_path = source_hydride_dir / "chain_id_map.json"
-        dimorphite_charge_mask_path = source_hydride_dir / "dimorphite_charge_mask.npy"
+        chain_id_map_path = layout.chain_id_map_path(output_dir)
+        dimorphite_charge_mask_path = layout.dimorphite_charge_mask_path(output_dir)
         # SDF ligand bonds and no-hydrogen atoms of the run; older runs lack it
-        ligand_bonds_path = source_hydride_dir / LIGAND_BONDS_FILENAME
+        ligand_bonds_path = layout.ligand_bonds_path(output_dir)
         # without the prepared file (older runs), the original result (author numbering)
         # is the water-coordinate reference
         result_water_reference_path = None
         if parent_dir is not None and not prepared_structure_path.is_file():
             result_water_reference_path = next(
-                (
-                    path
-                    for path in (
-                        parent_dir / "main_results" / "MAIN_RESULT.pdb",
-                        parent_dir / "main_results" / "MAIN_RESULT.cif",
-                    )
-                    if path.is_file()
-                ),
+                (path for path in layout.main_result_candidates(parent_dir) if path.is_file()),
                 None,
             )
         # the pinned CCD (radical centres of hetero residues), from the environment as for
@@ -281,6 +255,7 @@ def recompute(
                     else None
                 ),
                 interresidual_target_residue_keys=_interresidual_target_keys(
+                    output_dir,
                     source_structure_path,
                     hydride_service,
                 ),
@@ -313,15 +288,10 @@ def recompute(
             output_structure_path = Path(
                 OutputFinalizer().finalize(
                     hydride_result["result_path"],
+                    output_dir,
                     atom_charges=hydride_result["final_atom_charges"],
                     bonds=hydride_result["final_bonds"],
                     atom_charge_sources=hydride_result.get("final_atom_charge_sources"),
-                    residue_map_path=residue_map_path(output_dir),
-                    preserved_blocks_path=preserved_blocks_path(output_dir),
-                    atom_b_factors_path=atom_b_factors_path(output_dir),
-                    cryst1_path=cryst1_path(output_dir),
-                    atom_anisotrop_path=atom_anisotrop_path(output_dir),
-                    pdb_records_path=pdb_records_path(output_dir),
                 )
             )
 

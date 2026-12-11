@@ -13,6 +13,7 @@ from pathlib import Path
 
 import gemmi
 
+from hydra_workflow.output_layout import input_metadata_dir
 from hydra_workflow.services.logger_services import logger
 
 # the steps from PDBFixer on read and write this format
@@ -22,7 +23,7 @@ INTERNAL_SUFFIX = "cif"
 def internal_cif_path(output_dir: str | Path, stem: str) -> Path:
     """input_metadata/<stem>.internal.cif: the internal copy of a PDB input (auxiliary file)."""
 
-    return Path(output_dir) / "input_metadata" / f"{stem}.internal.cif"
+    return input_metadata_dir(output_dir) / f"{stem}.internal.cif"
 
 
 def to_internal_format(structure_path: str, suffix: str, output_dir: str | Path) -> str:
