@@ -242,7 +242,7 @@ def recompute(
             output_format = _input_format(output_dir) or source_suffix
 
         with pushd(output_dir), record.step("add_hydrogens"):
-            hydride_result = hydride_service.add_hs_with_hydride(
+            hydrogenated = hydride_service.add_hs_with_hydride(
                 structure_path=str(source_structure_path),
                 formal_charges_arr=charges,
                 suffix=output_format,
@@ -282,16 +282,16 @@ def recompute(
             )
 
         # charges after the covalent-link correction, still aligned with the source structure
-        charges = np.asarray(hydride_result["formal_charges_arr"], dtype=float)
-        hydride_warnings = list(hydride_result.get("hydride_warnings", []))
+        charges = np.asarray(hydrogenated.formal_charges, dtype=float)
+        hydride_warnings = list(hydrogenated.hydride_warnings)
         with record.step("finalize_output"):
             output_structure_path = Path(
                 OutputFinalizer().finalize(
-                    hydride_result["result_path"],
+                    hydrogenated.result_path,
                     output_dir,
-                    atom_charges=hydride_result["final_atom_charges"],
-                    bonds=hydride_result["final_bonds"],
-                    atom_charge_sources=hydride_result.get("final_atom_charge_sources"),
+                    atom_charges=hydrogenated.final_atom_charges,
+                    bonds=hydrogenated.final_bonds,
+                    atom_charge_sources=hydrogenated.final_atom_charge_sources,
                 )
             )
 

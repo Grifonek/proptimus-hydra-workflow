@@ -1,5 +1,6 @@
 import json
 import os
+from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
@@ -216,6 +217,19 @@ def moleculekit_state_atom_charges(
     return charges
 
 
+@dataclass
+class ProteinCharges:
+    """Result of the protein charge step (assign_formal_charges_to_protein)."""
+
+    # formal charge of every atom of the source structure, in its atom order
+    formal_charges: np.ndarray
+    # systemPrepare result (formal_charges/after_system_prepare.pdb)
+    prepared_structure_path: str
+    # systemPrepare result with opt=True (formal_charges/after_system_prepare_optimised.pdb),
+    # None when it was not written
+    optimised_structure_path: str | None
+
+
 class ProteinService:
     """
     Service responsible for loading and adding hydrogens to proteins using moleculekit.
@@ -223,9 +237,6 @@ class ProteinService:
 
     def __init__(self, output_dir: str) -> None:
         self.output_dir = Path(output_dir)
-        self.prepared_structure_path: str | None = None
-        # systemPrepare result with opt=True, set by assign_formal_charges_to_protein
-        self.optimised_structure_path: str | None = None
         # chain chunks of the last chunked systemPrepare run, None on the whole-structure path
         self.system_prepare_chunks: list[Chunk] | None = None
 
@@ -1218,8 +1229,6 @@ class ProteinService:
         Nucleic-acid phosphates are charged by nucleic_acid_phosphate_charges.
         """
 
-        self.prepared_structure_path = None
-
         res_dir = str(formal_charges_dir(self.output_dir))
         self.__ensure_dir(res_dir)
 
@@ -1259,7 +1268,6 @@ class ProteinService:
 
         tmp_pdb = str(prepared_structure_path(self.output_dir))
         protein_cp_prepped.write(str(tmp_pdb))
-        self.prepared_structure_path = tmp_pdb
 
         # maps original atoms to their (possibly renamed) MoleculeKit atoms
         prepared_atom_lookup = self.__build_moleculekit_atom_lookup(protein_cp_prepped)
@@ -1481,7 +1489,6 @@ class ProteinService:
         testing (FORCE_CHUNKS_ENV) on the PDB intermediate.
         """
 
-        self.prepared_structure_path = None
         self.system_prepare_chunks = None
 
         res_dir = str(formal_charges_dir(self.output_dir))
@@ -1535,7 +1542,6 @@ class ProteinService:
 
         tmp_pdb = str(prepared_structure_path(self.output_dir))
         write_prepared_molecule(protein_cp_prepped, tmp_pdb)
-        self.prepared_structure_path = tmp_pdb
 
         # maps original atoms to their (possibly renamed) MoleculeKit atoms
         prepared_atom_lookup = self.__build_moleculekit_atom_lookup(protein_cp_prepped)
@@ -1575,9 +1581,10 @@ class ProteinService:
         cutoff_radius: float = 12.0,
         pH: float = 7.0,
         chain_id_map_path: str | None = None,
-    ) -> np.ndarray:
+    ) -> ProteinCharges:
         """Assign formal charges to a PDB/CIF protein using MoleculeKit systemPrepare.
-        chain_id_map_path: chain_id_map.json of a CIF input written as a PDB intermediate."""
+        chain_id_map_path: chain_id_map.json of a CIF input written as a PDB intermediate.
+        Returns the charges with the paths of the prepared and the optimised structure."""
 
         logger.add("Assigning formal charges to full protein")
 
@@ -1619,7 +1626,6 @@ class ProteinService:
             # His states (HID/HIE/HIP) from pdb2pqr's H-bond network optimisation on a copy;
             # its H positions are saved for the final Hydride step
             optimised_path = str(optimised_structure_path(self.output_dir))
-            self.optimised_structure_path = None
             charges = apply_optimised_histidine_states(
                 structure_path,
                 np.load(hydride_mask_path).astype(bool),
@@ -1631,9 +1637,14 @@ class ProteinService:
                 chunk_dir=f"{res_dir}/chunks",
                 symmetry=crystal_symmetry(self.output_dir),
             )
-            if Path(optimised_path).is_file():
-                self.optimised_structure_path = optimised_path
-            return charges
+            return ProteinCharges(
+                formal_charges=charges,
+                # both charge paths above write it before they return
+                prepared_structure_path=str(prepared_structure_path(self.output_dir)),
+                optimised_structure_path=(
+                    optimised_path if Path(optimised_path).is_file() else None
+                ),
+            )
         except Exception as exc:
             logger.add_exception(
                 exc,

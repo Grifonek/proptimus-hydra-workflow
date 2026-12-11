@@ -32,6 +32,7 @@ written to formal_charges/metal_sites.json (schema in _write_audit).
 from __future__ import annotations
 
 import json
+from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
@@ -81,6 +82,16 @@ METAL_SITES_VERSION = 2
 # PDB ATOM/HETATM columns 31-66: x, y, z, occupancy, B-factor
 _PDB_POSITION_COLUMNS = slice(30, 66)
 _CIF_POSITION_COLUMNS = ("Cartn_x", "Cartn_y", "Cartn_z", "occupancy", "B_iso_or_equiv")
+
+
+@dataclass
+class RuleCharges:
+    """Result of the rule steps (covalent anchors, then metal sites), in the atom order of
+    the source structure of the final Hydride step."""
+
+    formal_charges: np.ndarray
+    # charge source codes (services/charge_sources.py), None without charge sources
+    charge_sources: np.ndarray | None
 
 
 def load_short_to_original(chain_id_map_path: str | Path | None) -> dict[str, str]:
@@ -209,27 +220,20 @@ class MetalService:
         input_structure_path: str,
         charge_sources: list[int] | np.ndarray | None = None,
         chain_id_map_path: str | None = None,
-    ) -> dict[str, object]:
+    ) -> RuleCharges:
         """Charges of metal-binding groups for the source structure of the final Hydride step.
 
         structure_path: that source structure (hydride/protein_w_hs_on_ligands.*);
         formal_charges_arr and charge_sources are in its atom order.
         input_structure_path: the input of the run (experimental method).
-        Returns formal_charges, charge_sources (updated copies), changed_atom_count,
-        flip_count and metal_sites_path (None without metals).
+        Returns formal_charges and charge_sources (updated copies).
         """
 
         logger.add("Assigning formal charges to metal sites")
 
         charges = np.asarray(formal_charges_arr, dtype=float).copy()
         codes = None if charge_sources is None else np.asarray(charge_sources, dtype=int).copy()
-        unchanged = {
-            "formal_charges": charges,
-            "charge_sources": codes,
-            "changed_atom_count": 0,
-            "flip_count": 0,
-            "metal_sites_path": None,
-        }
+        unchanged = RuleCharges(formal_charges=charges, charge_sources=codes)
 
         try:
             atoms = strucio.load_structure(
@@ -303,13 +307,7 @@ class MetalService:
             flip_count=len(applied),
             metal_sites_path=str(metal_sites_path),
         )
-        return {
-            "formal_charges": charges,
-            "charge_sources": codes,
-            "changed_atom_count": int(len(changed)),
-            "flip_count": len(applied),
-            "metal_sites_path": str(metal_sites_path),
-        }
+        return RuleCharges(formal_charges=charges, charge_sources=codes)
 
 
 class _ChargesAsWritten:

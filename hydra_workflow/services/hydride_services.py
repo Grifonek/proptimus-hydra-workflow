@@ -1,3 +1,4 @@
+from dataclasses import dataclass
 from pathlib import Path
 from math import dist
 import functools
@@ -229,6 +230,47 @@ def build_short_chain_id_map(chain_ids: Any) -> dict[str, str] | None:
         next_idx += 1
 
     return mapping
+
+
+@dataclass
+class LigandHydrogenation:
+    """What the ligand hydrogenation step (add_hs_to_ligands_only_with_hydride) hands to the
+    later steps; every array and key is in the atom order of the source structure."""
+
+    # source structure of the final Hydride step (hydride/protein_w_hs_on_ligands.*)
+    # and its format, "pdb" or "cif"
+    source_structure_path: str
+    source_structure_format: str
+    hydride_mask_path: str
+    # ligand formal charges (hydride/charges.npy)
+    charges_path: str
+    # chain_id_map.json of a CIF input written as a PDB intermediate, else None
+    chain_id_map_path: str | None
+    charge_sources: np.ndarray | None
+    dimorphite_charge_mask: np.ndarray | None
+    # ligand residues whose covalent links the final Hydride step corrects
+    interresidual_target_residue_keys: list[tuple[str, str, int, str, str]] | None
+    has_water: bool
+    hydride_warnings: list[dict[str, Any]]
+
+
+@dataclass
+class FinalHydrogenation:
+    """Result of the final hydrogenation step (add_hs_with_hydride), in run and recompute."""
+
+    # main_results/MAIN_RESULT.pdb|.cif before the output finalizer
+    result_path: str
+    # ((chain_id, res_id, ins_code, res_name, atom_name), charge) of every atom of the result
+    final_atom_charges: list[tuple[tuple[str, int, str, str, str], float]]
+    # (atom key, atom key, int(BondType)), same keys as final_atom_charges
+    final_bonds: list[tuple[tuple[str, int, str, str, str], tuple[str, int, str, str, str], int]]
+    # (atom key, charge source code), None without charge sources
+    final_atom_charge_sources: list[tuple[tuple[str, int, str, str, str], int]] | None
+    # formal_charges/formal_charges.npy
+    formal_charges_path: str
+    # charges after the covalent-link corrections, in the atom order of the source structure
+    formal_charges: list[float]
+    hydride_warnings: list[dict[str, Any]]
 
 
 class AtomSelector(Select):
@@ -1923,7 +1965,7 @@ class HydrideService:
         optimised_structure_path: str | None = None,
         ligand_bonds_path: str | None = None,
         result_water_reference_path: str | None = None,
-    ) -> dict[str, object]:
+    ) -> FinalHydrogenation:
         """
         Add hydrogens to the whole structure with Hydride and save the final result.
         optimised_structure_path: MoleculeKit opt=True result (after_system_prepare_optimised.pdb),
@@ -2311,15 +2353,15 @@ class HydrideService:
             str(output_structure_path), protein_h, **save_options
         )
 
-        return {
-            "result_path": str(output_structure_path),
-            "formal_charges_path": str(formal_charges_path),
-            "formal_charges_arr": formal_charges_arr.tolist(),
-            "final_atom_charges": final_atom_charges,
-            "final_atom_charge_sources": final_atom_charge_sources,
-            "final_bonds": final_bonds,
-            "hydride_warnings": hydride_warnings,
-        }
+        return FinalHydrogenation(
+            result_path=str(output_structure_path),
+            final_atom_charges=final_atom_charges,
+            final_bonds=final_bonds,
+            final_atom_charge_sources=final_atom_charge_sources,
+            formal_charges_path=str(formal_charges_path),
+            formal_charges=formal_charges_arr.tolist(),
+            hydride_warnings=hydride_warnings,
+        )
 
     def add_hs_to_ligands_only_with_hydride(
         self,
@@ -2327,7 +2369,7 @@ class HydrideService:
         ligands_dict: dict[str, dict[str, object]],
         suffix: str,
         pH: float,
-    ) -> dict[str, object]:
+    ) -> LigandHydrogenation:
         """
         Add hydrogens only to ligands of a PDB/mmCIF structure.
 
@@ -2847,22 +2889,19 @@ class HydrideService:
             output_format=output_format,
         )
 
-        return {
-            "full_protein": str(output_structure_path),
-            "charges": new_charges,
-            "charges_path": str(charges_path),
-            "hydride_mask": new_hydride_mask,
-            "hydride_mask_path": str(hydride_mask_path),
-            "dimorphite_charge_mask": new_dimorphite_charge_mask,
-            "charge_sources": charge_sources,
-            "interresidual_target_residue_keys": interresidual_target_residue_keys,
-            "output_format": output_format,
-            "chain_id_remapped": chain_id_remapped,
-            "chain_id_map_path": (
+        return LigandHydrogenation(
+            source_structure_path=str(output_structure_path),
+            source_structure_format=output_format,
+            hydride_mask_path=str(hydride_mask_path),
+            charges_path=str(charges_path),
+            chain_id_map_path=(
                 str(chain_id_map_path)
                 if chain_id_remapped and chain_id_map is not None
                 else None
             ),
-            "has_water": has_water,
-            "hydride_warnings": hydride_warnings,
-        }
+            charge_sources=charge_sources,
+            dimorphite_charge_mask=new_dimorphite_charge_mask,
+            interresidual_target_residue_keys=interresidual_target_residue_keys,
+            has_water=has_water,
+            hydride_warnings=hydride_warnings,
+        )

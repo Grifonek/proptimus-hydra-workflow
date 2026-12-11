@@ -49,7 +49,7 @@ from hydra_workflow.services.input_metadata import load_covalent_links
 from hydra_workflow.services.logger_services import logger
 from hydra_workflow.services.metal_protonation.core import CANONICAL_AA, WATER_NAMES
 from hydra_workflow.services.metal_protonation.data import METAL_CLASS
-from hydra_workflow.services.metal_services import Identity, load_short_to_original
+from hydra_workflow.services.metal_services import Identity, RuleCharges, load_short_to_original
 
 COVALENT_ANCHORS_FILENAME = "covalent_anchors.json"
 COVALENT_ANCHORS_VERSION = 2
@@ -71,27 +71,23 @@ class CovalentService:
         pH: float,
         charge_sources: list[int] | np.ndarray | None = None,
         chain_id_map_path: str | None = None,
-    ) -> dict[str, object]:
+    ) -> RuleCharges:
         """Charges at covalent links for the source structure of the final Hydride step.
 
         structure_path: that source structure (hydride/protein_w_hs_on_ligands.*);
         formal_charges_arr and charge_sources are in its atom order.
         The declared links come from input_metadata/covalent_links.json.
-        Returns formal_charges, charge_sources (updated copies), anchor_count,
-        changed_atom_count and covalent_anchors_path (None without links).
+        Returns formal_charges and charge_sources (updated copies).
         """
 
         logger.add("Assigning formal charges to covalent anchors")
 
         charges = np.asarray(formal_charges_arr, dtype=float).copy()
         codes = None if charge_sources is None else np.asarray(charge_sources, dtype=int).copy()
-        unchanged = {
-            "formal_charges": charges.copy(),
-            "charge_sources": None if codes is None else codes.copy(),
-            "anchor_count": 0,
-            "changed_atom_count": 0,
-            "covalent_anchors_path": None,
-        }
+        unchanged = RuleCharges(
+            formal_charges=charges.copy(),
+            charge_sources=None if codes is None else codes.copy(),
+        )
 
         try:
             atoms = strucio.load_structure(
@@ -145,13 +141,7 @@ class CovalentService:
             rejected_link_count=len(result.rejected),
             covalent_anchors_path=str(path),
         )
-        return {
-            "formal_charges": charges,
-            "charge_sources": codes,
-            "anchor_count": len(result.anchors),
-            "changed_atom_count": int(len(changed)),
-            "covalent_anchors_path": str(path),
-        }
+        return RuleCharges(formal_charges=charges, charge_sources=codes)
 
 
 # --------- links the input declares (rule D1 report) ---------

@@ -113,7 +113,7 @@ class OutputFinalizer:
         result an ANISOU record after each matched ATOM/HETATM record.
 
         atom_charge_sources: formal charge source code per atom key, as
-        returned by the hydride step ("final_atom_charge_sources"). When
+        returned by the hydride step (FinalHydrogenation.final_atom_charge_sources). When
         given, the codes in the result file's atom order are written to
         charge_sources.json next to the result (see services.charge_sources).
 

@@ -37,9 +37,6 @@ class MainRunner:
         # id of the run in run_log.json and benchmark.json
         self.run_id = run_id or self.output_dir.name
 
-        # for storing info whether protein has water in it or not
-        self.has_water = False
-
         # all services
         self.ligands_services = GettingLigands()
         self.charges_services = ChargesService()
@@ -125,9 +122,6 @@ class MainRunner:
     ) -> dict[str, object]:
         # making sure that specific results dir exists
         os.makedirs(self.output_dir, exist_ok=True)
-
-        # variable for keeping track of water in protein
-        self.has_water = False
 
         # step timings, benchmark.json and the run log of this run
         record = RunRecord(run_id=self.run_id, output_dir=self.output_dir)
@@ -275,103 +269,92 @@ class MainRunner:
                 pH=pH,
             )
 
-        # 10. ligand hydrogenation (Hydride, ligands only)
+        # 10. ligand hydrogenation (Hydride, ligands only): the source structure of the
+        # final Hydride step and its ligand charges
         with record.step("add_hs_to_ligands_only_with_hydride"):
-            prot_w_hydrogenated_ligs = self.hydride_services.add_hs_to_ligands_only_with_hydride(
+            ligand_hydrogenation = self.hydride_services.add_hs_to_ligands_only_with_hydride(
                 structure_path=main_protein_path,
                 ligands_dict=charged_ligands_dict,
                 suffix=internal_suffix,
                 pH=pH,
             )
-        self.has_water = bool(
-            prot_w_hydrogenated_ligs.get("has_water", False)
-        )
 
         # 11. formal charges of the whole protein except the ligands (those already have theirs)
         with record.step("assign_formal_charges_to_protein"):
-            source_formal_charges = self.protein_services.assign_formal_charges_to_protein(
-                structure_path=prot_w_hydrogenated_ligs["full_protein"],
-                suffix=prot_w_hydrogenated_ligs["output_format"],
+            protein_charges = self.protein_services.assign_formal_charges_to_protein(
+                structure_path=ligand_hydrogenation.source_structure_path,
+                suffix=ligand_hydrogenation.source_structure_format,
                 pH=pH,
                 cutoff_radius=cutoff_radius,
-                hydride_mask_path=prot_w_hydrogenated_ligs["hydride_mask_path"],
-                charges_path=prot_w_hydrogenated_ligs["charges_path"],
-                chain_id_map_path=prot_w_hydrogenated_ligs.get("chain_id_map_path"),
+                hydride_mask_path=ligand_hydrogenation.hydride_mask_path,
+                charges_path=ligand_hydrogenation.charges_path,
+                chain_id_map_path=ligand_hydrogenation.chain_id_map_path,
             )
 
         # 12. formal charges of protein groups covalently bound to hetero residues (empirical rules)
         with record.step("assign_formal_charges_to_covalent_anchors"):
             covalent_anchors = self.covalent_services.assign_formal_charges_to_covalent_anchors(
-                structure_path=prot_w_hydrogenated_ligs["full_protein"],
-                formal_charges_arr=source_formal_charges,
+                structure_path=ligand_hydrogenation.source_structure_path,
+                formal_charges_arr=protein_charges.formal_charges,
                 pH=pH,
                 # an unassigned ligand atom MoleculeKit gave a charge is from MoleculeKit
                 charge_sources=unassigned_to_moleculekit(
-                    prot_w_hydrogenated_ligs.get("charge_sources"), source_formal_charges
+                    ligand_hydrogenation.charge_sources, protein_charges.formal_charges
                 ),
-                chain_id_map_path=prot_w_hydrogenated_ligs.get("chain_id_map_path"),
+                chain_id_map_path=ligand_hydrogenation.chain_id_map_path,
             )
-        source_formal_charges = covalent_anchors["formal_charges"]
 
         # 13. formal charges of metal-binding groups (empirical rules), side-chain flips at metal sites
         with record.step("assign_formal_charges_to_metal_sites"):
             metal_sites = self.metal_services.assign_formal_charges_to_metal_sites(
-                structure_path=prot_w_hydrogenated_ligs["full_protein"],
-                formal_charges_arr=source_formal_charges,
+                structure_path=ligand_hydrogenation.source_structure_path,
+                formal_charges_arr=covalent_anchors.formal_charges,
                 pH=pH,
                 input_structure_path=input_protein,
                 # with the "Covalent rule" sources of the step above
-                charge_sources=covalent_anchors["charge_sources"],
-                chain_id_map_path=prot_w_hydrogenated_ligs.get("chain_id_map_path"),
+                charge_sources=covalent_anchors.charge_sources,
+                chain_id_map_path=ligand_hydrogenation.chain_id_map_path,
             )
-        source_formal_charges = metal_sites["formal_charges"]
 
         # 14. final hydrogenation (Hydride, whole structure with the Hs on the ligands)
         # (suffix: the input's format names the result, MAIN_RESULT.pdb or .cif)
         with record.step("add_hs_with_hydride"):
-            result_protein = self.hydride_services.add_hs_with_hydride(
-                structure_path=prot_w_hydrogenated_ligs["full_protein"],
-                formal_charges_arr=source_formal_charges,
+            hydrogenated = self.hydride_services.add_hs_with_hydride(
+                structure_path=ligand_hydrogenation.source_structure_path,
+                formal_charges_arr=metal_sites.formal_charges,
                 suffix=suffix,
                 pH=pH,
-                prepared_structure_path=self.protein_services.prepared_structure_path,
-                has_water=self.has_water,
-                chain_id_map_path=prot_w_hydrogenated_ligs.get("chain_id_map_path"),
-                dimorphite_charge_mask=prot_w_hydrogenated_ligs.get("dimorphite_charge_mask"),
-                interresidual_target_residue_keys=prot_w_hydrogenated_ligs.get(
-                    "interresidual_target_residue_keys"),
-                charge_sources=metal_sites["charge_sources"],
-                optimised_structure_path=self.protein_services.optimised_structure_path,
+                prepared_structure_path=protein_charges.prepared_structure_path,
+                has_water=ligand_hydrogenation.has_water,
+                chain_id_map_path=ligand_hydrogenation.chain_id_map_path,
+                dimorphite_charge_mask=ligand_hydrogenation.dimorphite_charge_mask,
+                interresidual_target_residue_keys=(
+                    ligand_hydrogenation.interresidual_target_residue_keys
+                ),
+                charge_sources=metal_sites.charge_sources,
+                optimised_structure_path=protein_charges.optimised_structure_path,
                 ligand_bonds_path=str(layout.ligand_bonds_path(self.output_dir)),
             )
 
-        # if Hydride fails
-        if not isinstance(result_protein, dict):
-            raise TypeError("Hydride step returned an unexpected result")
-
         # main result
-        final_result_path = str(result_protein["result_path"])
+        final_result_path = hydrogenated.result_path
 
         # 15. optional hydrogen optimisation
         if hydrogens_optimization_enabled:
             with record.step("optimise_hydrogens"):
-                optimization_result = self.hydrogen_optimisation_service.optimise_hydrogens(
+                final_result_path = self.hydrogen_optimisation_service.optimise_hydrogens(
                     structure_path=final_result_path,
-                    atom_charges=result_protein["final_atom_charges"],
+                    atom_charges=hydrogenated.final_atom_charges,
                 )
-            if isinstance(optimization_result, dict):
-                optimized_result_path = optimization_result.get("result_path")
-                if optimized_result_path:
-                    final_result_path = str(optimized_result_path)
 
         # 16. format-level fixes of the result file, input metadata restored
         with record.step("finalize_output"):
             final_result_path = self.output_finalizer.finalize(
                 final_result_path,
                 self.output_dir,
-                atom_charges=result_protein["final_atom_charges"],
-                bonds=result_protein["final_bonds"],
-                atom_charge_sources=result_protein.get("final_atom_charge_sources"),
+                atom_charges=hydrogenated.final_atom_charges,
+                bonds=hydrogenated.final_bonds,
+                atom_charge_sources=hydrogenated.final_atom_charge_sources,
             )
 
         # 17. optional mmCIF validation gate
@@ -386,12 +369,12 @@ class MainRunner:
 
         return {
             "result_path": final_result_path,
-            "source_structure_path": str(prot_w_hydrogenated_ligs["full_protein"]),
-            "formal_charges_path": str(result_protein["formal_charges_path"]),
-            "source_formal_charges_arr": source_formal_charges.tolist(),
-            "formal_charges_arr": result_protein["formal_charges_arr"],
+            "source_structure_path": ligand_hydrogenation.source_structure_path,
+            "formal_charges_path": hydrogenated.formal_charges_path,
+            "source_formal_charges_arr": metal_sites.formal_charges.tolist(),
+            "formal_charges_arr": hydrogenated.formal_charges,
             "hydride_warnings": [
-                *prot_w_hydrogenated_ligs.get("hydride_warnings", []),
-                *result_protein.get("hydride_warnings", []),
+                *ligand_hydrogenation.hydride_warnings,
+                *hydrogenated.hydride_warnings,
             ],
         }, normalized_input_path
