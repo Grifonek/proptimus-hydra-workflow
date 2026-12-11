@@ -19,7 +19,7 @@ One extra systemPrepare run with opt=True on a copy of the whole structure, with
 His of the first two kinds held at its state (force_protonation and no_opt: no re-titration, no ring flip),
 optimises the rest of the H-bond network around them. Nothing is flipped in the result:
 pdb2pqr's Asn/Gln flips contradict the deuterium positions of the neutron structures.
-The prepared molecule is saved (OPTIMISED_STRUCTURE_FILENAME): the final Hydride step
+The prepared molecule is saved (output_layout.optimised_structure_path): the final Hydride step
 takes the H of the optimised groups from it (services/polar_hydrogens.py).
 A structure that does not fit one systemPrepare input is prepared in the same chain chunks
 as the charge run (services/system_prepare_chunks.py).
@@ -48,8 +48,6 @@ from hydra_workflow.services.system_prepare_chunks import (
 )
 
 HIS_NAMES = frozenset({"HIS", "HID", "HIE", "HIP"})
-# in formal_charges/; kept by --delete-auxiliary-files and inherited by recomputes
-OPTIMISED_STRUCTURE_FILENAME = "after_system_prepare_optimised.pdb"
 
 # geometric tautomer rule; far-from-metal His of the neutron benchmark: 57.6 %
 # here, 56.1-58.3 % for 2.9-3.2 A and 25-35 deg

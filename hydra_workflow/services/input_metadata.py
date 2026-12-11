@@ -90,22 +90,23 @@ import biotite.structure.io.pdbx as pdbx
 from biotite.structure.io import load_structure
 from biotite.structure.io.pdb.hybrid36 import decode_hybrid36
 
+from hydra_workflow.output_layout import (
+    atom_anisotrop_path,
+    atom_b_factors_path,
+    covalent_links_path,
+    cryst1_path,
+    disulfides_path,
+    pdb_records_path,
+    preserved_blocks_path,
+    residue_map_path,
+)
 from hydra_workflow.services.logger_services import logger
 from hydra_workflow.services.metal_protonation.data import COVALENT_RADII, METAL_CLASS
 
 
 RESIDUE_MAP_VERSION = 1
-INPUT_METADATA_DIRNAME = "input_metadata"
-RESIDUE_MAP_FILENAME = "residue_map.json"
-PRESERVED_BLOCKS_FILENAME = "preserved_blocks.cif"
-CRYST1_FILENAME = "cryst1.pdb"
-PDB_RECORDS_FILENAME = "pdb_records.pdb"
-DISULFIDES_FILENAME = "disulfides.json"
-COVALENT_LINKS_FILENAME = "covalent_links.json"
 COVALENT_LINKS_VERSION = 2
-ATOM_B_FACTORS_FILENAME = "atom_b_factors.json"
 ATOM_B_FACTORS_VERSION = 2
-ATOM_ANISOTROP_FILENAME = "atom_anisotrop.json"
 ATOM_ANISOTROP_VERSION = 1
 PDB_ANISOU_VALUES = slice(28, 70)
 HYDROGEN_ELEMENTS = ("H", "D")
@@ -130,38 +131,6 @@ _CIF_LABEL_FIELDS = (
     "label_entity_id",
     "label_seq_id",
 )
-
-
-def residue_map_path(output_dir: str | Path) -> Path:
-    return Path(output_dir) / INPUT_METADATA_DIRNAME / RESIDUE_MAP_FILENAME
-
-
-def preserved_blocks_path(output_dir: str | Path) -> Path:
-    return Path(output_dir) / INPUT_METADATA_DIRNAME / PRESERVED_BLOCKS_FILENAME
-
-
-def atom_b_factors_path(output_dir: str | Path) -> Path:
-    return Path(output_dir) / INPUT_METADATA_DIRNAME / ATOM_B_FACTORS_FILENAME
-
-
-def atom_anisotrop_path(output_dir: str | Path) -> Path:
-    return Path(output_dir) / INPUT_METADATA_DIRNAME / ATOM_ANISOTROP_FILENAME
-
-
-def cryst1_path(output_dir: str | Path) -> Path:
-    return Path(output_dir) / INPUT_METADATA_DIRNAME / CRYST1_FILENAME
-
-
-def pdb_records_path(output_dir: str | Path) -> Path:
-    return Path(output_dir) / INPUT_METADATA_DIRNAME / PDB_RECORDS_FILENAME
-
-
-def disulfides_path(output_dir: str | Path) -> Path:
-    return Path(output_dir) / INPUT_METADATA_DIRNAME / DISULFIDES_FILENAME
-
-
-def covalent_links_path(output_dir: str | Path) -> Path:
-    return Path(output_dir) / INPUT_METADATA_DIRNAME / COVALENT_LINKS_FILENAME
 
 
 def is_valid_block_name(name: str) -> bool:

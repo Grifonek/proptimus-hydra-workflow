@@ -7,8 +7,8 @@ the mmCIF result the bond orders of _struct_conn rows, which biotite ignores.
 Everything else in the package is internal.
 """
 
+from hydra_workflow.output_layout import HISTIDINE_TAUTOMERS_FILENAME
 from hydra_workflow.services.histidine_tautomers import (
-    HISTIDINE_TAUTOMERS_FILENAME,
     histidine_h_atom,
     histidine_rings,
     parse_histidine_tautomers,

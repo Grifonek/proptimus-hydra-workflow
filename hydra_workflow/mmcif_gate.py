@@ -49,8 +49,9 @@ import gemmi
 from metadata_completeness import compute_metadata_completeness
 from validate_mmcif import ValidatorFactory
 
+from hydra_workflow.output_layout import mmcif_validation_path
+
 DEFAULT_DICT = Path(__file__).resolve().parent / "dictionaries" / "mmcif_pdbx_v50.dic"
-MMCIF_VALIDATION_FILENAME = "mmcif_validation.json"
 
 # gemmi.cif.Ddl flags per mode. The other flags keep the gemmi defaults, which match the
 # `gemmi validate` CLI defaults (context checks are off there unless -c is given).
@@ -390,7 +391,7 @@ def validate_result_cif(input_path: str, suffix: str, result_path: str, output_d
     check_result(
         Path(input_path),
         Path(result_path),
-        Path(output_dir) / "analysis" / MMCIF_VALIDATION_FILENAME,
+        mmcif_validation_path(output_dir),
     )
 
 

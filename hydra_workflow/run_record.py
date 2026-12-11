@@ -9,6 +9,7 @@ from contextlib import contextmanager
 from pathlib import Path
 from typing import Iterator
 
+import hydra_workflow.output_layout as layout
 from hydra_workflow.services.logger_services import logger
 
 
@@ -29,15 +30,15 @@ class RunRecord:
 
     @property
     def analysis_dir(self) -> Path:
-        return self.output_dir / "analysis"
+        return layout.analysis_dir(self.output_dir)
 
     @property
     def benchmark_path(self) -> Path:
-        return self.analysis_dir / "benchmark.json"
+        return layout.benchmark_path(self.output_dir)
 
     @property
     def run_log_path(self) -> Path:
-        return self.analysis_dir / "run_log.json"
+        return layout.run_log_path(self.output_dir)
 
     @contextmanager
     def step(self, name: str) -> Iterator[None]:
@@ -75,4 +76,4 @@ class RunRecord:
     def dump_run_log(self) -> str:
         """Write the run log (the process-wide logger) to analysis/run_log.json; return its path"""
 
-        return logger.dump_json(self.output_dir)
+        return logger.dump_json(self.run_log_path)

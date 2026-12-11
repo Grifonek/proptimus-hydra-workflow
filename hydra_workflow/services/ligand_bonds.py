@@ -28,7 +28,6 @@ from biotite.structure import BondList, BondType
 
 from hydra_workflow.services.logger_services import logger
 
-LIGAND_BONDS_FILENAME = "ligand_bonds.json"
 LIGAND_BONDS_VERSION = 1
 
 ORDER_TO_BOND_TYPE = {1: BondType.SINGLE, 2: BondType.DOUBLE, 3: BondType.TRIPLE}

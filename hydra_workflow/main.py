@@ -2,16 +2,14 @@ import os
 
 from pathlib import Path
 
-from hydra_workflow.mmcif_gate import MMCIF_VALIDATION_FILENAME, validate_result_cif
+import hydra_workflow.output_layout as layout
+from hydra_workflow.mmcif_gate import validate_result_cif
 from hydra_workflow.run_record import RunRecord
 from hydra_workflow.services.logger_services import logger
 from hydra_workflow.services.protein_services import ProteinService
 from hydra_workflow.services.ligands_services import GettingLigands
 from hydra_workflow.services.charges_services import ChargesService
-from hydra_workflow.services.charge_sources import CHARGE_SOURCES_FILENAME, unassigned_to_moleculekit
-from hydra_workflow.services.ligand_bonds import LIGAND_BONDS_FILENAME
-from hydra_workflow.services.histidine_tautomers import HISTIDINE_TAUTOMERS_FILENAME
-from hydra_workflow.services.histidine_optimisation import OPTIMISED_STRUCTURE_FILENAME
+from hydra_workflow.services.charge_sources import unassigned_to_moleculekit
 from hydra_workflow.services.hydride_services import HydrideService
 from hydra_workflow.services.covalent_services import CovalentService
 from hydra_workflow.services.metal_services import MetalService
@@ -20,17 +18,7 @@ from hydra_workflow.services.output_finalizer import OutputFinalizer
 from hydra_workflow.services.input_normalization import normalize_input
 from hydra_workflow.services.altlocs import select_conformers
 from hydra_workflow.services.internal_format import INTERNAL_SUFFIX, to_internal_format
-from hydra_workflow.services.input_metadata import (
-    atom_anisotrop_path,
-    atom_b_factors_path,
-    capture_input_metadata,
-    covalent_links_path,
-    cryst1_path,
-    disulfides_path,
-    pdb_records_path,
-    preserved_blocks_path,
-    residue_map_path,
-)
+from hydra_workflow.services.input_metadata import capture_input_metadata
 
 
 class MainRunner:
@@ -77,7 +65,7 @@ class MainRunner:
 
     def _delete_auxiliary_files(
         self,
-        required_paths: tuple[str | Path, ...],
+        required_paths: set[Path],
     ) -> None:
         """Remove generated files that are not used by the web application.
 
@@ -93,8 +81,6 @@ class MainRunner:
 
         required: set[Path] = set()
         for raw_path in required_paths:
-            if raw_path is None:
-                continue
             try:
                 resolved_path = Path(raw_path).resolve()
                 resolved_path.relative_to(root)
@@ -195,32 +181,12 @@ class MainRunner:
 
             if run_succeeded and not keep_auxiliary_files:
                 self._delete_auxiliary_files(
-                    required_paths=(
-                        result["result_path"],
-                        result["source_structure_path"],
-                        result["formal_charges_path"],
-                        self.output_dir / "formal_charges" / "after_system_prepare.pdb",
-                        self.output_dir / "formal_charges" / OPTIMISED_STRUCTURE_FILENAME,
-                        self.output_dir / "formal_charges" / CHARGE_SOURCES_FILENAME,
-                        self.output_dir / "formal_charges" / HISTIDINE_TAUTOMERS_FILENAME,
-                        Path(result["result_path"]).parent / CHARGE_SOURCES_FILENAME,
-                        # inputs of a later recompute (hydra_workflow.recompute)
-                        self.output_dir / "hydride" / "chain_id_map.json",
-                        self.output_dir / "hydride" / "dimorphite_charge_mask.npy",
-                        self.output_dir / "hydride" / "interresidual_targets.json",
-                        self.output_dir / "hydride" / LIGAND_BONDS_FILENAME,
-                        normalized_input_path,
-                        residue_map_path(self.output_dir),
-                        preserved_blocks_path(self.output_dir),
-                        atom_b_factors_path(self.output_dir),
-                        atom_anisotrop_path(self.output_dir),
-                        cryst1_path(self.output_dir),
-                        pdb_records_path(self.output_dir),
-                        disulfides_path(self.output_dir),
-                        covalent_links_path(self.output_dir),
-                        benchmark_path,
-                        record.run_log_path,
-                        record.analysis_dir / MMCIF_VALIDATION_FILENAME,
+                    required_paths=layout.not_auxiliary_files(
+                        self.output_dir,
+                        result_path=result["result_path"],
+                        source_structure_path=result["source_structure_path"],
+                        formal_charges_path=result["formal_charges_path"],
+                        normalized_input_path=normalized_input_path,
                     )
                 )
 
@@ -376,7 +342,7 @@ class MainRunner:
                     "interresidual_target_residue_keys"),
                 charge_sources=metal_sites["charge_sources"],
                 optimised_structure_path=self.protein_services.optimised_structure_path,
-                ligand_bonds_path=str(self.output_dir / "hydride" / LIGAND_BONDS_FILENAME),
+                ligand_bonds_path=str(layout.ligand_bonds_path(self.output_dir)),
             )
 
         # if Hydride fails
@@ -402,15 +368,10 @@ class MainRunner:
         with record.step("finalize_output"):
             final_result_path = self.output_finalizer.finalize(
                 final_result_path,
+                self.output_dir,
                 atom_charges=result_protein["final_atom_charges"],
                 bonds=result_protein["final_bonds"],
                 atom_charge_sources=result_protein.get("final_atom_charge_sources"),
-                residue_map_path=residue_map_path(self.output_dir),
-                preserved_blocks_path=preserved_blocks_path(self.output_dir),
-                atom_b_factors_path=atom_b_factors_path(self.output_dir),
-                cryst1_path=cryst1_path(self.output_dir),
-                atom_anisotrop_path=atom_anisotrop_path(self.output_dir),
-                pdb_records_path=pdb_records_path(self.output_dir),
             )
 
         # 17. optional mmCIF validation gate

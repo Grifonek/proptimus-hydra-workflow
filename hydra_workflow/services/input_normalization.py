@@ -19,10 +19,10 @@ import re
 import shutil
 from pathlib import Path
 
-from hydra_workflow.services.input_metadata import (
+from hydra_workflow.output_layout import (
     CRYST1_FILENAME,
-    INPUT_METADATA_DIRNAME,
     PRESERVED_BLOCKS_FILENAME,
+    input_metadata_dir,
 )
 from hydra_workflow.services.logger_services import logger
 
@@ -74,7 +74,7 @@ def normalized_input_path(input_path: str | Path, output_dir: str | Path) -> Pat
     name = f"{source.stem}{INPUT_SUFFIXES[source.suffix.lower()]}"
     if name in (CRYST1_FILENAME, PRESERVED_BLOCKS_FILENAME):
         name = f"input_{name}"
-    return Path(output_dir) / INPUT_METADATA_DIRNAME / name
+    return input_metadata_dir(output_dir) / name
 
 
 def normalize_input(input_path: str | Path, output_dir: str | Path) -> Path | None:

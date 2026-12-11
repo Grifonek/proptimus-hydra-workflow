@@ -28,9 +28,10 @@ import traceback
 from pathlib import Path
 from typing import Any
 
+import hydra_workflow.output_layout as layout
+from hydra_workflow.output_layout import MANIFEST_FILENAME
 from hydra_workflow.run_record import relative_path
 
-MANIFEST_FILENAME = "result.json"
 EXIT_MANIFEST_WRITE_FAILED = 3
 CCD_PATH_ENV = "HYDRA_CCD_PATH"
 
@@ -206,7 +207,7 @@ def _run(args: argparse.Namespace, output_dir: Path) -> dict[str, Any]:
     formal_charges = result.get("formal_charges_arr")
     if formal_charges is None:
         formal_charges = result.get("source_formal_charges_arr")
-    benchmark_path = output_dir / "analysis" / "benchmark.json"
+    benchmark_path = layout.benchmark_path(output_dir)
     return {
         "status": "completed",
         "result_path": relative_path(output_dir, result["result_path"]),
@@ -247,7 +248,7 @@ def _write_manifest(path: Path, manifest: dict[str, Any]) -> None:
 def main(argv: list[str] | None = None) -> int:
     args = _parser().parse_args(argv)
     output_dir = Path(args.output_dir).resolve()
-    manifest_path = Path(args.manifest).resolve() if args.manifest else output_dir / MANIFEST_FILENAME
+    manifest_path = Path(args.manifest).resolve() if args.manifest else layout.manifest_path(output_dir)
 
     try:
         if args.command == "run":

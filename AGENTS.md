@@ -31,11 +31,11 @@ working tree through git. Leave changes uncommitted in the working tree.
 
 The command line (`hydra_workflow/cli.py`: options, exit codes), the manifest (`result.json`),
 `request.json` of `recompute`, the output dir layout the app reads (`main_results/`, `formal_charges/`,
-`hydride/`, `input_metadata/`, `analysis/`, what `--delete-auxiliary-files` keeps) and the module
-`hydra_workflow.contract` are an interface used by proptimus-hydra (`api/backend/services/pipeline.py`,
-`api/backend/worker.py`, `api/backend/domain.py`). Changes there must stay backward compatible, or be
-coordinated with a change in the app; say so in the final report. Everything else in the package is
-internal.
+`hydride/`, `input_metadata/`, `analysis/`, what `--delete-auxiliary-files` keeps; all defined in
+`hydra_workflow/output_layout.py`) and the module `hydra_workflow.contract` are an interface used by
+proptimus-hydra (`api/backend/services/pipeline.py`, `api/backend/worker.py`,
+`api/backend/domain.py`). Changes there must stay backward compatible, or be coordinated with a
+change in the app; say so in the final report. Everything else in the package is internal.
 
 ## Dependencies
 

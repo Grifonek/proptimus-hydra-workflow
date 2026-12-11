@@ -38,7 +38,8 @@ import hydride
 import numpy as np
 from biotite.structure import BondType
 
-from hydra_workflow.services.input_metadata import load_residue_lookup, normalize_ins_code, residue_map_path
+from hydra_workflow.output_layout import residue_map_path
+from hydra_workflow.services.input_metadata import load_residue_lookup, normalize_ins_code
 from hydra_workflow.services.logger_services import logger, original_residue_fields
 from hydra_workflow.services.metal_protonation.data import METAL_CLASS
 

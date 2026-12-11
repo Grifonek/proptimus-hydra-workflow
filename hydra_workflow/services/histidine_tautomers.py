@@ -25,8 +25,6 @@ from pathlib import Path
 import numpy as np
 from biotite.structure import BondType
 
-HISTIDINE_TAUTOMERS_FILENAME = "histidine_tautomers.json"
-
 HISTIDINE_RESIDUE_NAMES = frozenset({"HIS", "HID", "HIE", "HIP"})
 RING_ATOM_NAMES = ("CG", "ND1", "CD2", "CE1", "NE2")
 DOUBLE_BOND_TYPES = (BondType.DOUBLE, BondType.AROMATIC_DOUBLE)

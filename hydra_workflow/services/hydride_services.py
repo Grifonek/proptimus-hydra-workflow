@@ -25,12 +25,12 @@ from Bio.PDB.PDBExceptions import PDBIOException
 import io
 import tempfile
 from hydra_workflow.services.logger_services import logger, original_residue_fields
+import hydra_workflow.output_layout as layout
 from hydra_workflow.services.pdb_alignment import align_biopython_pdb_text
 from hydra_workflow.services.ccd_records import ccd_records, normalize_ccd_name
 from hydra_workflow.services.ccd_templates import sdf_atom_names, sdf_record_graph
 from hydra_workflow.services.charges_services import COFACTOR_TABLE_TOOL
 from hydra_workflow.services.charge_sources import (
-    CHARGE_SOURCES_FILENAME,
     COFACTOR_TABLE,
     COVALENT_RULE,
     EMPIRICAL_RULE,
@@ -41,7 +41,6 @@ from hydra_workflow.services.charge_sources import (
     write_charge_sources,
 )
 from hydra_workflow.services.histidine_tautomers import (
-    HISTIDINE_TAUTOMERS_FILENAME,
     prepare_histidines,
     restore_histidines,
     write_histidine_tautomers,
@@ -59,15 +58,13 @@ from hydra_workflow.services.covalent_services import (
     check_covalent_anchor_valences,
     prepare_covalent_partner_bonds,
 )
+from hydra_workflow.output_layout import covalent_links_path, disulfides_path, residue_map_path
 from hydra_workflow.services.input_metadata import (
-    covalent_links_path,
-    disulfides_path,
     is_non_metal_element,
     load_covalent_links,
     load_disulfides,
     load_residue_lookup,
     normalize_ins_code,
-    residue_map_path,
 )
 from hydra_workflow.services.interresidue_bonds import (
     MAX_DECLARED_DISULFIDE_DISTANCE,
@@ -77,7 +74,6 @@ from hydra_workflow.services.interresidue_bonds import (
     valence_problems,
 )
 from hydra_workflow.services.ligand_bonds import (
-    LIGAND_BONDS_FILENAME,
     apply_ligand_bonds,
     biotite_knows_residue,
     load_ligand_bonds,
@@ -249,7 +245,7 @@ class HydrideService:
     (with assigned formal charges), then to the whole structure.
     """
 
-    def __init__(self, output_path: str = "./results", ccd_path: str | None = None) -> None:
+    def __init__(self, output_path: str, ccd_path: str | None = None) -> None:
         self.output_path = Path(output_path)
         # pinned CCD file (HYDRA_CCD_PATH), read for the radical centres of hetero residues
         self.ccd_path = ccd_path
@@ -1943,8 +1939,8 @@ class HydrideService:
 
         logger.add("Adding hydrogens to full structure")
 
-        final_protein_dir = Path(self.output_path) / "main_results"
-        res_dir = Path(self.output_path) / "formal_charges"
+        final_protein_dir = layout.main_results_dir(self.output_path)
+        res_dir = layout.formal_charges_dir(self.output_path)
         os.makedirs(final_protein_dir, exist_ok=True)
         os.makedirs(res_dir, exist_ok=True)
 
@@ -1962,12 +1958,9 @@ class HydrideService:
         # only as untyped CONECT records, the CIF intermediate not at all
         no_hydrogen_mask = apply_ligand_bonds(protein, load_ligand_bonds(ligand_bonds_path))
 
-        if suffix == "pdb":
-            output_filename = "MAIN_RESULT.pdb"
-        else:
-            output_filename = "MAIN_RESULT.cif"
-
-        output_structure_path = final_protein_dir / output_filename
+        output_structure_path = layout.main_result_path(
+            self.output_path, "pdb" if suffix == "pdb" else "cif"
+        )
 
         formal_charges_arr = np.asarray(formal_charges_arr, dtype=float)
         if formal_charges_arr.shape[0] != n_atoms:
@@ -1992,7 +1985,7 @@ class HydrideService:
                     "charge_sources length mismatch: "
                     f"expected {n_atoms}, got {charge_sources.shape[0]}"
                 )
-            write_charge_sources(res_dir / CHARGE_SOURCES_FILENAME, charge_sources)
+            write_charge_sources(layout.charge_sources_path(self.output_path), charge_sources)
 
         protein.set_annotation("charge", formal_charges_arr)
 
@@ -2155,7 +2148,7 @@ class HydrideService:
         )
         formal_charges_arr[non_h_mask] = protein.charge
         write_histidine_tautomers(
-            res_dir / HISTIDINE_TAUTOMERS_FILENAME,
+            layout.histidine_tautomers_path(self.output_path),
             [int(source_indices[index]) for index in histidine_h],
         )
 
@@ -2242,7 +2235,7 @@ class HydrideService:
             stage="final",
         )
 
-        formal_charges_path = res_dir / "formal_charges.npy"
+        formal_charges_path = layout.formal_charges_path(self.output_path)
         np.save(str(formal_charges_path), formal_charges_arr)
 
         # final per-atom charges of the written structure (hydrogens 0), keyed
@@ -2346,12 +2339,12 @@ class HydrideService:
 
         logger.add("Adding hydrogens to ligands with Hydride")
 
-        res_dir = Path(self.output_path) / "hydride"
+        res_dir = layout.hydride_dir(self.output_path)
         os.makedirs(res_dir, exist_ok=True)
 
-        hydride_mask_path = res_dir / "hydride_mask.npy"
-        charges_path = res_dir / "ligand_charges.npy"
-        chain_id_map_path = res_dir / "chain_id_map.json"
+        hydride_mask_path = layout.hydride_mask_path(self.output_path)
+        charges_path = layout.ligand_charges_path(self.output_path)
+        chain_id_map_path = layout.chain_id_map_path(self.output_path)
 
         protein = strucio.load_structure(
             structure_path,
@@ -2375,13 +2368,11 @@ class HydrideService:
 
         # small CIF inputs go through a PDB intermediate for performance
         if suffix == "pdb" or n_atoms < 100000:
-            output_filename = "protein_w_hs_on_ligands.pdb"
             output_format = "pdb"
         else:
-            output_filename = "protein_w_hs_on_ligands.cif"
             output_format = "cif"
 
-        output_structure_path = res_dir / output_filename
+        output_structure_path = layout.source_structure_path(self.output_path, output_format)
         chain_id_remapped = False
         chain_id_map = None
 
@@ -2783,9 +2774,10 @@ class HydrideService:
                             "switching ligand-only output to CIF."
                         )
                         logger.add(warning_msg, level="WARNING")
-                        output_filename = "protein_w_hs_on_ligands.cif"
                         output_format = "cif"
-                        output_structure_path = res_dir / output_filename
+                        output_structure_path = layout.source_structure_path(
+                            self.output_path, output_format
+                        )
                     else:
                         self._apply_chain_id_map(protein_h, chain_id_map)
 
@@ -2841,12 +2833,12 @@ class HydrideService:
                 if index >= 0
             ]
             write_ligand_bonds(
-                res_dir / LIGAND_BONDS_FILENAME, mapped_bonds, mapped_no_hydrogens
+                layout.ligand_bonds_path(self.output_path), mapped_bonds, mapped_no_hydrogens
             )
 
         # inputs of the final hydrogenation step, reused by manual recomputation
-        np.save(str(res_dir / "dimorphite_charge_mask.npy"), new_dimorphite_charge_mask)
-        with open(res_dir / "interresidual_targets.json", "w", encoding="utf-8") as file:
+        np.save(str(layout.dimorphite_charge_mask_path(self.output_path)), new_dimorphite_charge_mask)
+        with open(layout.interresidual_targets_path(self.output_path), "w", encoding="utf-8") as file:
             json.dump([list(key) for key in interresidual_target_residue_keys], file, indent=2)
 
         logger.add(
