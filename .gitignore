@@ -19,6 +19,7 @@ venv/
 test_structures/after/
 test_structures/.work/
 test_structures/baseline/
+test_structures/entrypoints/
 
 # outputs of compare_two_structures.py
 comparison/*.json

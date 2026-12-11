@@ -205,3 +205,26 @@ every run in `after/summary.txt` is `ok` (or `SKIPPED`) and no run prints `WROTE
 
 When a change in results is intended, review the differences; a new baseline must be a `FULL=1` run
 and is accepted by the maintainer.
+
+`run_workflow.sh` runs only `run --keep-auxiliary-files`. For a change that must not change results
+in the other entry points (e.g. a refactor of `main.py`, `recompute.py` or the output layout), also
+compare them with a base commit:
+
+```bash
+rm -rf test_structures/entrypoints
+python test_structures/check_entrypoints.py --base <commit>   # default HEAD; about a minute
+```
+
+It runs the package of `<commit>` (a clean `git archive` export) and a copy of the working tree's
+`hydra_workflow/` (untracked files included, `__pycache__` left out) on 1H2O (PDB), 2PWS (mmCIF) and
+4EIC (mmCIF; heme Fe, two Cys–heme links declared in `_struct_conn`): `run --delete-auxiliary-files`
+(same kept files, same bytes), `run --keep-auxiliary-files`, and `recompute` on a copy of that run's
+`hydride/`, `formal_charges/` and `input_metadata/` with a fixed `request.json` (two changed
+charges, one chosen histidine tautomer, `parent_formal_charges`; built from the base's run, kept in
+`entrypoints/requests/`). The output dirs and the manifests are compared byte for byte, ignoring
+only the seconds in `benchmark.json` (and its copy in the manifests), the timestamps in
+`run_log.json` and the run date in the OpenMM remark of `pdbfixer.pdb`. It passes when it prints
+`ENTRYPOINTS IDENTICAL`; otherwise it lists every difference, failed run or `WROTE TO CWD`. Outputs
+go to `test_structures/entrypoints/` (gitignored; `--out` for another folder, not on a small tmpfs
+such as `/tmp`; the runs' `TMPDIR` is inside it); `--compare-only` compares an existing
+`entrypoints/base` and `entrypoints/work` again.

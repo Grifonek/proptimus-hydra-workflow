@@ -18,6 +18,24 @@ _Avoid_: covalent ligand, crosslink
 The tool or data that assigned an atom's formal charge (MoleculeKit, curated table, CCD, Dimorphite, manual, empirical rule, cofactor table, unassigned, covalent rule). It is shown to the user and never changes a result.
 _Avoid_: charge origin, charge label
 
+### Pipeline
+
+**Ligand hydrogenation**:
+The first Hydride pass, which adds hydrogens to hetero residues only, before the protein's formal charges are assigned.
+_Avoid_: first hydride step, ligand step
+
+**Source structure**:
+The structure after ligand hydrogenation: the formal charges index its atoms, and the final hydrogenation (also of a recompute) reads it.
+_Avoid_: full protein, prepared structure
+
+**Final hydrogenation**:
+The second Hydride pass, which adds all hydrogens to the source structure with its formal charges and produces the result.
+_Avoid_: second hydride step
+
+**Auxiliary file**:
+An intermediate file of a run that `--delete-auxiliary-files` removes; nothing the web app shows or a recompute reads is auxiliary.
+_Avoid_: temp file, intermediate (alone)
+
 ### Verification
 
 **Baseline**:
