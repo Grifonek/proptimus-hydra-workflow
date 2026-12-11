@@ -2,8 +2,9 @@
 
 Used in two ways:
 
-* by the workflow: ``check_result`` is called once at the end of ``MainRunner.run`` for CIF inputs when
-  ``--validate-mmcif`` is given (off by default, never in the app).
+* by the workflow: ``validate_result_cif`` (``check_result``) is called once at the end of
+  ``MainRunner._run_steps`` for CIF inputs when ``--validate-mmcif`` is given (off by default,
+  never in the app).
   It runs ``gemmi validate -d DICT`` and pdbe-mmcif-validator (errors only) on the input and the
   result, writes ``analysis/mmcif_validation.json`` and raises ``MmcifValidationError`` (the job
   fails) when the result has issue kinds the input does not;
@@ -378,6 +379,19 @@ def check_result(input_path: Path, output_path: Path, report_path: Path, dict_pa
         raise MmcifValidationError(
             f"Result failed mmCIF validation: {len(introduced)} new issue type(s): {shown}"
         )
+
+
+def validate_result_cif(input_path: str, suffix: str, result_path: str, output_dir: str | Path) -> None:
+    """Fail the run when a CIF result has mmCIF issues its CIF input does not (PDB inputs are
+    skipped); the report is analysis/mmcif_validation.json"""
+
+    if suffix != "cif" or Path(result_path).suffix != ".cif":
+        return
+    check_result(
+        Path(input_path),
+        Path(result_path),
+        Path(output_dir) / "analysis" / MMCIF_VALIDATION_FILENAME,
+    )
 
 
 def main(argv: list[str] | None = None) -> int:

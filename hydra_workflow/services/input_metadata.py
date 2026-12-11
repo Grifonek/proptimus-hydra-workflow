@@ -1183,3 +1183,43 @@ def load_atom_anisotrop(
         key = (str(chain), int(res_id), normalize_ins_code(ins_code), str(res_name), str(atom_name))
         lookup.setdefault(key, values)
     return payload["input_format"], payload["columns"], lookup
+
+
+def capture_input_metadata(
+    structure_path: str | Path, suffix: str, input_path: str | Path, output_dir: str | Path
+) -> list[dict[str, Any]]:
+    """Capture the input metadata the later steps and the OutputFinalizer restore; return the
+    original residue identities (capture_input_residues). structure_path: the single-conformer
+    copy of the input (services.altlocs); input_path: the input itself."""
+
+    if suffix == "cif":
+        # metadata, entity and struct_conn categories and the data block name,
+        # copied to the CIF result by the OutputFinalizer; struct_conn of the
+        # chosen conformer, everything else verbatim from the input
+        save_preserved_blocks(input_path, output_dir, struct_conn_path=structure_path)
+    else:
+        # CRYST1 and SCALEn records, copied to the PDB result by the OutputFinalizer
+        save_cryst1(structure_path, output_dir)
+        # LINK and TER records, written to the PDB result by the OutputFinalizer
+        save_pdb_records(structure_path, output_dir)
+    # per-atom input B-factors and occupancies, restored by the OutputFinalizer
+    capture_atom_b_factors(structure_path, suffix, output_dir)
+    # per-atom input anisotropic data, copied by the OutputFinalizer
+    capture_atom_anisotrop(structure_path, suffix, output_dir)
+    # declared disulfide bonds, kept free of hydrogens by the final Hydride step
+    save_disulfides(structure_path, suffix, output_dir)
+    # other declared covalent links (covale rows, LINK/LINKR records) with their
+    # bond orders, added to the bond list by both Hydride steps; after
+    # save_preserved_blocks, whose struct_conn rows it reads
+    # (services/hydride_services.py)
+    save_covalent_links(structure_path, suffix, output_dir)
+    # only model 1 is used; warn about the dropped ones
+    model_count = count_input_models(structure_path, suffix)
+    if model_count > 1:
+        logger.add(
+            "Input has more than one model, only model 1 is used",
+            level="WARNING",
+            model_count=model_count,
+            dropped_model_count=model_count - 1,
+        )
+    return capture_input_residues(structure_path=structure_path, suffix=suffix)
