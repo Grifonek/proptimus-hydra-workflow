@@ -21,8 +21,8 @@ optimises the rest of the H-bond network around them. Nothing is flipped in the 
 pdb2pqr's Asn/Gln flips contradict the deuterium positions of the neutron structures.
 The prepared molecule is saved (output_layout.optimised_structure_path): the final Hydride step
 takes the H of the optimised groups from it (services/polar_hydrogens.py).
-A structure that does not fit one systemPrepare input is prepared in the same chain chunks
-as the charge run (services/system_prepare_chunks.py).
+The structure is prepared in the same chain chunks as the charge run
+(services/system_prepare_chunks.py).
 The formal charges of ND1/NE2 are overwritten with the encoding of
 protein_services.HISTIDINE_VARIANT_ATOM_CHARGES (HID = ND1 +1 / NE2 -1, HIE = 0 / 0,
 HIP = +1 / 0). The metal-site step runs afterwards and overrides His at metal sites.
@@ -183,8 +183,8 @@ def optimised_histidine_variants(
     structure_path: str,
     hydride_mask: np.ndarray,
     pH: float,
+    chunks: list[Chunk],
     output_path: str | None = None,
-    chunks: list[Chunk] | None = None,
     chunk_dir: str | Path | None = None,
     states: dict[tuple[str, int, str], str] | None = None,
 ) -> tuple[Molecule, dict[tuple[str, int, str], str]]:
@@ -192,8 +192,8 @@ def optimised_histidine_variants(
 
     states: His held at these states in the run (residue keys of structure_path).
     output_path: where the prepared molecule is written (a failed write is only logged).
-    chunks: the chain chunks of the charge run (None: one whole-structure run); their
-    prepared molecules are written to chunk_dir.
+    chunks: the chain chunks of the charge run; their prepared molecules are written to
+    chunk_dir.
     """
 
     source = Molecule(str(structure_path))
@@ -224,22 +224,16 @@ def optimised_histidine_variants(
         )
 
     try:
-        if chunks is None:
-            prepared = prepare(copy)
-        else:
-            prepared = run_chunked_system_prepare(
-                copy, chunks, prepare, "system_prepare_optimised", chunk_dir=chunk_dir
-            )
+        prepared = run_chunked_system_prepare(
+            copy, chunks, prepare, "system_prepare_optimised", chunk_dir=chunk_dir
+        )
     finally:
         preparation._pdb2pqr = original_pdb2pqr
 
     if output_path is not None:
         try:
-            if chunks is None:
-                prepared.write(str(output_path))
-            else:
-                # the charge run already warned about cut residue numbers
-                write_prepared_molecule(prepared, output_path, warn=False)
+            # the charge run already warned about cut residue numbers
+            write_prepared_molecule(prepared, output_path, warn=False)
         except Exception as exc:
             logger.add_exception(exc, message="Failed to save the optimised systemPrepare result")
 
@@ -261,8 +255,8 @@ def apply_optimised_histidine_states(
     formal_charges: np.ndarray,
     variant_atom_charges: dict[tuple[str, str], int],
     pH: float,
+    chunks: list[Chunk],
     output_path: str | None = None,
-    chunks: list[Chunk] | None = None,
     chunk_dir: str | Path | None = None,
     symmetry: CrystalSymmetry | None = None,
 ) -> np.ndarray:
@@ -295,7 +289,7 @@ def apply_optimised_histidine_states(
     states = geometric_histidine_states(source, his_mask, hip_keys, symmetry)
 
     _, variants = optimised_histidine_variants(
-        structure_path, hydride_mask, pH, output_path, chunks=chunks, chunk_dir=chunk_dir,
+        structure_path, hydride_mask, pH, chunks, output_path=output_path, chunk_dir=chunk_dir,
         states=states,
     )
 

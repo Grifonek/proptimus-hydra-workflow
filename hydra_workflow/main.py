@@ -283,12 +283,10 @@ class MainRunner:
         with record.step("assign_formal_charges_to_protein"):
             protein_charges = self.protein_services.assign_formal_charges_to_protein(
                 structure_path=ligand_hydrogenation.source_structure_path,
-                suffix=ligand_hydrogenation.source_structure_format,
                 pH=pH,
                 cutoff_radius=cutoff_radius,
                 hydride_mask_path=ligand_hydrogenation.hydride_mask_path,
                 charges_path=ligand_hydrogenation.charges_path,
-                chain_id_map_path=ligand_hydrogenation.chain_id_map_path,
             )
 
         # 12. formal charges of protein groups covalently bound to hetero residues (empirical rules)
@@ -301,7 +299,6 @@ class MainRunner:
                 charge_sources=unassigned_to_moleculekit(
                     ligand_hydrogenation.charge_sources, protein_charges.formal_charges
                 ),
-                chain_id_map_path=ligand_hydrogenation.chain_id_map_path,
             )
 
         # 13. formal charges of metal-binding groups (empirical rules), side-chain flips at metal sites
@@ -313,7 +310,6 @@ class MainRunner:
                 input_structure_path=input_protein,
                 # with the "Covalent rule" sources of the step above
                 charge_sources=covalent_anchors.charge_sources,
-                chain_id_map_path=ligand_hydrogenation.chain_id_map_path,
             )
 
         # 14. final hydrogenation (Hydride, whole structure with the Hs on the ligands)
@@ -326,7 +322,6 @@ class MainRunner:
                 pH=pH,
                 prepared_structure_path=protein_charges.prepared_structure_path,
                 has_water=ligand_hydrogenation.has_water,
-                chain_id_map_path=ligand_hydrogenation.chain_id_map_path,
                 dimorphite_charge_mask=ligand_hydrogenation.dimorphite_charge_mask,
                 interresidual_target_residue_keys=(
                     ligand_hydrogenation.interresidual_target_residue_keys

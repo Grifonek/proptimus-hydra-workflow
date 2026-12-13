@@ -60,8 +60,6 @@ from hydra_workflow.services.histidine_optimisation import (
     apply_optimised_histidine_states,
 )
 from hydra_workflow.services.system_prepare_chunks import (
-    FORCE_CHUNKS_ENV,
-    forced_chunk_chains,
     Chunk,
     plan_chunks,
     run_chunked_system_prepare,
@@ -237,7 +235,7 @@ class ProteinService:
 
     def __init__(self, output_dir: str) -> None:
         self.output_dir = Path(output_dir)
-        # chain chunks of the last chunked systemPrepare run, None on the whole-structure path
+        # chain chunks of the last systemPrepare run, None before the first one
         self.system_prepare_chunks: list[Chunk] | None = None
 
     def __ensure_dir(self, path: str | Path) -> None:
@@ -265,7 +263,6 @@ class ProteinService:
     def __build_moleculekit_atom_lookup(
         self,
         mol: Molecule,
-        chain_id_map: dict[str, str] | None = None,
     ) -> dict[tuple[str, int, str], dict[str, object]]:
         """
         Build a stable atom lookup from a MoleculeKit molecule keyed by
@@ -274,15 +271,11 @@ class ProteinService:
         Hydrogens added by systemPrepare are naturally included, but they do
         not shift the mapping for the original heavy atoms because we match on
         atom identity rather than atom position.
-
-        Optional chain_id_map translates chain ids of the molecule back to original ones.
         """
-        chain_id_map = chain_id_map or {}
         lookup: dict[tuple[str, int, str], dict[str, object]] = {}
 
         for i in range(mol.numAtoms):
             chain = str(mol.chain[i])
-            chain = chain_id_map.get(chain.strip(), chain)
 
             key = self.__atom_identity_key(
                 chain=chain,
@@ -739,48 +732,18 @@ class ProteinService:
             metadata_source_path=metadata_source_path,
         )
 
-    def __build_formal_charge_lookup_from_moleculekit_states(
-        self,
-        pdb_path: str,
-        chain_id_map: dict[str, str] | None = None,
-        disulfide_residues: frozenset[tuple[str, int]] = frozenset(),
-    ) -> dict[tuple[str, int, str, str], int]:
-        """
-        Build atom-level formal charge lookup from a prepared PDB file with the
-        protonation states MoleculeKit decided: per residue, from the residue name and
-        the hydrogens of that same residue, by atom name (moleculekit_state_atom_charges).
-        Keys: (chain_id, resid, resname, atom_name).
-        disulfide_residues: (chain_id, resid) of residues with an input-declared disulfide.
-        """
-
-        chain_id_map = chain_id_map or {}
-        structure = PDBParser(QUIET=True).get_structure("protein", str(pdb_path))
-
-        formal_charge_lookup: dict[tuple[str, int, str, str], int] = {}
-        for residue in structure.get_residues():
-            chain = residue.get_parent()
-            chain_id = chain_id_map.get(str(chain.id), str(chain.id))
-            resid = int(residue.id[1])
-            resname = self.__normalize_name(residue.resname)
-            atom_names = [self.__normalize_name(atom.name) for atom in residue.get_atoms()]
-
-            charges = moleculekit_state_atom_charges(
-                resname, set(atom_names), (chain_id, resid) in disulfide_residues
-            )
-            for atom_name in atom_names:
-                formal_charge_lookup[(chain_id, resid, resname, atom_name)] = charges.get(atom_name, 0)
-
-        return formal_charge_lookup
-
     def __build_formal_charge_lookup_from_molecule(
         self,
         mol: Molecule,
         disulfide_residues: frozenset[tuple[str, int]] = frozenset(),
     ) -> dict[tuple[str, int, str, str], int]:
         """
-        __build_formal_charge_lookup_from_moleculekit_states for a prepared molecule in
-        memory (the merged chunks of the chunked path, whose chain IDs do not fit a PDB
-        file): the same per-residue rule, residues grouped by (chain, resid, insertion).
+        Atom-level formal charge lookup of a prepared molecule in memory (the merged
+        chunks, whose chain IDs do not fit a PDB file) with the protonation states
+        MoleculeKit decided: per residue, from the residue name and the hydrogens of that
+        same residue, by atom name (moleculekit_state_atom_charges); residues grouped by
+        (chain, resid, insertion). Keys: (chain_id, resid, resname, atom_name).
+        disulfide_residues: (chain_id, resid) of residues with an input-declared disulfide.
         """
 
         residues: dict[tuple[str, int, str], tuple[str, list[str]]] = {}
@@ -799,13 +762,10 @@ class ProteinService:
 
         return formal_charge_lookup
 
-    def __declared_disulfide_residue_keys(
-        self, chain_id_map_path: str | None = None
-    ) -> frozenset[tuple[str, int]]:
+    def __declared_disulfide_residue_keys(self) -> frozenset[tuple[str, int]]:
         """
         (chain_id, resid) of the protein step's structure for residues with a disulfide
-        bond declared by the input (input_metadata/disulfides.json). chain_id_map_path:
-        chain_id_map.json of a CIF input written as a PDB intermediate.
+        bond declared by the input (input_metadata/disulfides.json).
         """
 
         declared = load_disulfides(disulfides_path(self.output_dir))
@@ -824,11 +784,6 @@ class ProteinService:
             )
             internal_by_original.setdefault(original_key, (chain_id, int(res_id)))
 
-        original_to_short: dict[str, str] = {}
-        if chain_id_map_path and Path(chain_id_map_path).is_file():
-            with open(chain_id_map_path, "r", encoding="utf-8") as fh:
-                original_to_short = json.load(fh).get("original_to_short", {}) or {}
-
         keys = set()
         for pair in declared:
             for identity in pair:
@@ -840,7 +795,7 @@ class ProteinService:
                     if internal is None:
                         continue
                 chain_id, res_id = internal
-                keys.add((original_to_short.get(chain_id, chain_id), int(res_id)))
+                keys.add((chain_id, int(res_id)))
         return frozenset(keys)
 
     def __sum_residue_formal_charges(
@@ -1214,89 +1169,6 @@ class ProteinService:
         self.__write_json(debug_path, debug_data)
         print(f"Full debug JSON written to: {debug_path}")
 
-    def __assign_charges_to_pdb(
-        self,
-        path: str,
-        hydride_mask_path: str,
-        charges_path: str,
-        residue_smiles: dict[str, str] | None = None,
-        pH: float = 7.0,
-        chain_id_map_path: str | None = None,
-    ) -> np.ndarray:
-        """
-        Assign formal charges to a PDB structure in one systemPrepare run.
-        Hydride-masked (ligand) atoms take their charges from charges_path.
-        Nucleic-acid phosphates are charged by nucleic_acid_phosphate_charges.
-        """
-
-        res_dir = str(formal_charges_dir(self.output_dir))
-        self.__ensure_dir(res_dir)
-
-        hydride_mask = np.load(hydride_mask_path)
-        ligand_charges = np.load(charges_path)
-
-        protein = Molecule(str(path))
-        num_of_atoms = protein.numAtoms
-
-        if num_of_atoms != hydride_mask.shape[0]:
-            logger.add(
-                "Atom count mismatch between structure and hydride_mask",
-                level="ERROR",
-                num_of_atoms=num_of_atoms,
-                hydride_mask_len=int(hydride_mask.shape[0]),
-                path=path
-            )
-            raise ValueError(
-                "Atom count mismatch between structure and hydride_mask")
-
-        # copy with ligand (hydride-masked) charges zeroed
-        protein_cp = Molecule(str(path))
-        protein_cp.charge[hydride_mask] = 0.0
-        # systemPrepare knows no DOD; the copy names it HOH so it is protonated and oriented as water
-        rename_heavy_water_for_system_prepare(protein_cp)
-
-        # systemPrepare gives partial charges and protonation-state residue names
-        protein_cp_prepped, _ = systemPrepare(
-            protein_cp,
-            return_details=True,
-            verbose=False,
-            # residue_smiles is not passed: it makes systemPrepare fail on some structures
-            pH=pH,
-            hold_nonpeptidic_bonds=False,
-            ignore_ns=True # ignore non-standard residues
-        )
-
-        tmp_pdb = str(prepared_structure_path(self.output_dir))
-        protein_cp_prepped.write(str(tmp_pdb))
-
-        # maps original atoms to their (possibly renamed) MoleculeKit atoms
-        prepared_atom_lookup = self.__build_moleculekit_atom_lookup(protein_cp_prepped)
-
-        # partial charges, used only for logs
-        residues_partial, residue_atoms_partial = self.__build_partial_charge_summary_from_prepared_molecule(
-            protein_cp_prepped
-        )
-
-        formal_charge_lookup = self.__build_formal_charge_lookup_from_moleculekit_states(
-            tmp_pdb,
-            disulfide_residues=self.__declared_disulfide_residue_keys(chain_id_map_path),
-        )
-
-        return self.__charges_from_prepared_structure(
-            path=path,
-            protein=protein,
-            hydride_mask=hydride_mask,
-            ligand_charges=ligand_charges,
-            pH=pH,
-            res_dir=res_dir,
-            prepared_atom_lookup=prepared_atom_lookup,
-            residues_partial=residues_partial,
-            residue_atoms_partial=residue_atoms_partial,
-            formal_charge_lookup=formal_charge_lookup,
-            before_hydride_path=f"{res_dir}/protein_before_hydride.pdb",
-            audit_suffix="pdb",
-        )
-
     def __charges_from_prepared_structure(
         self,
         path: str,
@@ -1475,21 +1347,15 @@ class ProteinService:
         charges_path: str,
         cutoff_radius: float = 12.0,
         pH: float = 7.0,
-        max_core_chains: int | None = None,
-        chain_id_map_path: str | None = None,
     ) -> np.ndarray:
         """
-        Assign formal charges to a structure that does not fit one systemPrepare input
-        (the mmCIF intermediate): the whole-structure method run on chain chunks with a
-        context shell of cutoff_radius (Å), services/system_prepare_chunks.py.
-        The states of the chunks' core residues are merged and read as in
-        __assign_charges_to_pdb.
-
-        max_core_chains, chain_id_map_path: only when the chunked path is forced for
-        testing (FORCE_CHUNKS_ENV) on the PDB intermediate.
+        Assign formal charges to the source structure (mmCIF) with systemPrepare run on
+        chain chunks with a context shell of cutoff_radius (Å),
+        services/system_prepare_chunks.py; a structure that fits one systemPrepare
+        (pdb2pqr) input is one chunk without a context shell. The states of the chunks'
+        core residues are merged. Hydride-masked (ligand) atoms take their charges from
+        charges_path; nucleic-acid phosphates are charged by nucleic_acid_phosphate_charges.
         """
-
-        self.system_prepare_chunks = None
 
         res_dir = str(formal_charges_dir(self.output_dir))
         self.__ensure_dir(res_dir)
@@ -1509,10 +1375,10 @@ class ProteinService:
             raise ValueError(
                 "Atom count mismatch between structure and hydride_mask")
 
-        chunks = plan_chunks(protein, cutoff_radius, max_core_chains=max_core_chains)
+        chunks = plan_chunks(protein, cutoff_radius)
         self.system_prepare_chunks = chunks
         logger.add(
-            "Structure does not fit one systemPrepare input; preparing it in chain chunks",
+            "Preparing the structure for systemPrepare in chain chunks",
             chunk_count=len(chunks),
             atom_count=int(protein.numAtoms),
             cutoff_radius=cutoff_radius,
@@ -1553,7 +1419,7 @@ class ProteinService:
 
         formal_charge_lookup = self.__build_formal_charge_lookup_from_molecule(
             protein_cp_prepped,
-            disulfide_residues=self.__declared_disulfide_residue_keys(chain_id_map_path),
+            disulfide_residues=self.__declared_disulfide_residue_keys(),
         )
 
         return self.__charges_from_prepared_structure(
@@ -1567,24 +1433,21 @@ class ProteinService:
             residues_partial=residues_partial,
             residue_atoms_partial=residue_atoms_partial,
             formal_charge_lookup=formal_charge_lookup,
-            # cif, or pdb when the chunked path is forced on the PDB intermediate
-            before_hydride_path=f"{res_dir}/protein_before_hydride{Path(path).suffix}",
-            audit_suffix=Path(path).suffix.lstrip("."),
+            before_hydride_path=f"{res_dir}/protein_before_hydride.cif",
+            audit_suffix="cif",
         )
 
     def assign_formal_charges_to_protein(
         self,
         structure_path: str,
-        suffix: str,
         hydride_mask_path: str | None = None,
         charges_path: str | None = None,
         cutoff_radius: float = 12.0,
         pH: float = 7.0,
-        chain_id_map_path: str | None = None,
     ) -> ProteinCharges:
-        """Assign formal charges to a PDB/CIF protein using MoleculeKit systemPrepare.
-        chain_id_map_path: chain_id_map.json of a CIF input written as a PDB intermediate.
-        Returns the charges with the paths of the prepared and the optimised structure."""
+        """Assign formal charges to the source structure (mmCIF) using MoleculeKit
+        systemPrepare on chain chunks. Returns the charges with the paths of the prepared and
+        the optimised structure."""
 
         logger.add("Assigning formal charges to full protein")
 
@@ -1593,35 +1456,13 @@ class ProteinService:
 
         try:
             self.system_prepare_chunks = None
-            # testing only: the chunked path for every structure
-            forced_chains = forced_chunk_chains()
-            if forced_chains is not None:
-                logger.add_warning(
-                    f"{FORCE_CHUNKS_ENV} is set: chunked systemPrepare path forced (testing only)",
-                    max_core_chains=forced_chains,
-                    intermediate_format=suffix,
-                )
-            if suffix == "pdb" and forced_chains is None:
-                # the structure fits one systemPrepare (pdb2pqr) input
-                formal_charges = self.__assign_charges_to_pdb(
-                    path=structure_path,
-                    hydride_mask_path=hydride_mask_path,
-                    charges_path=charges_path,
-                    pH=pH,
-                    chain_id_map_path=chain_id_map_path,
-                )
-            else:
-                # the mmCIF intermediate (>= 100,000 atoms or > 62 chains), or any structure
-                # when FORCE_CHUNKS_ENV is set (testing): chain chunks
-                formal_charges = self.__assign_charges_in_chunks(
-                    path=structure_path,
-                    hydride_mask_path=hydride_mask_path,
-                    charges_path=charges_path,
-                    cutoff_radius=cutoff_radius,
-                    pH=pH,
-                    max_core_chains=forced_chains,
-                    chain_id_map_path=chain_id_map_path,
-                )
+            formal_charges = self.__assign_charges_in_chunks(
+                path=structure_path,
+                hydride_mask_path=hydride_mask_path,
+                charges_path=charges_path,
+                cutoff_radius=cutoff_radius,
+                pH=pH,
+            )
 
             # His states (HID/HIE/HIP) from pdb2pqr's H-bond network optimisation on a copy;
             # its H positions are saved for the final Hydride step
@@ -1639,7 +1480,7 @@ class ProteinService:
             )
             return ProteinCharges(
                 formal_charges=charges,
-                # both charge paths above write it before they return
+                # the charge run above writes it before it returns
                 prepared_structure_path=str(prepared_structure_path(self.output_dir)),
                 optimised_structure_path=(
                     optimised_path if Path(optimised_path).is_file() else None

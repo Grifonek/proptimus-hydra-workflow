@@ -71,7 +71,6 @@ from hydra_workflow.services.metal_services import (  # noqa: E402
     Identity,
     _ChargesAsWritten,
     crystal_symmetry,
-    load_short_to_original,
 )
 
 AUDIT = Path("formal_charges") / "metal_sites.json"
@@ -153,8 +152,7 @@ class Run:
         self.charges = charges[self.indices]
         self.ph = float(self.audit["pH"])
         self.neutron = bool(self.audit["neutron_structure"])
-        chain_map = folder / "hydride" / "chain_id_map.json"
-        self.identity = Identity(self.heavy, load_short_to_original(chain_map), folder)
+        self.identity = Identity(self.heavy, folder)
         # the arguments of MetalService: occupancy (D6), symmetry (D7), pinned CCD (radicals)
         self.occupancy = self.identity.metal_occupancy(folder)
         self.symmetry = crystal_symmetry(folder)

@@ -67,6 +67,7 @@ from hydra_workflow.services.input_metadata import (
     load_residue_lookup,
     normalize_ins_code,
 )
+from hydra_workflow.services.internal_format import save_internal_cif
 from hydra_workflow.services.interresidue_bonds import (
     MAX_DECLARED_DISULFIDE_DISTANCE,
     filter_interresidue_bonds,
@@ -84,7 +85,6 @@ from hydra_workflow.services.ligand_bonds import (
 from hydra_workflow.services.metal_protonation import extended_fragment_library
 from hydra_workflow.services.metal_services import (
     _Identity,
-    load_short_to_original,
     place_metal_site_hydrogens,
 )
 from hydra_workflow.services.nucleotide_phosphates import (
@@ -237,15 +237,11 @@ class LigandHydrogenation:
     """What the ligand hydrogenation step (add_hs_to_ligands_only_with_hydride) hands to the
     later steps; every array and key is in the atom order of the source structure."""
 
-    # source structure of the final Hydride step (hydride/protein_w_hs_on_ligands.*)
-    # and its format, "pdb" or "cif"
+    # source structure of the final Hydride step (hydride/protein_w_hs_on_ligands.cif)
     source_structure_path: str
-    source_structure_format: str
     hydride_mask_path: str
     # ligand formal charges (hydride/charges.npy)
     charges_path: str
-    # chain_id_map.json of a CIF input written as a PDB intermediate, else None
-    chain_id_map_path: str | None
     charge_sources: np.ndarray | None
     dimorphite_charge_mask: np.ndarray | None
     # ligand residues whose covalent links the final Hydride step corrects
@@ -291,32 +287,6 @@ class HydrideService:
         self.output_path = Path(output_path)
         # pinned CCD file (HYDRA_CCD_PATH), read for the radical centres of hetero residues
         self.ccd_path = ccd_path
-
-    def _get_chain_id_array(self, structure: Any) -> np.ndarray | None:
-        if hasattr(structure, "chain_id") and structure.chain_id is not None:
-            return np.asarray(structure.chain_id).astype(str)
-        try:
-            return np.asarray(structure.get_annotation("chain_id")).astype(str)
-        except Exception:
-            return None
-
-    def _apply_chain_id_map(
-        self,
-        structure: Any,
-        chain_id_map: dict[str, str],
-    ) -> None:
-        chain_ids = self._get_chain_id_array(structure)
-
-        if chain_ids is None:
-            return
-
-        # unmapped chain ids keep their original value
-        mapped_chain_ids = np.asarray(
-            [chain_id_map.get(str(cid), str(cid)) for cid in chain_ids],
-            dtype="<U8" # unicode with maximally 8 chars
-        )
-
-        structure.set_annotation("chain_id", mapped_chain_ids)
 
     def _restore_annotation_by_atom_id(
         self,
@@ -572,7 +542,6 @@ class HydrideService:
         self,
         structure: Any,
         sulfur_indices: list[int],
-        short_to_original: dict[str, str],
     ) -> list[tuple[int, int]]:
         """Sulfur index pairs of the disulfide bonds the input declares
         (input_metadata/disulfides.json, matched by original residue identity)"""
@@ -586,7 +555,6 @@ class HydrideService:
                 str(structure.chain_id[index]),
                 int(structure.res_id[index]),
                 normalize_ins_code(structure.ins_code[index]),
-                short_to_original,
                 residue_lookup,
             ): index
             for index in sulfur_indices
@@ -608,9 +576,7 @@ class HydrideService:
             pairs.append(tuple(sorted((atom_1, atom_2))))
         return pairs
 
-    def _prepare_disulfide_bonds(
-        self, structure: Any, short_to_original: dict[str, str] | None = None
-    ) -> np.ndarray:
+    def _prepare_disulfide_bonds(self, structure: Any) -> np.ndarray:
         """Restore disulfide topology and return sulfur atoms to exclude from Hydride.
         Pairs declared by the input come first, then S-S bonds already in the
         structure, then a distance fallback."""
@@ -655,9 +621,7 @@ class HydrideService:
                 if distance <= 2.7:
                     distance_pairs.append((distance, atom_1, atom_2))
 
-        declared_pairs = self._declared_disulfide_pairs(
-            structure, cysteine_sulfur_indices, short_to_original or {}
-        )
+        declared_pairs = self._declared_disulfide_pairs(structure, cysteine_sulfur_indices)
 
         selected_pairs = []
         used_sulfur_indices = set()
@@ -671,7 +635,7 @@ class HydrideService:
                 selected_pairs.append((atom_1, atom_2))
                 used_sulfur_indices.update((atom_1, atom_2))
                 # neither declared nor bonded: found by distance only
-                identity = _Identity(structure, short_to_original or {}, self.output_path)
+                identity = _Identity(structure, self.output_path)
                 logger.add(
                     f"Undeclared disulfide applied: {identity.label(atom_1)} - "
                     f"{identity.label(atom_2)}, {distance:.2f} A",
@@ -703,11 +667,7 @@ class HydrideService:
         )
         return disulfide_mask
 
-    def _declared_covalent_bonds(
-        self,
-        structure: Any,
-        short_to_original: dict[str, str],
-    ) -> list[tuple[int, int, BondType]]:
+    def _declared_covalent_bonds(self, structure: Any) -> list[tuple[int, int, BondType]]:
         """Atom index pairs and bond types of the covalent links the input
         declares (input_metadata/covalent_links.json), matched by original atom
         identity: both atoms present, in different residues, of elements with
@@ -731,7 +691,7 @@ class HydrideService:
                 normalize_ins_code(structure.ins_code[i]),
             )
             if residue not in identities:
-                identities[residue] = original_identity(*residue, short_to_original, residue_lookup)
+                identities[residue] = original_identity(*residue, residue_lookup)
             key = (
                 *identities[residue],
                 str(structure.res_name[i]).strip(),
@@ -766,7 +726,6 @@ class HydrideService:
         structure: Any,
         charges: np.ndarray,
         charged_by_dimorphite: np.ndarray | None,
-        short_to_original: dict[str, str],
     ) -> int:
         """Add the covalent links the input declares to the bond list of a
         hydrogen-free structure (_declared_covalent_bonds) and treat their
@@ -778,7 +737,7 @@ class HydrideService:
         ignores atoms with such a bond. Returns the number of declared links
         found (bonds added or already present)."""
 
-        declared = self._declared_covalent_bonds(structure, short_to_original)
+        declared = self._declared_covalent_bonds(structure)
         if not declared:
             return 0
         if structure.bonds is None:
@@ -1686,7 +1645,6 @@ class HydrideService:
         pH: float,
         prepared_structure_path: str | None = None,
         result_reference_path: str | None = None,
-        short_to_original: dict[str, str] | None = None,
     ) -> list[int]:
         """Replace the water hydrogens with MoleculeKit coordinates; return the updated water H.
 
@@ -1695,7 +1653,7 @@ class HydrideService:
         prepared_structure_path: a systemPrepare result in the internal numbering
         (after_system_prepare*.pdb). result_reference_path: used when there is none, a result
         (main_results/MAIN_RESULT.*) of an earlier run in the original (author) numbering; its
-        waters are matched through residue_map.json and short_to_original (chain_id_map.json).
+        waters are matched through residue_map.json.
         Without either, systemPrepare runs on the structure.
         """
 
@@ -1745,7 +1703,7 @@ class HydrideService:
                 prefix="system_prepare_water_",
                 dir=self.output_path,
             ) as temporary_directory:
-                identity = _Identity(structure, short_to_original or {}, self.output_path)
+                identity = _Identity(structure, self.output_path)
                 # reference atoms as (chain, resid, ins code, element, name) and coordinates
                 if prepared_structure_path and Path(prepared_structure_path).is_file():
                     coordinate_source = "existing systemPrepare result"
@@ -1766,12 +1724,8 @@ class HydrideService:
                 else:
                     coordinate_source = "new systemPrepare result"
                     reference_numbering = "internal"
-                    source_suffix = Path(structure_path).suffix.lower()
-                    molecule_suffix = ".cif" if source_suffix in {".cif", ".mmcif"} else ".pdb"
-                    temporary_path = (
-                        Path(temporary_directory) / f"hydride_result{molecule_suffix}"
-                    )
-                    strucio.save_structure(str(temporary_path), structure)
+                    temporary_path = Path(temporary_directory) / "hydride_result.cif"
+                    save_internal_cif(temporary_path, structure)
 
                     prepared_structure = Molecule(str(temporary_path))
                     rename_heavy_water_for_system_prepare(prepared_structure)
@@ -1954,7 +1908,6 @@ class HydrideService:
         structure_path: str,
         formal_charges_arr: list[float] | np.ndarray,
         suffix: str,
-        chain_id_map_path: str | None = None,
         dimorphite_charge_mask: list[bool] | np.ndarray | None = None,
         interresidual_target_residue_keys: list[tuple[str, str, int, str, str]] | None = None,
         pH: float = 7.0,
@@ -1996,8 +1949,7 @@ class HydrideService:
 
         n_atoms = protein.array_length()
 
-        # ligand bonds from the pinned CCD: the PDB intermediate keeps them
-        # only as untyped CONECT records, the CIF intermediate not at all
+        # ligand bonds from the pinned CCD: the mmCIF source structure does not keep them
         no_hydrogen_mask = apply_ligand_bonds(protein, load_ligand_bonds(ligand_bonds_path))
 
         output_structure_path = layout.main_result_path(
@@ -2031,24 +1983,6 @@ class HydrideService:
 
         protein.set_annotation("charge", formal_charges_arr)
 
-        # chain IDs of a CIF input remapped to 1 character for the PDB intermediate;
-        # used for the disulfide lookup, the hydride warnings and restored before the final CIF save
-        short_to_original: dict[str, str] = {}
-        if suffix == "cif" and chain_id_map_path:
-            try:
-                if Path(chain_id_map_path).exists():
-                    with open(chain_id_map_path, "r", encoding="utf-8") as fh:
-                        chain_map_payload = json.load(fh)
-
-                    short_to_original = chain_map_payload.get(
-                        "short_to_original", {}) or {}
-            except Exception as exc:
-                logger.add_exception(
-                    exc,
-                    message="Failed to restore original chain IDs before final CIF save"
-                )
-                raise
-
         # charges set by the covalent-anchor and metal-site rules, which run after the
         # ligand stage, are kept through the corrections below: the rules win over
         # the link chemistry (e.g. +1 imidazolium, quaternary ammonium or iminium at
@@ -2066,19 +2000,19 @@ class HydrideService:
         prepare_interresidue_bonds(
             protein,
             formal_charges_arr,
-            _Identity(protein, short_to_original, self.output_path),
+            _Identity(protein, self.output_path),
             self.output_path,
             WATER_RESIDUE_NAMES,
             stage="final",
             add_declared_links=lambda: self._add_declared_covalent_bonds(
-                protein, formal_charges_arr, dimorphite_charge_mask, short_to_original
+                protein, formal_charges_arr, dimorphite_charge_mask
             ),
         )
         protein.set_annotation("charge", formal_charges_arr)
 
         # every atom gets Hs except disulfide-bonded sulfurs
         mask = np.ones(n_atoms, dtype=bool)
-        disulfide_mask = self._prepare_disulfide_bonds(protein, short_to_original)
+        disulfide_mask = self._prepare_disulfide_bonds(protein)
         mask[disulfide_mask] = False
         # ligands without bond information
         mask[no_hydrogen_mask] = False
@@ -2102,12 +2036,7 @@ class HydrideService:
             protein.set_annotation("charge_source", charge_sources[non_h_mask])
 
         if interresidual_target_residue_keys:
-            structure_parser = (
-                MMCIFParser(QUIET=True)
-                if Path(structure_path).suffix.lower() in {".cif", ".mmcif"}
-                else PDBParser(QUIET=True)
-            )
-            structure = structure_parser.get_structure(
+            structure = MMCIFParser(QUIET=True).get_structure(
                 "final_hydride_input", structure_path
             )
             serial_to_global_idx = {
@@ -2166,7 +2095,7 @@ class HydrideService:
         # of the correction above and anything biotite re-created
         filter_interresidue_bonds(
             protein,
-            _Identity(protein, short_to_original, self.output_path),
+            _Identity(protein, self.output_path),
             self.output_path,
             stage="final",
             disulfide_mask=disulfide_mask[non_h_mask],
@@ -2175,7 +2104,7 @@ class HydrideService:
         # bond orders of covalent links between protein and hetero residues
         # (covalent-anchor rule H1), kept in the written result
         covalent_anchors = prepare_covalent_partner_bonds(
-            protein, self.output_path, short_to_original, self.ccd_path
+            protein, self.output_path, ccd_path=self.ccd_path
         )
 
         # His tautomers: charges and the ring double bond Hydride needs, restored after it;
@@ -2215,13 +2144,12 @@ class HydrideService:
             mask,
             stage="final",
             output_dir=self.output_path,
-            short_to_original=short_to_original,
         )
         log_hydride_warnings(hydride_warnings, stage="final")
         restore_histidines(protein_h, swapped_histidines)
         # charges, hydrogens and bond orders at the covalent links of the
         # structure as it is written (covalent-anchor rule H2)
-        check_covalent_anchor_valences(protein_h, self.output_path, short_to_original, self.ccd_path)
+        check_covalent_anchor_valences(protein_h, self.output_path, ccd_path=self.ccd_path)
 
         use_optimised = bool(
             optimised_structure_path and Path(optimised_structure_path).is_file()
@@ -2236,7 +2164,6 @@ class HydrideService:
                     optimised_structure_path if use_optimised else prepared_structure_path
                 ),
                 result_reference_path=result_water_reference_path,
-                short_to_original=load_short_to_original(chain_id_map_path),
             )
         else:
             logger.add(
@@ -2258,7 +2185,7 @@ class HydrideService:
         # hydrogens of metal-bound donors turned away from the metal (rules H1, H2);
         # after the water update, which would overwrite them
         metal_donors = place_metal_site_hydrogens(
-            protein_h, self.output_path, short_to_original, ccd_path=self.ccd_path
+            protein_h, self.output_path, ccd_path=self.ccd_path
         )
 
         # every other rotatable terminal group relaxed around that network; contacts left are warned about
@@ -2266,22 +2193,22 @@ class HydrideService:
             protein_h,
             np.asarray(transferred_hydrogens, dtype=int),
             metal_donors,
-            _Identity(protein_h, short_to_original, self.output_path),
+            _Identity(protein_h, self.output_path),
             water_mask=np.isin(np.char.upper(np.char.strip(protein_h.res_name.astype(str))), list(WATER_RESIDUE_NAMES)),
         )
 
         # impossible valences and H clashes left after hydrogenation: warnings only
         log_valence_problems(
             valence_problems(protein_h),
-            _Identity(protein_h, short_to_original, self.output_path),
+            _Identity(protein_h, self.output_path),
             stage="final",
         )
 
         formal_charges_path = layout.formal_charges_path(self.output_path)
         np.save(str(formal_charges_path), formal_charges_arr)
 
-        # final per-atom charges of the written structure (hydrogens 0), keyed
-        # after the chain ID restore below; the OutputFinalizer writes them
+        # final per-atom charges of the written structure (hydrogens 0); the OutputFinalizer
+        # writes them
         final_charges = np.where(
             protein_h.element == "H", 0.0, np.asarray(protein_h.charge, dtype=float)
         )
@@ -2298,17 +2225,11 @@ class HydrideService:
             )
             protein_h.del_annotation("charge_source")
 
-        # if CIF was temporarily remapped to one-char chain ids during PDB workflow,
-        # restore original multi-char ids before writing final CIF result
-        if short_to_original:
-            self._apply_chain_id_map(protein_h, short_to_original)
-
         # final cleanup: hydride leaves added hydrogens with atom_id 0, so give
         # every atom a unique serial; PDB CONECT records are written from these
         self._reset_atom_ids_sequentially(protein_h)
 
-        # (chain_id, res_id, ins_code, res_name, atom_name) -> charge, with the
-        # chain IDs of the file actually written
+        # (chain_id, res_id, ins_code, res_name, atom_name) -> charge
         final_atom_charges = [
             (
                 (
@@ -2374,9 +2295,9 @@ class HydrideService:
         Add hydrogens only to ligands of a PDB/mmCIF structure.
 
         ligands_dict maps residue names to protonated ligand data. The phosphates of
-        modified nucleotides are charged by the nucleotide phosphate rule at pH. The result is
-        written as PDB, except for CIF inputs with >= 100000 atoms or chain IDs
-        that cannot be remapped to one character, which stay CIF.
+        modified nucleotides are charged by the nucleotide phosphate rule at pH. The result
+        (the source structure of the later steps) is written as mmCIF with the original
+        chain IDs, for every input.
         """
 
         logger.add("Adding hydrogens to ligands with Hydride")
@@ -2386,7 +2307,6 @@ class HydrideService:
 
         hydride_mask_path = layout.hydride_mask_path(self.output_path)
         charges_path = layout.ligand_charges_path(self.output_path)
-        chain_id_map_path = layout.chain_id_map_path(self.output_path)
 
         protein = strucio.load_structure(
             structure_path,
@@ -2408,15 +2328,7 @@ class HydrideService:
 
         n_atoms = protein_without_hydrogens.array_length()
 
-        # small CIF inputs go through a PDB intermediate for performance
-        if suffix == "pdb" or n_atoms < 100000:
-            output_format = "pdb"
-        else:
-            output_format = "cif"
-
-        output_structure_path = layout.source_structure_path(self.output_path, output_format)
-        chain_id_remapped = False
-        chain_id_map = None
+        output_structure_path = layout.source_structure_path(self.output_path)
 
         charges = np.zeros(n_atoms, dtype=float)
         hydride_mask = np.zeros(n_atoms, dtype=bool)
@@ -2450,7 +2362,7 @@ class HydrideService:
 
         # per-atom flags of the hydrogen-free array, the SDF bonds of
         # residues missing from biotite's CCD and the atoms that get no hydrogens
-        identity = _Identity(protein_without_hydrogens, {}, self.output_path)
+        identity = _Identity(protein_without_hydrogens, self.output_path)
         cofactor_atoms = np.zeros(n_atoms, dtype=bool)
         unassigned_atoms = np.zeros(n_atoms, dtype=bool)
         no_hydrogen_atoms = np.zeros(n_atoms, dtype=bool)
@@ -2644,12 +2556,12 @@ class HydrideService:
         prepare_interresidue_bonds(
             protein_without_hydrogens,
             charges,
-            _Identity(protein_without_hydrogens, {}, self.output_path),
+            _Identity(protein_without_hydrogens, self.output_path),
             self.output_path,
             WATER_RESIDUE_NAMES,
             stage="ligands",
             add_declared_links=lambda: self._add_declared_covalent_bonds(
-                protein_without_hydrogens, charges, charged_by_dimorphite, {}
+                protein_without_hydrogens, charges, charged_by_dimorphite
             ),
         )
 
@@ -2670,7 +2582,7 @@ class HydrideService:
         # the covalent cutoff again, over the RDKit proximity bonds just added
         filter_interresidue_bonds(
             protein_without_hydrogens,
-            _Identity(protein_without_hydrogens, {}, self.output_path),
+            _Identity(protein_without_hydrogens, self.output_path),
             self.output_path,
             stage="ligands",
         )
@@ -2718,7 +2630,7 @@ class HydrideService:
             ligand_hydride_input_mask,
             Path(self.output_path) / "hydride_ligands.log",
         )
-        # chain IDs are still the original ones here (the 1-character remap comes later)
+        # chain IDs are the original ones
         hydride_warnings = map_hydride_warnings(
             warning_messages,
             protein_without_hydrogens,
@@ -2797,49 +2709,6 @@ class HydrideService:
             default_value=1.0,
         )
 
-        # if original input is CIF but this step outputs PDB,
-        # remap potentially multi-char chain IDs to one-char IDs for PDB compatibility
-        if suffix == "cif" and output_format == "pdb":
-            chain_ids = self._get_chain_id_array(protein_h)
-
-            if chain_ids is not None:
-                has_multi_char_chain_id = any(
-                    len(str(cid)) > 1 for cid in chain_ids
-                )
-
-                if has_multi_char_chain_id:
-                    chain_id_map = build_short_chain_id_map(chain_ids)
-
-                    if chain_id_map is None:
-                        warning_msg = (
-                            "Too many unique chain IDs for PDB one-char chain encoding; "
-                            "switching ligand-only output to CIF."
-                        )
-                        logger.add(warning_msg, level="WARNING")
-                        output_format = "cif"
-                        output_structure_path = layout.source_structure_path(
-                            self.output_path, output_format
-                        )
-                    else:
-                        self._apply_chain_id_map(protein_h, chain_id_map)
-
-                        chain_id_remapped = True
-
-                        short_to_original = {
-                            short_id: original_id
-                            for original_id, short_id in chain_id_map.items()
-                        }
-
-                        with open(chain_id_map_path, "w", encoding="utf-8") as file:
-                            json.dump(
-                                    {
-                                        "original_to_short": chain_id_map,
-                                        "short_to_original": short_to_original
-                                    },
-                                    file,
-                                    indent=2
-                                )
-
         # final cleanup -> make atom serials monotonic again before saving
         self._reset_atom_ids_sequentially(protein_h)
 
@@ -2847,16 +2716,9 @@ class HydrideService:
             self._residue_identity_key(residue)
             for residue in successfully_mapped_ligand_residues
         ]
-        if chain_id_remapped and chain_id_map is not None:
-            interresidual_target_residue_keys = [
-                (
-                    chain_id_map.get(residue_key[0], residue_key[0]),
-                    *residue_key[1:],
-                )
-                for residue_key in interresidual_target_residue_keys
-            ]
 
-        strucio.save_structure(str(output_structure_path), protein_h)
+        # MoleculeKit reads it in the protein charge step
+        save_internal_cif(output_structure_path, protein_h)
 
         np.save(str(hydride_mask_path), new_hydride_mask)
         np.save(str(charges_path), new_charges)
@@ -2886,19 +2748,12 @@ class HydrideService:
         logger.add(
             "Ligand-only hydrogenation completed",
             output_protein=str(output_structure_path),
-            output_format=output_format,
         )
 
         return LigandHydrogenation(
             source_structure_path=str(output_structure_path),
-            source_structure_format=output_format,
             hydride_mask_path=str(hydride_mask_path),
             charges_path=str(charges_path),
-            chain_id_map_path=(
-                str(chain_id_map_path)
-                if chain_id_remapped and chain_id_map is not None
-                else None
-            ),
             charge_sources=charge_sources,
             dimorphite_charge_mask=new_dimorphite_charge_mask,
             interresidual_target_residue_keys=interresidual_target_residue_keys,

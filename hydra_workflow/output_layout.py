@@ -29,7 +29,6 @@ ATOM_ANISOTROP_FILENAME = "atom_anisotrop.json"
 SOURCE_STRUCTURE_STEM = "protein_w_hs_on_ligands"
 HYDRIDE_MASK_FILENAME = "hydride_mask.npy"
 LIGAND_CHARGES_FILENAME = "ligand_charges.npy"
-CHAIN_ID_MAP_FILENAME = "chain_id_map.json"
 DIMORPHITE_CHARGE_MASK_FILENAME = "dimorphite_charge_mask.npy"
 INTERRESIDUAL_TARGETS_FILENAME = "interresidual_targets.json"
 LIGAND_BONDS_FILENAME = "ligand_bonds.json"
@@ -95,16 +94,10 @@ def hydride_dir(output_dir: str | Path) -> Path:
     return Path(output_dir) / HYDRIDE_DIRNAME
 
 
-def source_structure_path(output_dir: str | Path, structure_format: str) -> Path:
-    """hydride/protein_w_hs_on_ligands.pdb|.cif: the source structure ("pdb" or "cif")"""
+def source_structure_path(output_dir: str | Path) -> Path:
+    """hydride/protein_w_hs_on_ligands.cif: the source structure, mmCIF for every input"""
 
-    return hydride_dir(output_dir) / f"{SOURCE_STRUCTURE_STEM}.{structure_format}"
-
-
-def source_structure_candidates(output_dir: str | Path) -> tuple[Path, Path]:
-    """The source structure paths recompute looks for, in this order"""
-
-    return source_structure_path(output_dir, "pdb"), source_structure_path(output_dir, "cif")
+    return hydride_dir(output_dir) / f"{SOURCE_STRUCTURE_STEM}.cif"
 
 
 def hydride_mask_path(output_dir: str | Path) -> Path:
@@ -113,10 +106,6 @@ def hydride_mask_path(output_dir: str | Path) -> Path:
 
 def ligand_charges_path(output_dir: str | Path) -> Path:
     return hydride_dir(output_dir) / LIGAND_CHARGES_FILENAME
-
-
-def chain_id_map_path(output_dir: str | Path) -> Path:
-    return hydride_dir(output_dir) / CHAIN_ID_MAP_FILENAME
 
 
 def dimorphite_charge_mask_path(output_dir: str | Path) -> Path:
@@ -231,7 +220,6 @@ def not_auxiliary_files(
         histidine_tautomers_path(output_dir),
         result_charge_sources_path(result_path),
         # inputs of a later recompute (hydra_workflow.recompute)
-        chain_id_map_path(output_dir),
         dimorphite_charge_mask_path(output_dir),
         interresidual_targets_path(output_dir),
         ligand_bonds_path(output_dir),

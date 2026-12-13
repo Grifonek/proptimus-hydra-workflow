@@ -47,7 +47,6 @@ from hydra_workflow.services.metal_services import (  # noqa: E402
     METAL_SITES_FILENAME,
     _Identity,
     crystal_symmetry,
-    load_short_to_original,
 )
 
 PINNED_P10_STRUCTURE = "1ALK"
@@ -72,9 +71,7 @@ class Run:
         elements = np.char.upper(atoms.element.astype(str))
         self.heavy_indices = np.flatnonzero(~np.isin(elements, HYDROGEN_ELEMENTS))
         self.heavy = atoms[self.heavy_indices]
-        identity = _Identity(
-            self.heavy, load_short_to_original(run_dir / "hydride" / "chain_id_map.json"), run_dir
-        )
+        identity = _Identity(self.heavy, run_dir)
         self.label = identity.label
         self.occupancy = identity.metal_occupancy(run_dir)
         self.symmetry = crystal_symmetry(run_dir)

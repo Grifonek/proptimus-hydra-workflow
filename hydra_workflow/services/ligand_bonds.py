@@ -3,15 +3,14 @@
 Biotite gives a residue it does not know no intra-residue bonds and no
 warning. The ligand step takes the bonds of such a residue from the pinned
 CCD SDF molecule its charges come from; a residue with no bond information
-anywhere gets no hydrogens. The PDB intermediate keeps these bonds only as
-untyped CONECT records and the CIF intermediate loses them, so the ligand
-step writes them to hydride/ligand_bonds.json, read again by the final Hydride
+anywhere gets no hydrogens. The mmCIF source structure loses these bonds, so
+the ligand step writes them to hydride/ligand_bonds.json, read again by the final Hydride
 step of the run and of a recompute:
 
     {"version": 1, "bonds": [[i, j, order], ...], "no_hydrogens": [k, ...]}
 
 i, j and k are atom indices of the hydride source structure
-(hydride/protein_w_hs_on_ligands.*, the order of formal_charges.npy), order is
+(hydride/protein_w_hs_on_ligands.cif, the order of formal_charges.npy), order is
 1, 2 or 3. The file exists only when some residue needed it.
 """
 
