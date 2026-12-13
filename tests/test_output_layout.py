@@ -3,7 +3,7 @@
 import unittest
 from pathlib import Path
 
-from hydra_workflow.output_layout import not_auxiliary_files
+from hydra_workflow.output_layout import not_auxiliary_files, source_structure_path
 
 OUT = Path("/runs/job")
 
@@ -11,8 +11,7 @@ OUT = Path("/runs/job")
 KEPT = {
     "main_results/MAIN_RESULT.cif",
     "main_results/charge_sources.json",
-    "hydride/protein_w_hs_on_ligands.pdb",
-    "hydride/chain_id_map.json",
+    "hydride/protein_w_hs_on_ligands.cif",
     "hydride/dimorphite_charge_mask.npy",
     "hydride/interresidual_targets.json",
     "hydride/ligand_bonds.json",
@@ -43,7 +42,7 @@ class NotAuxiliaryFilesTest(unittest.TestCase):
             for path in not_auxiliary_files(
                 OUT,
                 result_path=OUT / "main_results" / "MAIN_RESULT.cif",
-                source_structure_path=str(OUT / "hydride" / "protein_w_hs_on_ligands.pdb"),
+                source_structure_path=str(source_structure_path(OUT)),
                 formal_charges_path=str(OUT / "formal_charges" / "formal_charges.npy"),
                 normalized_input_path=normalized_input_path,
             )
@@ -54,6 +53,12 @@ class NotAuxiliaryFilesTest(unittest.TestCase):
 
     def test_without_normalised_input(self):
         self.assertEqual(self.kept(None), KEPT - {"input_metadata/1abc.cif"})
+
+
+class SourceStructurePathTest(unittest.TestCase):
+    def test_source_structure_is_always_mmcif(self):
+        # PDB and CIF inputs alike: the intermediate of steps 10-14 is mmCIF
+        self.assertEqual(source_structure_path(OUT), OUT / "hydride" / "protein_w_hs_on_ligands.cif")
 
 
 if __name__ == "__main__":

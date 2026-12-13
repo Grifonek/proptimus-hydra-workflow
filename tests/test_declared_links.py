@@ -173,7 +173,7 @@ class DeclaredBondsTest(unittest.TestCase):
         with tempfile.TemporaryDirectory() as out:
             self.write_links(out, [(("A", 6, "", "LEU", "C"), ("A", 7, "", "ACA", "N")),
                                    (("A", 6, "", "LEU", "O"), ("A", 8, "", "XYZ", "C1"))])
-            found = HydrideService(out)._add_declared_covalent_bonds(atoms, charges, None, {})
+            found = HydrideService(out)._add_declared_covalent_bonds(atoms, charges, None)
         self.assertEqual(found, 1)
         self.assertEqual(bond_type(atoms, c, n), BondType.SINGLE)
         self.assertIsNone(bond_type(atoms, o, far))
@@ -189,7 +189,7 @@ class DeclaredBondsTest(unittest.TestCase):
         with tempfile.TemporaryDirectory() as out:
             self.write_links(out, [(("A", 6, "", "LEU", "C"), ("A", 7, "", "ACA", "N"))])
             found = HydrideService(out)._add_declared_covalent_bonds(
-                atoms, np.zeros(atoms.array_length()), None, {})
+                atoms, np.zeros(atoms.array_length()), None)
         self.assertEqual(found, 1)
         self.assertEqual(bond_type(atoms, c, n), BondType.SINGLE)
         self.assertEqual(bond_type(atoms, ca, c), BondType.ANY)
@@ -199,7 +199,7 @@ class DeclaredBondsTest(unittest.TestCase):
         before = atoms.bonds.as_array().copy()
         with tempfile.TemporaryDirectory() as out:
             found = HydrideService(out)._add_declared_covalent_bonds(
-                atoms, np.zeros(atoms.array_length()), None, {})
+                atoms, np.zeros(atoms.array_length()), None)
         self.assertEqual(found, 0)
         np.testing.assert_array_equal(atoms.bonds.as_array(), before)
 

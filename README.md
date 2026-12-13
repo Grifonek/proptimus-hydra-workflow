@@ -77,7 +77,7 @@ hydra-workflow run --input-protein 1h2o.cif --output-dir out/1h2o --ccd-path CCD
 | `--output-dir D` | required | output directory, created if missing |
 | `--ccd-path P` | `$HYDRA_CCD_PATH` | CCD file `components-pub.sdf`; required |
 | `--ph X` | `7.0` | pH of the protonation and formal charge estimation (0 to 14) |
-| `--cutoff-radius R` | `12.0` | context shell (Å) of the chunked charge assignment of large structures |
+| `--cutoff-radius R` | `12.0` | context shell (Å) of the chain chunks of the protein charge step; a structure that fits one pdb2pqr input is one chunk without one |
 | `--no-fix` | PDBFixer on | skip the PDBFixer structure repair |
 | `--add-missing-heteroatoms` | off | let PDBFixer also add missing heavy atoms of hetero residues (from the CCD) |
 | `--optimize-hydrogens` | off | optimise hydrogen positions with xtb |
@@ -96,7 +96,7 @@ Main outputs:
 | `main_results/MAIN_RESULT.pdb\|cif` | the result, in the input's format |
 | `main_results/charge_sources.json` | where each formal charge comes from |
 | `formal_charges/` | formal charges, histidine tautomers, audits of metal sites and covalent links |
-| `hydride/` | source structure of the final hydrogenation and the inputs of `recompute` |
+| `hydride/` | source structure of the final hydrogenation (`protein_w_hs_on_ligands.cif`, mmCIF for every input, original chain IDs) and the inputs of `recompute` |
 | `input_metadata/` | data of the input preserved for the output (numbering, records) |
 | `analysis/run_log.json`, `analysis/benchmark.json` | run log with warnings, step timings |
 | `hydrogen_optimization/final/MAIN_RESULT_optimized.*` | the result with `--optimize-hydrogens` |
@@ -185,7 +185,7 @@ hydra_workflow/          the package:
   data/, dictionaries/   ligand and cofactor charge tables, PDBx/mmCIF dictionary
 tests/                   unit tests
 test_structures/         regression check (inputs, scripts, known violations)
-scripts/                 dev tools (valence, H...H contacts, metal rules, chunked path, ligand table PDF)
+scripts/                 dev tools (valence, H...H contacts, metal rules, ligand table PDF)
 docs/                    ADRs and the metal-site / covalent-anchor rule documents with their validation
 diagrams/                diagrams of the pipeline steps
 compare_two_structures.py, run_pdb_cif_comparison.py, comparison/   result comparison tools
@@ -206,7 +206,7 @@ with `test_structures/baseline/` (the last accepted output, gitignored):
 
 ```bash
 rm -rf test_structures/after
-PY=python test_structures/run_workflow.sh      # writes test_structures/after/ (FULL=1: also the slow 6YFN)
+PY=python test_structures/run_workflow.sh      # writes test_structures/after/ (FULL=1: also the slow 6YFN, the only input split into several chunks)
 test_structures/compare.sh                     # baseline/ vs after/
 python test_structures/check_invariants.py     # chemical checks against known_violations.tsv
 ```

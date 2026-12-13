@@ -49,7 +49,7 @@ from hydra_workflow.services.input_metadata import load_covalent_links
 from hydra_workflow.services.logger_services import logger
 from hydra_workflow.services.metal_protonation.core import CANONICAL_AA, WATER_NAMES
 from hydra_workflow.services.metal_protonation.data import METAL_CLASS
-from hydra_workflow.services.metal_services import Identity, RuleCharges, load_short_to_original
+from hydra_workflow.services.metal_services import Identity, RuleCharges
 
 COVALENT_ANCHORS_FILENAME = "covalent_anchors.json"
 COVALENT_ANCHORS_VERSION = 2
@@ -70,11 +70,10 @@ class CovalentService:
         formal_charges_arr: list[float] | np.ndarray,
         pH: float,
         charge_sources: list[int] | np.ndarray | None = None,
-        chain_id_map_path: str | None = None,
     ) -> RuleCharges:
         """Charges at covalent links for the source structure of the final Hydride step.
 
-        structure_path: that source structure (hydride/protein_w_hs_on_ligands.*);
+        structure_path: that source structure (hydride/protein_w_hs_on_ligands.cif);
         formal_charges_arr and charge_sources are in its atom order.
         The declared links come from input_metadata/covalent_links.json.
         Returns formal_charges and charge_sources (updated copies).
@@ -103,7 +102,7 @@ class CovalentService:
             elements = np.char.upper(atoms.element.astype(str))
             heavy_indices = np.flatnonzero(~np.isin(elements, ["H", "D"]))
             heavy = atoms[heavy_indices]
-            identity = Identity(heavy, load_short_to_original(chain_id_map_path), self.output_dir)
+            identity = Identity(heavy, self.output_dir)
             old = np.rint(charges[heavy_indices]).astype(int)
             result = assign_covalent_anchor_charges(
                 heavy, old, pH, label=identity.label, ccd_path=self.ccd_path
@@ -392,7 +391,6 @@ def _write_audit(path: Path, result: Any, identity: Identity, pH: float, source_
 def prepare_covalent_partner_bonds(
     atoms: Any,
     output_dir: str | Path,
-    short_to_original: dict[str, str] | None = None,
     ccd_path: str | None = None,
 ) -> list:
     """Prepare the bonds of the covalent links in ``atoms`` (heavy atoms
@@ -406,7 +404,7 @@ def prepare_covalent_partner_bonds(
         logger.add_exception(exc, message="Bonds of covalent links (rule H1) not prepared after an error")
         return []
     if changes or removed:
-        identity = Identity(atoms, short_to_original or {}, output_dir)
+        identity = Identity(atoms, output_dir)
         for change in changes:
             logger.add(
                 f"Bond order of a covalent link set for Hydride, rule {change.rule} "
@@ -435,7 +433,6 @@ def prepare_covalent_partner_bonds(
 def check_covalent_anchor_valences(
     atoms: Any,
     output_dir: str | Path,
-    short_to_original: dict[str, str] | None = None,
     ccd_path: str | None = None,
 ) -> int:
     """Warn about atoms at protein-hetero bonds whose charge disagrees with
@@ -451,7 +448,7 @@ def check_covalent_anchor_valences(
         return 0
     if not warnings:
         return 0
-    identity = Identity(atoms, short_to_original or {}, output_dir)
+    identity = Identity(atoms, output_dir)
     by_residue: dict[str, list] = defaultdict(list)
     for warning in warnings:
         by_residue[identity.residue_label(warning.atom)].append(warning)

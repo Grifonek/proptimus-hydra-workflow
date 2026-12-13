@@ -79,7 +79,6 @@ from hydra_workflow.services.histidine_optimisation import (  # noqa: E402
 from hydra_workflow.services.metal_services import (  # noqa: E402
     Identity,
     crystal_symmetry,
-    load_short_to_original,
 )
 from hydra_workflow.services.protein_services import HISTIDINE_VARIANT_ATOM_CHARGES  # noqa: E402
 
@@ -225,8 +224,7 @@ class Run:
         self.heavy = atoms[self.indices]
         self.charges = np.rint(charges[self.indices]).astype(int)
         self.ph = float(self.audit["pH"])
-        chain_map = folder / "hydride" / "chain_id_map.json"
-        self.identity = Identity(self.heavy, load_short_to_original(chain_map), folder)
+        self.identity = Identity(self.heavy, folder)
 
     def label(self, k):
         return self.identity.label(k)

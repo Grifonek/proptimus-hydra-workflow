@@ -70,7 +70,7 @@ From the repository root, with the environment active:
   then `test_structures/compare.sh`, then `python test_structures/check_invariants.py`. It passes when
   `compare.sh` prints `IDENTICAL`, `check_invariants.py` prints `INVARIANTS PASSED`, every run in
   `after/summary.txt` is `ok` (or `SKIPPED`) and no run prints `WROTE TO CWD`.
-  - This routine check leaves out the slow 6YFN (the only input of the chunked protein path). Run the
+  - This routine check leaves out the slow 6YFN (the only input split into several systemPrepare chunks). Run the
     full check (`FULL=1` in front of `run_workflow.sh`) only when the user asks for it in chat; if a
     change can reach the protein charge step or its chunked path, say so in the report and leave the
     decision to the user.

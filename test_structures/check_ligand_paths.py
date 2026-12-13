@@ -48,6 +48,7 @@ sys.path.insert(0, str(REPO))
 import biotite.structure as struc  # noqa: E402
 import biotite.structure.info as structure_info  # noqa: E402
 import biotite.structure.io.pdb as pdb  # noqa: E402
+import biotite.structure.io.pdbx as pdbx  # noqa: E402
 from rdkit import Chem  # noqa: E402
 
 from hydra_workflow.services.ccd_records import ccd_records  # noqa: E402
@@ -187,8 +188,8 @@ def main(arguments: list[str]) -> int:
             return 1
 
         # bonds of ZI0 from the pinned SDF, no hydrogens on XAB (ligand_bonds.json, hydride source order)
-        source = pdb.PDBFile.read(str(run_dir / "hydride" / "protein_w_hs_on_ligands.pdb")).get_structure(
-            model=1
+        source = pdbx.get_structure(
+            pdbx.CIFFile.read(str(run_dir / "hydride" / "protein_w_hs_on_ligands.cif")), model=1
         )
         ligand_bonds = json.loads((run_dir / "hydride" / "ligand_bonds.json").read_text())
         zi0_source = np.flatnonzero(source.res_name == SDF_CODE)

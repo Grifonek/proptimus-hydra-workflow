@@ -18,7 +18,7 @@ from typing import Any
 
 import numpy as np
 import biotite.structure.io as strucio
-from Bio.PDB import MMCIFParser, PDBParser
+from Bio.PDB import MMCIFParser
 
 import hydra_workflow.output_layout as layout
 from hydra_workflow.run_record import RunRecord, relative_path
@@ -43,10 +43,6 @@ def pushd(path: Path):
         yield
     finally:
         os.chdir(previous)
-
-
-def _structure_suffix(path: Path) -> str:
-    return path.suffix.lower().lstrip(".")
 
 
 def _input_format(output_dir: Path) -> str | None:
@@ -76,12 +72,7 @@ def _interresidual_target_keys(
         ]
 
     # runs without the file (older runs, precomputed examples): every non-water hetero residue
-    parser = (
-        MMCIFParser(QUIET=True)
-        if source_structure_path.suffix.lower() in {".cif", ".mmcif"}
-        else PDBParser(QUIET=True)
-    )
-    structure = parser.get_structure("recompute_source", str(source_structure_path))
+    structure = MMCIFParser(QUIET=True).get_structure("recompute_source", str(source_structure_path))
     return [
         hydride_service._residue_identity_key(residue)
         for residue in structure.get_residues()
@@ -133,12 +124,9 @@ def recompute(
 
         source_formal_charges = request.get("parent_formal_charges") or []
 
-        # source structure of the final Hydride step, as the main run writes it
-        source_structure_path = next(
-            (path for path in layout.source_structure_candidates(output_dir) if path.is_file()),
-            None,
-        )
-        if source_structure_path is None:
+        # source structure of the final Hydride step, as the main run writes it (mmCIF)
+        source_structure_path = layout.source_structure_path(output_dir)
+        if not source_structure_path.is_file():
             raise FileNotFoundError("Source structure file is missing on the server")
         prepared_structure_path = layout.prepared_structure_path(output_dir)
         optimised_structure_path = layout.optimised_structure_path(output_dir)
@@ -153,7 +141,6 @@ def recompute(
             logger.add_event(event)
         logger.add("Starting selective hydrogenation job")
 
-        source_suffix = _structure_suffix(source_structure_path)
         with record.step("load_source_structure"):
             source_structure = strucio.load_structure(
                 str(source_structure_path),
@@ -219,7 +206,6 @@ def recompute(
                 histidine_h_atoms.add(parent_h_atom)
 
         # The step inputs are in the inherited hydride folder.
-        chain_id_map_path = layout.chain_id_map_path(output_dir)
         dimorphite_charge_mask_path = layout.dimorphite_charge_mask_path(output_dir)
         # SDF ligand bonds and no-hydrogen atoms of the run; older runs lack it
         ligand_bonds_path = layout.ligand_bonds_path(output_dir)
@@ -239,16 +225,13 @@ def recompute(
 
         output_format = request.get("output_format")
         if output_format not in {"pdb", "cif"}:
-            output_format = _input_format(output_dir) or source_suffix
+            output_format = _input_format(output_dir) or "cif"
 
         with pushd(output_dir), record.step("add_hydrogens"):
             hydrogenated = hydride_service.add_hs_with_hydride(
                 structure_path=str(source_structure_path),
                 formal_charges_arr=charges,
                 suffix=output_format,
-                chain_id_map_path=(
-                    str(chain_id_map_path) if chain_id_map_path.is_file() else None
-                ),
                 dimorphite_charge_mask=(
                     np.load(str(dimorphite_charge_mask_path))
                     if dimorphite_charge_mask_path.is_file()

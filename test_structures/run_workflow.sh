@@ -26,7 +26,7 @@ HYDRA_CCD_PATH=${HYDRA_CCD_PATH:-$REPO/CCD/components-pub.sdf}
 OUT=$(realpath -m "${1:-$HERE/after}")
 JOBS=${JOBS:-6}
 FULL=${FULL:-0}
-# 6YFN (deposited mmCIF, 90 chains) is the only input of the chunked protein path and takes
+# 6YFN (deposited mmCIF, 90 chains) is the only input split into several systemPrepare chunks and takes
 # about 20 minutes, as long as all the other runs together.
 SLOW_ENTRIES="6YFN"
 INPUTS=$(realpath "${INPUTS:-$HERE/inputs}")

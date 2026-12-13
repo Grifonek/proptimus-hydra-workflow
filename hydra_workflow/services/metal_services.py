@@ -94,15 +94,6 @@ class RuleCharges:
     charge_sources: np.ndarray | None
 
 
-def load_short_to_original(chain_id_map_path: str | Path | None) -> dict[str, str]:
-    """1-character chain IDs of a remapped structure -> original chain IDs"""
-
-    if not chain_id_map_path or not Path(chain_id_map_path).is_file():
-        return {}
-    with open(chain_id_map_path, "r", encoding="utf-8") as file:
-        return json.load(file).get("short_to_original", {}) or {}
-
-
 def is_neutron_structure(structure_path: str | Path) -> bool:
     """True if the experimental method of the input includes neutron diffraction"""
 
@@ -142,9 +133,8 @@ class _Identity:
     """Original identity (chain, number, insertion code) of atoms of the
     workflow's internal structure, as the user sees them."""
 
-    def __init__(self, atoms: Any, short_to_original: dict[str, str], output_dir: str | Path) -> None:
+    def __init__(self, atoms: Any, output_dir: str | Path) -> None:
         self.atoms = atoms
-        self.short_to_original = short_to_original
         self.residue_lookup = load_residue_lookup(residue_map_path(output_dir))
 
     def residue(self, i: int) -> tuple[str, int, str]:
@@ -152,7 +142,6 @@ class _Identity:
             str(self.atoms.chain_id[i]),
             int(self.atoms.res_id[i]),
             normalize_ins_code(self.atoms.ins_code[i]),
-            self.short_to_original,
             self.residue_lookup,
         )
 
@@ -219,11 +208,10 @@ class MetalService:
         pH: float,
         input_structure_path: str,
         charge_sources: list[int] | np.ndarray | None = None,
-        chain_id_map_path: str | None = None,
     ) -> RuleCharges:
         """Charges of metal-binding groups for the source structure of the final Hydride step.
 
-        structure_path: that source structure (hydride/protein_w_hs_on_ligands.*);
+        structure_path: that source structure (hydride/protein_w_hs_on_ligands.cif);
         formal_charges_arr and charge_sources are in its atom order.
         input_structure_path: the input of the run (experimental method).
         Returns formal_charges and charge_sources (updated copies).
@@ -254,7 +242,7 @@ class MetalService:
 
             neutron = is_neutron_structure(input_structure_path)
             heavy = atoms[heavy_indices]
-            identity = _Identity(heavy, load_short_to_original(chain_id_map_path), self.output_dir)
+            identity = _Identity(heavy, self.output_dir)
             # groups covalently bound to hetero residues keep the charges of the
             # covalent-anchor step and are not flipped (rule P12)
             anchored_atoms, anchored_residues = anchored_group_atoms(heavy, ccd_path=self.ccd_path)
@@ -670,7 +658,6 @@ def _swap_input_metadata(output_dir: Path, key_pairs: list[tuple[tuple, tuple]])
 def place_metal_site_hydrogens(
     atoms: Any,
     output_dir: str | Path,
-    short_to_original: dict[str, str] | None = None,
     ccd_path: str | None = None,
 ) -> list[int]:
     """Turn the hydrogens of metal-bound donors away from the metal (rule H1)
@@ -683,7 +670,7 @@ def place_metal_site_hydrogens(
     if not np.isin(elements, list(METAL_CLASS)).any():
         return []
     charges = np.asarray(atoms.charge, dtype=float)
-    identity = _Identity(atoms, short_to_original or {}, output_dir)
+    identity = _Identity(atoms, output_dir)
     # ions below MIN_METAL_OCCUPANCY are not metal centres (rule D6); symmetry copies (D7)
     contacts = metal_contacts(
         atoms, charges, identity.metal_occupancy(output_dir), crystal_symmetry(output_dir),
