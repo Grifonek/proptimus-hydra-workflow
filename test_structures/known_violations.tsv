@@ -19,7 +19,6 @@ run	check	key	reason
 1T69/1T69_pdb	clash_heavy	A/TYR 225/OH A/VAL 377/CG2	PDBFixer-added side chain / terminus not relaxed
 2AHJ/2AHJ_cif	charge_h	A/NO 301/N radical	nitric oxide (NO) is a real radical; the result is right (Port 5, #61)
 2AHJ/2AHJ_cif	charge_h	C/NO 301/N radical	nitric oxide (NO) is a real radical; the result is right (Port 5, #61)
-2QXI/2QXI_cif	charge_h	A/K7J 300/NAM radical	leaving OXT kept on a covalently linked ligand, placed onto its linked atom
 2SOD/2SOD_cif	clash_h	B/ARG 126/CB B/ARG 126/HH12	H placed into a short contact of input heavy atoms
 2SOD/2SOD_cif	clash_h	B/ARG 126/HB3 B/ARG 126/HH12	H placed into a short contact of input heavy atoms
 2SOD/2SOD_cif	clash_h	B/ASP 74/OD1 B/GLY 71/H	H placed into a short contact of input heavy atoms
