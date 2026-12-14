@@ -28,6 +28,27 @@ HEME_WARNING = (
 )
 
 
+def is_amide_like_nitrogen(atom: Chem.Atom) -> bool:
+    """An N single-bonded to an atom with a double bond to O or S: amide, lactam, imide,
+    carbamate, urea, thioamide, sulfonamide, phosphoramide; its lone pair is delocalised,
+    so it is not basic"""
+
+    if atom.GetSymbol() != "N":
+        return False
+    for bond in atom.GetBonds():
+        if bond.GetBondType() != Chem.BondType.SINGLE:
+            continue
+        neighbour = bond.GetOtherAtom(atom)
+        for neighbour_bond in neighbour.GetBonds():
+            other = neighbour_bond.GetOtherAtom(neighbour)
+            if (
+                neighbour_bond.GetBondType() == Chem.BondType.DOUBLE
+                and other.GetSymbol() in ("O", "S")
+            ):
+                return True
+    return False
+
+
 class CofactorTableError(ValueError):
     """The cofactor table is malformed; the run fails."""
 
@@ -531,6 +552,12 @@ class ChargesService:
                 atom.GetFormalCharge()
                 for _, atom in sorted(zip(atom_indices_map, dim_mol.GetAtoms()))
             )
+
+            for index, ccd_atom in enumerate(ccd_mol.GetAtoms()):
+                # Dimorphite-DL's amine rule also protonates N-H-free amides (tertiary amides,
+                # lactams, sulfonamides, ...): such an N stays neutral
+                if dim_formal_charges[index] > 0 and is_amide_like_nitrogen(ccd_atom):
+                    dim_formal_charges[index] = 0
 
             for ccd_atom, dim_formal_charge in zip(ccd_mol.GetAtoms(), dim_formal_charges):
                 ccd_atom.SetProp("ChargedByDimorphite", "0")
