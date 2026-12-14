@@ -1,0 +1,268 @@
+[
+ {
+  "pdb": "1IRO",
+  "contacts_cif": 4,
+  "contacts_pdb": 4,
+  "applications_cif": 4,
+  "applications_pdb": 4,
+  "differing": {
+   "contacts": 0,
+   "applications": 0,
+   "flips": 0,
+   "warnings": 0
+  },
+  "same": true
+ },
+ {
+  "pdb": "3KS3",
+  "contacts_cif": 5,
+  "contacts_pdb": 5,
+  "applications_cif": 8,
+  "applications_pdb": 8,
+  "differing": {
+   "contacts": 0,
+   "applications": 0,
+   "flips": 0,
+   "warnings": 0
+  },
+  "same": true
+ },
+ {
+  "pdb": "3HS4",
+  "contacts_cif": 4,
+  "contacts_pdb": 4,
+  "applications_cif": 7,
+  "applications_pdb": 7,
+  "differing": {
+   "contacts": 0,
+   "applications": 0,
+   "flips": 0,
+   "warnings": 0
+  },
+  "same": true
+ },
+ {
+  "pdb": "1EXR",
+  "contacts_cif": 36,
+  "contacts_pdb": 36,
+  "applications_cif": 36,
+  "applications_pdb": 36,
+  "differing": {
+   "contacts": 0,
+   "applications": 0,
+   "flips": 0,
+   "warnings": 0
+  },
+  "same": true
+ },
+ {
+  "pdb": "5P21",
+  "contacts_cif": 6,
+  "contacts_pdb": 6,
+  "applications_cif": 7,
+  "applications_pdb": 7,
+  "differing": {
+   "contacts": 0,
+   "applications": 0,
+   "flips": 0,
+   "warnings": 0
+  },
+  "same": true
+ },
+ {
+  "pdb": "2SOD",
+  "contacts_cif": 33,
+  "contacts_pdb": 33,
+  "applications_cif": 53,
+  "applications_pdb": 53,
+  "differing": {
+   "contacts": 0,
+   "applications": 0,
+   "flips": 0,
+   "warnings": 0
+  },
+  "same": true
+ },
+ {
+  "pdb": "1A8E",
+  "contacts_cif": 6,
+  "contacts_pdb": 6,
+  "applications_cif": 7,
+  "applications_pdb": 7,
+  "differing": {
+   "contacts": 0,
+   "applications": 0,
+   "flips": 0,
+   "warnings": 0
+  },
+  "same": true
+ },
+ {
+  "pdb": "1A6M",
+  "contacts_cif": 2,
+  "contacts_pdb": 2,
+  "applications_cif": 3,
+  "applications_pdb": 3,
+  "differing": {
+   "contacts": 0,
+   "applications": 0,
+   "flips": 0,
+   "warnings": 0
+  },
+  "same": true
+ },
+ {
+  "pdb": "1T6U",
+  "contacts_cif": 53,
+  "contacts_pdb": 53,
+  "applications_cif": 58,
+  "applications_pdb": 58,
+  "differing": {
+   "contacts": 0,
+   "applications": 0,
+   "flips": 0,
+   "warnings": 0
+  },
+  "same": true
+ },
+ {
+  "pdb": "2AHJ",
+  "contacts_cif": 19,
+  "contacts_pdb": 19,
+  "applications_cif": 21,
+  "applications_pdb": 21,
+  "differing": {
+   "contacts": 0,
+   "applications": 0,
+   "flips": 0,
+   "warnings": 0
+  },
+  "same": true
+ },
+ {
+  "pdb": "7QOV",
+  "contacts_cif": 6,
+  "contacts_pdb": 6,
+  "applications_cif": 6,
+  "applications_pdb": 6,
+  "differing": {
+   "contacts": 0,
+   "applications": 0,
+   "flips": 0,
+   "warnings": 0
+  },
+  "same": true
+ },
+ {
+  "pdb": "1RLA",
+  "contacts_cif": 33,
+  "contacts_pdb": 33,
+  "applications_cif": 33,
+  "applications_pdb": 33,
+  "differing": {
+   "contacts": 0,
+   "applications": 0,
+   "flips": 0,
+   "warnings": 0
+  },
+  "same": true
+ },
+ {
+  "pdb": "2KAU",
+  "contacts_cif": 7,
+  "contacts_pdb": 7,
+  "applications_cif": 11,
+  "applications_pdb": 11,
+  "differing": {
+   "contacts": 0,
+   "applications": 0,
+   "flips": 0,
+   "warnings": 0
+  },
+  "same": true
+ },
+ {
+  "pdb": "1PLC",
+  "contacts_cif": 4,
+  "contacts_pdb": 4,
+  "applications_cif": 6,
+  "applications_pdb": 6,
+  "differing": {
+   "contacts": 0,
+   "applications": 0,
+   "flips": 0,
+   "warnings": 0
+  },
+  "same": true
+ },
+ {
+  "pdb": "4AZU",
+  "contacts_cif": 12,
+  "contacts_pdb": 12,
+  "applications_cif": 20,
+  "applications_pdb": 20,
+  "differing": {
+   "contacts": 0,
+   "applications": 0,
+   "flips": 0,
+   "warnings": 0
+  },
+  "same": true
+ },
+ {
+  "pdb": "1GOF",
+  "contacts_cif": 11,
+  "contacts_pdb": 11,
+  "applications_cif": 13,
+  "applications_pdb": 13,
+  "differing": {
+   "contacts": 0,
+   "applications": 0,
+   "flips": 0,
+   "warnings": 0
+  },
+  "same": true
+ },
+ {
+  "pdb": "1T69",
+  "contacts_cif": 5,
+  "contacts_pdb": 5,
+  "applications_cif": 6,
+  "applications_pdb": 6,
+  "differing": {
+   "contacts": 0,
+   "applications": 0,
+   "flips": 0,
+   "warnings": 0
+  },
+  "same": true
+ },
+ {
+  "pdb": "1ATP",
+  "contacts_cif": 11,
+  "contacts_pdb": 11,
+  "applications_cif": 10,
+  "applications_pdb": 10,
+  "differing": {
+   "contacts": 0,
+   "applications": 0,
+   "flips": 0,
+   "warnings": 0
+  },
+  "same": true
+ },
+ {
+  "pdb": "1K4C",
+  "contacts_cif": 11,
+  "contacts_pdb": 11,
+  "applications_cif": 8,
+  "applications_pdb": 8,
+  "differing": {
+   "contacts": 0,
+   "applications": 0,
+   "flips": 0,
+   "warnings": 0
+  },
+  "same": true
+ }
+]

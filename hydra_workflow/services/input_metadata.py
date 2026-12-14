@@ -61,12 +61,14 @@ declares (CIF ``_struct_conn`` rows of type ``disulf``, PDB ``SSBOND``
 records) as pairs of original residue identities, only when there are any.
 The final Hydride step keeps these sulfurs free of hydrogens.
 
-``<run>/input_metadata/covalent_links.json`` holds the other covalent bonds
-the input declares (CIF ``_struct_conn`` rows of type ``covale``,
-``covale_base``, ``covale_phosphate``, ``covale_sugar``; PDB ``LINK`` records
-without a metal partner) as atom pairs of original identities, only when there
-are any. Both Hydride steps add them to the bond list
-(services/interresidue_bonds.py).
+``<run>/input_metadata/covalent_links.json`` holds the covalent links the
+input declares within the asymmetric unit (CIF ``_struct_conn`` rows of type
+``covale*`` of preserved_blocks.cif with their ``pdbx_value_order``, PDB ``LINK``
+and ``LINKR`` records) as pairs of original atom identities with their bond
+order, whenever the input can declare links (also with none). Both Hydride
+steps add them to their bond lists (services/hydride_services.py); PDBFixer
+keeps leaving atoms off their atoms (services/ccd_templates.py). Links with a
+metal partner are in the file; both users leave them out.
 
 ``<run>/input_metadata/atom_anisotrop.json`` holds the input's anisotropic
 displacement data (CIF ``_atom_site_anisotrop``, PDB ``ANISOU``) per heavy
@@ -88,23 +90,23 @@ import biotite.structure.io.pdbx as pdbx
 from biotite.structure.io import load_structure
 from biotite.structure.io.pdb.hybrid36 import decode_hybrid36
 
+from hydra_workflow.output_layout import (
+    atom_anisotrop_path,
+    atom_b_factors_path,
+    covalent_links_path,
+    cryst1_path,
+    disulfides_path,
+    pdb_records_path,
+    preserved_blocks_path,
+    residue_map_path,
+)
 from hydra_workflow.services.logger_services import logger
 from hydra_workflow.services.metal_protonation.data import COVALENT_RADII, METAL_CLASS
 
 
 RESIDUE_MAP_VERSION = 1
-INPUT_METADATA_DIRNAME = "input_metadata"
-RESIDUE_MAP_FILENAME = "residue_map.json"
-PRESERVED_BLOCKS_FILENAME = "preserved_blocks.cif"
-CRYST1_FILENAME = "cryst1.pdb"
-PDB_RECORDS_FILENAME = "pdb_records.pdb"
-DISULFIDES_FILENAME = "disulfides.json"
-COVALENT_LINKS_FILENAME = "covalent_links.json"
-COVALENT_LINKS_VERSION = 1
-COVALENT_CONN_TYPES = ("covale", "covale_base", "covale_phosphate", "covale_sugar")
-ATOM_B_FACTORS_FILENAME = "atom_b_factors.json"
+COVALENT_LINKS_VERSION = 2
 ATOM_B_FACTORS_VERSION = 2
-ATOM_ANISOTROP_FILENAME = "atom_anisotrop.json"
 ATOM_ANISOTROP_VERSION = 1
 PDB_ANISOU_VALUES = slice(28, 70)
 HYDROGEN_ELEMENTS = ("H", "D")
@@ -129,38 +131,6 @@ _CIF_LABEL_FIELDS = (
     "label_entity_id",
     "label_seq_id",
 )
-
-
-def residue_map_path(output_dir: str | Path) -> Path:
-    return Path(output_dir) / INPUT_METADATA_DIRNAME / RESIDUE_MAP_FILENAME
-
-
-def preserved_blocks_path(output_dir: str | Path) -> Path:
-    return Path(output_dir) / INPUT_METADATA_DIRNAME / PRESERVED_BLOCKS_FILENAME
-
-
-def atom_b_factors_path(output_dir: str | Path) -> Path:
-    return Path(output_dir) / INPUT_METADATA_DIRNAME / ATOM_B_FACTORS_FILENAME
-
-
-def atom_anisotrop_path(output_dir: str | Path) -> Path:
-    return Path(output_dir) / INPUT_METADATA_DIRNAME / ATOM_ANISOTROP_FILENAME
-
-
-def cryst1_path(output_dir: str | Path) -> Path:
-    return Path(output_dir) / INPUT_METADATA_DIRNAME / CRYST1_FILENAME
-
-
-def pdb_records_path(output_dir: str | Path) -> Path:
-    return Path(output_dir) / INPUT_METADATA_DIRNAME / PDB_RECORDS_FILENAME
-
-
-def disulfides_path(output_dir: str | Path) -> Path:
-    return Path(output_dir) / INPUT_METADATA_DIRNAME / DISULFIDES_FILENAME
-
-
-def covalent_links_path(output_dir: str | Path) -> Path:
-    return Path(output_dir) / INPUT_METADATA_DIRNAME / COVALENT_LINKS_FILENAME
 
 
 def is_valid_block_name(name: str) -> bool:
@@ -440,125 +410,119 @@ def pdb_link_same_copy(line: str) -> bool:
     return line[59:65].strip() == line[66:72].strip()
 
 
-def _pdb_link_atoms(line: str) -> tuple[AtomIdentity | None, AtomIdentity | None]:
-    """Original atom identities of both partners of a PDB LINK record; None for
-    both when the partners are in different symmetry copies."""
+#: Symmetry operators of declared links within the asymmetric unit
+#: (_struct_conn ptnr*_symmetry, PDB LINK sym1/sym2).
+_IDENTITY_OPERATORS = {"1_555", "1555", "?", ".", ""}
 
-    if not pdb_link_same_copy(line):
-        return None, None
-    return pdb_link_partners(line)
+#: Declared covalent link: (original author chain, auth_seq_id, insertion
+#: code, residue name, atom name) of both atoms and the bond order ("doub",
+#: "trip" from _struct_conn.pdbx_value_order, else "").
+CovalentLink = tuple[AtomIdentity, AtomIdentity, str]
+
+
+def _link_atom(chain: str, seq_id: str, ins_code: str, res_name: str, atom_name: str):
+    residue = _residue_identity_or_none(chain, seq_id, ins_code)
+    if residue is None or not str(res_name).strip() or not str(atom_name).strip():
+        return None
+    return (*residue, str(res_name).strip(), str(atom_name).strip())
+
+
+def _declared_covalent_links(
+    structure_path: str | Path, suffix: str, output_dir: str | Path
+) -> list[CovalentLink] | None:
+    """Covalent links the input declares within the asymmetric unit, None when
+    the input cannot declare them (CIF _struct_conn without author fields or
+    a CIF input without preserved categories). CIF: _struct_conn rows of type
+    covale* of preserved_blocks.cif (the rows of the kept altlocs); PDB: LINK
+    and LINKR records."""
+
+    links: list[CovalentLink] = []
+    if suffix == "cif":
+        preserved = preserved_blocks_path(output_dir)
+        if not preserved.exists():
+            return None
+        block = pdbx.CIFFile.read(str(preserved)).block
+        if "struct_conn" not in block:
+            return links
+        struct_conn = block["struct_conn"]
+        partners_1, use_auth_1 = struct_conn_partners(struct_conn, 1)
+        partners_2, use_auth_2 = struct_conn_partners(struct_conn, 2)
+        if not (use_auth_1 and use_auth_2):
+            return None
+        conn_types = _column(struct_conn, "conn_type_id")
+        symmetry_1 = _column(struct_conn, "ptnr1_symmetry", default="1_555")
+        symmetry_2 = _column(struct_conn, "ptnr2_symmetry", default="1_555")
+        orders = _column(struct_conn, "pdbx_value_order", default="?")
+        for row, conn_type in enumerate(conn_types):
+            if not str(conn_type).strip().lower().startswith("covale"):
+                continue
+            if str(symmetry_1[row]).strip() not in _IDENTITY_OPERATORS \
+                    or str(symmetry_2[row]).strip() not in _IDENTITY_OPERATORS:
+                continue
+            atom_1, atom_2 = _link_atom(*partners_1[row]), _link_atom(*partners_2[row])
+            if atom_1 is None or atom_2 is None:
+                continue
+            order = str(orders[row]).strip().lower()
+            links.append((atom_1, atom_2, order if order in ("doub", "trip") else ""))
+        return links
+    with open(structure_path, "r", encoding="utf-8", errors="replace") as handle:
+        for line in handle:
+            if not line.startswith(("LINK  ", "LINKR ")):
+                continue
+            line = line.rstrip("\n").ljust(80)
+            if line[59:65].strip() not in _IDENTITY_OPERATORS or line[66:72].strip() not in _IDENTITY_OPERATORS:
+                continue
+            atom_1 = _link_atom(line[21], line[22:26], line[26], line[17:20], line[12:16])
+            atom_2 = _link_atom(line[51], line[52:56], line[56], line[47:50], line[42:46])
+            if atom_1 is None or atom_2 is None:
+                continue
+            links.append((atom_1, atom_2, ""))
+    return links
 
 
 def save_covalent_links(structure_path: str | Path, suffix: str, output_dir: str | Path) -> Path | None:
-    """Save the covalent bonds the input declares, other than disulfides, to
-    covalent_links.json as pairs of original atom identities (author chain,
-    auth_seq_id, insertion code, comp_id, atom name). CIF: _struct_conn rows
-    of a COVALENT_CONN_TYPES type with author fields; PDB: LINK records. Pairs
-    with an atom that is missing from the structure or is not a non-metal
-    (coordination bonds, which PDB LINK records do not tell apart) are not
-    saved, nor are links between two symmetry copies. Returns its path, or None when no pair is left (no file is written).
+    """Save the covalent links the input declares (see _declared_covalent_links)
+    to covalent_links.json; for CIF input after save_preserved_blocks. The file
+    is written whenever the input can declare links, also with none. Links
+    with a metal partner are kept; their users filter them. Returns its path,
+    or None (no file).
 
-    covalent_links.json schema (version 1)::
+    covalent_links.json schema (version 2)::
 
-        {"version": 1,
-         "links": [{"conn_type": "covale",
-                    "atom_1": ["A", 1, "", "ABU", "C"],
-                    "atom_2": ["A", 2, "", "PRO", "N"]}]}
+        {"version": 2,
+         "links": [{"atom_1": ["A", 216, "", "LYS", "NZ"],
+                    "atom_2": ["B", 301, "", "RET", "C15"],
+                    "order": "doub"}]}
     """
 
-    links: list[tuple[str, AtomIdentity | None, AtomIdentity | None]] = []
-    if suffix == "cif":
-        cif = pdbx.CIFFile.read(str(structure_path))
-        block = cif.block
-        if "struct_conn" in block:
-            struct_conn = block["struct_conn"]
-            partners_1, use_auth = struct_conn_partners(struct_conn, 1)
-            partners_2, _ = struct_conn_partners(struct_conn, 2)
-            if use_auth:
-                conn_types = _column(struct_conn, "conn_type_id")
-                # a link to another symmetry copy has no partner in the model
-                same_copy = [
-                    str(sym_1).strip() == str(sym_2).strip()
-                    for sym_1, sym_2 in zip(
-                        _column(struct_conn, "ptnr1_symmetry"), _column(struct_conn, "ptnr2_symmetry")
-                    )
-                ]
-                links = [
-                    (
-                        str(conn_type).strip().lower(),
-                        _atom_identity_or_none(*p1) if same else None,
-                        _atom_identity_or_none(*p2) if same else None,
-                    )
-                    for conn_type, p1, p2, same in zip(conn_types, partners_1, partners_2, same_copy)
-                    if str(conn_type).strip().lower() in COVALENT_CONN_TYPES
-                ]
-        atoms = pdbx.get_structure(cif, model=1, use_author_fields=True) if links else None
-    else:
-        with open(structure_path, encoding="utf-8", errors="replace") as handle:
-            links = [
-                ("covale", *_pdb_link_atoms(line))
-                for line in handle
-                if line.startswith("LINK  ")
-            ]
-        atoms = _first_model(load_structure(str(structure_path), model=1)) if links else None
-
-    if not links:
-        return None
-    elements: dict[tuple[str, int, str, str], str] = {}
-    for i in range(atoms.array_length()):
-        key = (
-            str(atoms.chain_id[i]).strip(),
-            int(atoms.res_id[i]),
-            normalize_ins_code(atoms.ins_code[i]),
-            str(atoms.atom_name[i]).strip(),
-        )
-        elements.setdefault(key, str(atoms.element[i]).strip().upper())
-
-    entries = []
-    skipped = 0
-    for conn_type, atom_1, atom_2 in links:
-        if atom_1 is None or atom_2 is None:
-            skipped += 1
-            continue
-        element_1 = elements.get((*atom_1[:3], atom_1[4]))
-        element_2 = elements.get((*atom_2[:3], atom_2[4]))
-        if not (is_non_metal_element(element_1) and is_non_metal_element(element_2)):
-            skipped += 1
-            continue
-        entries.append({"conn_type": conn_type, "atom_1": list(atom_1), "atom_2": list(atom_2)})
-
-    if skipped:
-        logger.add(
-            "Declared links with a missing atom, a metal partner or a symmetry-copy partner "
-            "are not saved as covalent links",
-            skipped_link_count=skipped,
-        )
-    if not entries:
+    links = _declared_covalent_links(structure_path, suffix, output_dir)
+    if links is None:
         return None
     path = covalent_links_path(output_dir)
     path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_text(
-        json.dumps({"version": COVALENT_LINKS_VERSION, "links": entries}, indent=1),
-        encoding="utf-8",
-    )
-    logger.add("Input covalent links saved", covalent_link_count=len(entries), covalent_links_path=str(path))
+    payload = {
+        "version": COVALENT_LINKS_VERSION,
+        "links": [{"atom_1": list(a), "atom_2": list(b), "order": order} for a, b, order in links],
+    }
+    path.write_text(json.dumps(payload, indent=1), encoding="utf-8")
+    logger.add("Input covalent links saved", covalent_link_count=len(links), covalent_links_path=str(path))
     return path
 
 
-def load_covalent_links(path: str | Path) -> list[tuple[str, AtomIdentity, AtomIdentity]]:
-    """(conn_type, atom identity 1, atom identity 2) of covalent_links.json,
-    [] when the file does not exist (runs made before it existed)."""
+def load_covalent_links(path: str | Path) -> list[CovalentLink] | None:
+    """Links of covalent_links.json, None when the file does not exist (the
+    input could not declare links, or a run made before the file existed)."""
 
     path = Path(path)
     if not path.is_file():
-        return []
+        return None
 
-    def identity(values: list[Any]) -> AtomIdentity:
-        chain, seq_id, ins_code, comp_id, atom_name = values
-        return str(chain), int(seq_id), normalize_ins_code(ins_code), str(comp_id), str(atom_name)
+    def atom(values: list[Any]) -> AtomIdentity:
+        chain, seq_id, ins_code, res_name, atom_name = values
+        return str(chain), int(seq_id), normalize_ins_code(ins_code), str(res_name), str(atom_name)
 
     return [
-        (str(link["conn_type"]), identity(link["atom_1"]), identity(link["atom_2"]))
+        (atom(link["atom_1"]), atom(link["atom_2"]), str(link.get("order", "")))
         for link in json.loads(path.read_text(encoding="utf-8"))["links"]
     ]
 
@@ -1188,3 +1152,43 @@ def load_atom_anisotrop(
         key = (str(chain), int(res_id), normalize_ins_code(ins_code), str(res_name), str(atom_name))
         lookup.setdefault(key, values)
     return payload["input_format"], payload["columns"], lookup
+
+
+def capture_input_metadata(
+    structure_path: str | Path, suffix: str, input_path: str | Path, output_dir: str | Path
+) -> list[dict[str, Any]]:
+    """Capture the input metadata the later steps and the OutputFinalizer restore; return the
+    original residue identities (capture_input_residues). structure_path: the single-conformer
+    copy of the input (services.altlocs); input_path: the input itself."""
+
+    if suffix == "cif":
+        # metadata, entity and struct_conn categories and the data block name,
+        # copied to the CIF result by the OutputFinalizer; struct_conn of the
+        # chosen conformer, everything else verbatim from the input
+        save_preserved_blocks(input_path, output_dir, struct_conn_path=structure_path)
+    else:
+        # CRYST1 and SCALEn records, copied to the PDB result by the OutputFinalizer
+        save_cryst1(structure_path, output_dir)
+        # LINK and TER records, written to the PDB result by the OutputFinalizer
+        save_pdb_records(structure_path, output_dir)
+    # per-atom input B-factors and occupancies, restored by the OutputFinalizer
+    capture_atom_b_factors(structure_path, suffix, output_dir)
+    # per-atom input anisotropic data, copied by the OutputFinalizer
+    capture_atom_anisotrop(structure_path, suffix, output_dir)
+    # declared disulfide bonds, kept free of hydrogens by the final Hydride step
+    save_disulfides(structure_path, suffix, output_dir)
+    # other declared covalent links (covale rows, LINK/LINKR records) with their
+    # bond orders, added to the bond list by both Hydride steps; after
+    # save_preserved_blocks, whose struct_conn rows it reads
+    # (services/hydride_services.py)
+    save_covalent_links(structure_path, suffix, output_dir)
+    # only model 1 is used; warn about the dropped ones
+    model_count = count_input_models(structure_path, suffix)
+    if model_count > 1:
+        logger.add(
+            "Input has more than one model, only model 1 is used",
+            level="WARNING",
+            model_count=model_count,
+            dropped_model_count=model_count - 1,
+        )
+    return capture_input_residues(structure_path=structure_path, suffix=suffix)

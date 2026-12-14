@@ -1,4 +1,4 @@
-"""Polar-hydrogen network of the final Hydride step (issue #12).
+"""Polar-hydrogen network of the final Hydride step.
 
 Hydride places every hydrogen; the groups pdb2pqr optimises get their H from the
 MoleculeKit systemPrepare run with opt=True (formal_charges/after_system_prepare_optimised.pdb,
@@ -6,16 +6,17 @@ written by histidine_optimisation). Order in HydrideService.add_hs_with_hydride:
 
 1. water H (and O) from that run (HydrideService.apply_system_prepare_water_coordinates),
    then the OH/SH H of Ser/Thr/Tyr/Cys, ASH/GLH and C-terminal COOH
-   (transfer_optimised_hydrogens): only H positions, only when both structures have the
-   same number of H on the same parent heavy atom (residue key + position, not name: pdb2pqr
-   swaps the names of the carboxyl O);
+   (transfer_optimised_hydrogens): only the X-H direction, at the bond length Hydride placed
+   (pdb2pqr puts every X-H at 1.00 A), only when both structures have the same number
+   of H on the same parent heavy atom (residue key + position, not name: pdb2pqr swaps the
+   names of the carboxyl O);
 2. rule H1 at metal sites (metal_services.place_metal_site_hydrogens);
 3. relax_polar_network: hydride.relax_hydrogen with the transferred H and the H1 donors
    frozen; transferred H that still clash are freed for a second relax; then the waters
    turned to their lowest-energy orientation against all neighbouring atoms
-   (water_orientation.orient_waters, issue #32; Hydride's relax never moves a water H). Before
+   (water_orientation.orient_waters; Hydride's relax never moves a water H). Before
    the waters, the carboxyl H not transferred are set syn or anti in the plane and rotatable H
-   are turned out of short contacts (rotatable_hydrogens, issue #33). H...heavy contacts under
+   are turned out of short contacts (rotatable_hydrogens). H...heavy contacts under
    SHORT_H_HEAVY and H...H contacts under CLASH_DISTANCE still left are reported as one WARNING
    each. Heavy atoms never move.
 """
@@ -78,7 +79,10 @@ def _residue_key(chain: Any, resid: Any, insertion: Any) -> tuple[str, int, str]
 
 
 def transfer_optimised_hydrogens(atoms: Any, optimised_structure_path: str | Path) -> np.ndarray:
-    """Set the H of optimised OH/SH groups from the MoleculeKit opt=True result, in place.
+    """Turn the H of optimised OH/SH groups to the MoleculeKit opt=True result, in place.
+
+    Each H takes the direction of its MoleculeKit counterpart from the parent and keeps its
+    own (Hydride, CCD) bond length; a group whose MoleculeKit H sits on the parent is kept.
 
     Returns the indices of the transferred H. Waters are not handled here.
     """
@@ -89,7 +93,7 @@ def transfer_optimised_hydrogens(atoms: Any, optimised_structure_path: str | Pat
         coords = coords[:, :, molecule.frame]
     mk_is_h = _is_hydrogen(np.asarray(molecule.element))
     insertion = getattr(molecule, "insertion", np.full(molecule.numAtoms, "", dtype=str))
-    # full chain ID from SEGID when set in a PDB file (chunked path, issue #8), else the
+    # full chain ID from SEGID when set in a PDB file (chunked path), else the
     # chain column; MoleculeKit fills SEGID of an mmCIF from label_asym_id
     if Path(optimised_structure_path).suffix.lower() == ".pdb":
         mk_chains = prepared_chain_ids(molecule)
@@ -98,7 +102,7 @@ def transfer_optimised_hydrogens(atoms: Any, optimised_structure_path: str | Pat
 
     # residue key -> {parent heavy atom: H indices} of the MoleculeKit result. The parent is
     # matched to ours by position, not by name: pdb2pqr swaps the names of the two carboxyl O
-    # when it protonates the first one (OE1/OD1/O), so that its H stays on OE2/OD2/OXT (#33)
+    # when it protonates the first one (OE1/OD1/O), so that its H stays on OE2/OD2/OXT
     mk_heavy = np.flatnonzero(~mk_is_h)
     mk_hydrogens: dict[tuple[str, int, str], dict[int, list[int]]] = {}
     if len(mk_heavy) and mk_is_h.any():
@@ -126,21 +130,25 @@ def transfer_optimised_hydrogens(atoms: Any, optimised_structure_path: str | Pat
         if standard_residue_name(str(atoms.res_name[parent])) not in AMINO_ACIDS:
             continue
         key = _residue_key(atoms.chain_id[parent], atoms.res_id[parent], atoms.ins_code[parent])
-        mk_list = None
-        for mk_parent, mk_h in mk_hydrogens.get(key, {}).items():
-            if np.linalg.norm(coords[mk_parent] - atoms.coord[parent]) <= SAME_POSITION:
-                mk_list = mk_h
+        mk_parent, mk_list = None, None
+        for candidate, mk_h in mk_hydrogens.get(key, {}).items():
+            if np.linalg.norm(coords[candidate] - atoms.coord[parent]) <= SAME_POSITION:
+                mk_parent, mk_list = candidate, mk_h
                 break
         if mk_list is None or len(mk_list) != len(h_list):
             skipped += 1
             continue
         h_list = sorted(h_list, key=lambda index: (str(atoms.atom_name[index]), index))
         mk_list = sorted(mk_list, key=lambda index: (str(molecule.name[index]), index))
-        new_coords = coords[mk_list]
-        if not np.all(np.isfinite(new_coords)):
+        # only the direction comes from pdb2pqr, which puts every X-H at 1.00 A; the bond
+        # length stays the one Hydride placed from the CCD (S-H 1.34 A, O-H 0.96 A)
+        directions = coords[mk_list] - coords[mk_parent]
+        norms = np.linalg.norm(directions, axis=1)
+        if not np.all(np.isfinite(directions)) or not np.all(norms > 0):
             skipped += 1
             continue
-        atoms.coord[h_list] = new_coords
+        lengths = np.linalg.norm(atoms.coord[h_list] - atoms.coord[parent], axis=1)
+        atoms.coord[h_list] = atoms.coord[parent] + directions / norms[:, None] * lengths[:, None]
         transferred.extend(h_list)
 
     logger.add(
@@ -243,7 +251,7 @@ def relax_polar_network(
     except Exception as exc:
         logger.add_exception(exc, message="Hydrogen relax failed; keeping the unrelaxed hydrogens")
 
-    # carboxyl H in the plane, rotatable H out of short contacts (issue #33)
+    # carboxyl H in the plane, rotatable H out of short contacts
     if partial is None:
         logger.add("Carboxyl and short-contact H placement skipped: no partial charges")
     else:

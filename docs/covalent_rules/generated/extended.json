@@ -1,0 +1,5490 @@
+{
+ "tree": "/home/maxous/programko/muni_dev/hydra-86/cov_ext70",
+ "expectations_sha256": "9797a466d20d04008b12447b897f551f015a12cd1fc64483abe4a9562029fbc4",
+ "expectations_unchanged_since_selection": true,
+ "selection_date": "2026-12-05",
+ "literature_l3": [
+  {
+   "pdb": "7GCH",
+   "complex": "gamma-Chymotrypsin - Ac-Leu-Phe-CF3 (LPF) hemiketal",
+   "basis": "measured: the same inhibitor bound to alpha-chymotrypsin (19F and 1H NMR)",
+   "run": true,
+   "reproduced": true,
+   "links": [
+    {
+     "protein": "G/SER 195/OG",
+     "partner": "G/LPF 246/C2",
+     "anchor": true
+    }
+   ],
+   "bond_changes": [
+    {
+     "rule": "L1",
+     "atoms": [
+      "G/LPF 246/C2",
+      "G/LPF 246/O2"
+     ],
+     "order": "single",
+     "found": true,
+     "written_order": 1
+    }
+   ],
+   "atoms": [
+    {
+     "atom": "G/LPF 246/O2",
+     "rule": "L3",
+     "state": "oxyanion",
+     "charge": -1,
+     "hydrogens": 0,
+     "substituent": "fluoroalkyl",
+     "min_donors": 2,
+     "workflow_charge": -1,
+     "workflow_hydrogens": 0,
+     "workflow_rule": "L3",
+     "message": "oxyanion of the tetrahedral adduct of G/SER 195/OG: fluoroalkyl C1, pKa 4.9 < pH 7, N-H donors G/GLY 193/N 2.75 A, G/SER 195/N 2.74 A",
+     "state_agrees": true,
+     "structure_agrees": true,
+     "workflow_substituent": "fluoroalkyl",
+     "workflow_donors": [
+      [
+       "G/GLY 193/N",
+       2.75
+      ],
+      [
+       "G/SER 195/N",
+       2.74
+      ]
+     ],
+     "substituent_agrees": true,
+     "donors_agree": true,
+     "agrees": true
+    },
+    {
+     "atom": "G/SER 195/OG",
+     "rule": "P8",
+     "state": "ether O of the hemiketal",
+     "charge": 0,
+     "hydrogens": 0,
+     "workflow_charge": 0,
+     "workflow_hydrogens": 0,
+     "workflow_rule": "P8",
+     "message": "bound to G/LPF 246/C2: no hydrogen",
+     "state_agrees": true,
+     "structure_agrees": null,
+     "agrees": true
+    }
+   ],
+   "outside_rules": [
+    {
+     "residue": "F/HIS 57",
+     "state": "imidazolium",
+     "note": "not an anchor; its state is that of the protein step (MoleculeKit/PROPKA), reported only",
+     "workflow_state": "imidazolium",
+     "workflow_charges": [
+      1,
+      0
+     ],
+     "agrees": true
+    }
+   ],
+   "h2_warnings": [],
+   "valence_errors": [],
+   "agrees": true
+  },
+  {
+   "pdb": "6GCH",
+   "complex": "gamma-Chymotrypsin - Ac-Phe-CF3 (APF) hemiketal",
+   "basis": "analogy: same enzyme and trifluoromethyl ketone warhead as 7GCH; the NMR study measured the Ac-Leu-Phe-CF3 complex",
+   "run": true,
+   "reproduced": true,
+   "links": [
+    {
+     "protein": "G/SER 195/OG",
+     "partner": "G/APF 246/C2",
+     "anchor": true
+    }
+   ],
+   "bond_changes": [
+    {
+     "rule": "L1",
+     "atoms": [
+      "G/APF 246/C2",
+      "G/APF 246/O2"
+     ],
+     "order": "single",
+     "found": true,
+     "written_order": 1
+    }
+   ],
+   "atoms": [
+    {
+     "atom": "G/APF 246/O2",
+     "rule": "L3",
+     "state": "oxyanion",
+     "charge": -1,
+     "hydrogens": 0,
+     "substituent": "fluoroalkyl",
+     "min_donors": 2,
+     "workflow_charge": -1,
+     "workflow_hydrogens": 0,
+     "workflow_rule": "L3",
+     "message": "oxyanion of the tetrahedral adduct of G/SER 195/OG: fluoroalkyl C1, pKa 4.9 < pH 7, N-H donors G/GLY 193/N 2.57 A, G/SER 195/N 2.75 A",
+     "state_agrees": true,
+     "structure_agrees": true,
+     "workflow_substituent": "fluoroalkyl",
+     "workflow_donors": [
+      [
+       "G/GLY 193/N",
+       2.57
+      ],
+      [
+       "G/SER 195/N",
+       2.75
+      ]
+     ],
+     "substituent_agrees": true,
+     "donors_agree": true,
+     "agrees": true
+    },
+    {
+     "atom": "G/SER 195/OG",
+     "rule": "P8",
+     "state": "ether O of the hemiketal",
+     "charge": 0,
+     "hydrogens": 0,
+     "workflow_charge": 0,
+     "workflow_hydrogens": 0,
+     "workflow_rule": "P8",
+     "message": "bound to G/APF 246/C2: no hydrogen",
+     "state_agrees": true,
+     "structure_agrees": null,
+     "agrees": true
+    }
+   ],
+   "outside_rules": [
+    {
+     "residue": "F/HIS 57",
+     "state": "imidazolium",
+     "note": "not an anchor; its state is that of the protein step (MoleculeKit/PROPKA), reported only",
+     "workflow_state": "imidazolium",
+     "workflow_charges": [
+      1,
+      0
+     ],
+     "agrees": true
+    }
+   ],
+   "h2_warnings": [],
+   "valence_errors": [],
+   "agrees": true
+  },
+  {
+   "pdb": "1PPB",
+   "complex": "alpha-Thrombin - D-Phe-Pro-Arg chloromethyl ketone (0G6): His57 NE2 alkylated, Ser195 hemiketal",
+   "basis": "analogy: chloromethyl ketone complexes of trypsin (the closest relative of thrombin), alpha-chymotrypsin and subtilisin (13C NMR); no measurement on thrombin",
+   "run": true,
+   "reproduced": true,
+   "links": [
+    {
+     "protein": "H/HIS 57/NE2",
+     "partner": "H/0G6 1/C3",
+     "anchor": true
+    },
+    {
+     "protein": "H/SER 195/OG",
+     "partner": "H/0G6 1/C2",
+     "anchor": true
+    }
+   ],
+   "bond_changes": [],
+   "atoms": [
+    {
+     "atom": "H/0G6 1/O2",
+     "rule": "L3",
+     "state": "hydroxyl (pKa 7.88-8.67 above pH 7.2)",
+     "charge": 0,
+     "hydrogens": 1,
+     "substituent": "none",
+     "min_donors": 2,
+     "workflow_charge": 0,
+     "workflow_hydrogens": 1,
+     "workflow_rule": "L3",
+     "message": "hydroxyl of the tetrahedral adduct of H/SER 195/OG: no fluoroalkyl substituent, 1 N-H donor(s) (H/SER 195/N 3.16 A), 2 needed",
+     "state_agrees": true,
+     "structure_agrees": false,
+     "workflow_substituent": "none",
+     "workflow_donors": [
+      [
+       "H/SER 195/N",
+       3.16
+      ]
+     ],
+     "substituent_agrees": true,
+     "donors_agree": false,
+     "agrees": false
+    },
+    {
+     "atom": "H/SER 195/OG",
+     "rule": "P8",
+     "state": "ether O of the hemiketal",
+     "charge": 0,
+     "hydrogens": 0,
+     "workflow_charge": 0,
+     "workflow_hydrogens": 0,
+     "workflow_rule": "P8",
+     "message": "bound to H/0G6 1/C2: no hydrogen",
+     "state_agrees": true,
+     "structure_agrees": null,
+     "agrees": true
+    },
+    {
+     "atom": "H/HIS 57/ND1",
+     "rule": "P2",
+     "state": "imidazolium, N-H donor to Asp102",
+     "charge": 1,
+     "hydrogens": 1,
+     "workflow_charge": 1,
+     "workflow_hydrogens": 1,
+     "workflow_rule": "P2",
+     "message": "NE2 bound to H/0G6 1/C3, ND1-H...H/ASP 102/OD2 2.71 A, 8 deg from the N-H direction (anionic acceptor, group charge -1): imidazolium",
+     "state_agrees": true,
+     "structure_agrees": null,
+     "agrees": true
+    },
+    {
+     "atom": "H/HIS 57/NE2",
+     "rule": "P2",
+     "state": "alkylated N of the imidazolium",
+     "charge": 0,
+     "hydrogens": 0,
+     "workflow_charge": 0,
+     "workflow_hydrogens": 0,
+     "workflow_rule": "P2",
+     "message": "NE2 bound to H/0G6 1/C3, ND1-H...H/ASP 102/OD2 2.71 A, 8 deg from the N-H direction (anionic acceptor, group charge -1): imidazolium",
+     "state_agrees": true,
+     "structure_agrees": null,
+     "agrees": true
+    }
+   ],
+   "outside_rules": [],
+   "h2_warnings": [],
+   "valence_errors": [],
+   "agrees": false
+  }
+ ],
+ "types": {
+  "aldehyde_ser": {
+   "entries": [
+    "1H2Y",
+    "3NDE",
+    "4OOY",
+    "6N6V"
+   ],
+   "links": 4,
+   "checks": {
+    "passed": 22,
+    "failed": 6
+   },
+   "failures": [
+    {
+     "pdb": "3NDE",
+     "protein": "A/SER 84/OG",
+     "partner": "A/9EP 308/CAO",
+     "check": "bond_lowered",
+     "detail": "no L1 bond change"
+    },
+    {
+     "pdb": "3NDE",
+     "protein": "A/SER 84/OG",
+     "partner": "A/9EP 308/CAO",
+     "check": "partner_h",
+     "detail": "CAO q=0, 0 H"
+    },
+    {
+     "pdb": "3NDE",
+     "protein": "A/SER 84/OG",
+     "partner": "A/9EP 308/CAO",
+     "check": "adduct_o",
+     "detail": "OAP q=0, 0 H; no rule"
+    },
+    {
+     "pdb": "6N6V",
+     "protein": "A/SER 79/OG",
+     "partner": "A/KE1 301/C7",
+     "check": "bond_lowered",
+     "detail": "no L1 bond change"
+    },
+    {
+     "pdb": "6N6V",
+     "protein": "A/SER 79/OG",
+     "partner": "A/KE1 301/C7",
+     "check": "partner_h",
+     "detail": "C7 q=0, 0 H"
+    },
+    {
+     "pdb": "6N6V",
+     "protein": "A/SER 79/OG",
+     "partner": "A/KE1 301/C7",
+     "check": "adduct_o",
+     "detail": "O7 q=0, 0 H; no rule"
+    }
+   ]
+  },
+  "aldehyde_cys": {
+   "entries": [
+    "3OVX",
+    "3VYP",
+    "4ITB",
+    "8KH9"
+   ],
+   "links": 7,
+   "checks": {
+    "passed": 43,
+    "failed": 6
+   },
+   "failures": [
+    {
+     "pdb": "3VYP",
+     "protein": "A/CYS 354/SG",
+     "partner": "A/MXR 502/C1",
+     "check": "bond_lowered",
+     "detail": "no L1 bond change"
+    },
+    {
+     "pdb": "3VYP",
+     "protein": "A/CYS 354/SG",
+     "partner": "A/MXR 502/C1",
+     "check": "partner_h",
+     "detail": "C1 q=0, 0 H"
+    },
+    {
+     "pdb": "3VYP",
+     "protein": "A/CYS 354/SG",
+     "partner": "A/MXR 502/C1",
+     "check": "adduct_o",
+     "detail": "O6 q=0, 0 H; no rule, no warning"
+    },
+    {
+     "pdb": "3VYP",
+     "protein": "B/CYS 354/SG",
+     "partner": "B/MXR 502/C1",
+     "check": "bond_lowered",
+     "detail": "no L1 bond change"
+    },
+    {
+     "pdb": "3VYP",
+     "protein": "B/CYS 354/SG",
+     "partner": "B/MXR 502/C1",
+     "check": "partner_h",
+     "detail": "C1 q=0, 0 H"
+    },
+    {
+     "pdb": "3VYP",
+     "protein": "B/CYS 354/SG",
+     "partner": "B/MXR 502/C1",
+     "check": "adduct_o",
+     "detail": "O6 q=0, 0 H; no rule, no warning"
+    }
+   ]
+  },
+  "acyl_formyl": {
+   "entries": [
+    "1ONG",
+    "2ZQA",
+    "4GOG",
+    "6MZ1"
+   ],
+   "links": 6,
+   "checks": {
+    "passed": 18
+   },
+   "failures": []
+  },
+  "nitrile_cys": {
+   "entries": [
+    "3I06",
+    "3KWZ",
+    "4WX4",
+    "6EZP"
+   ],
+   "links": 4,
+   "checks": {
+    "passed": 21,
+    "failed": 1
+   },
+   "failures": [
+    {
+     "pdb": "4WX4",
+     "protein": "A/CYS 122/SG",
+     "partner": "A/3VF 301/C9",
+     "check": "run",
+     "detail": "run failed or missing"
+    }
+   ]
+  },
+  "heme_c_hec": {
+   "entries": [
+    "1J0P",
+    "1M1Q",
+    "3ZTM",
+    "4EIC"
+   ],
+   "links": 20,
+   "checks": {
+    "passed": 140
+   },
+   "failures": []
+  },
+  "heme_c_hem": {
+   "entries": [
+    "2EWI",
+    "3CU4",
+    "3DR0",
+    "4JEA"
+   ],
+   "links": 24,
+   "checks": {
+    "passed": 168
+   },
+   "failures": []
+  },
+  "his_nd1_flavin": {
+   "entries": [
+    "2VFR",
+    "3FW9",
+    "7ZZK",
+    "9KP8"
+   ],
+   "links": 5,
+   "checks": {
+    "passed": 30
+   },
+   "failures": []
+  },
+  "his_ne2_flavin": {
+   "entries": [
+    "2F5V",
+    "3FDY",
+    "4H7U",
+    "7PBG"
+   ],
+   "links": 5,
+   "checks": {
+    "passed": 30
+   },
+   "failures": []
+  },
+  "his_metal": {
+   "entries": [],
+   "links": 0,
+   "checks": {},
+   "failures": []
+  },
+  "his_other": {
+   "entries": [
+    "2B5Z",
+    "2GZ5",
+    "2X5X",
+    "8VJP",
+    "9I24"
+   ],
+   "links": 5,
+   "checks": {
+    "passed": 20,
+    "failed": 1
+   },
+   "failures": [
+    {
+     "pdb": "8VJP",
+     "protein": "A/HIS 252/NE2",
+     "partner": "A/A1AJE 401/SDQ",
+     "check": "run",
+     "detail": "run failed or missing"
+    }
+   ]
+  },
+  "amine_multi": {
+   "entries": [
+    "1W3T",
+    "2B5Z"
+   ],
+   "links": 10,
+   "checks": {
+    "passed": 37,
+    "failed": 13
+   },
+   "failures": [
+    {
+     "pdb": "1W3T",
+     "protein": "A/LYS 155/NZ",
+     "partner": "A/RSH 1295/C2",
+     "check": "anchor",
+     "detail": "not an anchor of D1"
+    },
+    {
+     "pdb": "1W3T",
+     "protein": "A/LYS 155/NZ",
+     "partner": "A/RSH 1295/C2",
+     "check": "amine_rule",
+     "detail": "no rule, 1 heavy substituents"
+    },
+    {
+     "pdb": "1W3T",
+     "protein": "A/LYS 155/NZ",
+     "partner": "A/PYR 1296/CA",
+     "check": "anchor",
+     "detail": "not an anchor of D1"
+    },
+    {
+     "pdb": "1W3T",
+     "protein": "A/LYS 155/NZ",
+     "partner": "A/PYR 1296/CA",
+     "check": "amine_rule",
+     "detail": "no rule, 1 heavy substituents"
+    },
+    {
+     "pdb": "1W3T",
+     "protein": "B/LYS 155/NZ",
+     "partner": "B/RSH 1295/C2",
+     "check": "anchor",
+     "detail": "not an anchor of D1"
+    },
+    {
+     "pdb": "1W3T",
+     "protein": "B/LYS 155/NZ",
+     "partner": "B/RSH 1295/C2",
+     "check": "amine_h",
+     "detail": "q=1, 1 H (expected 2)"
+    },
+    {
+     "pdb": "1W3T",
+     "protein": "B/LYS 155/NZ",
+     "partner": "B/PYR 1296/CA",
+     "check": "amine_h",
+     "detail": "q=1, 1 H (expected 2)"
+    },
+    {
+     "pdb": "1W3T",
+     "protein": "C/LYS 155/NZ",
+     "partner": "C/RSH 1295/C2",
+     "check": "anchor",
+     "detail": "not an anchor of D1"
+    },
+    {
+     "pdb": "1W3T",
+     "protein": "C/LYS 155/NZ",
+     "partner": "C/RSH 1295/C2",
+     "check": "amine_h",
+     "detail": "q=1, 1 H (expected 2)"
+    },
+    {
+     "pdb": "1W3T",
+     "protein": "C/LYS 155/NZ",
+     "partner": "C/PYR 1296/CA",
+     "check": "amine_h",
+     "detail": "q=1, 1 H (expected 2)"
+    },
+    {
+     "pdb": "1W3T",
+     "protein": "D/LYS 155/NZ",
+     "partner": "D/RSH 1295/C2",
+     "check": "anchor",
+     "detail": "not an anchor of D1"
+    },
+    {
+     "pdb": "1W3T",
+     "protein": "D/LYS 155/NZ",
+     "partner": "D/RSH 1295/C2",
+     "check": "amine_h",
+     "detail": "q=1, 1 H (expected 2)"
+    },
+    {
+     "pdb": "1W3T",
+     "protein": "D/LYS 155/NZ",
+     "partner": "D/PYR 1296/CA",
+     "check": "amine_h",
+     "detail": "q=1, 1 H (expected 2)"
+    }
+   ]
+  },
+  "amine_other": {
+   "entries": [
+    "4CZS",
+    "6S3M",
+    "7ATM",
+    "7XRL"
+   ],
+   "links": 7,
+   "checks": {
+    "passed": 21,
+    "not applicable": 7
+   },
+   "failures": []
+  }
+ },
+ "entries": [
+  {
+   "pdb": "1H2Y",
+   "selected_for": [
+    "aldehyde_ser"
+   ],
+   "resolution": 1.78,
+   "protein": "PROLYL ENDOPEPTIDASE",
+   "run": true,
+   "reproduced": true,
+   "rules": [
+    "L1",
+    "L3",
+    "P8"
+   ],
+   "branches": [
+    "L1 tetrahedral branch, C=O (aldehyde)",
+    "L3 hydroxyl, fewer than two donors",
+    "P8 no hydrogen (Cys, Ser, Thr, Tyr)"
+   ],
+   "h2_warnings": [],
+   "warnings": [],
+   "links": [
+    {
+     "type": "aldehyde_ser",
+     "protein": "A/SER 554/OG",
+     "partner": "A/ZPR 791/C1",
+     "partner_comp": "ZPR",
+     "group": [
+      "O2"
+     ],
+     "length": 1.427,
+     "group_distance": 1.435,
+     "checks": {
+      "run": {
+       "passed": true,
+       "detail": "ok"
+      },
+      "anchor": {
+       "passed": true,
+       "detail": "anchor"
+      },
+      "valence": {
+       "passed": true,
+       "detail": "none"
+      },
+      "bond_lowered": {
+       "passed": true,
+       "detail": "L1 C1-O2: double -> single, written order 1"
+      },
+      "partner_h": {
+       "passed": true,
+       "detail": "C1 q=0, 1 H"
+      },
+      "adduct_o": {
+       "passed": true,
+       "detail": "O2 q=0, 1 H; L3"
+      },
+      "anchor_state": {
+       "passed": true,
+       "detail": "OG q=0, 0 H"
+      }
+     }
+    }
+   ]
+  },
+  {
+   "pdb": "1J0P",
+   "selected_for": [
+    "heme_c_hec"
+   ],
+   "resolution": 0.91,
+   "protein": "Cytochrome c3",
+   "run": true,
+   "reproduced": true,
+   "rules": [
+    "L1",
+    "P8"
+   ],
+   "branches": [
+    "L1 ring double bonds moved (heme c as HEC)",
+    "L1 tetrahedral branch, C=C (heme)",
+    "P8 no hydrogen (Cys, Ser, Thr, Tyr)"
+   ],
+   "h2_warnings": [],
+   "warnings": [],
+   "links": [
+    {
+     "type": "heme_c_hec",
+     "protein": "A/CYS 30/SG",
+     "partner": "A/HEC 1001/CAB",
+     "partner_comp": "HEC",
+     "group": [
+      "CBB",
+      "C3B"
+     ],
+     "length": 1.802,
+     "group_distance": 1.528,
+     "checks": {
+      "run": {
+       "passed": true,
+       "detail": "ok"
+      },
+      "anchor": {
+       "passed": true,
+       "detail": "anchor"
+      },
+      "valence": {
+       "passed": true,
+       "detail": "none"
+      },
+      "bond_lowered": {
+       "passed": true,
+       "detail": "L1 CAB-C3B: double -> single, written order 1"
+      },
+      "thioether_h": {
+       "passed": true,
+       "detail": "CAB q=0, 1 H; CBB q=0, 3 H"
+      },
+      "ring_c": {
+       "passed": true,
+       "detail": "C3B q=0, 0 H, charge implied by H and bonds 0"
+      },
+      "anchor_state": {
+       "passed": true,
+       "detail": "SG q=0, 0 H"
+      }
+     }
+    },
+    {
+     "type": "heme_c_hec",
+     "protein": "A/CYS 33/SG",
+     "partner": "A/HEC 1001/CAC",
+     "partner_comp": "HEC",
+     "group": [
+      "CBC",
+      "C3C"
+     ],
+     "length": 1.853,
+     "group_distance": 1.511,
+     "checks": {
+      "run": {
+       "passed": true,
+       "detail": "ok"
+      },
+      "anchor": {
+       "passed": true,
+       "detail": "anchor"
+      },
+      "valence": {
+       "passed": true,
+       "detail": "none"
+      },
+      "bond_lowered": {
+       "passed": true,
+       "detail": "L1 CAC-C3C: double -> single, written order 1"
+      },
+      "thioether_h": {
+       "passed": true,
+       "detail": "CAC q=0, 1 H; CBC q=0, 3 H"
+      },
+      "ring_c": {
+       "passed": true,
+       "detail": "C3C q=0, 0 H, charge implied by H and bonds 0"
+      },
+      "anchor_state": {
+       "passed": true,
+       "detail": "SG q=0, 0 H"
+      }
+     }
+    },
+    {
+     "type": "heme_c_hec",
+     "protein": "A/CYS 46/SG",
+     "partner": "A/HEC 1002/CAB",
+     "partner_comp": "HEC",
+     "group": [
+      "CBB",
+      "C3B"
+     ],
+     "length": 1.827,
+     "group_distance": 1.502,
+     "checks": {
+      "run": {
+       "passed": true,
+       "detail": "ok"
+      },
+      "anchor": {
+       "passed": true,
+       "detail": "anchor"
+      },
+      "valence": {
+       "passed": true,
+       "detail": "none"
+      },
+      "bond_lowered": {
+       "passed": true,
+       "detail": "L1 CAB-C3B: double -> single, written order 1"
+      },
+      "thioether_h": {
+       "passed": true,
+       "detail": "CAB q=0, 1 H; CBB q=0, 3 H"
+      },
+      "ring_c": {
+       "passed": true,
+       "detail": "C3B q=0, 0 H, charge implied by H and bonds 0"
+      },
+      "anchor_state": {
+       "passed": true,
+       "detail": "SG q=0, 0 H"
+      }
+     }
+    },
+    {
+     "type": "heme_c_hec",
+     "protein": "A/CYS 51/SG",
+     "partner": "A/HEC 1002/CAC",
+     "partner_comp": "HEC",
+     "group": [
+      "CBC",
+      "C3C"
+     ],
+     "length": 1.86,
+     "group_distance": 1.481,
+     "checks": {
+      "run": {
+       "passed": true,
+       "detail": "ok"
+      },
+      "anchor": {
+       "passed": true,
+       "detail": "anchor"
+      },
+      "valence": {
+       "passed": true,
+       "detail": "none"
+      },
+      "bond_lowered": {
+       "passed": true,
+       "detail": "L1 CAC-C3C: double -> single, written order 1"
+      },
+      "thioether_h": {
+       "passed": true,
+       "detail": "CAC q=0, 1 H; CBC q=0, 3 H"
+      },
+      "ring_c": {
+       "passed": true,
+       "detail": "C3C q=0, 0 H, charge implied by H and bonds 0"
+      },
+      "anchor_state": {
+       "passed": true,
+       "detail": "SG q=0, 0 H"
+      }
+     }
+    },
+    {
+     "type": "heme_c_hec",
+     "protein": "A/CYS 79/SG",
+     "partner": "A/HEC 1003/CAB",
+     "partner_comp": "HEC",
+     "group": [
+      "CBB",
+      "C3B"
+     ],
+     "length": 1.838,
+     "group_distance": 1.516,
+     "checks": {
+      "run": {
+       "passed": true,
+       "detail": "ok"
+      },
+      "anchor": {
+       "passed": true,
+       "detail": "anchor"
+      },
+      "valence": {
+       "passed": true,
+       "detail": "none"
+      },
+      "bond_lowered": {
+       "passed": true,
+       "detail": "L1 CAB-C3B: double -> single, written order 1"
+      },
+      "thioether_h": {
+       "passed": true,
+       "detail": "CAB q=0, 1 H; CBB q=0, 3 H"
+      },
+      "ring_c": {
+       "passed": true,
+       "detail": "C3B q=0, 0 H, charge implied by H and bonds 0"
+      },
+      "anchor_state": {
+       "passed": true,
+       "detail": "SG q=0, 0 H"
+      }
+     }
+    },
+    {
+     "type": "heme_c_hec",
+     "protein": "A/CYS 82/SG",
+     "partner": "A/HEC 1003/CAC",
+     "partner_comp": "HEC",
+     "group": [
+      "CBC",
+      "C3C"
+     ],
+     "length": 1.809,
+     "group_distance": 1.497,
+     "checks": {
+      "run": {
+       "passed": true,
+       "detail": "ok"
+      },
+      "anchor": {
+       "passed": true,
+       "detail": "anchor"
+      },
+      "valence": {
+       "passed": true,
+       "detail": "none"
+      },
+      "bond_lowered": {
+       "passed": true,
+       "detail": "L1 CAC-C3C: double -> single, written order 1"
+      },
+      "thioether_h": {
+       "passed": true,
+       "detail": "CAC q=0, 1 H; CBC q=0, 3 H"
+      },
+      "ring_c": {
+       "passed": true,
+       "detail": "C3C q=0, 0 H, charge implied by H and bonds 0"
+      },
+      "anchor_state": {
+       "passed": true,
+       "detail": "SG q=0, 0 H"
+      }
+     }
+    },
+    {
+     "type": "heme_c_hec",
+     "protein": "A/CYS 100/SG",
+     "partner": "A/HEC 1004/CAB",
+     "partner_comp": "HEC",
+     "group": [
+      "CBB",
+      "C3B"
+     ],
+     "length": 1.855,
+     "group_distance": 1.503,
+     "checks": {
+      "run": {
+       "passed": true,
+       "detail": "ok"
+      },
+      "anchor": {
+       "passed": true,
+       "detail": "anchor"
+      },
+      "valence": {
+       "passed": true,
+       "detail": "none"
+      },
+      "bond_lowered": {
+       "passed": true,
+       "detail": "L1 CAB-C3B: double -> single, written order 1"
+      },
+      "thioether_h": {
+       "passed": true,
+       "detail": "CAB q=0, 1 H; CBB q=0, 3 H"
+      },
+      "ring_c": {
+       "passed": true,
+       "detail": "C3B q=0, 0 H, charge implied by H and bonds 0"
+      },
+      "anchor_state": {
+       "passed": true,
+       "detail": "SG q=0, 0 H"
+      }
+     }
+    },
+    {
+     "type": "heme_c_hec",
+     "protein": "A/CYS 105/SG",
+     "partner": "A/HEC 1004/CAC",
+     "partner_comp": "HEC",
+     "group": [
+      "CBC",
+      "C3C"
+     ],
+     "length": 1.812,
+     "group_distance": 1.499,
+     "checks": {
+      "run": {
+       "passed": true,
+       "detail": "ok"
+      },
+      "anchor": {
+       "passed": true,
+       "detail": "anchor"
+      },
+      "valence": {
+       "passed": true,
+       "detail": "none"
+      },
+      "bond_lowered": {
+       "passed": true,
+       "detail": "L1 CAC-C3C: double -> single, written order 1"
+      },
+      "thioether_h": {
+       "passed": true,
+       "detail": "CAC q=0, 1 H; CBC q=0, 3 H"
+      },
+      "ring_c": {
+       "passed": true,
+       "detail": "C3C q=0, 0 H, charge implied by H and bonds 0"
+      },
+      "anchor_state": {
+       "passed": true,
+       "detail": "SG q=0, 0 H"
+      }
+     }
+    }
+   ]
+  },
+  {
+   "pdb": "1M1Q",
+   "selected_for": [
+    "heme_c_hec"
+   ],
+   "resolution": 0.97,
+   "protein": "small tetraheme cytochrome c",
+   "run": true,
+   "reproduced": true,
+   "rules": [
+    "L1",
+    "P8"
+   ],
+   "branches": [
+    "L1 ring double bonds moved (heme c as HEC)",
+    "L1 tetrahedral branch, C=C (heme)",
+    "P8 no hydrogen (Cys, Ser, Thr, Tyr)"
+   ],
+   "h2_warnings": [],
+   "warnings": [],
+   "links": [
+    {
+     "type": "heme_c_hec",
+     "protein": "A/CYS 15/SG",
+     "partner": "A/HEC 801/CAB",
+     "partner_comp": "HEC",
+     "group": [
+      "CBB",
+      "C3B"
+     ],
+     "length": 1.833,
+     "group_distance": 1.506,
+     "checks": {
+      "run": {
+       "passed": true,
+       "detail": "ok"
+      },
+      "anchor": {
+       "passed": true,
+       "detail": "anchor"
+      },
+      "valence": {
+       "passed": true,
+       "detail": "none"
+      },
+      "bond_lowered": {
+       "passed": true,
+       "detail": "L1 CAB-C3B: double -> single, written order 1"
+      },
+      "thioether_h": {
+       "passed": true,
+       "detail": "CAB q=0, 1 H; CBB q=0, 3 H"
+      },
+      "ring_c": {
+       "passed": true,
+       "detail": "C3B q=0, 0 H, charge implied by H and bonds 0"
+      },
+      "anchor_state": {
+       "passed": true,
+       "detail": "SG q=0, 0 H"
+      }
+     }
+    },
+    {
+     "type": "heme_c_hec",
+     "protein": "A/CYS 18/SG",
+     "partner": "A/HEC 801/CAC",
+     "partner_comp": "HEC",
+     "group": [
+      "CBC",
+      "C3C"
+     ],
+     "length": 1.85,
+     "group_distance": 1.485,
+     "checks": {
+      "run": {
+       "passed": true,
+       "detail": "ok"
+      },
+      "anchor": {
+       "passed": true,
+       "detail": "anchor"
+      },
+      "valence": {
+       "passed": true,
+       "detail": "none"
+      },
+      "bond_lowered": {
+       "passed": true,
+       "detail": "L1 CAC-C3C: double -> single, written order 1"
+      },
+      "thioether_h": {
+       "passed": true,
+       "detail": "CAC q=0, 1 H; CBC q=0, 3 H"
+      },
+      "ring_c": {
+       "passed": true,
+       "detail": "C3C q=0, 0 H, charge implied by H and bonds 0"
+      },
+      "anchor_state": {
+       "passed": true,
+       "detail": "SG q=0, 0 H"
+      }
+     }
+    },
+    {
+     "type": "heme_c_hec",
+     "protein": "A/CYS 35/SG",
+     "partner": "A/HEC 802/CAB",
+     "partner_comp": "HEC",
+     "group": [
+      "CBB",
+      "C3B"
+     ],
+     "length": 1.83,
+     "group_distance": 1.534,
+     "checks": {
+      "run": {
+       "passed": true,
+       "detail": "ok"
+      },
+      "anchor": {
+       "passed": true,
+       "detail": "anchor"
+      },
+      "valence": {
+       "passed": true,
+       "detail": "none"
+      },
+      "bond_lowered": {
+       "passed": true,
+       "detail": "L1 CAB-C3B: double -> single, written order 1"
+      },
+      "thioether_h": {
+       "passed": true,
+       "detail": "CAB q=0, 1 H; CBB q=0, 3 H"
+      },
+      "ring_c": {
+       "passed": true,
+       "detail": "C3B q=0, 0 H, charge implied by H and bonds 0"
+      },
+      "anchor_state": {
+       "passed": true,
+       "detail": "SG q=0, 0 H"
+      }
+     }
+    },
+    {
+     "type": "heme_c_hec",
+     "protein": "A/CYS 38/SG",
+     "partner": "A/HEC 802/CAC",
+     "partner_comp": "HEC",
+     "group": [
+      "CBC",
+      "C3C"
+     ],
+     "length": 1.838,
+     "group_distance": 1.51,
+     "checks": {
+      "run": {
+       "passed": true,
+       "detail": "ok"
+      },
+      "anchor": {
+       "passed": true,
+       "detail": "anchor"
+      },
+      "valence": {
+       "passed": true,
+       "detail": "none"
+      },
+      "bond_lowered": {
+       "passed": true,
+       "detail": "L1 CAC-C3C: double -> single, written order 1"
+      },
+      "thioether_h": {
+       "passed": true,
+       "detail": "CAC q=0, 1 H; CBC q=0, 3 H"
+      },
+      "ring_c": {
+       "passed": true,
+       "detail": "C3C q=0, 0 H, charge implied by H and bonds 0"
+      },
+      "anchor_state": {
+       "passed": true,
+       "detail": "SG q=0, 0 H"
+      }
+     }
+    },
+    {
+     "type": "heme_c_hec",
+     "protein": "A/CYS 58/SG",
+     "partner": "A/HEC 803/CAB",
+     "partner_comp": "HEC",
+     "group": [
+      "CBB",
+      "C3B"
+     ],
+     "length": 1.826,
+     "group_distance": 1.528,
+     "checks": {
+      "run": {
+       "passed": true,
+       "detail": "ok"
+      },
+      "anchor": {
+       "passed": true,
+       "detail": "anchor"
+      },
+      "valence": {
+       "passed": true,
+       "detail": "none"
+      },
+      "bond_lowered": {
+       "passed": true,
+       "detail": "L1 CAB-C3B: double -> single, written order 1"
+      },
+      "thioether_h": {
+       "passed": true,
+       "detail": "CAB q=0, 1 H; CBB q=0, 3 H"
+      },
+      "ring_c": {
+       "passed": true,
+       "detail": "C3B q=0, 0 H, charge implied by H and bonds 0"
+      },
+      "anchor_state": {
+       "passed": true,
+       "detail": "SG q=0, 0 H"
+      }
+     }
+    },
+    {
+     "type": "heme_c_hec",
+     "protein": "A/CYS 61/SG",
+     "partner": "A/HEC 803/CAC",
+     "partner_comp": "HEC",
+     "group": [
+      "CBC",
+      "C3C"
+     ],
+     "length": 1.842,
+     "group_distance": 1.499,
+     "checks": {
+      "run": {
+       "passed": true,
+       "detail": "ok"
+      },
+      "anchor": {
+       "passed": true,
+       "detail": "anchor"
+      },
+      "valence": {
+       "passed": true,
+       "detail": "none"
+      },
+      "bond_lowered": {
+       "passed": true,
+       "detail": "L1 CAC-C3C: double -> single, written order 1"
+      },
+      "thioether_h": {
+       "passed": true,
+       "detail": "CAC q=0, 1 H; CBC q=0, 3 H"
+      },
+      "ring_c": {
+       "passed": true,
+       "detail": "C3C q=0, 0 H, charge implied by H and bonds 0"
+      },
+      "anchor_state": {
+       "passed": true,
+       "detail": "SG q=0, 0 H"
+      }
+     }
+    },
+    {
+     "type": "heme_c_hec",
+     "protein": "A/CYS 75/SG",
+     "partner": "A/HEC 804/CAB",
+     "partner_comp": "HEC",
+     "group": [
+      "CBB",
+      "C3B"
+     ],
+     "length": 1.819,
+     "group_distance": 1.519,
+     "checks": {
+      "run": {
+       "passed": true,
+       "detail": "ok"
+      },
+      "anchor": {
+       "passed": true,
+       "detail": "anchor"
+      },
+      "valence": {
+       "passed": true,
+       "detail": "none"
+      },
+      "bond_lowered": {
+       "passed": true,
+       "detail": "L1 CAB-C3B: double -> single, written order 1"
+      },
+      "thioether_h": {
+       "passed": true,
+       "detail": "CAB q=0, 1 H; CBB q=0, 3 H"
+      },
+      "ring_c": {
+       "passed": true,
+       "detail": "C3B q=0, 0 H, charge implied by H and bonds 0"
+      },
+      "anchor_state": {
+       "passed": true,
+       "detail": "SG q=0, 0 H"
+      }
+     }
+    },
+    {
+     "type": "heme_c_hec",
+     "protein": "A/CYS 78/SG",
+     "partner": "A/HEC 804/CAC",
+     "partner_comp": "HEC",
+     "group": [
+      "CBC",
+      "C3C"
+     ],
+     "length": 1.857,
+     "group_distance": 1.526,
+     "checks": {
+      "run": {
+       "passed": true,
+       "detail": "ok"
+      },
+      "anchor": {
+       "passed": true,
+       "detail": "anchor"
+      },
+      "valence": {
+       "passed": true,
+       "detail": "none"
+      },
+      "bond_lowered": {
+       "passed": true,
+       "detail": "L1 CAC-C3C: double -> single, written order 1"
+      },
+      "thioether_h": {
+       "passed": true,
+       "detail": "CAC q=0, 1 H; CBC q=0, 3 H"
+      },
+      "ring_c": {
+       "passed": true,
+       "detail": "C3C q=0, 0 H, charge implied by H and bonds 0"
+      },
+      "anchor_state": {
+       "passed": true,
+       "detail": "SG q=0, 0 H"
+      }
+     }
+    }
+   ]
+  },
+  {
+   "pdb": "1ONG",
+   "selected_for": [
+    "acyl_formyl"
+   ],
+   "resolution": 1.1,
+   "protein": "BETA-LACTAMASE SHV-1",
+   "run": true,
+   "reproduced": true,
+   "rules": [
+    "P8"
+   ],
+   "branches": [
+    "P8 no hydrogen (Cys, Ser, Thr, Tyr)"
+   ],
+   "h2_warnings": [],
+   "warnings": [],
+   "links": [
+    {
+     "type": "acyl_formyl",
+     "protein": "A/SER 70/OG",
+     "partner": "A/WY4 400/C7",
+     "partner_comp": "WY4",
+     "group": [
+      "O8"
+     ],
+     "length": 1.361,
+     "group_distance": 1.212,
+     "checks": {
+      "run": {
+       "passed": true,
+       "detail": "ok"
+      },
+      "anchor": {
+       "passed": true,
+       "detail": "anchor"
+      },
+      "valence": {
+       "passed": true,
+       "detail": "none"
+      }
+     }
+    }
+   ]
+  },
+  {
+   "pdb": "1W3T",
+   "selected_for": [
+    "amine_multi"
+   ],
+   "resolution": 2.1,
+   "protein": "2-KETO-3-DEOXY GLUCONATE ALDOLASE",
+   "run": true,
+   "reproduced": true,
+   "rules": [
+    "P6"
+   ],
+   "branches": [
+    "P6 Schiff base"
+   ],
+   "h2_warnings": [],
+   "warnings": [
+    "Lys NZ bound to the imine carbon of B/PYR 1296/CA (Schiff base C=N, 1.32 A): protonated Schiff base (review: internal aldimines of aminotransferases have pKa 6.3-6.8 and may be neutral; for a neutral Schiff base set the charge of this N to 0 in a recompute, the C=N bond stays)",
+    "Lys NZ bound to the imine carbon of C/PYR 1296/CA (Schiff base C=N, 1.29 A): protonated Schiff base (review: internal aldimines of aminotransferases have pKa 6.3-6.8 and may be neutral; for a neutral Schiff base set the charge of this N to 0 in a recompute, the C=N bond stays)",
+    "Lys NZ bound to the imine carbon of D/PYR 1296/CA (Schiff base C=N, 1.27 A): protonated Schiff base (review: internal aldimines of aminotransferases have pKa 6.3-6.8 and may be neutral; for a neutral Schiff base set the charge of this N to 0 in a recompute, the C=N bond stays)"
+   ],
+   "links": [
+    {
+     "type": "amine_multi",
+     "protein": "A/LYS 155/NZ",
+     "partner": "A/RSH 1295/C2",
+     "partner_comp": "RSH",
+     "group": [],
+     "length": 1.294,
+     "checks": {
+      "run": {
+       "passed": true,
+       "detail": "ok"
+      },
+      "anchor": {
+       "passed": false,
+       "detail": "not an anchor of D1"
+      },
+      "valence": {
+       "passed": true,
+       "detail": "none"
+      },
+      "amine_rule": {
+       "passed": false,
+       "detail": "no rule, 1 heavy substituents"
+      },
+      "amine_h": {
+       "passed": true,
+       "detail": "q=0, 2 H (expected 2)"
+      }
+     }
+    },
+    {
+     "type": "amine_multi",
+     "protein": "A/LYS 155/NZ",
+     "partner": "A/PYR 1296/CA",
+     "partner_comp": "PYR",
+     "group": [],
+     "length": 1.367,
+     "checks": {
+      "run": {
+       "passed": true,
+       "detail": "ok"
+      },
+      "anchor": {
+       "passed": false,
+       "detail": "not an anchor of D1"
+      },
+      "valence": {
+       "passed": true,
+       "detail": "none"
+      },
+      "amine_rule": {
+       "passed": false,
+       "detail": "no rule, 1 heavy substituents"
+      },
+      "amine_h": {
+       "passed": true,
+       "detail": "q=0, 2 H (expected 2)"
+      }
+     }
+    },
+    {
+     "type": "amine_multi",
+     "protein": "B/LYS 155/NZ",
+     "partner": "B/RSH 1295/C2",
+     "partner_comp": "RSH",
+     "group": [],
+     "length": 1.354,
+     "checks": {
+      "run": {
+       "passed": true,
+       "detail": "ok"
+      },
+      "anchor": {
+       "passed": false,
+       "detail": "not an anchor of D1"
+      },
+      "valence": {
+       "passed": true,
+       "detail": "none"
+      },
+      "amine_rule": {
+       "passed": true,
+       "detail": "P6, 2 heavy substituents"
+      },
+      "amine_h": {
+       "passed": false,
+       "detail": "q=1, 1 H (expected 2)"
+      }
+     }
+    },
+    {
+     "type": "amine_multi",
+     "protein": "B/LYS 155/NZ",
+     "partner": "B/PYR 1296/CA",
+     "partner_comp": "PYR",
+     "group": [],
+     "length": 1.324,
+     "checks": {
+      "run": {
+       "passed": true,
+       "detail": "ok"
+      },
+      "anchor": {
+       "passed": true,
+       "detail": "anchor"
+      },
+      "valence": {
+       "passed": true,
+       "detail": "none"
+      },
+      "amine_rule": {
+       "passed": true,
+       "detail": "P6, 2 heavy substituents"
+      },
+      "amine_h": {
+       "passed": false,
+       "detail": "q=1, 1 H (expected 2)"
+      }
+     }
+    },
+    {
+     "type": "amine_multi",
+     "protein": "C/LYS 155/NZ",
+     "partner": "C/RSH 1295/C2",
+     "partner_comp": "RSH",
+     "group": [],
+     "length": 1.357,
+     "checks": {
+      "run": {
+       "passed": true,
+       "detail": "ok"
+      },
+      "anchor": {
+       "passed": false,
+       "detail": "not an anchor of D1"
+      },
+      "valence": {
+       "passed": true,
+       "detail": "none"
+      },
+      "amine_rule": {
+       "passed": true,
+       "detail": "P6, 2 heavy substituents"
+      },
+      "amine_h": {
+       "passed": false,
+       "detail": "q=1, 1 H (expected 2)"
+      }
+     }
+    },
+    {
+     "type": "amine_multi",
+     "protein": "C/LYS 155/NZ",
+     "partner": "C/PYR 1296/CA",
+     "partner_comp": "PYR",
+     "group": [],
+     "length": 1.292,
+     "checks": {
+      "run": {
+       "passed": true,
+       "detail": "ok"
+      },
+      "anchor": {
+       "passed": true,
+       "detail": "anchor"
+      },
+      "valence": {
+       "passed": true,
+       "detail": "none"
+      },
+      "amine_rule": {
+       "passed": true,
+       "detail": "P6, 2 heavy substituents"
+      },
+      "amine_h": {
+       "passed": false,
+       "detail": "q=1, 1 H (expected 2)"
+      }
+     }
+    },
+    {
+     "type": "amine_multi",
+     "protein": "D/LYS 155/NZ",
+     "partner": "D/RSH 1295/C2",
+     "partner_comp": "RSH",
+     "group": [],
+     "length": 1.336,
+     "checks": {
+      "run": {
+       "passed": true,
+       "detail": "ok"
+      },
+      "anchor": {
+       "passed": false,
+       "detail": "not an anchor of D1"
+      },
+      "valence": {
+       "passed": true,
+       "detail": "none"
+      },
+      "amine_rule": {
+       "passed": true,
+       "detail": "P6, 2 heavy substituents"
+      },
+      "amine_h": {
+       "passed": false,
+       "detail": "q=1, 1 H (expected 2)"
+      }
+     }
+    },
+    {
+     "type": "amine_multi",
+     "protein": "D/LYS 155/NZ",
+     "partner": "D/PYR 1296/CA",
+     "partner_comp": "PYR",
+     "group": [],
+     "length": 1.274,
+     "checks": {
+      "run": {
+       "passed": true,
+       "detail": "ok"
+      },
+      "anchor": {
+       "passed": true,
+       "detail": "anchor"
+      },
+      "valence": {
+       "passed": true,
+       "detail": "none"
+      },
+      "amine_rule": {
+       "passed": true,
+       "detail": "P6, 2 heavy substituents"
+      },
+      "amine_h": {
+       "passed": false,
+       "detail": "q=1, 1 H (expected 2)"
+      }
+     }
+    }
+   ]
+  },
+  {
+   "pdb": "2B5Z",
+   "selected_for": [
+    "amine_multi"
+   ],
+   "resolution": 1.6,
+   "protein": "Lysozyme C",
+   "run": true,
+   "reproduced": true,
+   "rules": [
+    "P3",
+    "P5"
+   ],
+   "branches": [
+    "P3 His, neutral (pKa)",
+    "P5 ammonium"
+   ],
+   "h2_warnings": [],
+   "warnings": [],
+   "links": [
+    {
+     "type": "his_other",
+     "protein": "A/HIS 15/NE2",
+     "partner": "A/BGS 151/CS",
+     "partner_comp": "BGS",
+     "group": [],
+     "length": 1.381,
+     "checks": {
+      "run": {
+       "passed": true,
+       "detail": "ok"
+      },
+      "anchor": {
+       "passed": true,
+       "detail": "anchor"
+      },
+      "valence": {
+       "passed": true,
+       "detail": "none"
+      },
+      "his_rule": {
+       "passed": true,
+       "detail": "P3: neutral (NE2-substituted)"
+      },
+      "his_encoding": {
+       "passed": true,
+       "detail": "ND1 q=0 0 H, NE2 q=0 0 H (NE2 substituted)"
+      }
+     }
+    },
+    {
+     "type": "amine_multi",
+     "protein": "A/LYS 96/NZ",
+     "partner": "A/BGS 961/CS",
+     "partner_comp": "BGS",
+     "group": [],
+     "length": 1.466,
+     "checks": {
+      "run": {
+       "passed": true,
+       "detail": "ok"
+      },
+      "anchor": {
+       "passed": true,
+       "detail": "anchor"
+      },
+      "valence": {
+       "passed": true,
+       "detail": "none"
+      },
+      "amine_rule": {
+       "passed": true,
+       "detail": "P5, 3 heavy substituents"
+      },
+      "amine_h": {
+       "passed": true,
+       "detail": "q=1, 1 H (expected 1)"
+      }
+     }
+    },
+    {
+     "type": "amine_multi",
+     "protein": "A/LYS 96/NZ",
+     "partner": "A/BGS 962/CS",
+     "partner_comp": "BGS",
+     "group": [],
+     "length": 1.461,
+     "checks": {
+      "run": {
+       "passed": true,
+       "detail": "ok"
+      },
+      "anchor": {
+       "passed": true,
+       "detail": "anchor"
+      },
+      "valence": {
+       "passed": true,
+       "detail": "none"
+      },
+      "amine_rule": {
+       "passed": true,
+       "detail": "P5, 3 heavy substituents"
+      },
+      "amine_h": {
+       "passed": true,
+       "detail": "q=1, 1 H (expected 1)"
+      }
+     }
+    }
+   ]
+  },
+  {
+   "pdb": "2EWI",
+   "selected_for": [
+    "heme_c_hem"
+   ],
+   "resolution": 1.0,
+   "protein": "Cytochrome c3",
+   "run": true,
+   "reproduced": true,
+   "rules": [
+    "L1",
+    "P8"
+   ],
+   "branches": [
+    "L1 tetrahedral branch, C=C (heme)",
+    "P8 no hydrogen (Cys, Ser, Thr, Tyr)"
+   ],
+   "h2_warnings": [],
+   "warnings": [],
+   "links": [
+    {
+     "type": "heme_c_hem",
+     "protein": "A/CYS 30/SG",
+     "partner": "A/HEM 1001/CAB",
+     "partner_comp": "HEM",
+     "group": [
+      "CBB",
+      "C3B"
+     ],
+     "length": 1.874,
+     "group_distance": 1.505,
+     "checks": {
+      "run": {
+       "passed": true,
+       "detail": "ok"
+      },
+      "anchor": {
+       "passed": true,
+       "detail": "anchor"
+      },
+      "valence": {
+       "passed": true,
+       "detail": "none"
+      },
+      "bond_lowered": {
+       "passed": true,
+       "detail": "L1 CAB-CBB: double -> single, written order 1"
+      },
+      "thioether_h": {
+       "passed": true,
+       "detail": "CAB q=0, 1 H; CBB q=0, 3 H"
+      },
+      "ring_c": {
+       "passed": true,
+       "detail": "C3B q=0, 0 H, charge implied by H and bonds 0"
+      },
+      "anchor_state": {
+       "passed": true,
+       "detail": "SG q=0, 0 H"
+      }
+     }
+    },
+    {
+     "type": "heme_c_hem",
+     "protein": "A/CYS 33/SG",
+     "partner": "A/HEM 1001/CAC",
+     "partner_comp": "HEM",
+     "group": [
+      "CBC",
+      "C3C"
+     ],
+     "length": 1.854,
+     "group_distance": 1.509,
+     "checks": {
+      "run": {
+       "passed": true,
+       "detail": "ok"
+      },
+      "anchor": {
+       "passed": true,
+       "detail": "anchor"
+      },
+      "valence": {
+       "passed": true,
+       "detail": "none"
+      },
+      "bond_lowered": {
+       "passed": true,
+       "detail": "L1 CAC-CBC: double -> single, written order 1"
+      },
+      "thioether_h": {
+       "passed": true,
+       "detail": "CAC q=0, 1 H; CBC q=0, 3 H"
+      },
+      "ring_c": {
+       "passed": true,
+       "detail": "C3C q=0, 0 H, charge implied by H and bonds 0"
+      },
+      "anchor_state": {
+       "passed": true,
+       "detail": "SG q=0, 0 H"
+      }
+     }
+    },
+    {
+     "type": "heme_c_hem",
+     "protein": "A/CYS 46/SG",
+     "partner": "A/HEM 1002/CAB",
+     "partner_comp": "HEM",
+     "group": [
+      "CBB",
+      "C3B"
+     ],
+     "length": 1.857,
+     "group_distance": 1.519,
+     "checks": {
+      "run": {
+       "passed": true,
+       "detail": "ok"
+      },
+      "anchor": {
+       "passed": true,
+       "detail": "anchor"
+      },
+      "valence": {
+       "passed": true,
+       "detail": "none"
+      },
+      "bond_lowered": {
+       "passed": true,
+       "detail": "L1 CAB-CBB: double -> single, written order 1"
+      },
+      "thioether_h": {
+       "passed": true,
+       "detail": "CAB q=0, 1 H; CBB q=0, 3 H"
+      },
+      "ring_c": {
+       "passed": true,
+       "detail": "C3B q=0, 0 H, charge implied by H and bonds 0"
+      },
+      "anchor_state": {
+       "passed": true,
+       "detail": "SG q=0, 0 H"
+      }
+     }
+    },
+    {
+     "type": "heme_c_hem",
+     "protein": "A/CYS 51/SG",
+     "partner": "A/HEM 1002/CAC",
+     "partner_comp": "HEM",
+     "group": [
+      "CBC",
+      "C3C"
+     ],
+     "length": 1.897,
+     "group_distance": 1.496,
+     "checks": {
+      "run": {
+       "passed": true,
+       "detail": "ok"
+      },
+      "anchor": {
+       "passed": true,
+       "detail": "anchor"
+      },
+      "valence": {
+       "passed": true,
+       "detail": "none"
+      },
+      "bond_lowered": {
+       "passed": true,
+       "detail": "L1 CAC-CBC: double -> single, written order 1"
+      },
+      "thioether_h": {
+       "passed": true,
+       "detail": "CAC q=0, 1 H; CBC q=0, 3 H"
+      },
+      "ring_c": {
+       "passed": true,
+       "detail": "C3C q=0, 0 H, charge implied by H and bonds 0"
+      },
+      "anchor_state": {
+       "passed": true,
+       "detail": "SG q=0, 0 H"
+      }
+     }
+    },
+    {
+     "type": "heme_c_hem",
+     "protein": "A/CYS 79/SG",
+     "partner": "A/HEM 1003/CAB",
+     "partner_comp": "HEM",
+     "group": [
+      "CBB",
+      "C3B"
+     ],
+     "length": 1.866,
+     "group_distance": 1.508,
+     "checks": {
+      "run": {
+       "passed": true,
+       "detail": "ok"
+      },
+      "anchor": {
+       "passed": true,
+       "detail": "anchor"
+      },
+      "valence": {
+       "passed": true,
+       "detail": "none"
+      },
+      "bond_lowered": {
+       "passed": true,
+       "detail": "L1 CAB-CBB: double -> single, written order 1"
+      },
+      "thioether_h": {
+       "passed": true,
+       "detail": "CAB q=0, 1 H; CBB q=0, 3 H"
+      },
+      "ring_c": {
+       "passed": true,
+       "detail": "C3B q=0, 0 H, charge implied by H and bonds 0"
+      },
+      "anchor_state": {
+       "passed": true,
+       "detail": "SG q=0, 0 H"
+      }
+     }
+    },
+    {
+     "type": "heme_c_hem",
+     "protein": "A/CYS 82/SG",
+     "partner": "A/HEM 1003/CAC",
+     "partner_comp": "HEM",
+     "group": [
+      "CBC",
+      "C3C"
+     ],
+     "length": 1.878,
+     "group_distance": 1.501,
+     "checks": {
+      "run": {
+       "passed": true,
+       "detail": "ok"
+      },
+      "anchor": {
+       "passed": true,
+       "detail": "anchor"
+      },
+      "valence": {
+       "passed": true,
+       "detail": "none"
+      },
+      "bond_lowered": {
+       "passed": true,
+       "detail": "L1 CAC-CBC: double -> single, written order 1"
+      },
+      "thioether_h": {
+       "passed": true,
+       "detail": "CAC q=0, 1 H; CBC q=0, 3 H"
+      },
+      "ring_c": {
+       "passed": true,
+       "detail": "C3C q=0, 0 H, charge implied by H and bonds 0"
+      },
+      "anchor_state": {
+       "passed": true,
+       "detail": "SG q=0, 0 H"
+      }
+     }
+    },
+    {
+     "type": "heme_c_hem",
+     "protein": "A/CYS 100/SG",
+     "partner": "A/HEM 1004/CAB",
+     "partner_comp": "HEM",
+     "group": [
+      "CBB",
+      "C3B"
+     ],
+     "length": 1.861,
+     "group_distance": 1.48,
+     "checks": {
+      "run": {
+       "passed": true,
+       "detail": "ok"
+      },
+      "anchor": {
+       "passed": true,
+       "detail": "anchor"
+      },
+      "valence": {
+       "passed": true,
+       "detail": "none"
+      },
+      "bond_lowered": {
+       "passed": true,
+       "detail": "L1 CAB-CBB: double -> single, written order 1"
+      },
+      "thioether_h": {
+       "passed": true,
+       "detail": "CAB q=0, 1 H; CBB q=0, 3 H"
+      },
+      "ring_c": {
+       "passed": true,
+       "detail": "C3B q=0, 0 H, charge implied by H and bonds 0"
+      },
+      "anchor_state": {
+       "passed": true,
+       "detail": "SG q=0, 0 H"
+      }
+     }
+    },
+    {
+     "type": "heme_c_hem",
+     "protein": "A/CYS 105/SG",
+     "partner": "A/HEM 1004/CAC",
+     "partner_comp": "HEM",
+     "group": [
+      "CBC",
+      "C3C"
+     ],
+     "length": 1.858,
+     "group_distance": 1.515,
+     "checks": {
+      "run": {
+       "passed": true,
+       "detail": "ok"
+      },
+      "anchor": {
+       "passed": true,
+       "detail": "anchor"
+      },
+      "valence": {
+       "passed": true,
+       "detail": "none"
+      },
+      "bond_lowered": {
+       "passed": true,
+       "detail": "L1 CAC-CBC: double -> single, written order 1"
+      },
+      "thioether_h": {
+       "passed": true,
+       "detail": "CAC q=0, 1 H; CBC q=0, 3 H"
+      },
+      "ring_c": {
+       "passed": true,
+       "detail": "C3C q=0, 0 H, charge implied by H and bonds 0"
+      },
+      "anchor_state": {
+       "passed": true,
+       "detail": "SG q=0, 0 H"
+      }
+     }
+    }
+   ]
+  },
+  {
+   "pdb": "2F5V",
+   "selected_for": [
+    "his_ne2_flavin"
+   ],
+   "resolution": 1.41,
+   "protein": "Pyranose 2-oxidase",
+   "run": true,
+   "reproduced": true,
+   "rules": [
+    "P3"
+   ],
+   "branches": [
+    "P3 His, neutral (pKa)"
+   ],
+   "h2_warnings": [],
+   "warnings": [],
+   "links": [
+    {
+     "type": "his_ne2_flavin",
+     "protein": "A/HIS 167/NE2",
+     "partner": "A/FAD 1625/C8M",
+     "partner_comp": "FAD",
+     "group": [
+      "C8"
+     ],
+     "length": 1.567,
+     "group_distance": 1.534,
+     "checks": {
+      "run": {
+       "passed": true,
+       "detail": "ok"
+      },
+      "anchor": {
+       "passed": true,
+       "detail": "anchor"
+      },
+      "valence": {
+       "passed": true,
+       "detail": "none"
+      },
+      "his_rule": {
+       "passed": true,
+       "detail": "P3: neutral (NE2-substituted)"
+      },
+      "his_encoding": {
+       "passed": true,
+       "detail": "ND1 q=0 0 H, NE2 q=0 0 H (NE2 substituted)"
+      },
+      "c8m_h": {
+       "passed": true,
+       "detail": "C8M q=0, 2 H"
+      }
+     }
+    }
+   ]
+  },
+  {
+   "pdb": "2GZ5",
+   "selected_for": [
+    "his_other"
+   ],
+   "resolution": 1.1,
+   "protein": "Methionine aminopeptidase 1",
+   "run": true,
+   "reproduced": true,
+   "rules": [
+    "P3"
+   ],
+   "branches": [
+    "P3 His, neutral (pKa)"
+   ],
+   "h2_warnings": [],
+   "warnings": [],
+   "links": [
+    {
+     "type": "his_other",
+     "protein": "A/HIS 212/NE2",
+     "partner": "A/OVA 480/C11",
+     "partner_comp": "OVA",
+     "group": [],
+     "length": 1.526,
+     "checks": {
+      "run": {
+       "passed": true,
+       "detail": "ok"
+      },
+      "anchor": {
+       "passed": true,
+       "detail": "anchor"
+      },
+      "valence": {
+       "passed": true,
+       "detail": "none"
+      },
+      "his_rule": {
+       "passed": true,
+       "detail": "P3: neutral (NE2-substituted)"
+      },
+      "his_encoding": {
+       "passed": true,
+       "detail": "ND1 q=0 0 H, NE2 q=0 0 H (NE2 substituted)"
+      }
+     }
+    }
+   ]
+  },
+  {
+   "pdb": "2VFR",
+   "selected_for": [
+    "his_nd1_flavin"
+   ],
+   "resolution": 1.1,
+   "protein": "XYLITOL OXIDASE",
+   "run": true,
+   "reproduced": true,
+   "rules": [
+    "P3"
+   ],
+   "branches": [
+    "His neutral, ND1 substituted (ND1 +1 / NE2 -1)",
+    "P3 His, neutral (pKa)"
+   ],
+   "h2_warnings": [],
+   "warnings": [],
+   "links": [
+    {
+     "type": "his_nd1_flavin",
+     "protein": "A/HIS 46/ND1",
+     "partner": "A/FAD 1418/C8M",
+     "partner_comp": "FAD",
+     "group": [
+      "C8"
+     ],
+     "length": 1.307,
+     "group_distance": 1.496,
+     "checks": {
+      "run": {
+       "passed": true,
+       "detail": "ok"
+      },
+      "anchor": {
+       "passed": true,
+       "detail": "anchor"
+      },
+      "valence": {
+       "passed": true,
+       "detail": "none"
+      },
+      "his_rule": {
+       "passed": true,
+       "detail": "P3: neutral (ND1 +1 / NE2 -1 for the CCD bond orders) (ND1-substituted)"
+      },
+      "his_encoding": {
+       "passed": true,
+       "detail": "ND1 q=1 0 H, NE2 q=-1 0 H (ND1 substituted)"
+      },
+      "c8m_h": {
+       "passed": true,
+       "detail": "C8M q=0, 2 H"
+      }
+     }
+    }
+   ]
+  },
+  {
+   "pdb": "2X5X",
+   "selected_for": [
+    "his_other"
+   ],
+   "resolution": 1.2,
+   "protein": "PHB DEPOLYMERASE PHAZ7",
+   "run": true,
+   "reproduced": true,
+   "rules": [
+    "P2"
+   ],
+   "branches": [
+    "P2 His, hydrogen-bonded free N"
+   ],
+   "h2_warnings": [],
+   "warnings": [],
+   "links": [
+    {
+     "type": "his_other",
+     "protein": "A/HIS 306/NE2",
+     "partner": "A/SO2 1349/S",
+     "partner_comp": "SO2",
+     "group": [],
+     "length": 1.663,
+     "checks": {
+      "run": {
+       "passed": true,
+       "detail": "ok"
+      },
+      "anchor": {
+       "passed": true,
+       "detail": "anchor"
+      },
+      "valence": {
+       "passed": true,
+       "detail": "none"
+      },
+      "his_rule": {
+       "passed": true,
+       "detail": "P2: imidazolium (NE2-substituted)"
+      },
+      "his_encoding": {
+       "passed": true,
+       "detail": "ND1 q=1 1 H, NE2 q=0 0 H (NE2 substituted)"
+      }
+     }
+    }
+   ]
+  },
+  {
+   "pdb": "2ZQA",
+   "selected_for": [
+    "acyl_formyl"
+   ],
+   "resolution": 0.95,
+   "protein": "Beta-lactamase Toho-1",
+   "run": true,
+   "reproduced": true,
+   "rules": [
+    "P8"
+   ],
+   "branches": [
+    "P8 no hydrogen (Cys, Ser, Thr, Tyr)"
+   ],
+   "h2_warnings": [],
+   "warnings": [],
+   "links": [
+    {
+     "type": "acyl_formyl",
+     "protein": "A/SER 70/OG",
+     "partner": "A/CEF 301/C8",
+     "partner_comp": "CEF",
+     "group": [
+      "O3"
+     ],
+     "length": 1.344,
+     "group_distance": 1.217,
+     "checks": {
+      "run": {
+       "passed": true,
+       "detail": "ok"
+      },
+      "anchor": {
+       "passed": true,
+       "detail": "anchor"
+      },
+      "valence": {
+       "passed": true,
+       "detail": "none"
+      }
+     }
+    }
+   ]
+  },
+  {
+   "pdb": "3CU4",
+   "selected_for": [
+    "heme_c_hem"
+   ],
+   "resolution": 1.3,
+   "protein": "Cytochrome c family protein",
+   "run": true,
+   "reproduced": true,
+   "rules": [
+    "L1",
+    "P8"
+   ],
+   "branches": [
+    "L1 tetrahedral branch, C=C (heme)",
+    "P8 no hydrogen (Cys, Ser, Thr, Tyr)"
+   ],
+   "h2_warnings": [],
+   "warnings": [],
+   "links": [
+    {
+     "type": "heme_c_hem",
+     "protein": "A/CYS 35/SG",
+     "partner": "A/HEM 199/CAB",
+     "partner_comp": "HEM",
+     "group": [
+      "CBB",
+      "C3B"
+     ],
+     "length": 1.816,
+     "group_distance": 1.522,
+     "checks": {
+      "run": {
+       "passed": true,
+       "detail": "ok"
+      },
+      "anchor": {
+       "passed": true,
+       "detail": "anchor"
+      },
+      "valence": {
+       "passed": true,
+       "detail": "none"
+      },
+      "bond_lowered": {
+       "passed": true,
+       "detail": "L1 CAB-CBB: double -> single, written order 1"
+      },
+      "thioether_h": {
+       "passed": true,
+       "detail": "CAB q=0, 1 H; CBB q=0, 3 H"
+      },
+      "ring_c": {
+       "passed": true,
+       "detail": "C3B q=0, 0 H, charge implied by H and bonds 0"
+      },
+      "anchor_state": {
+       "passed": true,
+       "detail": "SG q=0, 0 H"
+      }
+     }
+    },
+    {
+     "type": "heme_c_hem",
+     "protein": "A/CYS 38/SG",
+     "partner": "A/HEM 199/CAC",
+     "partner_comp": "HEM",
+     "group": [
+      "CBC",
+      "C3C"
+     ],
+     "length": 1.816,
+     "group_distance": 1.523,
+     "checks": {
+      "run": {
+       "passed": true,
+       "detail": "ok"
+      },
+      "anchor": {
+       "passed": true,
+       "detail": "anchor"
+      },
+      "valence": {
+       "passed": true,
+       "detail": "none"
+      },
+      "bond_lowered": {
+       "passed": true,
+       "detail": "L1 CAC-CBC: double -> single, written order 1"
+      },
+      "thioether_h": {
+       "passed": true,
+       "detail": "CAC q=0, 1 H; CBC q=0, 3 H"
+      },
+      "ring_c": {
+       "passed": true,
+       "detail": "C3C q=0, 0 H, charge implied by H and bonds 0"
+      },
+      "anchor_state": {
+       "passed": true,
+       "detail": "SG q=0, 0 H"
+      }
+     }
+    }
+   ]
+  },
+  {
+   "pdb": "3DR0",
+   "selected_for": [
+    "heme_c_hem"
+   ],
+   "resolution": 1.23,
+   "protein": "Cytochrome c6",
+   "run": true,
+   "reproduced": true,
+   "rules": [
+    "L1",
+    "P8"
+   ],
+   "branches": [
+    "L1 tetrahedral branch, C=C (heme)",
+    "P8 no hydrogen (Cys, Ser, Thr, Tyr)"
+   ],
+   "h2_warnings": [],
+   "warnings": [],
+   "links": [
+    {
+     "type": "heme_c_hem",
+     "protein": "A/CYS 14/SG",
+     "partner": "A/HEM 94/CAB",
+     "partner_comp": "HEM",
+     "group": [
+      "CBB",
+      "C3B"
+     ],
+     "length": 1.802,
+     "group_distance": 1.446,
+     "checks": {
+      "run": {
+       "passed": true,
+       "detail": "ok"
+      },
+      "anchor": {
+       "passed": true,
+       "detail": "anchor"
+      },
+      "valence": {
+       "passed": true,
+       "detail": "none"
+      },
+      "bond_lowered": {
+       "passed": true,
+       "detail": "L1 CAB-CBB: double -> single, written order 1"
+      },
+      "thioether_h": {
+       "passed": true,
+       "detail": "CAB q=0, 1 H; CBB q=0, 3 H"
+      },
+      "ring_c": {
+       "passed": true,
+       "detail": "C3B q=0, 0 H, charge implied by H and bonds 0"
+      },
+      "anchor_state": {
+       "passed": true,
+       "detail": "SG q=0, 0 H"
+      }
+     }
+    },
+    {
+     "type": "heme_c_hem",
+     "protein": "A/CYS 17/SG",
+     "partner": "A/HEM 94/CAC",
+     "partner_comp": "HEM",
+     "group": [
+      "CBC",
+      "C3C"
+     ],
+     "length": 1.853,
+     "group_distance": 1.4,
+     "checks": {
+      "run": {
+       "passed": true,
+       "detail": "ok"
+      },
+      "anchor": {
+       "passed": true,
+       "detail": "anchor"
+      },
+      "valence": {
+       "passed": true,
+       "detail": "none"
+      },
+      "bond_lowered": {
+       "passed": true,
+       "detail": "L1 CAC-CBC: double -> single, written order 1"
+      },
+      "thioether_h": {
+       "passed": true,
+       "detail": "CAC q=0, 1 H; CBC q=0, 3 H"
+      },
+      "ring_c": {
+       "passed": true,
+       "detail": "C3C q=0, 0 H, charge implied by H and bonds 0"
+      },
+      "anchor_state": {
+       "passed": true,
+       "detail": "SG q=0, 0 H"
+      }
+     }
+    },
+    {
+     "type": "heme_c_hem",
+     "protein": "B/CYS 14/SG",
+     "partner": "B/HEM 94/CAB",
+     "partner_comp": "HEM",
+     "group": [
+      "CBB",
+      "C3B"
+     ],
+     "length": 1.835,
+     "group_distance": 1.436,
+     "checks": {
+      "run": {
+       "passed": true,
+       "detail": "ok"
+      },
+      "anchor": {
+       "passed": true,
+       "detail": "anchor"
+      },
+      "valence": {
+       "passed": true,
+       "detail": "none"
+      },
+      "bond_lowered": {
+       "passed": true,
+       "detail": "L1 CAB-CBB: double -> single, written order 1"
+      },
+      "thioether_h": {
+       "passed": true,
+       "detail": "CAB q=0, 1 H; CBB q=0, 3 H"
+      },
+      "ring_c": {
+       "passed": true,
+       "detail": "C3B q=0, 0 H, charge implied by H and bonds 0"
+      },
+      "anchor_state": {
+       "passed": true,
+       "detail": "SG q=0, 0 H"
+      }
+     }
+    },
+    {
+     "type": "heme_c_hem",
+     "protein": "B/CYS 17/SG",
+     "partner": "B/HEM 94/CAC",
+     "partner_comp": "HEM",
+     "group": [
+      "CBC",
+      "C3C"
+     ],
+     "length": 1.871,
+     "group_distance": 1.419,
+     "checks": {
+      "run": {
+       "passed": true,
+       "detail": "ok"
+      },
+      "anchor": {
+       "passed": true,
+       "detail": "anchor"
+      },
+      "valence": {
+       "passed": true,
+       "detail": "none"
+      },
+      "bond_lowered": {
+       "passed": true,
+       "detail": "L1 CAC-CBC: double -> single, written order 1"
+      },
+      "thioether_h": {
+       "passed": true,
+       "detail": "CAC q=0, 1 H; CBC q=0, 3 H"
+      },
+      "ring_c": {
+       "passed": true,
+       "detail": "C3C q=0, 0 H, charge implied by H and bonds 0"
+      },
+      "anchor_state": {
+       "passed": true,
+       "detail": "SG q=0, 0 H"
+      }
+     }
+    },
+    {
+     "type": "heme_c_hem",
+     "protein": "C/CYS 14/SG",
+     "partner": "C/HEM 94/CAB",
+     "partner_comp": "HEM",
+     "group": [
+      "CBB",
+      "C3B"
+     ],
+     "length": 1.824,
+     "group_distance": 1.408,
+     "checks": {
+      "run": {
+       "passed": true,
+       "detail": "ok"
+      },
+      "anchor": {
+       "passed": true,
+       "detail": "anchor"
+      },
+      "valence": {
+       "passed": true,
+       "detail": "none"
+      },
+      "bond_lowered": {
+       "passed": true,
+       "detail": "L1 CAB-CBB: double -> single, written order 1"
+      },
+      "thioether_h": {
+       "passed": true,
+       "detail": "CAB q=0, 1 H; CBB q=0, 3 H"
+      },
+      "ring_c": {
+       "passed": true,
+       "detail": "C3B q=0, 0 H, charge implied by H and bonds 0"
+      },
+      "anchor_state": {
+       "passed": true,
+       "detail": "SG q=0, 0 H"
+      }
+     }
+    },
+    {
+     "type": "heme_c_hem",
+     "protein": "C/CYS 17/SG",
+     "partner": "C/HEM 94/CAC",
+     "partner_comp": "HEM",
+     "group": [
+      "CBC",
+      "C3C"
+     ],
+     "length": 1.867,
+     "group_distance": 1.362,
+     "checks": {
+      "run": {
+       "passed": true,
+       "detail": "ok"
+      },
+      "anchor": {
+       "passed": true,
+       "detail": "anchor"
+      },
+      "valence": {
+       "passed": true,
+       "detail": "none"
+      },
+      "bond_lowered": {
+       "passed": true,
+       "detail": "L1 CAC-CBC: double -> single, written order 1"
+      },
+      "thioether_h": {
+       "passed": true,
+       "detail": "CAC q=0, 1 H; CBC q=0, 3 H"
+      },
+      "ring_c": {
+       "passed": true,
+       "detail": "C3C q=0, 0 H, charge implied by H and bonds 0"
+      },
+      "anchor_state": {
+       "passed": true,
+       "detail": "SG q=0, 0 H"
+      }
+     }
+    }
+   ]
+  },
+  {
+   "pdb": "3FDY",
+   "selected_for": [
+    "his_ne2_flavin"
+   ],
+   "resolution": 1.55,
+   "protein": "Pyranose oxidase (Pyranose 2-oxidase)",
+   "run": true,
+   "reproduced": true,
+   "rules": [
+    "P3"
+   ],
+   "branches": [
+    "P3 His, neutral (pKa)"
+   ],
+   "h2_warnings": [],
+   "warnings": [],
+   "links": [
+    {
+     "type": "his_ne2_flavin",
+     "protein": "A/HIS 167/NE2",
+     "partner": "A/FAD 801/C8M",
+     "partner_comp": "FAD",
+     "group": [
+      "C8"
+     ],
+     "length": 1.669,
+     "group_distance": 1.491,
+     "checks": {
+      "run": {
+       "passed": true,
+       "detail": "ok"
+      },
+      "anchor": {
+       "passed": true,
+       "detail": "anchor"
+      },
+      "valence": {
+       "passed": true,
+       "detail": "none"
+      },
+      "his_rule": {
+       "passed": true,
+       "detail": "P3: neutral (NE2-substituted)"
+      },
+      "his_encoding": {
+       "passed": true,
+       "detail": "ND1 q=0 0 H, NE2 q=0 0 H (NE2 substituted)"
+      },
+      "c8m_h": {
+       "passed": true,
+       "detail": "C8M q=0, 2 H"
+      }
+     }
+    }
+   ]
+  },
+  {
+   "pdb": "3FW9",
+   "selected_for": [
+    "his_nd1_flavin"
+   ],
+   "resolution": 1.489,
+   "protein": "Reticuline oxidase",
+   "run": true,
+   "reproduced": true,
+   "rules": [
+    "P3",
+    "P8",
+    "P9"
+   ],
+   "branches": [
+    "His neutral, ND1 substituted (ND1 +1 / NE2 -1)",
+    "P3 His, neutral (pKa)",
+    "P8 no hydrogen (Cys, Ser, Thr, Tyr)",
+    "P9 Asn, Gln, Trp N"
+   ],
+   "h2_warnings": [],
+   "warnings": [],
+   "links": [
+    {
+     "type": "his_nd1_flavin",
+     "protein": "A/HIS 104/ND1",
+     "partner": "A/FAD 1/C8M",
+     "partner_comp": "FAD",
+     "group": [
+      "C8"
+     ],
+     "length": 1.643,
+     "group_distance": 1.498,
+     "checks": {
+      "run": {
+       "passed": true,
+       "detail": "ok"
+      },
+      "anchor": {
+       "passed": true,
+       "detail": "anchor"
+      },
+      "valence": {
+       "passed": true,
+       "detail": "none"
+      },
+      "his_rule": {
+       "passed": true,
+       "detail": "P3: neutral (ND1 +1 / NE2 -1 for the CCD bond orders) (ND1-substituted)"
+      },
+      "his_encoding": {
+       "passed": true,
+       "detail": "ND1 q=1 0 H, NE2 q=-1 0 H (ND1 substituted)"
+      },
+      "c8m_h": {
+       "passed": true,
+       "detail": "C8M q=0, 2 H"
+      }
+     }
+    }
+   ]
+  },
+  {
+   "pdb": "3I06",
+   "selected_for": [
+    "nitrile_cys"
+   ],
+   "resolution": 1.1,
+   "protein": "Cruzipain",
+   "run": true,
+   "reproduced": true,
+   "rules": [
+    "L1",
+    "P8"
+   ],
+   "branches": [
+    "L1 addition, C#N (over-valent carbon)",
+    "P8 no hydrogen (Cys, Ser, Thr, Tyr)"
+   ],
+   "h2_warnings": [],
+   "warnings": [],
+   "links": [
+    {
+     "type": "nitrile_cys",
+     "protein": "A/CYS 25/SG",
+     "partner": "A/QL2 220/CAS",
+     "partner_comp": "QL2",
+     "group": [
+      "N2"
+     ],
+     "length": 1.756,
+     "group_distance": 1.279,
+     "checks": {
+      "run": {
+       "passed": true,
+       "detail": "ok"
+      },
+      "anchor": {
+       "passed": true,
+       "detail": "anchor"
+      },
+      "valence": {
+       "passed": true,
+       "detail": "none"
+      },
+      "bond_lowered": {
+       "passed": true,
+       "detail": "L1 CAS-N2: triple -> double, written order 2"
+      },
+      "imine_n": {
+       "passed": true,
+       "detail": "N2 q=0, 1 H"
+      },
+      "partner_h": {
+       "passed": true,
+       "detail": "CAS q=0, 0 H"
+      },
+      "anchor_state": {
+       "passed": true,
+       "detail": "SG q=0, 0 H"
+      }
+     }
+    }
+   ]
+  },
+  {
+   "pdb": "3KWZ",
+   "selected_for": [
+    "nitrile_cys"
+   ],
+   "resolution": 1.49,
+   "protein": "Cathepsin K",
+   "run": true,
+   "reproduced": true,
+   "rules": [
+    "L1",
+    "P8"
+   ],
+   "branches": [
+    "L1 addition, C#N (over-valent carbon)",
+    "P8 no hydrogen (Cys, Ser, Thr, Tyr)"
+   ],
+   "h2_warnings": [],
+   "warnings": [],
+   "links": [
+    {
+     "type": "nitrile_cys",
+     "protein": "A/CYS 25/SG",
+     "partner": "A/KWZ 222/C26",
+     "partner_comp": "KWZ",
+     "group": [
+      "N27"
+     ],
+     "length": 1.783,
+     "group_distance": 1.262,
+     "checks": {
+      "run": {
+       "passed": true,
+       "detail": "ok"
+      },
+      "anchor": {
+       "passed": true,
+       "detail": "anchor"
+      },
+      "valence": {
+       "passed": true,
+       "detail": "none"
+      },
+      "bond_lowered": {
+       "passed": true,
+       "detail": "L1 C26-N27: triple -> double, written order 2"
+      },
+      "imine_n": {
+       "passed": true,
+       "detail": "N27 q=0, 1 H"
+      },
+      "partner_h": {
+       "passed": true,
+       "detail": "C26 q=0, 0 H"
+      },
+      "anchor_state": {
+       "passed": true,
+       "detail": "SG q=0, 0 H"
+      }
+     }
+    }
+   ]
+  },
+  {
+   "pdb": "3NDE",
+   "selected_for": [
+    "aldehyde_ser"
+   ],
+   "resolution": 1.7,
+   "protein": "Beta-lactamase",
+   "run": true,
+   "reproduced": true,
+   "rules": [
+    "P8"
+   ],
+   "branches": [
+    "P8 no hydrogen (Cys, Ser, Thr, Tyr)"
+   ],
+   "h2_warnings": [],
+   "warnings": [],
+   "links": [
+    {
+     "type": "aldehyde_ser",
+     "protein": "A/SER 84/OG",
+     "partner": "A/9EP 308/CAO",
+     "partner_comp": "9EP",
+     "group": [
+      "OAP"
+     ],
+     "length": 1.397,
+     "group_distance": 1.398,
+     "checks": {
+      "run": {
+       "passed": true,
+       "detail": "ok"
+      },
+      "anchor": {
+       "passed": true,
+       "detail": "anchor"
+      },
+      "valence": {
+       "passed": true,
+       "detail": "none"
+      },
+      "bond_lowered": {
+       "passed": false,
+       "detail": "no L1 bond change"
+      },
+      "partner_h": {
+       "passed": false,
+       "detail": "CAO q=0, 0 H"
+      },
+      "adduct_o": {
+       "passed": false,
+       "detail": "OAP q=0, 0 H; no rule"
+      },
+      "anchor_state": {
+       "passed": true,
+       "detail": "OG q=0, 0 H"
+      }
+     }
+    }
+   ]
+  },
+  {
+   "pdb": "3OVX",
+   "selected_for": [
+    "aldehyde_cys"
+   ],
+   "resolution": 1.49,
+   "protein": "Cathepsin S",
+   "run": true,
+   "reproduced": true,
+   "rules": [
+    "L1",
+    "L3",
+    "P8"
+   ],
+   "branches": [
+    "L1 tetrahedral branch, C=O (aldehyde)",
+    "L3 hemithioketal, flagged",
+    "P8 no hydrogen (Cys, Ser, Thr, Tyr)"
+   ],
+   "h2_warnings": [],
+   "warnings": [
+    "hydroxyl of the hemithioketal/hemithioacetal of A/CYS 25/SG: no measured pKa, both states observed (N-H donors A/GLN 19/NE2 2.92 A, A/CYS 25/N 2.83 A; review)",
+    "hydroxyl of the hemithioketal/hemithioacetal of B/CYS 25/SG: no measured pKa, both states observed (N-H donors B/GLN 19/NE2 2.98 A, B/CYS 25/N 2.90 A; review)"
+   ],
+   "links": [
+    {
+     "type": "aldehyde_cys",
+     "protein": "A/CYS 25/SG",
+     "partner": "A/O64 218/C12",
+     "partner_comp": "O64",
+     "group": [
+      "O13"
+     ],
+     "length": 1.753,
+     "group_distance": 1.438,
+     "checks": {
+      "run": {
+       "passed": true,
+       "detail": "ok"
+      },
+      "anchor": {
+       "passed": true,
+       "detail": "anchor"
+      },
+      "valence": {
+       "passed": true,
+       "detail": "none"
+      },
+      "bond_lowered": {
+       "passed": true,
+       "detail": "L1 C12-O13: double -> single, written order 1"
+      },
+      "partner_h": {
+       "passed": true,
+       "detail": "C12 q=0, 1 H"
+      },
+      "adduct_o": {
+       "passed": true,
+       "detail": "O13 q=0, 1 H; L3, warning"
+      },
+      "anchor_state": {
+       "passed": true,
+       "detail": "SG q=0, 0 H"
+      }
+     }
+    },
+    {
+     "type": "aldehyde_cys",
+     "protein": "B/CYS 25/SG",
+     "partner": "B/O64 218/C12",
+     "partner_comp": "O64",
+     "group": [
+      "O13"
+     ],
+     "length": 1.755,
+     "group_distance": 1.428,
+     "checks": {
+      "run": {
+       "passed": true,
+       "detail": "ok"
+      },
+      "anchor": {
+       "passed": true,
+       "detail": "anchor"
+      },
+      "valence": {
+       "passed": true,
+       "detail": "none"
+      },
+      "bond_lowered": {
+       "passed": true,
+       "detail": "L1 C12-O13: double -> single, written order 1"
+      },
+      "partner_h": {
+       "passed": true,
+       "detail": "C12 q=0, 1 H"
+      },
+      "adduct_o": {
+       "passed": true,
+       "detail": "O13 q=0, 1 H; L3, warning"
+      },
+      "anchor_state": {
+       "passed": true,
+       "detail": "SG q=0, 0 H"
+      }
+     }
+    }
+   ]
+  },
+  {
+   "pdb": "3VYP",
+   "selected_for": [
+    "aldehyde_cys"
+   ],
+   "resolution": 1.4,
+   "protein": "Probable conserved lipoprotein LPPS",
+   "run": true,
+   "reproduced": true,
+   "rules": [
+    "P8"
+   ],
+   "branches": [
+    "P8 no hydrogen (Cys, Ser, Thr, Tyr)"
+   ],
+   "h2_warnings": [],
+   "warnings": [],
+   "links": [
+    {
+     "type": "aldehyde_cys",
+     "protein": "A/CYS 354/SG",
+     "partner": "A/MXR 502/C1",
+     "partner_comp": "MXR",
+     "group": [
+      "O6"
+     ],
+     "length": 1.781,
+     "group_distance": 1.392,
+     "checks": {
+      "run": {
+       "passed": true,
+       "detail": "ok"
+      },
+      "anchor": {
+       "passed": true,
+       "detail": "anchor"
+      },
+      "valence": {
+       "passed": true,
+       "detail": "none"
+      },
+      "bond_lowered": {
+       "passed": false,
+       "detail": "no L1 bond change"
+      },
+      "partner_h": {
+       "passed": false,
+       "detail": "C1 q=0, 0 H"
+      },
+      "adduct_o": {
+       "passed": false,
+       "detail": "O6 q=0, 0 H; no rule, no warning"
+      },
+      "anchor_state": {
+       "passed": true,
+       "detail": "SG q=0, 0 H"
+      }
+     }
+    },
+    {
+     "type": "aldehyde_cys",
+     "protein": "B/CYS 354/SG",
+     "partner": "B/MXR 502/C1",
+     "partner_comp": "MXR",
+     "group": [
+      "O6"
+     ],
+     "length": 1.798,
+     "group_distance": 1.389,
+     "checks": {
+      "run": {
+       "passed": true,
+       "detail": "ok"
+      },
+      "anchor": {
+       "passed": true,
+       "detail": "anchor"
+      },
+      "valence": {
+       "passed": true,
+       "detail": "none"
+      },
+      "bond_lowered": {
+       "passed": false,
+       "detail": "no L1 bond change"
+      },
+      "partner_h": {
+       "passed": false,
+       "detail": "C1 q=0, 0 H"
+      },
+      "adduct_o": {
+       "passed": false,
+       "detail": "O6 q=0, 0 H; no rule, no warning"
+      },
+      "anchor_state": {
+       "passed": true,
+       "detail": "SG q=0, 0 H"
+      }
+     }
+    }
+   ]
+  },
+  {
+   "pdb": "3ZTM",
+   "selected_for": [
+    "heme_c_hec"
+   ],
+   "resolution": 0.9,
+   "protein": "CYTOCHROME C'",
+   "run": true,
+   "reproduced": true,
+   "rules": [
+    "L1",
+    "P8"
+   ],
+   "branches": [
+    "L1 ring double bonds moved (heme c as HEC)",
+    "L1 tetrahedral branch, C=C (heme)",
+    "P8 no hydrogen (Cys, Ser, Thr, Tyr)"
+   ],
+   "h2_warnings": [],
+   "warnings": [],
+   "links": [
+    {
+     "type": "heme_c_hec",
+     "protein": "A/CYS 116/SG",
+     "partner": "A/HEC 128/CAB",
+     "partner_comp": "HEC",
+     "group": [
+      "CBB",
+      "C3B"
+     ],
+     "length": 1.84,
+     "group_distance": 1.549,
+     "checks": {
+      "run": {
+       "passed": true,
+       "detail": "ok"
+      },
+      "anchor": {
+       "passed": true,
+       "detail": "anchor"
+      },
+      "valence": {
+       "passed": true,
+       "detail": "none"
+      },
+      "bond_lowered": {
+       "passed": true,
+       "detail": "L1 CAB-C3B: double -> single, written order 1"
+      },
+      "thioether_h": {
+       "passed": true,
+       "detail": "CAB q=0, 1 H; CBB q=0, 3 H"
+      },
+      "ring_c": {
+       "passed": true,
+       "detail": "C3B q=0, 0 H, charge implied by H and bonds 0"
+      },
+      "anchor_state": {
+       "passed": true,
+       "detail": "SG q=0, 0 H"
+      }
+     }
+    },
+    {
+     "type": "heme_c_hec",
+     "protein": "A/CYS 119/SG",
+     "partner": "A/HEC 128/CAC",
+     "partner_comp": "HEC",
+     "group": [
+      "CBC",
+      "C3C"
+     ],
+     "length": 1.83,
+     "group_distance": 1.514,
+     "checks": {
+      "run": {
+       "passed": true,
+       "detail": "ok"
+      },
+      "anchor": {
+       "passed": true,
+       "detail": "anchor"
+      },
+      "valence": {
+       "passed": true,
+       "detail": "none"
+      },
+      "bond_lowered": {
+       "passed": true,
+       "detail": "L1 CAC-C3C: double -> single, written order 1"
+      },
+      "thioether_h": {
+       "passed": true,
+       "detail": "CAC q=0, 1 H; CBC q=0, 3 H"
+      },
+      "ring_c": {
+       "passed": true,
+       "detail": "C3C q=0, 0 H, charge implied by H and bonds 0"
+      },
+      "anchor_state": {
+       "passed": true,
+       "detail": "SG q=0, 0 H"
+      }
+     }
+    }
+   ]
+  },
+  {
+   "pdb": "4CZS",
+   "selected_for": [
+    "amine_other"
+   ],
+   "resolution": 1.73,
+   "protein": "MAN-WYD",
+   "run": true,
+   "reproduced": true,
+   "rules": [
+    "P10"
+   ],
+   "branches": [
+    "P10 unsupported anchor"
+   ],
+   "h2_warnings": [],
+   "warnings": [
+    "N-terminal N bound to E/8LR 101/OAF (unsupported partner); charge left unchanged",
+    "N-terminal N bound to F/8LR 101/OAF (unsupported partner); charge left unchanged",
+    "N-terminal N bound to G/8LR 101/OAF (unsupported partner); charge left unchanged",
+    "N-terminal N bound to H/8LR 101/OAF (unsupported partner); charge left unchanged"
+   ],
+   "links": [
+    {
+     "type": "amine_other",
+     "protein": "E/GLY 2/N",
+     "partner": "E/8LR 101/OAF",
+     "partner_comp": "8LR",
+     "group": [],
+     "length": 1.398,
+     "checks": {
+      "run": {
+       "passed": true,
+       "detail": "ok"
+      },
+      "anchor": {
+       "passed": true,
+       "detail": "anchor"
+      },
+      "valence": {
+       "passed": null,
+       "detail": "none"
+      },
+      "p10": {
+       "passed": true,
+       "detail": "P10; N q=1, 2 H"
+      }
+     }
+    },
+    {
+     "type": "amine_other",
+     "protein": "F/GLY 2/N",
+     "partner": "F/8LR 101/OAF",
+     "partner_comp": "8LR",
+     "group": [],
+     "length": 1.399,
+     "checks": {
+      "run": {
+       "passed": true,
+       "detail": "ok"
+      },
+      "anchor": {
+       "passed": true,
+       "detail": "anchor"
+      },
+      "valence": {
+       "passed": null,
+       "detail": "none"
+      },
+      "p10": {
+       "passed": true,
+       "detail": "P10; N q=1, 2 H"
+      }
+     }
+    },
+    {
+     "type": "amine_other",
+     "protein": "G/GLY 2/N",
+     "partner": "G/8LR 101/OAF",
+     "partner_comp": "8LR",
+     "group": [],
+     "length": 1.393,
+     "checks": {
+      "run": {
+       "passed": true,
+       "detail": "ok"
+      },
+      "anchor": {
+       "passed": true,
+       "detail": "anchor"
+      },
+      "valence": {
+       "passed": null,
+       "detail": "none"
+      },
+      "p10": {
+       "passed": true,
+       "detail": "P10; N q=1, 2 H"
+      }
+     }
+    },
+    {
+     "type": "amine_other",
+     "protein": "H/GLY 2/N",
+     "partner": "H/8LR 101/OAF",
+     "partner_comp": "8LR",
+     "group": [],
+     "length": 1.398,
+     "checks": {
+      "run": {
+       "passed": true,
+       "detail": "ok"
+      },
+      "anchor": {
+       "passed": true,
+       "detail": "anchor"
+      },
+      "valence": {
+       "passed": null,
+       "detail": "none"
+      },
+      "p10": {
+       "passed": true,
+       "detail": "P10; N q=1, 2 H"
+      }
+     }
+    }
+   ]
+  },
+  {
+   "pdb": "4EIC",
+   "selected_for": [
+    "heme_c_hec"
+   ],
+   "resolution": 0.84,
+   "protein": "Cytochrome c6",
+   "run": true,
+   "reproduced": true,
+   "rules": [
+    "L1",
+    "P8"
+   ],
+   "branches": [
+    "L1 ring double bonds moved (heme c as HEC)",
+    "L1 tetrahedral branch, C=C (heme)",
+    "P8 no hydrogen (Cys, Ser, Thr, Tyr)"
+   ],
+   "h2_warnings": [],
+   "warnings": [],
+   "links": [
+    {
+     "type": "heme_c_hec",
+     "protein": "A/CYS 14/SG",
+     "partner": "A/HEC 101/CAB",
+     "partner_comp": "HEC",
+     "group": [
+      "CBB",
+      "C3B"
+     ],
+     "length": 1.832,
+     "group_distance": 1.52,
+     "checks": {
+      "run": {
+       "passed": true,
+       "detail": "ok"
+      },
+      "anchor": {
+       "passed": true,
+       "detail": "anchor"
+      },
+      "valence": {
+       "passed": true,
+       "detail": "none"
+      },
+      "bond_lowered": {
+       "passed": true,
+       "detail": "L1 CAB-C3B: double -> single, written order 1"
+      },
+      "thioether_h": {
+       "passed": true,
+       "detail": "CAB q=0, 1 H; CBB q=0, 3 H"
+      },
+      "ring_c": {
+       "passed": true,
+       "detail": "C3B q=0, 0 H, charge implied by H and bonds 0"
+      },
+      "anchor_state": {
+       "passed": true,
+       "detail": "SG q=0, 0 H"
+      }
+     }
+    },
+    {
+     "type": "heme_c_hec",
+     "protein": "A/CYS 17/SG",
+     "partner": "A/HEC 101/CAC",
+     "partner_comp": "HEC",
+     "group": [
+      "CBC",
+      "C3C"
+     ],
+     "length": 1.836,
+     "group_distance": 1.524,
+     "checks": {
+      "run": {
+       "passed": true,
+       "detail": "ok"
+      },
+      "anchor": {
+       "passed": true,
+       "detail": "anchor"
+      },
+      "valence": {
+       "passed": true,
+       "detail": "none"
+      },
+      "bond_lowered": {
+       "passed": true,
+       "detail": "L1 CAC-C3C: double -> single, written order 1"
+      },
+      "thioether_h": {
+       "passed": true,
+       "detail": "CAC q=0, 1 H; CBC q=0, 3 H"
+      },
+      "ring_c": {
+       "passed": true,
+       "detail": "C3C q=0, 0 H, charge implied by H and bonds 0"
+      },
+      "anchor_state": {
+       "passed": true,
+       "detail": "SG q=0, 0 H"
+      }
+     }
+    }
+   ]
+  },
+  {
+   "pdb": "4GOG",
+   "selected_for": [
+    "acyl_formyl"
+   ],
+   "resolution": 1.1,
+   "protein": "Beta-lactamase GES-1",
+   "run": true,
+   "reproduced": true,
+   "rules": [
+    "P8"
+   ],
+   "branches": [
+    "P8 no hydrogen (Cys, Ser, Thr, Tyr)"
+   ],
+   "h2_warnings": [],
+   "warnings": [],
+   "links": [
+    {
+     "type": "acyl_formyl",
+     "protein": "A/SER 64/OG",
+     "partner": "A/IM2 501/C7",
+     "partner_comp": "IM2",
+     "group": [
+      "O7"
+     ],
+     "length": 1.423,
+     "group_distance": 1.21,
+     "checks": {
+      "run": {
+       "passed": true,
+       "detail": "ok"
+      },
+      "anchor": {
+       "passed": true,
+       "detail": "anchor"
+      },
+      "valence": {
+       "passed": true,
+       "detail": "none"
+      }
+     }
+    },
+    {
+     "type": "acyl_formyl",
+     "protein": "B/SER 64/OG",
+     "partner": "B/IM2 501/C7",
+     "partner_comp": "IM2",
+     "group": [
+      "O7"
+     ],
+     "length": 1.423,
+     "group_distance": 1.208,
+     "checks": {
+      "run": {
+       "passed": true,
+       "detail": "ok"
+      },
+      "anchor": {
+       "passed": true,
+       "detail": "anchor"
+      },
+      "valence": {
+       "passed": true,
+       "detail": "none"
+      }
+     }
+    }
+   ]
+  },
+  {
+   "pdb": "4H7U",
+   "selected_for": [
+    "his_ne2_flavin"
+   ],
+   "resolution": 1.6,
+   "protein": "Pyranose dehydrogenase",
+   "run": true,
+   "reproduced": true,
+   "rules": [
+    "P3",
+    "P9"
+   ],
+   "branches": [
+    "P3 His, neutral (pKa)",
+    "P9 Asn, Gln, Trp N"
+   ],
+   "h2_warnings": [],
+   "warnings": [],
+   "links": [
+    {
+     "type": "his_ne2_flavin",
+     "protein": "A/HIS 103/NE2",
+     "partner": "A/FED 801/C8M",
+     "partner_comp": "FED",
+     "group": [
+      "C8"
+     ],
+     "length": 1.465,
+     "group_distance": 1.54,
+     "checks": {
+      "run": {
+       "passed": true,
+       "detail": "ok"
+      },
+      "anchor": {
+       "passed": true,
+       "detail": "anchor"
+      },
+      "valence": {
+       "passed": true,
+       "detail": "none"
+      },
+      "his_rule": {
+       "passed": true,
+       "detail": "P3: neutral (NE2-substituted)"
+      },
+      "his_encoding": {
+       "passed": true,
+       "detail": "ND1 q=0 0 H, NE2 q=0 0 H (NE2 substituted)"
+      },
+      "c8m_h": {
+       "passed": true,
+       "detail": "C8M q=0, 2 H"
+      }
+     }
+    }
+   ]
+  },
+  {
+   "pdb": "4ITB",
+   "selected_for": [
+    "aldehyde_cys"
+   ],
+   "resolution": 1.4,
+   "protein": "Succinate-semialdehyde dehydrogenase",
+   "run": true,
+   "reproduced": true,
+   "rules": [
+    "L1",
+    "L3",
+    "P8"
+   ],
+   "branches": [
+    "L1 tetrahedral branch, C=O (aldehyde)",
+    "L3 hemithioketal, flagged",
+    "P8 no hydrogen (Cys, Ser, Thr, Tyr)"
+   ],
+   "h2_warnings": [],
+   "warnings": [
+    "hydroxyl of the hemithioketal/hemithioacetal of A/CYS 262/SG: no measured pKa, both states observed (N-H donors A/ASN 131/ND2 3.11 A, A/CYS 262/N 2.92 A; review)",
+    "hydroxyl of the hemithioketal/hemithioacetal of B/CYS 262/SG: no measured pKa, both states observed (N-H donors B/ASN 131/ND2 3.11 A, B/CYS 262/N 2.92 A; review)"
+   ],
+   "links": [
+    {
+     "type": "aldehyde_cys",
+     "protein": "A/CYS 262/SG",
+     "partner": "A/SSN 502/C4",
+     "partner_comp": "SSN",
+     "group": [
+      "O4"
+     ],
+     "length": 1.897,
+     "group_distance": 1.388,
+     "checks": {
+      "run": {
+       "passed": true,
+       "detail": "ok"
+      },
+      "anchor": {
+       "passed": true,
+       "detail": "anchor"
+      },
+      "valence": {
+       "passed": true,
+       "detail": "none"
+      },
+      "bond_lowered": {
+       "passed": true,
+       "detail": "L1 C4-O4: double -> single, written order 1"
+      },
+      "partner_h": {
+       "passed": true,
+       "detail": "C4 q=0, 1 H"
+      },
+      "adduct_o": {
+       "passed": true,
+       "detail": "O4 q=0, 1 H; L3, warning"
+      },
+      "anchor_state": {
+       "passed": true,
+       "detail": "SG q=0, 0 H"
+      }
+     }
+    },
+    {
+     "type": "aldehyde_cys",
+     "protein": "B/CYS 262/SG",
+     "partner": "B/SSN 502/C4",
+     "partner_comp": "SSN",
+     "group": [
+      "O4"
+     ],
+     "length": 1.899,
+     "group_distance": 1.386,
+     "checks": {
+      "run": {
+       "passed": true,
+       "detail": "ok"
+      },
+      "anchor": {
+       "passed": true,
+       "detail": "anchor"
+      },
+      "valence": {
+       "passed": true,
+       "detail": "none"
+      },
+      "bond_lowered": {
+       "passed": true,
+       "detail": "L1 C4-O4: double -> single, written order 1"
+      },
+      "partner_h": {
+       "passed": true,
+       "detail": "C4 q=0, 1 H"
+      },
+      "adduct_o": {
+       "passed": true,
+       "detail": "O4 q=0, 1 H; L3, warning"
+      },
+      "anchor_state": {
+       "passed": true,
+       "detail": "SG q=0, 0 H"
+      }
+     }
+    }
+   ]
+  },
+  {
+   "pdb": "4JEA",
+   "selected_for": [
+    "heme_c_hem"
+   ],
+   "resolution": 1.22,
+   "protein": "soluble cytochrome b562",
+   "run": true,
+   "reproduced": true,
+   "rules": [
+    "L1",
+    "P8"
+   ],
+   "branches": [
+    "L1 tetrahedral branch, C=C (heme)",
+    "P8 no hydrogen (Cys, Ser, Thr, Tyr)"
+   ],
+   "h2_warnings": [],
+   "warnings": [],
+   "links": [
+    {
+     "type": "heme_c_hem",
+     "protein": "A/CYS 98/SG",
+     "partner": "A/HEM 201/CAB",
+     "partner_comp": "HEM",
+     "group": [
+      "CBB",
+      "C3B"
+     ],
+     "length": 1.921,
+     "group_distance": 1.442,
+     "checks": {
+      "run": {
+       "passed": true,
+       "detail": "ok"
+      },
+      "anchor": {
+       "passed": true,
+       "detail": "anchor"
+      },
+      "valence": {
+       "passed": true,
+       "detail": "none"
+      },
+      "bond_lowered": {
+       "passed": true,
+       "detail": "L1 CAB-CBB: double -> single, written order 1"
+      },
+      "thioether_h": {
+       "passed": true,
+       "detail": "CAB q=0, 1 H; CBB q=0, 3 H"
+      },
+      "ring_c": {
+       "passed": true,
+       "detail": "C3B q=0, 0 H, charge implied by H and bonds 0"
+      },
+      "anchor_state": {
+       "passed": true,
+       "detail": "SG q=0, 0 H"
+      }
+     }
+    },
+    {
+     "type": "heme_c_hem",
+     "protein": "A/CYS 101/SG",
+     "partner": "A/HEM 201/CAC",
+     "partner_comp": "HEM",
+     "group": [
+      "CBC",
+      "C3C"
+     ],
+     "length": 1.921,
+     "group_distance": 1.476,
+     "checks": {
+      "run": {
+       "passed": true,
+       "detail": "ok"
+      },
+      "anchor": {
+       "passed": true,
+       "detail": "anchor"
+      },
+      "valence": {
+       "passed": true,
+       "detail": "none"
+      },
+      "bond_lowered": {
+       "passed": true,
+       "detail": "L1 CAC-CBC: double -> single, written order 1"
+      },
+      "thioether_h": {
+       "passed": true,
+       "detail": "CAC q=0, 1 H; CBC q=0, 3 H"
+      },
+      "ring_c": {
+       "passed": true,
+       "detail": "C3C q=0, 0 H, charge implied by H and bonds 0"
+      },
+      "anchor_state": {
+       "passed": true,
+       "detail": "SG q=0, 0 H"
+      }
+     }
+    },
+    {
+     "type": "heme_c_hem",
+     "protein": "B/CYS 98/SG",
+     "partner": "B/HEM 201/CAB",
+     "partner_comp": "HEM",
+     "group": [
+      "CBB",
+      "C3B"
+     ],
+     "length": 1.992,
+     "group_distance": 1.413,
+     "checks": {
+      "run": {
+       "passed": true,
+       "detail": "ok"
+      },
+      "anchor": {
+       "passed": true,
+       "detail": "anchor"
+      },
+      "valence": {
+       "passed": true,
+       "detail": "none"
+      },
+      "bond_lowered": {
+       "passed": true,
+       "detail": "L1 CAB-CBB: double -> single, written order 1"
+      },
+      "thioether_h": {
+       "passed": true,
+       "detail": "CAB q=0, 1 H; CBB q=0, 3 H"
+      },
+      "ring_c": {
+       "passed": true,
+       "detail": "C3B q=0, 0 H, charge implied by H and bonds 0"
+      },
+      "anchor_state": {
+       "passed": true,
+       "detail": "SG q=0, 0 H"
+      }
+     }
+    },
+    {
+     "type": "heme_c_hem",
+     "protein": "B/CYS 101/SG",
+     "partner": "B/HEM 201/CAC",
+     "partner_comp": "HEM",
+     "group": [
+      "CBC",
+      "C3C"
+     ],
+     "length": 1.964,
+     "group_distance": 1.447,
+     "checks": {
+      "run": {
+       "passed": true,
+       "detail": "ok"
+      },
+      "anchor": {
+       "passed": true,
+       "detail": "anchor"
+      },
+      "valence": {
+       "passed": true,
+       "detail": "none"
+      },
+      "bond_lowered": {
+       "passed": true,
+       "detail": "L1 CAC-CBC: double -> single, written order 1"
+      },
+      "thioether_h": {
+       "passed": true,
+       "detail": "CAC q=0, 1 H; CBC q=0, 3 H"
+      },
+      "ring_c": {
+       "passed": true,
+       "detail": "C3C q=0, 0 H, charge implied by H and bonds 0"
+      },
+      "anchor_state": {
+       "passed": true,
+       "detail": "SG q=0, 0 H"
+      }
+     }
+    },
+    {
+     "type": "heme_c_hem",
+     "protein": "C/CYS 98/SG",
+     "partner": "C/HEM 201/CAB",
+     "partner_comp": "HEM",
+     "group": [
+      "CBB",
+      "C3B"
+     ],
+     "length": 1.944,
+     "group_distance": 1.432,
+     "checks": {
+      "run": {
+       "passed": true,
+       "detail": "ok"
+      },
+      "anchor": {
+       "passed": true,
+       "detail": "anchor"
+      },
+      "valence": {
+       "passed": true,
+       "detail": "none"
+      },
+      "bond_lowered": {
+       "passed": true,
+       "detail": "L1 CAB-CBB: double -> single, written order 1"
+      },
+      "thioether_h": {
+       "passed": true,
+       "detail": "CAB q=0, 1 H; CBB q=0, 3 H"
+      },
+      "ring_c": {
+       "passed": true,
+       "detail": "C3B q=0, 0 H, charge implied by H and bonds 0"
+      },
+      "anchor_state": {
+       "passed": true,
+       "detail": "SG q=0, 0 H"
+      }
+     }
+    },
+    {
+     "type": "heme_c_hem",
+     "protein": "C/CYS 101/SG",
+     "partner": "C/HEM 201/CAC",
+     "partner_comp": "HEM",
+     "group": [
+      "CBC",
+      "C3C"
+     ],
+     "length": 1.939,
+     "group_distance": 1.465,
+     "checks": {
+      "run": {
+       "passed": true,
+       "detail": "ok"
+      },
+      "anchor": {
+       "passed": true,
+       "detail": "anchor"
+      },
+      "valence": {
+       "passed": true,
+       "detail": "none"
+      },
+      "bond_lowered": {
+       "passed": true,
+       "detail": "L1 CAC-CBC: double -> single, written order 1"
+      },
+      "thioether_h": {
+       "passed": true,
+       "detail": "CAC q=0, 1 H; CBC q=0, 3 H"
+      },
+      "ring_c": {
+       "passed": true,
+       "detail": "C3C q=0, 0 H, charge implied by H and bonds 0"
+      },
+      "anchor_state": {
+       "passed": true,
+       "detail": "SG q=0, 0 H"
+      }
+     }
+    },
+    {
+     "type": "heme_c_hem",
+     "protein": "D/CYS 98/SG",
+     "partner": "D/HEM 201/CAB",
+     "partner_comp": "HEM",
+     "group": [
+      "CBB",
+      "C3B"
+     ],
+     "length": 1.972,
+     "group_distance": 1.386,
+     "checks": {
+      "run": {
+       "passed": true,
+       "detail": "ok"
+      },
+      "anchor": {
+       "passed": true,
+       "detail": "anchor"
+      },
+      "valence": {
+       "passed": true,
+       "detail": "none"
+      },
+      "bond_lowered": {
+       "passed": true,
+       "detail": "L1 CAB-CBB: double -> single, written order 1"
+      },
+      "thioether_h": {
+       "passed": true,
+       "detail": "CAB q=0, 1 H; CBB q=0, 3 H"
+      },
+      "ring_c": {
+       "passed": true,
+       "detail": "C3B q=0, 0 H, charge implied by H and bonds 0"
+      },
+      "anchor_state": {
+       "passed": true,
+       "detail": "SG q=0, 0 H"
+      }
+     }
+    },
+    {
+     "type": "heme_c_hem",
+     "protein": "D/CYS 101/SG",
+     "partner": "D/HEM 201/CAC",
+     "partner_comp": "HEM",
+     "group": [
+      "CBC",
+      "C3C"
+     ],
+     "length": 1.943,
+     "group_distance": 1.444,
+     "checks": {
+      "run": {
+       "passed": true,
+       "detail": "ok"
+      },
+      "anchor": {
+       "passed": true,
+       "detail": "anchor"
+      },
+      "valence": {
+       "passed": true,
+       "detail": "none"
+      },
+      "bond_lowered": {
+       "passed": true,
+       "detail": "L1 CAC-CBC: double -> single, written order 1"
+      },
+      "thioether_h": {
+       "passed": true,
+       "detail": "CAC q=0, 1 H; CBC q=0, 3 H"
+      },
+      "ring_c": {
+       "passed": true,
+       "detail": "C3C q=0, 0 H, charge implied by H and bonds 0"
+      },
+      "anchor_state": {
+       "passed": true,
+       "detail": "SG q=0, 0 H"
+      }
+     }
+    }
+   ]
+  },
+  {
+   "pdb": "4OOY",
+   "selected_for": [
+    "aldehyde_ser"
+   ],
+   "resolution": 1.1,
+   "protein": "Beta-lactamase",
+   "run": true,
+   "reproduced": true,
+   "rules": [
+    "L1",
+    "L3",
+    "P8"
+   ],
+   "branches": [
+    "L1 tetrahedral branch, C=O (aldehyde)",
+    "L3 hydroxyl, pKa",
+    "P8 no hydrogen (Cys, Ser, Thr, Tyr)"
+   ],
+   "h2_warnings": [],
+   "warnings": [],
+   "links": [
+    {
+     "type": "aldehyde_ser",
+     "protein": "A/SER 90/OG",
+     "partner": "A/NXL 401/CAN",
+     "partner_comp": "NXL",
+     "group": [
+      "OAC"
+     ],
+     "length": 1.328,
+     "group_distance": 1.407,
+     "checks": {
+      "run": {
+       "passed": true,
+       "detail": "ok"
+      },
+      "anchor": {
+       "passed": true,
+       "detail": "anchor"
+      },
+      "valence": {
+       "passed": true,
+       "detail": "none"
+      },
+      "bond_lowered": {
+       "passed": true,
+       "detail": "L1 CAN-OAC: double -> single, written order 1"
+      },
+      "partner_h": {
+       "passed": true,
+       "detail": "CAN q=0, 1 H"
+      },
+      "adduct_o": {
+       "passed": true,
+       "detail": "OAC q=0, 1 H; L3"
+      },
+      "anchor_state": {
+       "passed": true,
+       "detail": "OG q=0, 0 H"
+      }
+     }
+    }
+   ]
+  },
+  {
+   "pdb": "4WX4",
+   "selected_for": [
+    "nitrile_cys"
+   ],
+   "resolution": 1.03,
+   "protein": "Protease",
+   "run": false,
+   "reproduced": null,
+   "rules": [],
+   "branches": [],
+   "h2_warnings": [],
+   "warnings": [],
+   "links": [
+    {
+     "type": "nitrile_cys",
+     "protein": "A/CYS 122/SG",
+     "partner": "A/3VF 301/C9",
+     "partner_comp": "3VF",
+     "group": [
+      "N10"
+     ],
+     "length": 1.79,
+     "group_distance": 1.216,
+     "checks": {
+      "run": {
+       "passed": false,
+       "detail": "run failed or missing"
+      }
+     }
+    }
+   ]
+  },
+  {
+   "pdb": "6EZP",
+   "selected_for": [
+    "nitrile_cys"
+   ],
+   "resolution": 1.37,
+   "protein": "Cathepsin L1",
+   "run": true,
+   "reproduced": true,
+   "rules": [
+    "L1",
+    "P8"
+   ],
+   "branches": [
+    "L1 addition, C#N (over-valent carbon)",
+    "P8 no hydrogen (Cys, Ser, Thr, Tyr)"
+   ],
+   "h2_warnings": [],
+   "warnings": [],
+   "links": [
+    {
+     "type": "nitrile_cys",
+     "protein": "A/CYS 25/SG",
+     "partner": "A/C3E 301/CAE",
+     "partner_comp": "C3E",
+     "group": [
+      "NAA"
+     ],
+     "length": 1.832,
+     "group_distance": 1.321,
+     "checks": {
+      "run": {
+       "passed": true,
+       "detail": "ok"
+      },
+      "anchor": {
+       "passed": true,
+       "detail": "anchor"
+      },
+      "valence": {
+       "passed": true,
+       "detail": "none"
+      },
+      "bond_lowered": {
+       "passed": true,
+       "detail": "L1 CAE-NAA: triple -> double, written order 2"
+      },
+      "imine_n": {
+       "passed": true,
+       "detail": "NAA q=0, 1 H"
+      },
+      "partner_h": {
+       "passed": true,
+       "detail": "CAE q=0, 0 H"
+      },
+      "anchor_state": {
+       "passed": true,
+       "detail": "SG q=0, 0 H"
+      }
+     }
+    }
+   ]
+  },
+  {
+   "pdb": "6MZ1",
+   "selected_for": [
+    "acyl_formyl"
+   ],
+   "resolution": 1.0,
+   "protein": "Beta-lactamase",
+   "run": true,
+   "reproduced": true,
+   "rules": [
+    "P8"
+   ],
+   "branches": [
+    "P8 no hydrogen (Cys, Ser, Thr, Tyr)"
+   ],
+   "h2_warnings": [],
+   "warnings": [],
+   "links": [
+    {
+     "type": "acyl_formyl",
+     "protein": "A/SER 70/OG",
+     "partner": "A/NXL 301/CAN",
+     "partner_comp": "NXL",
+     "group": [
+      "OAC"
+     ],
+     "length": 1.376,
+     "group_distance": 1.199,
+     "checks": {
+      "run": {
+       "passed": true,
+       "detail": "ok"
+      },
+      "anchor": {
+       "passed": true,
+       "detail": "anchor"
+      },
+      "valence": {
+       "passed": true,
+       "detail": "none"
+      }
+     }
+    },
+    {
+     "type": "acyl_formyl",
+     "protein": "B/SER 70/OG",
+     "partner": "B/NXL 301/CAN",
+     "partner_comp": "NXL",
+     "group": [
+      "OAC"
+     ],
+     "length": 1.381,
+     "group_distance": 1.198,
+     "checks": {
+      "run": {
+       "passed": true,
+       "detail": "ok"
+      },
+      "anchor": {
+       "passed": true,
+       "detail": "anchor"
+      },
+      "valence": {
+       "passed": true,
+       "detail": "none"
+      }
+     }
+    }
+   ]
+  },
+  {
+   "pdb": "6N6V",
+   "selected_for": [
+    "aldehyde_ser"
+   ],
+   "resolution": 1.55,
+   "protein": "Beta-lactamase",
+   "run": true,
+   "reproduced": true,
+   "rules": [
+    "P8"
+   ],
+   "branches": [
+    "P8 no hydrogen (Cys, Ser, Thr, Tyr)"
+   ],
+   "h2_warnings": [],
+   "warnings": [],
+   "links": [
+    {
+     "type": "aldehyde_ser",
+     "protein": "A/SER 79/OG",
+     "partner": "A/KE1 301/C7",
+     "partner_comp": "KE1",
+     "group": [
+      "O7"
+     ],
+     "length": 1.395,
+     "group_distance": 1.42,
+     "checks": {
+      "run": {
+       "passed": true,
+       "detail": "ok"
+      },
+      "anchor": {
+       "passed": true,
+       "detail": "anchor"
+      },
+      "valence": {
+       "passed": true,
+       "detail": "none"
+      },
+      "bond_lowered": {
+       "passed": false,
+       "detail": "no L1 bond change"
+      },
+      "partner_h": {
+       "passed": false,
+       "detail": "C7 q=0, 0 H"
+      },
+      "adduct_o": {
+       "passed": false,
+       "detail": "O7 q=0, 0 H; no rule"
+      },
+      "anchor_state": {
+       "passed": true,
+       "detail": "OG q=0, 0 H"
+      }
+     }
+    }
+   ]
+  },
+  {
+   "pdb": "6S3M",
+   "selected_for": [
+    "amine_other"
+   ],
+   "resolution": 2.113,
+   "protein": "PIF1 helicase",
+   "run": true,
+   "reproduced": true,
+   "rules": [
+    "P10"
+   ],
+   "branches": [
+    "P10 unsupported anchor"
+   ],
+   "h2_warnings": [
+    "Covalent link, rule H2 (Valence check): A/ADP 1001: O1B: formal charge +0, but 0 H and bond order sum 3 imply +1"
+   ],
+   "warnings": [
+    "Lys NZ bound to A/ADP 1001/O1B (unsupported partner); charge left unchanged"
+   ],
+   "links": [
+    {
+     "type": "amine_other",
+     "protein": "A/LYS 97/NZ",
+     "partner": "A/ADP 1001/O1B",
+     "partner_comp": "ADP",
+     "group": [],
+     "length": 1.322,
+     "checks": {
+      "run": {
+       "passed": true,
+       "detail": "ok"
+      },
+      "anchor": {
+       "passed": true,
+       "detail": "anchor"
+      },
+      "valence": {
+       "passed": null,
+       "detail": "A/ADP 1001/O1B"
+      },
+      "p10": {
+       "passed": true,
+       "detail": "P10; NZ q=0, 1 H"
+      }
+     }
+    }
+   ]
+  },
+  {
+   "pdb": "7ATM",
+   "selected_for": [
+    "amine_other"
+   ],
+   "resolution": 1.582,
+   "protein": "Peptidoglycan D,D-transpeptidase FtsI",
+   "run": true,
+   "reproduced": true,
+   "rules": [
+    "L4",
+    "P10",
+    "P8"
+   ],
+   "branches": [
+    "L4 boronate",
+    "P10 unsupported anchor",
+    "P8 no hydrogen (Cys, Ser, Thr, Tyr)"
+   ],
+   "h2_warnings": [],
+   "warnings": [
+    "Lys NZ bound to A/RY2 2102/B (unsupported partner); charge left unchanged"
+   ],
+   "links": [
+    {
+     "type": "amine_other",
+     "protein": "A/LYS 484/NZ",
+     "partner": "A/RY2 2102/B",
+     "partner_comp": "RY2",
+     "group": [],
+     "length": 1.515,
+     "checks": {
+      "run": {
+       "passed": true,
+       "detail": "ok"
+      },
+      "anchor": {
+       "passed": true,
+       "detail": "anchor"
+      },
+      "valence": {
+       "passed": null,
+       "detail": "none"
+      },
+      "p10": {
+       "passed": true,
+       "detail": "P10; NZ q=0, 1 H"
+      }
+     }
+    }
+   ]
+  },
+  {
+   "pdb": "7PBG",
+   "selected_for": [
+    "his_ne2_flavin"
+   ],
+   "resolution": 1.6,
+   "protein": "FAD-binding oxidoreductase",
+   "run": true,
+   "reproduced": true,
+   "rules": [
+    "P3"
+   ],
+   "branches": [
+    "P3 His, neutral (pKa)"
+   ],
+   "h2_warnings": [],
+   "warnings": [],
+   "links": [
+    {
+     "type": "his_ne2_flavin",
+     "protein": "A/HIS 395/NE2",
+     "partner": "A/FAD 601/C8M",
+     "partner_comp": "FAD",
+     "group": [
+      "C8"
+     ],
+     "length": 1.357,
+     "group_distance": 1.498,
+     "checks": {
+      "run": {
+       "passed": true,
+       "detail": "ok"
+      },
+      "anchor": {
+       "passed": true,
+       "detail": "anchor"
+      },
+      "valence": {
+       "passed": true,
+       "detail": "none"
+      },
+      "his_rule": {
+       "passed": true,
+       "detail": "P3: neutral (NE2-substituted)"
+      },
+      "his_encoding": {
+       "passed": true,
+       "detail": "ND1 q=0 0 H, NE2 q=0 0 H (NE2 substituted)"
+      },
+      "c8m_h": {
+       "passed": true,
+       "detail": "C8M q=0, 2 H"
+      }
+     }
+    },
+    {
+     "type": "his_ne2_flavin",
+     "protein": "B/HIS 395/NE2",
+     "partner": "B/FAD 601/C8M",
+     "partner_comp": "FAD",
+     "group": [
+      "C8"
+     ],
+     "length": 1.353,
+     "group_distance": 1.489,
+     "checks": {
+      "run": {
+       "passed": true,
+       "detail": "ok"
+      },
+      "anchor": {
+       "passed": true,
+       "detail": "anchor"
+      },
+      "valence": {
+       "passed": true,
+       "detail": "none"
+      },
+      "his_rule": {
+       "passed": true,
+       "detail": "P3: neutral (NE2-substituted)"
+      },
+      "his_encoding": {
+       "passed": true,
+       "detail": "ND1 q=0 0 H, NE2 q=0 0 H (NE2 substituted)"
+      },
+      "c8m_h": {
+       "passed": true,
+       "detail": "C8M q=0, 2 H"
+      }
+     }
+    }
+   ]
+  },
+  {
+   "pdb": "7XRL",
+   "selected_for": [
+    "amine_other"
+   ],
+   "resolution": 1.75,
+   "protein": "Diol dehydrase beta subunit",
+   "run": true,
+   "reproduced": true,
+   "rules": [
+    "P10"
+   ],
+   "branches": [
+    "P10 unsupported anchor"
+   ],
+   "h2_warnings": [],
+   "warnings": [
+    "Lys NZ bound to E/B12 301/O5 (unsupported partner); charge left unchanged"
+   ],
+   "links": [
+    {
+     "type": "amine_other",
+     "protein": "E/LYS 135/NZ",
+     "partner": "E/B12 301/O5",
+     "partner_comp": "B12",
+     "group": [],
+     "length": 1.302,
+     "checks": {
+      "run": {
+       "passed": true,
+       "detail": "ok"
+      },
+      "anchor": {
+       "passed": true,
+       "detail": "anchor"
+      },
+      "valence": {
+       "passed": null,
+       "detail": "none"
+      },
+      "p10": {
+       "passed": true,
+       "detail": "P10; NZ q=1, 2 H"
+      }
+     }
+    }
+   ]
+  },
+  {
+   "pdb": "7ZZK",
+   "selected_for": [
+    "his_nd1_flavin"
+   ],
+   "resolution": 1.5,
+   "protein": "N-acetyl-D-hexosamine oxidase",
+   "run": true,
+   "reproduced": true,
+   "rules": [
+    "P3",
+    "P8"
+   ],
+   "branches": [
+    "His neutral, ND1 substituted (ND1 +1 / NE2 -1)",
+    "P3 His, neutral (pKa)",
+    "P8 no hydrogen (Cys, Ser, Thr, Tyr)"
+   ],
+   "h2_warnings": [],
+   "warnings": [],
+   "links": [
+    {
+     "type": "his_nd1_flavin",
+     "protein": "A/HIS 64/ND1",
+     "partner": "A/FAD 602/C8M",
+     "partner_comp": "FAD",
+     "group": [
+      "C8"
+     ],
+     "length": 1.507,
+     "group_distance": 1.516,
+     "checks": {
+      "run": {
+       "passed": true,
+       "detail": "ok"
+      },
+      "anchor": {
+       "passed": true,
+       "detail": "anchor"
+      },
+      "valence": {
+       "passed": true,
+       "detail": "none"
+      },
+      "his_rule": {
+       "passed": true,
+       "detail": "P3: neutral (ND1 +1 / NE2 -1 for the CCD bond orders) (ND1-substituted)"
+      },
+      "his_encoding": {
+       "passed": true,
+       "detail": "ND1 q=1 0 H, NE2 q=-1 0 H (ND1 substituted)"
+      },
+      "c8m_h": {
+       "passed": true,
+       "detail": "C8M q=0, 2 H"
+      }
+     }
+    },
+    {
+     "type": "his_nd1_flavin",
+     "protein": "B/HIS 64/ND1",
+     "partner": "B/FAD 602/C8M",
+     "partner_comp": "FAD",
+     "group": [
+      "C8"
+     ],
+     "length": 1.52,
+     "group_distance": 1.524,
+     "checks": {
+      "run": {
+       "passed": true,
+       "detail": "ok"
+      },
+      "anchor": {
+       "passed": true,
+       "detail": "anchor"
+      },
+      "valence": {
+       "passed": true,
+       "detail": "none"
+      },
+      "his_rule": {
+       "passed": true,
+       "detail": "P3: neutral (ND1 +1 / NE2 -1 for the CCD bond orders) (ND1-substituted)"
+      },
+      "his_encoding": {
+       "passed": true,
+       "detail": "ND1 q=1 0 H, NE2 q=-1 0 H (ND1 substituted)"
+      },
+      "c8m_h": {
+       "passed": true,
+       "detail": "C8M q=0, 2 H"
+      }
+     }
+    }
+   ]
+  },
+  {
+   "pdb": "8KH9",
+   "selected_for": [
+    "aldehyde_cys"
+   ],
+   "resolution": 1.42,
+   "protein": "Fibroblast growth factor receptor 4",
+   "run": true,
+   "reproduced": true,
+   "rules": [
+    "L1",
+    "L3",
+    "P8"
+   ],
+   "branches": [
+    "L1 tetrahedral branch, C=O (aldehyde)",
+    "L3 hemithioketal, flagged",
+    "P8 no hydrogen (Cys, Ser, Thr, Tyr)"
+   ],
+   "h2_warnings": [],
+   "warnings": [
+    "hydroxyl of the hemithioketal/hemithioacetal of A/CYS 552/SG: no measured pKa, both states observed (N-H donors none; review)"
+   ],
+   "links": [
+    {
+     "type": "aldehyde_cys",
+     "protein": "A/CYS 552/SG",
+     "partner": "A/VVW 903/C3",
+     "partner_comp": "VVW",
+     "group": [
+      "O6"
+     ],
+     "length": 1.696,
+     "group_distance": 1.42,
+     "checks": {
+      "run": {
+       "passed": true,
+       "detail": "ok"
+      },
+      "anchor": {
+       "passed": true,
+       "detail": "anchor"
+      },
+      "valence": {
+       "passed": true,
+       "detail": "none"
+      },
+      "bond_lowered": {
+       "passed": true,
+       "detail": "L1 C3-O6: double -> single, written order 1"
+      },
+      "partner_h": {
+       "passed": true,
+       "detail": "C3 q=0, 1 H"
+      },
+      "adduct_o": {
+       "passed": true,
+       "detail": "O6 q=0, 1 H; L3, warning"
+      },
+      "anchor_state": {
+       "passed": true,
+       "detail": "SG q=0, 0 H"
+      }
+     }
+    }
+   ]
+  },
+  {
+   "pdb": "8VJP",
+   "selected_for": [
+    "his_other"
+   ],
+   "resolution": 1.13,
+   "protein": "Induced myeloid leukemia cell differentiation protein Mcl-1",
+   "run": false,
+   "reproduced": null,
+   "rules": [],
+   "branches": [],
+   "h2_warnings": [],
+   "warnings": [],
+   "links": [
+    {
+     "type": "his_other",
+     "protein": "A/HIS 252/NE2",
+     "partner": "A/A1AJE 401/SDQ",
+     "partner_comp": "A1AJE",
+     "group": [],
+     "length": 1.562,
+     "checks": {
+      "run": {
+       "passed": false,
+       "detail": "run failed or missing"
+      }
+     }
+    }
+   ]
+  },
+  {
+   "pdb": "9I24",
+   "selected_for": [
+    "his_other"
+   ],
+   "resolution": 1.2,
+   "protein": "Activated factor Xa heavy chain",
+   "run": true,
+   "reproduced": true,
+   "rules": [
+    "L3",
+    "P2",
+    "P8"
+   ],
+   "branches": [
+    "L3 hydroxyl, pKa",
+    "P2 His, hydrogen-bonded free N",
+    "P8 no hydrogen (Cys, Ser, Thr, Tyr)"
+   ],
+   "h2_warnings": [],
+   "warnings": [],
+   "links": [
+    {
+     "type": "his_other",
+     "protein": "H/HIS 57/NE2",
+     "partner": "H/0GJ 305/C3",
+     "partner_comp": "0GJ",
+     "group": [],
+     "length": 1.528,
+     "checks": {
+      "run": {
+       "passed": true,
+       "detail": "ok"
+      },
+      "anchor": {
+       "passed": true,
+       "detail": "anchor"
+      },
+      "valence": {
+       "passed": true,
+       "detail": "none"
+      },
+      "his_rule": {
+       "passed": true,
+       "detail": "P2: imidazolium (NE2-substituted)"
+      },
+      "his_encoding": {
+       "passed": true,
+       "detail": "ND1 q=1 1 H, NE2 q=0 0 H (NE2 substituted)"
+      }
+     }
+    }
+   ]
+  },
+  {
+   "pdb": "9KP8",
+   "selected_for": [
+    "his_nd1_flavin"
+   ],
+   "resolution": 1.179,
+   "protein": "alpha-glucosidase,Beta-cyclopiazonate dehydrogenase",
+   "run": true,
+   "reproduced": true,
+   "rules": [
+    "P3",
+    "P9"
+   ],
+   "branches": [
+    "His neutral, ND1 substituted (ND1 +1 / NE2 -1)",
+    "P3 His, neutral (pKa)",
+    "P9 Asn, Gln, Trp N"
+   ],
+   "h2_warnings": [],
+   "warnings": [
+    "NE2 of the His bound to A/FAD 501/C8M is 2.65 A from the neutral acceptor A/GLU 46/OE1 (13 deg from the N-H direction): an imidazolium would donate this hydrogen bond, but P2 applies to anionic acceptors only; decided by the pKa (review)"
+   ],
+   "links": [
+    {
+     "type": "his_nd1_flavin",
+     "protein": "A/HIS 373/ND1",
+     "partner": "A/FAD 501/C8M",
+     "partner_comp": "FAD",
+     "group": [
+      "C8"
+     ],
+     "length": 1.46,
+     "group_distance": 1.506,
+     "checks": {
+      "run": {
+       "passed": true,
+       "detail": "ok"
+      },
+      "anchor": {
+       "passed": true,
+       "detail": "anchor"
+      },
+      "valence": {
+       "passed": true,
+       "detail": "none"
+      },
+      "his_rule": {
+       "passed": true,
+       "detail": "P3: neutral (ND1 +1 / NE2 -1 for the CCD bond orders) (ND1-substituted)"
+      },
+      "his_encoding": {
+       "passed": true,
+       "detail": "ND1 q=1 0 H, NE2 q=-1 0 H (ND1 substituted)"
+      },
+      "c8m_h": {
+       "passed": true,
+       "detail": "C8M q=0, 2 H"
+      }
+     }
+    }
+   ]
+  }
+ ],
+ "coverage": {
+  "L1 addition, C=O (over-valent carbon)": {
+   "unit_tests": [
+    "test_trifluoromethyl_hemiketal_in_oxyanion_hole"
+   ],
+   "regression": [
+    "3HGN"
+   ],
+   "extended": [
+    "6GCH",
+    "7GCH"
+   ]
+  },
+  "L1 addition, C#N (over-valent carbon)": {
+   "unit_tests": [],
+   "regression": [],
+   "extended": [
+    "3I06",
+    "3KWZ",
+    "6EZP"
+   ]
+  },
+  "L1 tetrahedral branch, C=O (aldehyde)": {
+   "unit_tests": [
+    "test_aldehyde_adduct_is_tetrahedral"
+   ],
+   "regression": [],
+   "extended": [
+    "1H2Y",
+    "3OVX",
+    "4ITB",
+    "4OOY",
+    "8KH9"
+   ]
+  },
+  "L1 tetrahedral branch, C=C (heme)": {
+   "unit_tests": [
+    "test_heme_c_thioether"
+   ],
+   "regression": [
+    "4EIC"
+   ],
+   "extended": [
+    "1J0P",
+    "1M1Q",
+    "2EWI",
+    "3CU4",
+    "3DR0",
+    "3ZTM",
+    "4EIC",
+    "4JEA"
+   ]
+  },
+  "L1 ring double bonds moved (heme c as HEC)": {
+   "unit_tests": [
+    "test_heme_c_as_hec_keeps_ring_double_bonds"
+   ],
+   "regression": [
+    "4EIC"
+   ],
+   "extended": [
+    "1J0P",
+    "1M1Q",
+    "3ZTM",
+    "4EIC"
+   ]
+  },
+  "L2 conjugate addition": {
+   "unit_tests": [
+    "test_michael_addition"
+   ],
+   "regression": [
+    "8AFB"
+   ],
+   "extended": []
+  },
+  "L3 oxyanion": {
+   "unit_tests": [
+    "test_trifluoromethyl_hemiketal_in_oxyanion_hole"
+   ],
+   "regression": [
+    "3HGN"
+   ],
+   "extended": [
+    "6GCH",
+    "7GCH"
+   ]
+  },
+  "L3 hydroxyl, pKa": {
+   "unit_tests": [
+    "test_plain_hemiketal_needs_two_donors_and_ph_above_pka"
+   ],
+   "regression": [],
+   "extended": [
+    "4OOY",
+    "9I24"
+   ]
+  },
+  "L3 hydroxyl, fewer than two donors": {
+   "unit_tests": [
+    "test_hemiketal_without_oxyanion_hole",
+    "test_oxyanion_needs_two_donors"
+   ],
+   "regression": [
+    "2QXI"
+   ],
+   "extended": [
+    "1H2Y",
+    "1PPB"
+   ]
+  },
+  "L3 hemithioketal, flagged": {
+   "unit_tests": [
+    "test_hemithioketal_stays_hydroxyl_with_warning"
+   ],
+   "regression": [
+    "7LB7",
+    "7TDU"
+   ],
+   "extended": [
+    "3OVX",
+    "4ITB",
+    "8KH9"
+   ]
+  },
+  "L4 boronate": {
+   "unit_tests": [
+    "test_boronate"
+   ],
+   "regression": [
+    "4BD1",
+    "5INH"
+   ],
+   "extended": [
+    "7ATM"
+   ]
+  },
+  "L5 acyl group without its carbonyl O": {
+   "unit_tests": [
+    "test_amide_of_an_acid_that_kept_its_hydroxyl_oxygen",
+    "test_ester_of_an_acid_that_kept_its_hydroxyl_oxygen"
+   ],
+   "regression": [],
+   "extended": []
+  },
+  "P1 His bound to a metal": {
+   "unit_tests": [
+    "test_metal_at_free_nd1_gives_neutral_his",
+    "test_metal_at_free_ne2_overrides_the_pka"
+   ],
+   "regression": [],
+   "extended": []
+  },
+  "P2 His, hydrogen-bonded free N": {
+   "unit_tests": [],
+   "regression": [
+    "2QXI",
+    "3I03"
+   ],
+   "extended": [
+    "1PPB",
+    "2X5X",
+    "9I24"
+   ]
+  },
+  "P3 His, imidazolium (pKa)": {
+   "unit_tests": [
+    "test_alkyl_substituted_his_below_pka_is_imidazolium"
+   ],
+   "regression": [],
+   "extended": []
+  },
+  "P3 His, neutral (pKa)": {
+   "unit_tests": [
+    "test_neutral_ne2_substituted",
+    "test_carbonylmethyl_substituent_lowers_pka"
+   ],
+   "regression": [],
+   "extended": [
+    "2B5Z",
+    "2F5V",
+    "2GZ5",
+    "2VFR",
+    "3FDY",
+    "3FW9",
+    "4H7U",
+    "7PBG",
+    "7ZZK",
+    "9KP8"
+   ]
+  },
+  "P3 His, both ring N bound": {
+   "unit_tests": [
+    "test_both_ring_n_substituted_is_imidazolium"
+   ],
+   "regression": [],
+   "extended": []
+  },
+  "His neutral, ND1 substituted (ND1 +1 / NE2 -1)": {
+   "unit_tests": [
+    "test_neutral_nd1_substituted_keeps_ccd_bonds"
+   ],
+   "regression": [],
+   "extended": [
+    "2VFR",
+    "3FW9",
+    "7ZZK",
+    "9KP8"
+   ]
+  },
+  "P4 acylated amine": {
+   "unit_tests": [],
+   "regression": [
+    "9SYN"
+   ],
+   "extended": []
+  },
+  "P5 ammonium": {
+   "unit_tests": [
+    "test_pka_decides_alkylated_lysine"
+   ],
+   "regression": [
+    "6H5G"
+   ],
+   "extended": [
+    "2B5Z"
+   ]
+  },
+  "P5 neutral amine": {
+   "unit_tests": [
+    "test_pka_decides_alkylated_lysine"
+   ],
+   "regression": [
+    "3KAN"
+   ],
+   "extended": []
+  },
+  "P5 quaternary ammonium": {
+   "unit_tests": [
+    "test_quaternary_ammonium"
+   ],
+   "regression": [],
+   "extended": []
+  },
+  "P6 Schiff base": {
+   "unit_tests": [
+    "test_schiff_base"
+   ],
+   "regression": [
+    "1C3W",
+    "2W8T"
+   ],
+   "extended": [
+    "1W3T"
+   ]
+  },
+  "P7 ester of the double-bonded O (+1/-1)": {
+   "unit_tests": [
+    "test_bound_double_bonded_oxygen"
+   ],
+   "regression": [
+    "1CXP",
+    "1EXP"
+   ],
+   "extended": []
+  },
+  "P7 ester of the single-bonded O (0/0)": {
+   "unit_tests": [
+    "test_bound_single_bonded_oxygen"
+   ],
+   "regression": [
+    "1CXP",
+    "6Y7A"
+   ],
+   "extended": []
+  },
+  "P8 sulfonium": {
+   "unit_tests": [
+    "test_sulfonium"
+   ],
+   "regression": [
+    "1CXP"
+   ],
+   "extended": []
+  },
+  "P8 no hydrogen (Cys, Ser, Thr, Tyr)": {
+   "unit_tests": [],
+   "regression": [
+    "1WVF",
+    "2QXI",
+    "2ZOI",
+    "3HGN",
+    "4BD1",
+    "4EIC",
+    "5A93",
+    "5INH",
+    "5KSC",
+    "7LB7",
+    "7TDU",
+    "8AFB"
+   ],
+   "extended": [
+    "1H2Y",
+    "1J0P",
+    "1M1Q",
+    "1ONG",
+    "1PPB",
+    "2EWI",
+    "2ZQA",
+    "3CU4",
+    "3DR0",
+    "3FW9",
+    "3I06",
+    "3KWZ",
+    "3NDE",
+    "3OVX",
+    "3VYP",
+    "3ZTM",
+    "4EIC",
+    "4GOG",
+    "4ITB",
+    "4JEA",
+    "4OOY",
+    "6EZP",
+    "6GCH",
+    "6MZ1",
+    "6N6V",
+    "7ATM",
+    "7GCH",
+    "7ZZK",
+    "8KH9",
+    "9I24"
+   ]
+  },
+  "P9 Asn, Gln, Trp N": {
+   "unit_tests": [],
+   "regression": [
+    "1CXP",
+    "5INH",
+    "5TKI",
+    "7KML"
+   ],
+   "extended": [
+    "3FW9",
+    "4H7U",
+    "9KP8"
+   ]
+  },
+  "P10 unsupported anchor": {
+   "unit_tests": [],
+   "regression": [],
+   "extended": [
+    "4CZS",
+    "6S3M",
+    "7ATM",
+    "7XRL"
+   ]
+  }
+ }
+}

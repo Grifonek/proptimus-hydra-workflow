@@ -5,7 +5,8 @@ Stored as JSON {"labels": [...], "codes": [...]}: one code per atom, an index
 into labels, or NO_SOURCE (-1) for hydrogens and unmatched atoms. Labels are
 only appended, so the labels of an older file are a prefix of the current ones.
 "Empirical rule" marks atoms whose charge a metal-site rule changed
-(services/metal_services.py). "Cofactor table" marks atoms of residues charged
+(services/metal_services.py), "Covalent rule" atoms whose charge a
+covalent-anchor rule changed (services/covalent_services.py). "Cofactor table" marks atoms of residues charged
 from the cofactor table (data/cofactor_charges_v1.json). "Unassigned" marks
 atoms of residues handled by the ligand step that no table, CCD or
 Dimorphite-DL assignment reached (charge 0); one the protein step gives a
@@ -25,8 +26,6 @@ import numpy as np
 from hydra_workflow.services.input_metadata import HYDROGEN_ELEMENTS
 
 
-CHARGE_SOURCES_FILENAME = "charge_sources.json"
-
 MOLECULEKIT = 0
 CURATED_TABLE = 1
 CCD = 2
@@ -35,11 +34,12 @@ MANUAL = 4
 EMPIRICAL_RULE = 5
 COFACTOR_TABLE = 6
 UNASSIGNED = 7
+COVALENT_RULE = 8
 NO_SOURCE = -1
 # append only: the labels of an older file must stay a prefix of these
 CHARGE_SOURCE_LABELS = (
     "MoleculeKit", "Curated table", "CCD", "Dimorphite-DL", "Manual", "Empirical rule",
-    "Cofactor table", "Unassigned",
+    "Cofactor table", "Unassigned", "Covalent rule",
 )
 
 

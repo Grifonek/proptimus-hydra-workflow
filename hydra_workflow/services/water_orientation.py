@@ -1,4 +1,4 @@
-"""Orientation of the water hydrogens (issue #32).
+"""Orientation of the water hydrogens.
 
 Hydride's relax rotates H only about terminal heavy-atom bonds, so it never moves a water H:
 without this step the water H stay where MoleculeKit (pdb2pqr) or Hydride put them, which in

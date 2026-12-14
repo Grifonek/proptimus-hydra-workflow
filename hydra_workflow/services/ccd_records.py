@@ -1,4 +1,4 @@
-"""Records of the CCD SDF file (components-pub.sdf), read by component code (issue #17).
+"""Records of the CCD SDF file (components-pub.sdf), read by component code.
 
 The file is indexed once per process (record offsets by normalised first line,
 found with one memory-mapped search for the separator), and only the records a

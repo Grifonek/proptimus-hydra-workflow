@@ -1,0 +1,18 @@
+\begin{tabular}{@{}>{\raggedright\arraybackslash}p{5.2cm}l>{\raggedright\arraybackslash}p{7.4cm}@{}}
+\toprule Anchor atom & Rules & Formal charge \\ \midrule
+His ND1, NE2 & P1--P3 & imidazolium: ND1 $+1$ / NE2 0; neutral: ND1 0 / NE2 0 (NE2 substituted) or ND1 $+1$ / NE2 $-1$ (ND1 substituted) \\
+Lys NZ, N-terminal N & P4--P6 & acyl: 0; alkyl/aryl: $+1$ below the p$K_\mathrm{a}$, quaternary $+1$; imine: $+1$ with C=N \\
+NZ of a modified lysine doubly bonded to a carbon of its residue (e.g. LLP) & P6 & $+1$ (protonated Schiff base), as Lys NZ bound to an imine carbon \\
+Hydroxyl O ortho to the imine carbon of a Schiff base on a pyridine ring (pyridoxal phosphate) & P6 & $-1$ (phenolate of the ketoenamine form) \\
+Asp OD1/OD2, Glu OE1/OE2, C-terminal O/OXT & P7 & no H; bound O $+1$ / free O $-1$ if the bound O carries the CCD double bond, else 0 / 0 \\
+Met SD & P8 & $+1$ (sulfonium, no hydrogen) \\
+Cys SG, Ser OG, Thr OG1, Tyr OH & P8 & 0 (no hydrogen) \\
+Asn ND2, Gln NE2, Trp NE1 & P9 & unchanged \\
+any other protein atom & D1 & not an anchor, reported \\
+Partner C of C=O, C=N, C$\equiv$N & L1 & order of that bond lowered by one (adduct) \\
+Partner C of an activated C=C, C$\equiv$C & L2 & order of that bond lowered by one \\
+O of a tetrahedral adduct & L3 & $-1$ (oxyanion) or 0 (hydroxyl); hemithioketal: 0, flagged \\
+Partner B with four bonds & L4 & $-1$ (boronate) \\
+Partner C of a carboxyl group whose CCD carbonyl O is missing & L5 & remaining O: C=O, 0 (acyl group) \\
+\bottomrule
+\end{tabular}

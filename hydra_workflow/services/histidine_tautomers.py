@@ -13,8 +13,10 @@ which keeps single bonds while the other N gets the double bond and no H):
   like formal_charges.npy; inherited and updated by manual recomputes.
 
 A His bound to a metal gets its tautomer from the metal-site step before
-(services/metal_services.py, rules P2 and P3): the coordinating N carries no H,
+(services/metal_services.py, rule P2): the coordinating N carries no H,
 encoded in the charges as above (HID = ND1 +1 / NE2 -1, HIE = ND1 0 / NE2 0).
+A neutral His with a covalently bound ND1 keeps ND1 +1 / NE2 -1 and the CCD
+bonds from the covalent-anchor step (services/covalent_services.py).
 """
 
 import json
@@ -22,8 +24,6 @@ from pathlib import Path
 
 import numpy as np
 from biotite.structure import BondType
-
-HISTIDINE_TAUTOMERS_FILENAME = "histidine_tautomers.json"
 
 HISTIDINE_RESIDUE_NAMES = frozenset({"HIS", "HID", "HIE", "HIP"})
 RING_ATOM_NAMES = ("CG", "ND1", "CD2", "CE1", "NE2")
@@ -93,13 +93,18 @@ def _swap_double_bond(atoms, ring: dict[str, int]) -> None:
     bonds.add_bond(ring["CE1"], ring["NE2"], nd1_ce1)
 
 
-def prepare_histidines(atoms, h_atoms: set[int]) -> tuple[list[tuple], list[int]]:
+def prepare_histidines(
+    atoms, h_atoms: set[int], keep: set[tuple[str, int, str]] | frozenset = frozenset()
+) -> tuple[list[tuple], list[int]]:
     """Set charges and bond orders of the His rings of a heavy-atom AtomArray for Hydride.
 
     h_atoms: atom indices of the ring N that should carry the H of a neutral His (ND1 0,
     NE2 0), see histidine_h_atom. The former HID encoding ND1 +1 / NE2 -1 becomes
     ND1 0 / NE2 0 with the H on ND1. A cation keeps its +1 where it is and gets the
     double bond on that N. Changes atoms.charge and atoms.bonds in place.
+    keep: residue keys (chain, number, insertion code) of His left as they are
+    (a neutral His with a covalently bound ND1, encoded ND1 +1 / NE2 -1 for the
+    CCD bond orders by the covalent-anchor rules).
 
     Returns the residue keys whose double bond moved (for restore_histidines) and
     the indices of the ring N carrying the H of each neutral His.
@@ -111,6 +116,10 @@ def prepare_histidines(atoms, h_atoms: set[int]) -> tuple[list[tuple], list[int]
     for ring in histidine_rings(atoms):
         nd1, ne2 = ring["ND1"], ring["NE2"]
         h_atom = histidine_h_atom(atoms, charges, ring, h_atoms)
+        if _residue_key(atoms, nd1) in keep:
+            if h_atom is not None:
+                result_h_atoms.append(h_atom)
+            continue
         if (charges[nd1], charges[ne2]) == (1, -1):
             charges[nd1] = charges[ne2] = 0
 

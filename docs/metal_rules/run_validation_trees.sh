@@ -7,16 +7,16 @@
 # H optimisation, auxiliary files kept, own empty working dir per run, summary.txt).
 #
 #   docs/metal_rules/run_validation_trees.sh without OUT
-#       all 40 entries at pH 7.2 with the metal-site step bypassed (python_without_rules)
+#       all 41 entries at pH 7.0 with the metal-site step bypassed (python_without_rules)
 #   docs/metal_rules/run_validation_trees.sh crystal-ph OUT
 #       the 21 neutron entries with the rules, each at its _exptl_crystal_grow.pH from
-#       data/neutron (7.2 where none is recorded; no pD correction); OUT/ph.tsv lists them
+#       data/neutron (7.0 where none is recorded; no pD correction); OUT/ph.tsv lists them
 #
 #   env: PY (python with the workflow's dependencies, default: python3)
 #        HYDRA_CCD_PATH (default: CCD/components-pub.sdf in the repo root)
 #        JOBS (parallel runs, default 4)
 #
-# The tree with the rules at pH 7.2 is the regression tree of run_workflow.sh.
+# The tree with the rules at pH 7.0 is the regression tree of run_workflow.sh.
 set -euo pipefail
 
 HERE=$(cd "$(dirname "$0")" && pwd)
@@ -46,13 +46,13 @@ WORK=$(mktemp -d "$OUT/.work.XXXXXX")
 if [ "$MODE" = without ]; then
     RUNNER="$PY $HERE/python_without_rules"
     (cd "$HERE" && "$PY" -c 'from validation import XRAY, NEUTRON
-for pdb in [*XRAY, *NEUTRON]: print(pdb, 7.2)') >"$WORK/runs"
+for pdb in [*XRAY, *NEUTRON]: print(pdb, 7.0)') >"$WORK/runs"
 else
     RUNNER="$PY"
     (cd "$HERE" && "$PY" -c 'from validation import NEUTRON, crystal_ph
 for pdb in NEUTRON:
     ph = crystal_ph(pdb)
-    print(pdb, 7.2 if ph is None else ph, "recorded" if ph is not None else "none recorded, 7.2 used")
+    print(pdb, 7.0 if ph is None else ph, "recorded" if ph is not None else "none recorded, 7.0 used")
 ') >"$WORK/ph"
     printf 'pdb\tpH\tsource\n' >"$OUT/ph.tsv"
     awk '{s=$3; for (i=4; i<=NF; i++) s=s" "$i; print $1"\t"$2"\t"s}' "$WORK/ph" >>"$OUT/ph.tsv"

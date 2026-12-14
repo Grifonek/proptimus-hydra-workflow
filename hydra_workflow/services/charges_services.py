@@ -14,7 +14,7 @@ from hydra_workflow.services.logger_services import logger
 
 # curated ligand protonation table, shipped with the package
 LIGAND_TABLE_PATH = Path(__file__).resolve().parent.parent / "data" / "ligand_protonation_table_v1.json"
-# curated cofactor charges (issue #6), shipped with the package; takes precedence over the table above
+# curated cofactor charges, shipped with the package; takes precedence over the table above
 COFACTOR_TABLE_PATH = Path(__file__).resolve().parent.parent / "data" / "cofactor_charges_v1.json"
 COFACTOR_TABLE_KEYS = ("name", "state", "atom_charges", "total_charge", "sources", "note")
 # the cofactor table describes the state at physiological pH; outside this range each instance is warned about
@@ -26,6 +26,27 @@ HEME_WARNING = (
     "heme Fe taken as Fe(II) (cofactor table); the oxidation state (Fe(III) met/resting forms, "
     "Fe(IV) compounds I/II) is not encoded in the CCD code"
 )
+
+
+def is_amide_like_nitrogen(atom: Chem.Atom) -> bool:
+    """An N single-bonded to an atom with a double bond to O or S: amide, lactam, imide,
+    carbamate, urea, thioamide, sulfonamide, phosphoramide; its lone pair is delocalised,
+    so it is not basic"""
+
+    if atom.GetSymbol() != "N":
+        return False
+    for bond in atom.GetBonds():
+        if bond.GetBondType() != Chem.BondType.SINGLE:
+            continue
+        neighbour = bond.GetOtherAtom(atom)
+        for neighbour_bond in neighbour.GetBonds():
+            other = neighbour_bond.GetOtherAtom(neighbour)
+            if (
+                neighbour_bond.GetBondType() == Chem.BondType.DOUBLE
+                and other.GetSymbol() in ("O", "S")
+            ):
+                return True
+    return False
 
 
 class CofactorTableError(ValueError):
@@ -324,7 +345,7 @@ class ChargesService:
         """
 
         results: dict[str, dict[str, Any]] = {}
-        # SDF records of the scanned ligands, for their bonds (issue #6)
+        # SDF records of the scanned ligands, for their bonds
         sdf_records: dict[str, str] = {}
 
         for CCD_mol_sdf in ccd_records(ccd_path, ligands_list):
@@ -349,7 +370,7 @@ class ChargesService:
                     "ligand": None,
                     "source_tool": "CCD",
                     "message": "The molecule cannot be loaded by RDKit and therefore the residue is left neutral.",
-                    # bonds only (issue #6), for residues missing from biotite's CCD
+                    # bonds only, for residues missing from biotite's CCD
                     "sdf_mol": None if mol_name in {"UNX", "UNL"} else sdf_bond_mol(CCD_mol_sdf),
                 }
                 continue
@@ -532,6 +553,12 @@ class ChargesService:
                 for _, atom in sorted(zip(atom_indices_map, dim_mol.GetAtoms()))
             )
 
+            for index, ccd_atom in enumerate(ccd_mol.GetAtoms()):
+                # Dimorphite-DL's amine rule also protonates N-H-free amides (tertiary amides,
+                # lactams, sulfonamides, ...): such an N stays neutral
+                if dim_formal_charges[index] > 0 and is_amide_like_nitrogen(ccd_atom):
+                    dim_formal_charges[index] = 0
+
             for ccd_atom, dim_formal_charge in zip(ccd_mol.GetAtoms(), dim_formal_charges):
                 ccd_atom.SetProp("ChargedByDimorphite", "0")
 
@@ -555,7 +582,7 @@ class ChargesService:
             }
 
         # the ligand's SDF molecule as the file gives its bonds: the Hydride ligand stage
-        # takes the bonds of residues missing from biotite's CCD from it (issue #6)
+        # takes the bonds of residues missing from biotite's CCD from it
         for mol_name, record in sdf_records.items():
             if mol_name in results and "sdf_mol" not in results[mol_name]:
                 results[mol_name]["sdf_mol"] = sdf_bond_mol(record)
@@ -699,60 +726,3 @@ class ChargesService:
         )
 
         return results
-
-    def protonate_with_dimorphite(
-        self,
-        path: str,
-        pH: float = 7.0,
-    ) -> Chem.Mol:
-        """
-        Load the first molecule of an SDF file and protonate it at pH with
-        Dimorphite-DL.
-        """
-
-        print("---- [protonation] Loading molecule and preparing SMILES... ----")
-
-        CCD_mol = [x for x in Chem.SDMolSupplier(path)][0]
-        CCD_mol = Chem.RemoveAllHs(CCD_mol)
-        CCD_mol_smiles = Chem.MolToSmiles(CCD_mol)
-        print(f"---- [protonation] Base SMILES: {CCD_mol_smiles} ----")
-
-        prot_list = protonate_smiles(
-            CCD_mol_smiles,
-            ph_min=pH,
-            ph_max=pH,
-            precision=0.5,
-        )
-        if not prot_list:
-            logger.add(
-                "Dimorphite-DL failed to protonate SMILES",
-                level="ERROR",
-                path=path,
-            )
-            raise RuntimeError("Dimorphite-DL failed to protonate SMILES")
-
-        # first Dimorphite-DL variant
-        protonated_smiles = prot_list[0]
-        print(
-            f"---- [protonation] Protonated SMILES (pH {pH}): {protonated_smiles} ----"
-        )
-
-        prot_mol_no_h = Chem.MolFromSmiles(protonated_smiles)
-        if prot_mol_no_h is None:
-            logger.add(
-                "Failed to convert protonated SMILES to molecule",
-                level="ERROR",
-                protonated_smiles=protonated_smiles,
-            )
-            raise RuntimeError("Failed to convert from SMILES to Mol")
-
-        try:
-            Chem.SanitizeMol(prot_mol_no_h)
-        except Exception as exc:
-            logger.add_exception(
-                exc,
-                message="Sanitization failed for protonated molecule",
-            )
-            print("Sanitization failed")
-
-        return prot_mol_no_h

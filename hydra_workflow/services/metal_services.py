@@ -3,12 +3,12 @@
 The rules are in services/metal_protonation (registry: rules.py) and are
 documented in docs/metal_rules/metal_protonation_rules.pdf.
 
-- MetalService.assign_formal_charges_to_metal_sites: step of MainRunner.run
+- MetalService.assign_formal_charges_to_metal_sites: step of MainRunner._run_steps
   after the protein formal charges and before the final Hydride step. It
   changes the charges of metal-binding groups only (rules D, P, W, L), in the
   convention of the protein step (HID = ND1 +1 / NE2 -1), marks the changed
   atoms with the charge source "Empirical rule" and applies probable
-  side-chain flips at metal sites (rule P11): the atoms of a pair exchange
+  side-chain flips at metal sites (rule P10): the atoms of a pair exchange
   their positions in the source structure of the Hydride step, and the input
   B-factors (with the occupancies), anisotropic data and _struct_conn rows
   saved in input_metadata/ follow the positions.
@@ -32,6 +32,7 @@ written to formal_charges/metal_sites.json (schema in _write_audit).
 from __future__ import annotations
 
 import json
+from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
@@ -40,21 +41,25 @@ import biotite.structure.io as strucio
 import biotite.structure.io.pdbx as pdbx
 
 from hydra_workflow.services.charge_sources import EMPIRICAL_RULE
+from hydra_workflow.services.covalent_anchors import anchored_group_atoms
 from hydra_workflow.services.histidine_tautomers import histidine_rings
 from hydra_workflow.services.hydride_warnings import original_identity
-from hydra_workflow.services.input_metadata import (
+from hydra_workflow.output_layout import (
     atom_anisotrop_path,
     atom_b_factors_path,
     cryst1_path,
+    formal_charges_dir,
+    pdb_records_path,
+    preserved_blocks_path,
+    residue_map_path,
+)
+from hydra_workflow.services.input_metadata import (
     load_atom_occupancies,
     load_residue_lookup,
     normalize_ins_code,
     PDB_LINK_NAMES,
     PDB_LINK_RECORD,
     pdb_link_partners,
-    pdb_records_path,
-    preserved_blocks_path,
-    residue_map_path,
     struct_conn_partners,
 )
 from hydra_workflow.services.logger_services import logger, original_residue_fields
@@ -68,7 +73,7 @@ from hydra_workflow.services.metal_protonation import (
     orient_metal_site_hydrogens,
 )
 from hydra_workflow.services.metal_protonation.core import HYDROGEN_ELEMENTS
-from hydra_workflow.services.metal_protonation.data import METAL_CLASS
+from hydra_workflow.services.metal_protonation.data import DEFAULT_MIN_H_ANGLE, METAL_CLASS
 from hydra_workflow.services.metal_protonation.symmetry import CrystalSymmetry
 
 METAL_SITES_FILENAME = "metal_sites.json"
@@ -79,13 +84,14 @@ _PDB_POSITION_COLUMNS = slice(30, 66)
 _CIF_POSITION_COLUMNS = ("Cartn_x", "Cartn_y", "Cartn_z", "occupancy", "B_iso_or_equiv")
 
 
-def load_short_to_original(chain_id_map_path: str | Path | None) -> dict[str, str]:
-    """1-character chain IDs of a remapped structure -> original chain IDs"""
+@dataclass
+class RuleCharges:
+    """Result of the rule steps (covalent anchors, then metal sites), in the atom order of
+    the source structure of the final Hydride step."""
 
-    if not chain_id_map_path or not Path(chain_id_map_path).is_file():
-        return {}
-    with open(chain_id_map_path, "r", encoding="utf-8") as file:
-        return json.load(file).get("short_to_original", {}) or {}
+    formal_charges: np.ndarray
+    # charge source codes (services/charge_sources.py), None without charge sources
+    charge_sources: np.ndarray | None
 
 
 def is_neutron_structure(structure_path: str | Path) -> bool:
@@ -127,9 +133,8 @@ class _Identity:
     """Original identity (chain, number, insertion code) of atoms of the
     workflow's internal structure, as the user sees them."""
 
-    def __init__(self, atoms: Any, short_to_original: dict[str, str], output_dir: str | Path) -> None:
+    def __init__(self, atoms: Any, output_dir: str | Path) -> None:
         self.atoms = atoms
-        self.short_to_original = short_to_original
         self.residue_lookup = load_residue_lookup(residue_map_path(output_dir))
 
     def residue(self, i: int) -> tuple[str, int, str]:
@@ -137,7 +142,6 @@ class _Identity:
             str(self.atoms.chain_id[i]),
             int(self.atoms.res_id[i]),
             normalize_ins_code(self.atoms.ins_code[i]),
-            self.short_to_original,
             self.residue_lookup,
         )
 
@@ -184,11 +188,18 @@ class _Identity:
         return f"{chain}/{self.atoms.res_name[i]} {number}{ins_code}"
 
 
+#: Public name of the identity helper, shared with services/covalent_services.py
+Identity = _Identity
+
+
 class MetalService:
     """Formal charges of metal-binding groups (empirical rules, see module docstring)."""
 
-    def __init__(self, output_dir: str = "./results") -> None:
+    def __init__(self, output_dir: str, ccd_path: str | None = None) -> None:
         self.output_dir = Path(output_dir)
+        # pinned CCD: radical centres of hetero residues carry no hydrogen (rule L11),
+        # partner components of the covalent anchors (rule P12)
+        self.ccd_path = ccd_path
 
     def assign_formal_charges_to_metal_sites(
         self,
@@ -197,28 +208,20 @@ class MetalService:
         pH: float,
         input_structure_path: str,
         charge_sources: list[int] | np.ndarray | None = None,
-        chain_id_map_path: str | None = None,
-    ) -> dict[str, object]:
+    ) -> RuleCharges:
         """Charges of metal-binding groups for the source structure of the final Hydride step.
 
-        structure_path: that source structure (hydride/protein_w_hs_on_ligands.*);
+        structure_path: that source structure (hydride/protein_w_hs_on_ligands.cif);
         formal_charges_arr and charge_sources are in its atom order.
         input_structure_path: the input of the run (experimental method).
-        Returns formal_charges, charge_sources (updated copies), changed_atom_count,
-        flip_count and metal_sites_path (None without metals).
+        Returns formal_charges and charge_sources (updated copies).
         """
 
         logger.add("Assigning formal charges to metal sites")
 
         charges = np.asarray(formal_charges_arr, dtype=float).copy()
         codes = None if charge_sources is None else np.asarray(charge_sources, dtype=int).copy()
-        unchanged = {
-            "formal_charges": charges,
-            "charge_sources": codes,
-            "changed_atom_count": 0,
-            "flip_count": 0,
-            "metal_sites_path": None,
-        }
+        unchanged = RuleCharges(formal_charges=charges, charge_sources=codes)
 
         try:
             atoms = strucio.load_structure(
@@ -239,7 +242,10 @@ class MetalService:
 
             neutron = is_neutron_structure(input_structure_path)
             heavy = atoms[heavy_indices]
-            identity = _Identity(heavy, load_short_to_original(chain_id_map_path), self.output_dir)
+            identity = _Identity(heavy, self.output_dir)
+            # groups covalently bound to hetero residues keep the charges of the
+            # covalent-anchor step and are not flipped (rule P12)
+            anchored_atoms, anchored_residues = anchored_group_atoms(heavy, ccd_path=self.ccd_path)
             result = assign_metal_site_charges(
                 heavy,
                 charges[heavy_indices],
@@ -248,6 +254,9 @@ class MetalService:
                 label=identity.label,
                 occupancy=identity.metal_occupancy(self.output_dir),
                 symmetry=crystal_symmetry(self.output_dir),
+                ccd_path=self.ccd_path,
+                anchored_atoms=frozenset(anchored_atoms),
+                anchored_residues=frozenset(anchored_residues),
             )
 
             old = np.rint(charges[heavy_indices]).astype(int)
@@ -269,10 +278,10 @@ class MetalService:
                     [(identity.key(a), identity.key(b)) for flip in applied for a, b in flip.swap],
                 )
 
-            # charges as formal_charges.npy holds them (neutral His 0/0, issue #13)
+            # charges as formal_charges.npy holds them (neutral His 0/0)
             shown = _ChargesAsWritten(heavy, old, result.charges)
             _log_result(result, identity, old, shown)
-            metal_sites_path = self.output_dir / "formal_charges" / METAL_SITES_FILENAME
+            metal_sites_path = formal_charges_dir(self.output_dir) / METAL_SITES_FILENAME
             _write_audit(metal_sites_path, result, identity, heavy_indices, pH, neutron, shown)
         except Exception as exc:
             logger.add_exception(exc, message="Failed to assign formal charges to metal sites")
@@ -286,13 +295,7 @@ class MetalService:
             flip_count=len(applied),
             metal_sites_path=str(metal_sites_path),
         )
-        return {
-            "formal_charges": charges,
-            "charge_sources": codes,
-            "changed_atom_count": int(len(changed)),
-            "flip_count": len(applied),
-            "metal_sites_path": str(metal_sites_path),
-        }
+        return RuleCharges(formal_charges=charges, charge_sources=codes)
 
 
 class _ChargesAsWritten:
@@ -302,7 +305,7 @@ class _ChargesAsWritten:
     NE2 -1); the final Hydride step (histidine_tautomers.prepare_histidines)
     writes it as ND1 0 / NE2 0 with the H in histidine_tautomers.json. The
     log and metal_sites.json show the written values, so they match
-    formal_charges.npy (issue #13)."""
+    formal_charges.npy."""
 
     def __init__(self, atoms: Any, old_charges: np.ndarray, new_charges: np.ndarray) -> None:
         self.old = np.asarray(old_charges, dtype=int).copy()
@@ -357,7 +360,7 @@ def _log_result(
         )
     for warning in result.warnings:
         fields = identity.fields(warning.atom) if warning.atom is not None else {}
-        if warning.rule == "P11" and warning.atom is not None:
+        if warning.rule in ("P10", "P12") and warning.atom is not None:
             fields.pop("atom_name", None)
         logger.add_warning(
             f"Metal site, rule {warning.rule} ({RULES[warning.rule].title}): {warning.message}",
@@ -377,7 +380,7 @@ def _write_audit(
 ) -> None:
     """formal_charges/metal_sites.json (version 2)::
 
-        {"version": 2, "pH": 7.2, "neutron_structure": false,
+        {"version": 2, "pH": 7.0, "neutron_structure": false,
          "metals": [{"atom": "A/ZN 301/ZN", "atom_index": 2310, "element": "ZN",
                      "metal_class": "d/p-block", "oxidation_state": 2, "free_ion": true}],
          "contacts": [{"metal", "donor", "donor_index", "distance", "reference_distance",
@@ -394,7 +397,7 @@ def _write_audit(
     indices are positions in the source structure of the Hydride step (the
     order of formal_charges.npy). old_charge/new_charge are the charges as
     formal_charges.npy holds them: a neutral His ring N is 0 (version 1 wrote
-    HID as ND1 +1 / NE2 -1); his_states gives the state the rules P2/P3 set
+    HID as ND1 +1 / NE2 -1); his_states gives the state the rule P2 sets
     (HID, HIE, HIS- or "HIS (substituted N)").
 
     A contact with a symmetry copy of the metal (rule D7) has "symmetry", the
@@ -501,7 +504,7 @@ def _write_audit(
         json.dump(payload, file, indent=2)
 
 
-# --------- side-chain flips (rule P11): positions follow the atoms ---------
+# --------- side-chain flips (rule P10): positions follow the atoms ---------
 def _swap_positions_in_structure(path: str | Path, atom_count: int, swaps: list[tuple[int, int]]) -> None:
     """Exchange coordinates, occupancy and B-factor of atom pairs in the PDB or
     CIF file (indices in the order biotite reads model 1 of it)"""
@@ -655,21 +658,23 @@ def _swap_input_metadata(output_dir: Path, key_pairs: list[tuple[tuple, tuple]])
 def place_metal_site_hydrogens(
     atoms: Any,
     output_dir: str | Path,
-    short_to_original: dict[str, str] | None = None,
+    ccd_path: str | None = None,
 ) -> list[int]:
     """Turn the hydrogens of metal-bound donors away from the metal (rule H1)
     and warn about hydrogens that still point at it (rule H2). Changes
     atoms.coord in place; atoms has hydrogens and the formal charge annotation.
+    ccd_path: the pinned CCD file, for the radical centres of hetero residues.
     Returns the metal-bound donors (atom indices), whose H the later relax keeps."""
 
     elements = np.char.upper(atoms.element.astype(str))
     if not np.isin(elements, list(METAL_CLASS)).any():
         return []
     charges = np.asarray(atoms.charge, dtype=float)
-    identity = _Identity(atoms, short_to_original or {}, output_dir)
+    identity = _Identity(atoms, output_dir)
     # ions below MIN_METAL_OCCUPANCY are not metal centres (rule D6); symmetry copies (D7)
     contacts = metal_contacts(
-        atoms, charges, identity.metal_occupancy(output_dir), crystal_symmetry(output_dir)
+        atoms, charges, identity.metal_occupancy(output_dir), crystal_symmetry(output_dir),
+        ccd_path=ccd_path,
     )
     if not contacts:
         return []
@@ -696,7 +701,8 @@ def place_metal_site_hydrogens(
     for donor in unconstrained:
         logger.add_warning(
             "Metal site, rule H1 (Hydrogens at metal-bound donors): no orientation keeps "
-            "every hydrogen at M-D-H >= 100 deg; the one with the largest smallest angle is used",
+            f"every hydrogen at M-D-H >= {DEFAULT_MIN_H_ANGLE:.0f} deg; the one with the largest "
+            "smallest angle is used",
             rule="H1",
             metals=metals_of.get(donor, []),
             **identity.fields(donor),

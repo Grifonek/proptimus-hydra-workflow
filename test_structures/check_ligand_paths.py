@@ -1,5 +1,5 @@
 """
-Fast check of the ligand-step paths no regression input reaches (issue #23).
+Fast check of the ligand-step paths no regression input reaches.
 
 Builds one input from ``inputs/1IRO/1IRO.pdb`` (rubredoxin, a few seconds per run) with three HETATM
 residues added far from the protein and from each other, runs ``python -m hydra_workflow run`` on it
@@ -48,6 +48,7 @@ sys.path.insert(0, str(REPO))
 import biotite.structure as struc  # noqa: E402
 import biotite.structure.info as structure_info  # noqa: E402
 import biotite.structure.io.pdb as pdb  # noqa: E402
+import biotite.structure.io.pdbx as pdbx  # noqa: E402
 from rdkit import Chem  # noqa: E402
 
 from hydra_workflow.services.ccd_records import ccd_records  # noqa: E402
@@ -63,7 +64,7 @@ BASE_INPUT = HERE / "inputs" / "1IRO" / "1IRO.pdb"
 SDF_CODE = "ZI0"  # in the pinned SDF, not in biotite's CCD
 NO_BONDS_CODE = "XAB"  # in neither
 NO_BONDS_ATOMS = (("C1", "C"), ("C2", "C"), ("O3", "O"))
-COFACTOR_CODE = "PLP"  # cofactor table entry of issue #23
+COFACTOR_CODE = "PLP"  # an entry of the cofactor table
 RDKIT_ORDERS = {Chem.BondType.SINGLE: 1, Chem.BondType.DOUBLE: 2, Chem.BondType.TRIPLE: 3}
 
 
@@ -175,7 +176,7 @@ def main(arguments: list[str]) -> int:
                 "--input-protein", str(input_path),
                 "--output-dir", str(run_dir),
                 "--cutoff-radius", "12.0",
-                "--ph", "7.2",
+                "--ph", "7.0",
                 "--keep-auxiliary-files",
             ],
             cwd=work, env=env, capture_output=True, text=True,
@@ -187,8 +188,8 @@ def main(arguments: list[str]) -> int:
             return 1
 
         # bonds of ZI0 from the pinned SDF, no hydrogens on XAB (ligand_bonds.json, hydride source order)
-        source = pdb.PDBFile.read(str(run_dir / "hydride" / "protein_w_hs_on_ligands.pdb")).get_structure(
-            model=1
+        source = pdbx.get_structure(
+            pdbx.CIFFile.read(str(run_dir / "hydride" / "protein_w_hs_on_ligands.cif")), model=1
         )
         ligand_bonds = json.loads((run_dir / "hydride" / "ligand_bonds.json").read_text())
         zi0_source = np.flatnonzero(source.res_name == SDF_CODE)

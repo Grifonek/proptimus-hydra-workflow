@@ -50,7 +50,8 @@
     "threshold_sensitive": false,
     "threshold_margins": []
    }
-  ]
+  ],
+  "not_compared": []
  },
  {
   "pdb": "2YZ4",
@@ -73,7 +74,7 @@
      "CA"
     ],
     "rules": [
-     "P10"
+     "P9"
     ],
     "observed": 0,
     "occupancies": [],
@@ -93,7 +94,7 @@
      "CA"
     ],
     "rules": [
-     "P4"
+     "P3"
     ],
     "observed": 0,
     "occupancies": [],
@@ -114,7 +115,7 @@
      "MN"
     ],
     "rules": [
-     "P4"
+     "P3"
     ],
     "observed": 0,
     "occupancies": [],
@@ -134,7 +135,7 @@
      "MN"
     ],
     "rules": [
-     "P4"
+     "P3"
     ],
     "observed": 0,
     "occupancies": [],
@@ -154,7 +155,7 @@
      "CA"
     ],
     "rules": [
-     "P4"
+     "P3"
     ],
     "observed": 0,
     "occupancies": [],
@@ -243,7 +244,7 @@
      "MN"
     ],
     "rules": [
-     "P4"
+     "P3"
     ],
     "observed": 0,
     "occupancies": [],
@@ -305,7 +306,7 @@
      "CA"
     ],
     "rules": [
-     "P10"
+     "P9"
     ],
     "observed": 0,
     "occupancies": [],
@@ -316,7 +317,8 @@
     "threshold_sensitive": false,
     "threshold_margins": []
    }
-  ]
+  ],
+  "not_compared": []
  },
  {
   "pdb": "3CWH",
@@ -338,7 +340,7 @@
      "MG"
     ],
     "rules": [
-     "P4"
+     "P3"
     ],
     "observed": 0,
     "occupancies": [],
@@ -358,7 +360,7 @@
      "MG"
     ],
     "rules": [
-     "P4"
+     "P3"
     ],
     "observed": 0,
     "occupancies": [],
@@ -378,7 +380,7 @@
      "MG"
     ],
     "rules": [
-     "P4"
+     "P3"
     ],
     "observed": 0,
     "occupancies": [],
@@ -386,10 +388,8 @@
     "class": "zero, uninformative",
     "predicted": 0,
     "naive": 0,
-    "threshold_sensitive": true,
-    "threshold_margins": [
-     "D3 angle 85 deg (A/MG 391/MG)"
-    ]
+    "threshold_sensitive": false,
+    "threshold_margins": []
    },
    {
     "donor": "A/ASP 257/OD1",
@@ -400,7 +400,7 @@
      "MG"
     ],
     "rules": [
-     "P4"
+     "P3"
     ],
     "observed": 0,
     "occupancies": [],
@@ -420,7 +420,7 @@
      "MG"
     ],
     "rules": [
-     "P4"
+     "P3"
     ],
     "observed": 0,
     "occupancies": [],
@@ -440,7 +440,7 @@
      "MG"
     ],
     "rules": [
-     "P4"
+     "P3"
     ],
     "observed": 0,
     "occupancies": [],
@@ -460,7 +460,7 @@
      "MG"
     ],
     "rules": [
-     "P4"
+     "P3"
     ],
     "observed": 0,
     "occupancies": [],
@@ -480,7 +480,7 @@
      "MG"
     ],
     "rules": [
-     "P4"
+     "P3"
     ],
     "observed": 0,
     "occupancies": [],
@@ -575,7 +575,8 @@
     "threshold_sensitive": false,
     "threshold_margins": []
    }
-  ]
+  ],
+  "not_compared": []
  },
  {
   "pdb": "3KCO",
@@ -597,7 +598,7 @@
      "NI"
     ],
     "rules": [
-     "P4"
+     "P3"
     ],
     "observed": 0,
     "occupancies": [],
@@ -617,7 +618,7 @@
      "NI"
     ],
     "rules": [
-     "P4"
+     "P3"
     ],
     "observed": 0,
     "occupancies": [],
@@ -724,14 +725,14 @@
      "NI"
     ],
     "rules": [
-     "P4"
+     "P3"
     ],
     "observed": 0,
     "occupancies": [],
     "ambiguous": false,
     "class": "zero, uninformative",
     "predicted": 0,
-    "naive": 0,
+    "naive": 1,
     "threshold_sensitive": false,
     "threshold_margins": []
    },
@@ -744,7 +745,7 @@
      "NI"
     ],
     "rules": [
-     "P4"
+     "P3"
     ],
     "observed": 0,
     "occupancies": [],
@@ -764,7 +765,7 @@
      "NI"
     ],
     "rules": [
-     "P4"
+     "P3"
     ],
     "observed": 0,
     "occupancies": [],
@@ -795,7 +796,8 @@
     "threshold_sensitive": false,
     "threshold_margins": []
    }
-  ]
+  ],
+  "not_compared": []
  },
  {
   "pdb": "3L45",
@@ -879,7 +881,7 @@
      "CU"
     ],
     "rules": [
-     "P10"
+     "P9"
     ],
     "observed": 0,
     "occupancies": [],
@@ -892,7 +894,8 @@
      "D2 distance 2.84 A (A/CU 107/CU)"
     ]
    }
-  ]
+  ],
+  "not_compared": []
  },
  {
   "pdb": "6L46",
@@ -1025,7 +1028,7 @@
      "CU"
     ],
     "rules": [
-     "P4"
+     "P3"
     ],
     "observed": 0,
     "occupancies": [],
@@ -1048,7 +1051,7 @@
      "CU"
     ],
     "rules": [
-     "P4"
+     "P3"
     ],
     "observed": 0,
     "occupancies": [],
@@ -1208,7 +1211,7 @@
      "CU"
     ],
     "rules": [
-     "P10"
+     "P9"
     ],
     "observed": 0,
     "occupancies": [],
@@ -1219,7 +1222,8 @@
     "threshold_sensitive": false,
     "threshold_margins": []
    }
-  ]
+  ],
+  "not_compared": []
  },
  {
   "pdb": "5TKI",
@@ -1241,7 +1245,7 @@
      "CU"
     ],
     "rules": [
-     "P8"
+     "P7"
     ],
     "observed": 2,
     "occupancies": [
@@ -1350,7 +1354,7 @@
      "CU"
     ],
     "rules": [
-     "P8"
+     "P7"
     ],
     "observed": 2,
     "occupancies": [
@@ -1450,7 +1454,8 @@
     "threshold_sensitive": false,
     "threshold_margins": []
    }
-  ]
+  ],
+  "not_compared": []
  },
  {
   "pdb": "6L9C",
@@ -1473,7 +1478,7 @@
      "NA"
     ],
     "rules": [
-     "P4"
+     "P3"
     ],
     "observed": 0,
     "occupancies": [],
@@ -1493,7 +1498,7 @@
      "NA"
     ],
     "rules": [
-     "P4"
+     "P3"
     ],
     "observed": 0,
     "occupancies": [],
@@ -1642,7 +1647,7 @@
      "NA"
     ],
     "rules": [
-     "P10"
+     "P9"
     ],
     "observed": 0,
     "occupancies": [],
@@ -1662,7 +1667,7 @@
      "NA"
     ],
     "rules": [
-     "P10"
+     "P9"
     ],
     "observed": 0,
     "occupancies": [],
@@ -1673,7 +1678,8 @@
     "threshold_sensitive": false,
     "threshold_margins": []
    }
-  ]
+  ],
+  "not_compared": []
  },
  {
   "pdb": "7KKS",
@@ -1695,7 +1701,7 @@
      "MN"
     ],
     "rules": [
-     "P4"
+     "P3"
     ],
     "observed": 0,
     "occupancies": [],
@@ -1797,7 +1803,7 @@
      "MN"
     ],
     "rules": [
-     "P4"
+     "P3"
     ],
     "observed": 0,
     "occupancies": [],
@@ -1890,7 +1896,8 @@
     "threshold_sensitive": false,
     "threshold_margins": []
    }
-  ]
+  ],
+  "not_compared": []
  },
  {
   "pdb": "7KKW",
@@ -1912,7 +1919,7 @@
      "MN"
     ],
     "rules": [
-     "P4"
+     "P3"
     ],
     "observed": 0,
     "occupancies": [],
@@ -2036,7 +2043,7 @@
      "MN"
     ],
     "rules": [
-     "P4"
+     "P3"
     ],
     "observed": 0,
     "occupancies": [],
@@ -2130,7 +2137,8 @@
     "threshold_sensitive": false,
     "threshold_margins": []
    }
-  ]
+  ],
+  "not_compared": []
  },
  {
   "pdb": "6KK8",
@@ -2154,7 +2162,7 @@
      "MN"
     ],
     "rules": [
-     "P4"
+     "P3"
     ],
     "observed": 0,
     "occupancies": [],
@@ -2162,10 +2170,8 @@
     "class": "zero, uninformative",
     "predicted": 0,
     "naive": 0,
-    "threshold_sensitive": true,
-    "threshold_margins": [
-     "D3 angle 83 deg (A/MN3 1001/MN)"
-    ]
+    "threshold_sensitive": false,
+    "threshold_margins": []
    },
    {
     "donor": "A/GLU 155/OE2",
@@ -2176,7 +2182,7 @@
      "MN"
     ],
     "rules": [
-     "P4"
+     "P3"
     ],
     "observed": 0,
     "occupancies": [],
@@ -2196,7 +2202,7 @@
      "MN"
     ],
     "rules": [
-     "P4"
+     "P3"
     ],
     "observed": 0,
     "occupancies": [],
@@ -2216,7 +2222,7 @@
      "MN"
     ],
     "rules": [
-     "P4"
+     "P3"
     ],
     "observed": 0,
     "occupancies": [],
@@ -2236,7 +2242,7 @@
      "MN"
     ],
     "rules": [
-     "P4"
+     "P3"
     ],
     "observed": 0,
     "occupancies": [],
@@ -2296,7 +2302,7 @@
      "MN"
     ],
     "rules": [
-     "P4"
+     "P3"
     ],
     "observed": 0,
     "occupancies": [],
@@ -2304,10 +2310,8 @@
     "class": "zero, uninformative",
     "predicted": 0,
     "naive": 0,
-    "threshold_sensitive": true,
-    "threshold_margins": [
-     "D3 angle 84 deg (B/MN3 1001/MN)"
-    ]
+    "threshold_sensitive": false,
+    "threshold_margins": []
    },
    {
     "donor": "B/GLU 155/OE2",
@@ -2318,7 +2322,7 @@
      "MN"
     ],
     "rules": [
-     "P4"
+     "P3"
     ],
     "observed": 0,
     "occupancies": [],
@@ -2338,7 +2342,7 @@
      "MN"
     ],
     "rules": [
-     "P4"
+     "P3"
     ],
     "observed": 0,
     "occupancies": [],
@@ -2358,7 +2362,7 @@
      "MN"
     ],
     "rules": [
-     "P4"
+     "P3"
     ],
     "observed": 0,
     "occupancies": [],
@@ -2378,7 +2382,7 @@
      "MN"
     ],
     "rules": [
-     "P4"
+     "P3"
     ],
     "observed": 0,
     "occupancies": [],
@@ -2429,6 +2433,92 @@
     "threshold_sensitive": false,
     "threshold_margins": []
    }
+  ],
+  "not_compared": [
+   {
+    "donor": "A/O 1003/O",
+    "coordinating": true,
+    "category": "ligand",
+    "single_atom": true,
+    "metals": [
+     "MN"
+    ],
+    "rules": [
+     "L11"
+    ],
+    "predicted": 2,
+    "naive": 2
+   },
+   {
+    "donor": "A/O 1004/O",
+    "coordinating": true,
+    "category": "ligand",
+    "single_atom": true,
+    "metals": [
+     "MN"
+    ],
+    "rules": [
+     "L11"
+    ],
+    "predicted": 2,
+    "naive": 2
+   },
+   {
+    "donor": "A/O 1005/O",
+    "coordinating": true,
+    "category": "ligand",
+    "single_atom": true,
+    "metals": [
+     "MN"
+    ],
+    "rules": [
+     "L11"
+    ],
+    "predicted": 2,
+    "naive": 2
+   },
+   {
+    "donor": "B/O 1003/O",
+    "coordinating": true,
+    "category": "ligand",
+    "single_atom": true,
+    "metals": [
+     "MN"
+    ],
+    "rules": [
+     "L11"
+    ],
+    "predicted": 2,
+    "naive": 2
+   },
+   {
+    "donor": "B/O 1004/O",
+    "coordinating": true,
+    "category": "ligand",
+    "single_atom": true,
+    "metals": [
+     "MN"
+    ],
+    "rules": [
+     "L11"
+    ],
+    "predicted": 2,
+    "naive": 2
+   },
+   {
+    "donor": "B/O 1005/O",
+    "coordinating": true,
+    "category": "ligand",
+    "single_atom": true,
+    "metals": [
+     "MN"
+    ],
+    "rules": [
+     "L11"
+    ],
+    "predicted": 2,
+    "naive": 2
+   }
   ]
  },
  {
@@ -2474,7 +2564,7 @@
      "FE"
     ],
     "rules": [
-     "P5"
+     "P4"
     ],
     "observed": 0,
     "occupancies": [],
@@ -2494,7 +2584,7 @@
      "FE"
     ],
     "rules": [
-     "P5"
+     "P4"
     ],
     "observed": 0,
     "occupancies": [],
@@ -2514,7 +2604,7 @@
      "FE"
     ],
     "rules": [
-     "P5"
+     "P4"
     ],
     "observed": 0,
     "occupancies": [],
@@ -2534,7 +2624,7 @@
      "FE"
     ],
     "rules": [
-     "P5"
+     "P4"
     ],
     "observed": 0,
     "occupancies": [],
@@ -2545,7 +2635,8 @@
     "threshold_sensitive": false,
     "threshold_margins": []
    }
-  ]
+  ],
+  "not_compared": []
  },
  {
   "pdb": "5JPR",
@@ -2568,7 +2659,7 @@
      "K"
     ],
     "rules": [
-     "P10"
+     "P9"
     ],
     "observed": 0,
     "occupancies": [],
@@ -2588,7 +2679,7 @@
      "K"
     ],
     "rules": [
-     "P10"
+     "P9"
     ],
     "observed": 0,
     "occupancies": [],
@@ -2608,7 +2699,7 @@
      "K"
     ],
     "rules": [
-     "P4"
+     "P3"
     ],
     "observed": 0,
     "occupancies": [],
@@ -2670,7 +2761,7 @@
      "K"
     ],
     "rules": [
-     "P10"
+     "P9"
     ],
     "observed": 0,
     "occupancies": [],
@@ -2690,7 +2781,7 @@
      "K"
     ],
     "rules": [
-     "P10"
+     "P9"
     ],
     "observed": 0,
     "occupancies": [],
@@ -2710,7 +2801,7 @@
      "K"
     ],
     "rules": [
-     "P6"
+     "P5"
     ],
     "observed": 1,
     "occupancies": [
@@ -2732,7 +2823,7 @@
      "K"
     ],
     "rules": [
-     "P6"
+     "P5"
     ],
     "observed": 1,
     "occupancies": [
@@ -2745,7 +2836,8 @@
     "threshold_sensitive": false,
     "threshold_margins": []
    }
-  ]
+  ],
+  "not_compared": []
  },
  {
   "pdb": "5CG5",
@@ -2767,7 +2859,7 @@
      "MG"
     ],
     "rules": [
-     "P4"
+     "P3"
     ],
     "observed": 0,
     "occupancies": [],
@@ -2787,7 +2879,7 @@
      "MG"
     ],
     "rules": [
-     "P4"
+     "P3"
     ],
     "observed": 0,
     "occupancies": [],
@@ -2807,7 +2899,7 @@
      "MG"
     ],
     "rules": [
-     "P4"
+     "P3"
     ],
     "observed": 0,
     "occupancies": [],
@@ -2827,7 +2919,7 @@
      "MG"
     ],
     "rules": [
-     "P4"
+     "P3"
     ],
     "observed": 0,
     "occupancies": [],
@@ -3102,7 +3194,8 @@
     "threshold_sensitive": false,
     "threshold_margins": []
    }
-  ]
+  ],
+  "not_compared": []
  },
  {
   "pdb": "21FE",
@@ -3164,7 +3257,7 @@
      "MG"
     ],
     "rules": [
-     "P10"
+     "P9"
     ],
     "observed": 0,
     "occupancies": [],
@@ -3244,7 +3337,8 @@
     "threshold_sensitive": false,
     "threshold_margins": []
    }
-  ]
+  ],
+  "not_compared": []
  },
  {
   "pdb": "6D54",
@@ -3530,7 +3624,8 @@
     "threshold_sensitive": false,
     "threshold_margins": []
    }
-  ]
+  ],
+  "not_compared": []
  },
  {
   "pdb": "3BYC",
@@ -3552,7 +3647,7 @@
      "CA"
     ],
     "rules": [
-     "P10"
+     "P9"
     ],
     "observed": 0,
     "occupancies": [],
@@ -3572,7 +3667,7 @@
      "CA"
     ],
     "rules": [
-     "P10"
+     "P9"
     ],
     "observed": 0,
     "occupancies": [],
@@ -3592,7 +3687,7 @@
      "CA"
     ],
     "rules": [
-     "P4"
+     "P3"
     ],
     "observed": 0,
     "occupancies": [],
@@ -3612,7 +3707,7 @@
      "CA"
     ],
     "rules": [
-     "P4"
+     "P3"
     ],
     "observed": 0,
     "occupancies": [],
@@ -3770,7 +3865,7 @@
      "CA"
     ],
     "rules": [
-     "P4"
+     "P3"
     ],
     "observed": 0,
     "occupancies": [],
@@ -3810,7 +3905,7 @@
      "CA"
     ],
     "rules": [
-     "P10"
+     "P9"
     ],
     "observed": 0,
     "occupancies": [],
@@ -3821,7 +3916,8 @@
     "threshold_sensitive": false,
     "threshold_margins": []
    }
-  ]
+  ],
+  "not_compared": []
  },
  {
   "pdb": "3Q3L",
@@ -3843,7 +3939,7 @@
      "CA"
     ],
     "rules": [
-     "P4"
+     "P3"
     ],
     "observed": 0,
     "occupancies": [],
@@ -3863,7 +3959,7 @@
      "CA"
     ],
     "rules": [
-     "P4"
+     "P3"
     ],
     "observed": 0,
     "occupancies": [],
@@ -3883,7 +3979,7 @@
      "CA"
     ],
     "rules": [
-     "P4"
+     "P3"
     ],
     "observed": 0,
     "occupancies": [],
@@ -3972,7 +4068,7 @@
      "CA"
     ],
     "rules": [
-     "P4"
+     "P3"
     ],
     "observed": 0,
     "occupancies": [],
@@ -3992,7 +4088,7 @@
      "CA"
     ],
     "rules": [
-     "P4"
+     "P3"
     ],
     "observed": 0,
     "occupancies": [],
@@ -4012,7 +4108,7 @@
      "CA"
     ],
     "rules": [
-     "P4"
+     "P3"
     ],
     "observed": 0,
     "occupancies": [],
@@ -4078,7 +4174,7 @@
      "CA"
     ],
     "rules": [
-     "P4"
+     "P3"
     ],
     "observed": 0,
     "occupancies": [],
@@ -4098,7 +4194,7 @@
      "CA"
     ],
     "rules": [
-     "P4"
+     "P3"
     ],
     "observed": 0,
     "occupancies": [],
@@ -4118,7 +4214,7 @@
      "CA"
     ],
     "rules": [
-     "P4"
+     "P3"
     ],
     "observed": 0,
     "occupancies": [],
@@ -4207,7 +4303,7 @@
      "CA"
     ],
     "rules": [
-     "P4"
+     "P3"
     ],
     "observed": 0,
     "occupancies": [],
@@ -4227,7 +4323,7 @@
      "CA"
     ],
     "rules": [
-     "P4"
+     "P3"
     ],
     "observed": 0,
     "occupancies": [],
@@ -4247,7 +4343,7 @@
      "CA"
     ],
     "rules": [
-     "P4"
+     "P3"
     ],
     "observed": 0,
     "occupancies": [],
@@ -4313,7 +4409,7 @@
      "CA"
     ],
     "rules": [
-     "P4"
+     "P3"
     ],
     "observed": 0,
     "occupancies": [],
@@ -4333,7 +4429,7 @@
      "CA"
     ],
     "rules": [
-     "P4"
+     "P3"
     ],
     "observed": 0,
     "occupancies": [],
@@ -4353,7 +4449,7 @@
      "CA"
     ],
     "rules": [
-     "P4"
+     "P3"
     ],
     "observed": 0,
     "occupancies": [],
@@ -4419,7 +4515,7 @@
      "CA"
     ],
     "rules": [
-     "P4"
+     "P3"
     ],
     "observed": 0,
     "occupancies": [],
@@ -4439,7 +4535,7 @@
      "CA"
     ],
     "rules": [
-     "P4"
+     "P3"
     ],
     "observed": 0,
     "occupancies": [],
@@ -4459,7 +4555,7 @@
      "CA"
     ],
     "rules": [
-     "P4"
+     "P3"
     ],
     "observed": 0,
     "occupancies": [],
@@ -4516,7 +4612,8 @@
     "threshold_sensitive": false,
     "threshold_margins": []
    }
-  ]
+  ],
+  "not_compared": []
  },
  {
   "pdb": "5MNZ",
@@ -4538,7 +4635,7 @@
      "CA"
     ],
     "rules": [
-     "P10"
+     "P9"
     ],
     "observed": 0,
     "occupancies": [],
@@ -4604,7 +4701,7 @@
      "CA"
     ],
     "rules": [
-     "P4"
+     "P3"
     ],
     "observed": 0,
     "occupancies": [],
@@ -4624,7 +4721,7 @@
      "CA"
     ],
     "rules": [
-     "P4"
+     "P3"
     ],
     "observed": 0,
     "occupancies": [],
@@ -4644,7 +4741,7 @@
      "CA"
     ],
     "rules": [
-     "P10"
+     "P9"
     ],
     "observed": 0,
     "occupancies": [],
@@ -4655,7 +4752,8 @@
     "threshold_sensitive": false,
     "threshold_margins": []
    }
-  ]
+  ],
+  "not_compared": []
  },
  {
   "pdb": "1LZN",
@@ -4723,7 +4821,7 @@
      "NA"
     ],
     "rules": [
-     "P10"
+     "P9"
     ],
     "observed": 0,
     "occupancies": [],
@@ -4734,7 +4832,8 @@
     "threshold_sensitive": false,
     "threshold_margins": []
    }
-  ]
+  ],
+  "not_compared": []
  },
  {
   "pdb": "8W6X",
@@ -4842,7 +4941,7 @@
      "MG"
     ],
     "rules": [
-     "P4"
+     "P3"
     ],
     "observed": 0,
     "occupancies": [],
@@ -4951,7 +5050,7 @@
      "MG"
     ],
     "rules": [
-     "P10"
+     "P9"
     ],
     "observed": 0,
     "occupancies": [],
@@ -5183,6 +5282,23 @@
     "naive": 1,
     "threshold_sensitive": false,
     "threshold_margins": []
+   }
+  ],
+  "not_compared": [
+   {
+    "donor": "L/OH 608/O",
+    "coordinating": true,
+    "category": "ligand",
+    "single_atom": true,
+    "metals": [
+     "FE",
+     "NI"
+    ],
+    "rules": [
+     "L11"
+    ],
+    "predicted": 1,
+    "naive": 1
    }
   ]
  }

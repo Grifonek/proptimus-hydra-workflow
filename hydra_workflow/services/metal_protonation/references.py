@@ -88,6 +88,46 @@ REFERENCES: dict[str, Reference] = {
         "Covalent radii revisited",
         "Dalton Transactions", "", "2832-2838",
         "10.1039/b801115j"),
+    "chakrabarti1990a": Reference(
+        "Chakrabarti P", 1990,
+        "Interaction of metal ions with carboxylic and carboxamide groups in protein "
+        "structures",
+        "Protein Engineering", "4", "49-56",
+        "10.1093/protein/4.1.49"),
+    "chakrabarti1990b": Reference(
+        "Chakrabarti P", 1990,
+        "Geometry of interaction of metal ions with histidine residues in protein "
+        "structures",
+        "Protein Engineering", "4", "57-63",
+        "10.1093/protein/4.1.57"),
+    "kirberger2010": Reference(
+        "Kirberger M, Wang X, Zhao K, Tang S, Chen G, Yang JJ", 2010,
+        "Integration of diverse research methods to analyze and engineer Ca2+-binding "
+        "proteins: from prediction to production",
+        "Current Bioinformatics", "5", "68-80",
+        "10.2174/157489310790596358"),
+    "grabarek2011": Reference(
+        "Grabarek Z", 2011,
+        "Insights into modulation of calcium signaling by magnesium in calmodulin, "
+        "troponin C and related EF-hand proteins",
+        "Biochimica et Biophysica Acta - Molecular Cell Research", "1813", "913-921",
+        "10.1016/j.bbamcr.2011.01.017"),
+    "einspahr1981": Reference(
+        "Einspahr H, Bugg CE", 1981,
+        "The geometry of calcium carboxylate interactions in crystalline complexes",
+        "Acta Crystallographica Section B", "37", "1044-1052",
+        "10.1107/S0567740881005037"),
+    "kirberger2008": Reference(
+        "Kirberger M, Wang X, Deng H, Yang W, Chen G, Yang JJ", 2008,
+        "Statistical analysis of structural characteristics of protein Ca2+-binding sites",
+        "Journal of Biological Inorganic Chemistry", "13", "1169-1181",
+        "10.1007/s00775-008-0402-7"),
+    "engh1991": Reference(
+        "Engh RA, Huber R", 1991,
+        "Accurate bond and angle parameters for X-ray protein structure "
+        "refinement",
+        "Acta Crystallographica Section A", "47", "392-400",
+        "10.1107/S0108767391001071"),
     "shannon1976": Reference(
         "Shannon RD", 1976,
         "Revised effective ionic radii and systematic studies of interatomic "
@@ -125,6 +165,31 @@ REFERENCES: dict[str, Reference] = {
         "substituted methanols and related compounds",
         "Journal of the American Chemical Society", "82", "795-798",
         "10.1021/ja01489a008"),
+    "gonzalez2018": Reference(
+        "Gonzalez P, Bossak K, Stefaniak E, Hureau C, Raibaut L, Bal W, Faller P", 2018,
+        "N-terminal Cu-binding motifs (Xxx-Zzz-His, Xxx-His) and their derivatives: "
+        "chemistry, biology and medicinal applications",
+        "Chemistry - A European Journal", "24", "8029-8041",
+        "10.1002/chem.201705398"),
+    "amacher2015": Reference(
+        "Amacher JF, Zhong F, Lisi GP, Zhu MQ, Alden SL, Hoke KR, Madden DR, Pletneva EV", 2015,
+        "A compact structure of cytochrome c trapped in a lysine-ligated state: loop "
+        "refolding and functional implications of a conformational switch",
+        "Journal of the American Chemical Society", "137", "8435-8449",
+        "10.1021/jacs.5b01493"),
+    "weinkam2008": Reference(
+        "Weinkam P, Zimmermann J, Sagle LB, Matsuda S, Dawson PE, Wolynes PG, Romesberg FE", 2008,
+        "Characterization of alkaline transitions in ferricytochrome c using "
+        "carbon-deuterium infrared probes",
+        "Biochemistry", "47", "13470-13480",
+        "10.1021/bi801223n"),
+    "bonastre2026": Reference(
+        "Bonastre-Sabater I, Lopera A, Blasco S, Llinares JM, Inclán M, Doménech-Carbó A, "
+        "García-España E, Clares MP", 2026,
+        "Scorpiand pyrazole azacyclophanes: synthesis, protonation behavior, and Cu2+ "
+        "coordination chemistry",
+        "Inorganic Chemistry", "65", "20898-20912",
+        "10.1021/acs.inorgchem.6c02243"),
     "christianson1999": Reference(
         "Christianson DW, Cox JD", 1999,
         "Catalysis by metal-activated hydroxide in zinc and manganese "
@@ -155,6 +220,13 @@ REFERENCES: dict[str, Reference] = {
         "Science", "277", "653-659",
         "10.1126/science.277.5326.653"),
     # --- Histidine ------------------------------------------------------------
+    "martin1974": Reference(
+        "Martin RB", 1974,
+        "Pyrrole hydrogen ionization of imidazole derivatives in metal ion "
+        "complexes and carbonic anhydrase",
+        "Proceedings of the National Academy of Sciences USA", "71",
+        "4346-4347",
+        "10.1073/pnas.71.11.4346"),
     "richardson1975": Reference(
         "Richardson J, Thomas KA, Rubin BH, Richardson DC", 1975,
         "Crystal structure of bovine Cu,Zn superoxide dismutase at 3 A "
@@ -199,12 +271,36 @@ REFERENCES: dict[str, Reference] = {
         "a novel fold",
         "Structure", "5", "691-699",
         "10.1016/S0969-2126(97)00223-2"),
+    "harrop2004": Reference(
+        "Harrop TC, Mascharak PK", 2004,
+        "Fe(III) and Co(III) centers with carboxamido nitrogen and modified "
+        "sulfur coordination: lessons learned from nitrile hydratase",
+        "Accounts of Chemical Research", "37", "253-260",
+        "10.1021/ar0301532"),
+    "pal2023": Reference(
+        "Pal P, Schafer MG, Hendrich MP, Ryabov AD, Collins TJ", 2023,
+        "The mechanism of formation of active Fe-TAMLs using HClO enlightens design "
+        "for maximizing catalytic activity at environmentally optimal, circumneutral pH",
+        "Inorganic Chemistry", "62", "5586-5592",
+        "10.1021/acs.inorgchem.3c00104"),
+    "kovacs2004": Reference(
+        "Kovacs JA", 2004,
+        "Synthetic analogues of cysteinate-ligated non-heme iron and "
+        "non-corrinoid cobalt enzymes",
+        "Chemical Reviews", "104", "825-848",
+        "10.1021/cr020619e"),
     "miyanaga2001": Reference(
         "Miyanaga A, Fushinobu S, Ito K, Wakagi T", 2001,
         "Crystal structure of cobalt-containing nitrile hydratase",
         "Biochemical and Biophysical Research Communications", "288",
         "1169-1174",
         "10.1006/bbrc.2001.5897"),
+    "arakawa2007": Reference(
+        "Arakawa T, Kawano Y, Kataoka S, Katayama Y, Kamiya N, Yohda M, Odaka M", 2007,
+        "Structure of thiocyanate hydrolase: a new nitrile hydratase family protein with a "
+        "novel five-coordinate cobalt(III) center",
+        "Journal of Molecular Biology", "366", "1497-1509",
+        "10.1016/j.jmb.2006.12.011"),
     # --- Tyrosinate -----------------------------------------------------------
     "anderson1987": Reference(
         "Anderson BF, Baker HM, Dodson EJ, Norris GE, Rumball SV, Waters JM, "
@@ -213,7 +309,72 @@ REFERENCES: dict[str, Reference] = {
         "Proceedings of the National Academy of Sciences USA", "84",
         "1769-1773",
         "10.1073/pnas.84.7.1769"),
+    "desimone2024": Reference(
+        "De Simone G, di Masi A, Sbardella D, Ascenzi P, Coletta M", 2024,
+        "Nitric oxide binding geometry in heme-proteins: relevance for signal "
+        "transduction",
+        "Antioxidants", "13", "666",
+        "10.3390/antiox13060666"),
+    "yamada2019": Reference(
+        "Yamada T, Yano N, Hosoya T, Kusaka K", 2019,
+        "Single-crystal time-of-flight neutron Laue methods: application to manganese "
+        "catalase from Thermus thermophilus HB27",
+        "Journal of Applied Crystallography", "52", "972-983",
+        "10.1107/S1600576719010239"),
+    "mangani1992": Reference(
+        "Mangani S, Håkansson K", 1992,
+        "Crystallographic studies of the binding of protonated and unprotonated "
+        "inhibitors to carbonic anhydrase using hydrogen sulphide and nitrate anions",
+        "European Journal of Biochemistry", "210", "867-871",
+        "10.1111/j.1432-1033.1992.tb17490.x"),
+    "zamocky2008": Reference(
+        "Zamocky M, Furtmüller PG, Obinger C", 2008,
+        "Evolution of catalases from bacteria to humans",
+        "Antioxidants & Redox Signaling", "10", "1527-1548",
+        "10.1089/ars.2008.2046"),
+    "whittaker1993": Reference(
+        "Whittaker MM, Whittaker JW", 1993,
+        "Ligand interactions with galactose oxidase: mechanistic insights",
+        "Biophysical Journal", "64", "762-772",
+        "10.1016/S0006-3495(93)81437-1"),
+    "odell2017": Reference(
+        "O'Dell WB, Agarwal PK, Meilleur F", 2017,
+        "Oxygen activation at the active site of a fungal lytic polysaccharide "
+        "monooxygenase",
+        "Angewandte Chemie International Edition", "56", "767-770",
+        "10.1002/anie.201610502"),
+    "kras2024": Reference(
+        "Kras EA, Cineus R, Crawley MR, Morrow JR", 2024,
+        "Macrocyclic complexes of Fe(III) with mixed hydroxypropyl and phenolate or "
+        "amide pendants as T1 MRI probes",
+        "Dalton Transactions", "53", "4154-4164",
+        "10.1039/d3dt04013e"),
     # --- Hydroxyl groups ------------------------------------------------------
+    "kimura1990": Reference(
+        "Kimura E, Shiota T, Koike T, Shiro M, Kodama M", 1990,
+        "A zinc(II) complex of 1,5,9-triazacyclododecane ([12]aneN3) as a model "
+        "for carbonic anhydrase",
+        "Journal of the American Chemical Society", "112", "5805-5811",
+        "10.1021/ja00171a020"),
+    "kimura1991": Reference(
+        "Kimura E, Koike T", 1991,
+        "Macrocyclic polyamines as a probe for equilibrium study of the acid "
+        "functions of zinc(II) ion in hydrolysis enzymes",
+        "Comments on Inorganic Chemistry", "11", "285-301",
+        "10.1080/02603599108035829"),
+    "kimura1994": Reference(
+        "Kimura E, Nakamura I, Koike T, Shionoya M, Kodama Y, Ikeda T, Shiro M", 1994,
+        "Carboxyester hydrolysis promoted by a new zinc(II) macrocyclic triamine "
+        "complex with an alkoxide pendant: a model study for the serine "
+        "alkoxide nucleophile in zinc enzymes",
+        "Journal of the American Chemical Society", "116", "4764-4771",
+        "10.1021/ja00090a024"),
+    "diezcastellnou2019": Reference(
+        "Diez-Castellnou M, Salassa G, Mancin F, Scrimin P", 2019,
+        "The Zn(II)-1,4,7-trimethyl-1,4,7-triazacyclononane complex: a monometallic "
+        "catalyst active in two protonation states",
+        "Frontiers in Chemistry", "7", "469",
+        "10.3389/fchem.2019.00469"),
     "kim1991": Reference(
         "Kim EE, Wyckoff HW", 1991,
         "Reaction mechanism of alkaline phosphatase based on crystal "
@@ -241,11 +402,40 @@ REFERENCES: dict[str, Reference] = {
         "diffraction study",
         "Structure", "18", "688-699",
         "10.1016/j.str.2010.03.011"),
+    "mitic2006": Reference(
+        "Mitić N, Smith SJ, Neves A, Guddat LW, Gahan LR, Schenk G", 2006,
+        "The catalytic mechanisms of binuclear metallohydrolases",
+        "Chemical Reviews", "106", "3338-3363",
+        "10.1021/cr050318f"),
+    "meini2015": Reference(
+        "Meini MR, Llarrull LI, Vila AJ", 2015,
+        "Overcoming differences: the catalytic mechanism of metallo-β-lactamases",
+        "FEBS Letters", "589", "3419-3432",
+        "10.1016/j.febslet.2015.08.015"),
     "kanyo1996": Reference(
         "Kanyo ZF, Scolnick LR, Ash DE, Christianson DW", 1996,
         "Structure of a unique binuclear manganese cluster in arginase",
         "Nature", "383", "554-557",
         "10.1038/383554a0"),
+    "sanna2005": Reference(
+        "Sanna MT, Manconi B, Castagnola M, Giardina B, Masia D, Messana I, Olianas A, "
+        "Patamia M, Petruzzelli R, Pellegrini M", 2005,
+        "Functional and structural characterization of the myoglobin from the polychaete "
+        "Ophelia bicornis",
+        "Biochemical Journal", "389", "497-505",
+        "10.1042/bj20050267"),
+    "frankenfield2021": Reference(
+        "Frankenfield K, Marchany-Rivera D, Flanders KG, Cruz-Balberdy A, Lopez-Garriga J, "
+        "Cerda JF", 2021,
+        "Fluoride binding to characteristic heme-pocket centers: insights into ligand stability",
+        "Journal of Inorganic Biochemistry", "224", "111578",
+        "10.1016/j.jinorgbio.2021.111578"),
+    "derevenkov2022": Reference(
+        "Dereven'kov IA, Sakharova ES, Osokin VS, Makarov SV", 2022,
+        "Aquacobalamin accelerates Orange II destruction by peroxymonosulfate via the "
+        "transient formation of secocorrinoid: a mechanistic study",
+        "International Journal of Molecular Sciences", "23", "11907",
+        "10.3390/ijms231911907"),
     # --- Ligands --------------------------------------------------------------
     "krishnamurthy2008": Reference(
         "Krishnamurthy VM, Kaufman GK, Urbach AR, Gitlin I, Gudiksen KL, "
@@ -259,6 +449,32 @@ REFERENCES: dict[str, Reference] = {
         "The design of inhibitors for medicinally relevant metalloproteins",
         "ChemMedChem", "2", "152-171",
         "10.1002/cmdc.200600204"),
+    "wu2011": Reference(
+        "Wu R, Lu Z, Cao Z, Zhang Y", 2011,
+        "Zinc chelation with hydroxamate in histone deacetylases modulated by water access "
+        "to the linker binding channel",
+        "Journal of the American Chemical Society", "133", "6110-6113",
+        "10.1021/ja111104p"),
+    "chen2014": Reference(
+        "Chen K, Zhang X, Wu YD, Wiest O", 2014,
+        "Inhibition and mechanism of HDAC8 revisited",
+        "Journal of the American Chemical Society", "136", "11636-11643",
+        "10.1021/ja501548p"),
+    "singh2014": Reference(
+        "Singh RK, Suzuki T, Mandal T, Balsubramanian N, Haldar M, Mueller DJ, Strode JA, "
+        "Cook G, Mallik S, Srivastava DK", 2014,
+        "Thermodynamics of binding of structurally similar ligands to histone deacetylase 8 "
+        "sheds light on challenges in the rational design of potent and isozyme-selective "
+        "inhibitors of the enzyme",
+        "Biochemistry", "53", "7445-7458",
+        "10.1021/bi500711x"),
+    "parker1999": Reference(
+        "Parker MH, Lunney EA, Ortwine DF, Pavlovsky AG, Humblet C, Brouillette CG", 1999,
+        "Analysis of the binding of hydroxamic acid and carboxylic acid inhibitors to the "
+        "stromelysin-1 (matrix metalloproteinase-3) catalytic domain by isothermal titration "
+        "calorimetry",
+        "Biochemistry", "38", "13592-13601",
+        "10.1021/bi991222g"),
     "sigel2005": Reference(
         "Sigel H, Griesser R", 2005,
         "Nucleoside 5'-triphosphates: self-association, acid-base, and "

@@ -28,7 +28,10 @@ import traceback
 from pathlib import Path
 from typing import Any
 
-MANIFEST_FILENAME = "result.json"
+import hydra_workflow.output_layout as layout
+from hydra_workflow.output_layout import MANIFEST_FILENAME
+from hydra_workflow.run_record import relative_path
+
 EXIT_MANIFEST_WRITE_FAILED = 3
 CCD_PATH_ENV = "HYDRA_CCD_PATH"
 
@@ -67,7 +70,7 @@ def _parser() -> argparse.ArgumentParser:
         "--ph",
         dest="pH",
         type=float,
-        default=7.2,
+        default=7.0,
         help="pH used for formal-charge and protonation estimation.",
     )
     run.add_argument(
@@ -90,6 +93,18 @@ def _parser() -> argparse.ArgumentParser:
         action="store_true",
         default=False,
         help="Run the mmCIF validation gate on CIF results (off by default).",
+    )
+    run.add_argument(
+        "--add-missing-heteroatoms",
+        "--add_missing_heteroatoms",
+        dest="add_missing_heteroatoms",
+        action="store_true",
+        default=False,
+        help=(
+            "Let PDBFixer also add the missing heavy atoms of hetero residues, from "
+            "templates of the CCD file (offline). By default only standard residues are "
+            "completed and incomplete hetero residues get a warning."
+        ),
     )
     auxiliary_files = run.add_mutually_exclusive_group()
     auxiliary_files.add_argument(
@@ -148,10 +163,6 @@ def _parser() -> argparse.ArgumentParser:
     return parser
 
 
-def _relative(output_dir: Path, path: str | Path) -> str:
-    return Path(path).resolve().relative_to(output_dir.resolve()).as_posix()
-
-
 def _as_list(values: Any) -> list[Any] | None:
     if values is None:
         return None
@@ -186,6 +197,7 @@ def _run(args: argparse.Namespace, output_dir: Path) -> dict[str, Any]:
         hydrogens_optimization_enabled=args.hydrogens_optimization_enabled,
         keep_auxiliary_files=args.keep_auxiliary_files,
         mmcif_validation_enabled=args.mmcif_validation_enabled,
+        add_missing_heteroatoms=args.add_missing_heteroatoms,
     )
     if not isinstance(result, dict):
         raise TypeError("Pipeline returned an unexpected result")
@@ -195,12 +207,12 @@ def _run(args: argparse.Namespace, output_dir: Path) -> dict[str, Any]:
     formal_charges = result.get("formal_charges_arr")
     if formal_charges is None:
         formal_charges = result.get("source_formal_charges_arr")
-    benchmark_path = output_dir / "analysis" / "benchmark.json"
+    benchmark_path = layout.benchmark_path(output_dir)
     return {
         "status": "completed",
-        "result_path": _relative(output_dir, result["result_path"]),
-        "source_structure_path": _relative(output_dir, result["source_structure_path"]),
-        "formal_charges_path": _relative(output_dir, result["formal_charges_path"]),
+        "result_path": relative_path(output_dir, result["result_path"]),
+        "source_structure_path": relative_path(output_dir, result["source_structure_path"]),
+        "formal_charges_path": relative_path(output_dir, result["formal_charges_path"]),
         "formal_charges": _as_list(formal_charges),
         "hydride_warnings": list(result.get("hydride_warnings", [])),
         "benchmark": json.loads(benchmark_path.read_text(encoding="utf-8"))
@@ -236,7 +248,7 @@ def _write_manifest(path: Path, manifest: dict[str, Any]) -> None:
 def main(argv: list[str] | None = None) -> int:
     args = _parser().parse_args(argv)
     output_dir = Path(args.output_dir).resolve()
-    manifest_path = Path(args.manifest).resolve() if args.manifest else output_dir / MANIFEST_FILENAME
+    manifest_path = Path(args.manifest).resolve() if args.manifest else layout.manifest_path(output_dir)
 
     try:
         if args.command == "run":

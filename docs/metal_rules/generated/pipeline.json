@@ -8,7 +8,7 @@
  },
  "near_metal": 3.0,
  "settings": {
-  "A": "pH 7.2",
+  "A": "pH 7.0",
   "B": "crystal pH"
  },
  "ph": {
@@ -29,7 +29,7 @@
    "recorded": true
   },
   "3L45": {
-   "pH": 7.2,
+   "pH": 7.0,
    "recorded": false
   },
   "6L46": {
@@ -57,7 +57,7 @@
    "recorded": true
   },
   "8RK1": {
-   "pH": 7.2,
+   "pH": 7.0,
    "recorded": false
   },
   "5JPR": {
@@ -139,28 +139,28 @@
   "A": {
    "total": {
     "n": 1129,
-    "b": 43,
-    "c": 8,
-    "both_right": 957,
-    "both_wrong": 121,
+    "b": 44,
+    "c": 9,
+    "both_right": 956,
+    "both_wrong": 120,
     "correct_with": 1000,
     "correct_without": 965,
     "acc_with": 88.57,
     "acc_without": 85.47,
     "diff": 3.1,
-    "mcnemar_p": 6.867117736675254e-07,
+    "mcnemar_p": 1.220851017613711e-06,
     "bootstrap": {
      "a": [
-      82.99,
-      92.15
+      83.05,
+      92.07
      ],
      "b": [
       79.35,
       89.39
      ],
      "diff": [
-      1.65,
-      4.8
+      1.67,
+      4.72
      ]
     }
    },
@@ -193,28 +193,28 @@
    },
    "far": {
     "n": 1086,
-    "b": 16,
-    "c": 7,
-    "both_right": 942,
-    "both_wrong": 121,
+    "b": 17,
+    "c": 8,
+    "both_right": 941,
+    "both_wrong": 120,
     "correct_with": 958,
     "correct_without": 949,
     "acc_with": 88.21,
     "acc_without": 87.38,
     "diff": 0.83,
-    "mcnemar_p": 0.0931396484375,
+    "mcnemar_p": 0.10775214433670044,
     "bootstrap": {
      "a": [
-      82.39,
-      91.91
+      82.44,
+      91.83
      ],
      "b": [
       81.12,
       91.45
      ],
      "diff": [
-      0.1,
-      1.72
+      -0.15,
+      1.96
      ]
     }
    },
@@ -222,28 +222,28 @@
     "His": {
      "all": {
       "n": 176,
-      "b": 39,
-      "c": 5,
-      "both_right": 79,
-      "both_wrong": 53,
-      "correct_with": 118,
+      "b": 40,
+      "c": 7,
+      "both_right": 77,
+      "both_wrong": 52,
+      "correct_with": 117,
       "correct_without": 84,
-      "acc_with": 67.05,
+      "acc_with": 66.48,
       "acc_without": 47.73,
-      "diff": 19.32,
-      "mcnemar_p": 1.4051624930289108e-07,
+      "diff": 18.75,
+      "mcnemar_p": 1.0709118214435875e-06,
       "bootstrap": {
        "a": [
-        54.94,
-        75.62
+        55.28,
+        74.27
        ],
        "b": [
         35.51,
         56.84
        ],
        "diff": [
-        11.48,
-        25.78
+        11.32,
+        25.44
        ]
       }
      },
@@ -276,28 +276,28 @@
      },
      "far": {
       "n": 138,
-      "b": 14,
-      "c": 5,
-      "both_right": 66,
-      "both_wrong": 53,
-      "correct_with": 80,
+      "b": 15,
+      "c": 7,
+      "both_right": 64,
+      "both_wrong": 52,
+      "correct_with": 79,
       "correct_without": 71,
-      "acc_with": 57.97,
+      "acc_with": 57.25,
       "acc_without": 51.45,
-      "diff": 6.52,
-      "mcnemar_p": 0.063568115234375,
+      "diff": 5.8,
+      "mcnemar_p": 0.13380050659179688,
       "bootstrap": {
        "a": [
-        44.57,
-        67.57
+        45.0,
+        65.84
        ],
        "b": [
         36.36,
         64.0
        ],
        "diff": [
-        0.0,
-        13.39
+        -2.08,
+        13.9
        ]
       }
      }
@@ -371,26 +371,26 @@
      "all": {
       "n": 353,
       "b": 0,
-      "c": 2,
-      "both_right": 327,
+      "c": 1,
+      "both_right": 328,
       "both_wrong": 24,
-      "correct_with": 327,
+      "correct_with": 328,
       "correct_without": 329,
-      "acc_with": 92.63,
+      "acc_with": 92.92,
       "acc_without": 93.2,
-      "diff": -0.57,
-      "mcnemar_p": 0.5,
+      "diff": -0.28,
+      "mcnemar_p": 1.0,
       "bootstrap": {
        "a": [
-        84.91,
-        98.84
+        85.15,
+        99.21
        ],
        "b": [
         85.35,
         99.65
        ],
        "diff": [
-        -1.45,
+        -1.03,
         0.0
        ]
       }
@@ -407,26 +407,26 @@
      "far": {
       "n": 353,
       "b": 0,
-      "c": 2,
-      "both_right": 327,
+      "c": 1,
+      "both_right": 328,
       "both_wrong": 24,
-      "correct_with": 327,
+      "correct_with": 328,
       "correct_without": 329,
-      "acc_with": 92.63,
+      "acc_with": 92.92,
       "acc_without": 93.2,
-      "diff": -0.57,
-      "mcnemar_p": 0.5,
+      "diff": -0.28,
+      "mcnemar_p": 1.0,
       "bootstrap": {
        "a": [
-        84.91,
-        98.84
+        85.15,
+        99.21
        ],
        "b": [
         85.35,
         99.65
        ],
        "diff": [
-        -1.45,
+        -1.03,
         0.0
        ]
       }
@@ -1423,28 +1423,28 @@
   "A": {
    "total": {
     "n": 2169,
-    "b": 60,
-    "c": 23,
-    "both_right": 1908,
-    "both_wrong": 178,
-    "correct_with": 1968,
+    "b": 61,
+    "c": 27,
+    "both_right": 1904,
+    "both_wrong": 177,
+    "correct_with": 1965,
     "correct_without": 1931,
-    "acc_with": 90.73,
+    "acc_with": 90.59,
     "acc_without": 89.03,
-    "diff": 1.71,
-    "mcnemar_p": 5.973595638605142e-05,
+    "diff": 1.57,
+    "mcnemar_p": 0.0003740220149449216,
     "bootstrap": {
      "a": [
-      86.61,
-      93.33
+      86.56,
+      93.15
      ],
      "b": [
       84.54,
       92.3
      ],
      "diff": [
-      0.31,
-      3.31
+      -0.03,
+      3.37
      ]
     }
    },
@@ -1477,28 +1477,28 @@
    },
    "far": {
     "n": 2055,
-    "b": 16,
-    "c": 22,
-    "both_right": 1840,
-    "both_wrong": 177,
-    "correct_with": 1856,
+    "b": 17,
+    "c": 26,
+    "both_right": 1836,
+    "both_wrong": 176,
+    "correct_with": 1853,
     "correct_without": 1862,
-    "acc_with": 90.32,
+    "acc_with": 90.17,
     "acc_without": 90.61,
-    "diff": -0.29,
-    "mcnemar_p": 0.417692190836533,
+    "diff": -0.44,
+    "mcnemar_p": 0.2220528201560228,
     "bootstrap": {
      "a": [
-      85.93,
-      93.12
+      85.86,
+      92.93
      ],
      "b": [
       86.0,
       93.61
      ],
      "diff": [
-      -0.8,
-      0.26
+      -1.17,
+      0.34
      ]
     }
    },
@@ -1506,28 +1506,28 @@
     "His": {
      "all": {
       "n": 184,
-      "b": 39,
-      "c": 5,
-      "both_right": 79,
-      "both_wrong": 61,
-      "correct_with": 118,
+      "b": 40,
+      "c": 7,
+      "both_right": 77,
+      "both_wrong": 60,
+      "correct_with": 117,
       "correct_without": 84,
-      "acc_with": 64.13,
+      "acc_with": 63.59,
       "acc_without": 45.65,
-      "diff": 18.48,
-      "mcnemar_p": 1.4051624930289108e-07,
+      "diff": 17.93,
+      "mcnemar_p": 1.0709118214435875e-06,
       "bootstrap": {
        "a": [
-        51.44,
-        73.1
+        51.61,
+        71.89
        ],
        "b": [
         33.33,
         55.02
        ],
        "diff": [
-        10.95,
-        24.59
+        10.82,
+        24.29
        ]
       }
      },
@@ -1560,28 +1560,28 @@
      },
      "far": {
       "n": 145,
-      "b": 14,
-      "c": 5,
-      "both_right": 66,
-      "both_wrong": 60,
-      "correct_with": 80,
+      "b": 15,
+      "c": 7,
+      "both_right": 64,
+      "both_wrong": 59,
+      "correct_with": 79,
       "correct_without": 71,
-      "acc_with": 55.17,
+      "acc_with": 54.48,
       "acc_without": 48.97,
-      "diff": 6.21,
-      "mcnemar_p": 0.063568115234375,
+      "diff": 5.52,
+      "mcnemar_p": 0.13380050659179688,
       "bootstrap": {
        "a": [
-        41.12,
-        65.17
+        41.53,
+        63.68
        ],
        "b": [
         33.67,
         61.32
        ],
        "diff": [
-        0.0,
-        12.78
+        -1.97,
+        13.17
        ]
       }
      }
@@ -1590,27 +1590,27 @@
      "all": {
       "n": 961,
       "b": 2,
-      "c": 15,
-      "both_right": 932,
+      "c": 18,
+      "both_right": 929,
       "both_wrong": 12,
-      "correct_with": 934,
+      "correct_with": 931,
       "correct_without": 947,
-      "acc_with": 97.19,
+      "acc_with": 96.88,
       "acc_without": 98.54,
-      "diff": -1.35,
-      "mcnemar_p": 0.002349853515625,
+      "diff": -1.66,
+      "mcnemar_p": 0.0004024505615234375,
       "bootstrap": {
        "a": [
-        95.62,
-        98.49
+        95.41,
+        98.39
        ],
        "b": [
         97.15,
         99.57
        ],
        "diff": [
-        -2.31,
-        -0.19
+        -2.87,
+        -0.21
        ]
       }
      },
@@ -1644,27 +1644,27 @@
      "far": {
       "n": 908,
       "b": 2,
-      "c": 15,
-      "both_right": 879,
+      "c": 18,
+      "both_right": 876,
       "both_wrong": 12,
-      "correct_with": 881,
+      "correct_with": 878,
       "correct_without": 894,
-      "acc_with": 97.03,
+      "acc_with": 96.7,
       "acc_without": 98.46,
-      "diff": -1.43,
-      "mcnemar_p": 0.002349853515625,
+      "diff": -1.76,
+      "mcnemar_p": 0.0004024505615234375,
       "bootstrap": {
        "a": [
-        95.41,
-        98.41
+        95.16,
+        98.31
        ],
        "b": [
         96.99,
         99.54
        ],
        "diff": [
-        -2.45,
-        -0.2
+        -3.08,
+        -0.22
        ]
       }
      }
@@ -1673,26 +1673,26 @@
      "all": {
       "n": 370,
       "b": 0,
-      "c": 2,
-      "both_right": 327,
+      "c": 1,
+      "both_right": 328,
       "both_wrong": 41,
-      "correct_with": 327,
+      "correct_with": 328,
       "correct_without": 329,
-      "acc_with": 88.38,
+      "acc_with": 88.65,
       "acc_without": 88.92,
-      "diff": -0.54,
-      "mcnemar_p": 0.5,
+      "diff": -0.27,
+      "mcnemar_p": 1.0,
       "bootstrap": {
        "a": [
-        76.84,
-        96.92
+        77.03,
+        97.29
        ],
        "b": [
         77.45,
         97.38
        ],
        "diff": [
-        -1.35,
+        -0.94,
         0.0
        ]
       }
@@ -1709,26 +1709,26 @@
      "far": {
       "n": 370,
       "b": 0,
-      "c": 2,
-      "both_right": 327,
+      "c": 1,
+      "both_right": 328,
       "both_wrong": 41,
-      "correct_with": 327,
+      "correct_with": 328,
       "correct_without": 329,
-      "acc_with": 88.38,
+      "acc_with": 88.65,
       "acc_without": 88.92,
-      "diff": -0.54,
-      "mcnemar_p": 0.5,
+      "diff": -0.27,
+      "mcnemar_p": 1.0,
       "bootstrap": {
        "a": [
-        76.84,
-        96.92
+        77.03,
+        97.29
        ],
        "b": [
         77.45,
         97.38
        ],
        "diff": [
-        -1.35,
+        -0.94,
         0.0
        ]
       }
@@ -2119,26 +2119,26 @@
    "total": {
     "n": 2169,
     "b": 69,
-    "c": 37,
-    "both_right": 1894,
+    "c": 38,
+    "both_right": 1893,
     "both_wrong": 169,
-    "correct_with": 1963,
+    "correct_with": 1962,
     "correct_without": 1931,
-    "acc_with": 90.5,
+    "acc_with": 90.46,
     "acc_without": 89.03,
-    "diff": 1.48,
-    "mcnemar_p": 0.002440008379349039,
+    "diff": 1.43,
+    "mcnemar_p": 0.003529272035686486,
     "bootstrap": {
      "a": [
-      86.46,
-      93.13
+      86.44,
+      93.08
      ],
      "b": [
       84.54,
       92.3
      ],
      "diff": [
-      -0.46,
+      -0.57,
       3.53
      ]
     }
@@ -2173,26 +2173,26 @@
    "far": {
     "n": 2055,
     "b": 25,
-    "c": 36,
-    "both_right": 1826,
+    "c": 37,
+    "both_right": 1825,
     "both_wrong": 168,
-    "correct_with": 1851,
+    "correct_with": 1850,
     "correct_without": 1862,
-    "acc_with": 90.07,
+    "acc_with": 90.02,
     "acc_without": 90.61,
-    "diff": -0.54,
-    "mcnemar_p": 0.20003136851310313,
+    "diff": -0.58,
+    "mcnemar_p": 0.16188140552559763,
     "bootstrap": {
      "a": [
-      85.8,
-      92.9
+      85.79,
+      92.85
      ],
      "b": [
       86.0,
       93.61
      ],
      "diff": [
-      -1.72,
+      -1.83,
       0.71
      ]
     }
@@ -2285,18 +2285,18 @@
      "all": {
       "n": 961,
       "b": 6,
-      "c": 30,
-      "both_right": 917,
+      "c": 31,
+      "both_right": 916,
       "both_wrong": 8,
-      "correct_with": 923,
+      "correct_with": 922,
       "correct_without": 947,
-      "acc_with": 96.05,
+      "acc_with": 95.94,
       "acc_without": 98.54,
-      "diff": -2.5,
-      "mcnemar_p": 6.960169412195683e-05,
+      "diff": -2.6,
+      "mcnemar_p": 4.12575900554657e-05,
       "bootstrap": {
        "a": [
-        93.79,
+        93.66,
         98.36
        ],
        "b": [
@@ -2304,7 +2304,7 @@
         99.57
        ],
        "diff": [
-        -4.56,
+        -4.75,
         -0.24
        ]
       }
@@ -2339,26 +2339,26 @@
      "far": {
       "n": 908,
       "b": 6,
-      "c": 30,
-      "both_right": 864,
+      "c": 31,
+      "both_right": 863,
       "both_wrong": 8,
-      "correct_with": 870,
+      "correct_with": 869,
       "correct_without": 894,
-      "acc_with": 95.81,
+      "acc_with": 95.7,
       "acc_without": 98.46,
-      "diff": -2.64,
-      "mcnemar_p": 6.960169412195683e-05,
+      "diff": -2.75,
+      "mcnemar_p": 4.12575900554657e-05,
       "bootstrap": {
        "a": [
-        93.45,
-        98.28
+        93.3,
+        98.27
        ],
        "b": [
         96.99,
         99.54
        ],
        "diff": [
-        -4.85,
+        -5.07,
         -0.26
        ]
       }
@@ -3113,7 +3113,7 @@
     "predicted": {
      "A": [
       true,
-      false
+      true
      ],
      "B": [
       true,
@@ -12404,7 +12404,7 @@
     "informative": true,
     "predicted": {
      "A": [
-      false,
+      true,
       true
      ],
      "B": [
@@ -14122,7 +14122,7 @@
     "informative": true,
     "predicted": {
      "A": [
-      false,
+      true,
       true
      ],
      "B": [
@@ -24405,7 +24405,7 @@
     "observed": 0,
     "informative": false,
     "predicted": {
-     "A": 0,
+     "A": 1,
      "B": 1
     },
     "naive": 0
@@ -25821,8 +25821,8 @@
     "observed": 0,
     "informative": false,
     "predicted": {
-     "A": 0,
-     "B": 0
+     "A": 1,
+     "B": 1
     },
     "naive": 0
    },
@@ -25953,7 +25953,7 @@
     "observed": 0,
     "informative": false,
     "predicted": {
-     "A": 0,
+     "A": 1,
      "B": 1
     },
     "naive": 0
@@ -29571,7 +29571,7 @@
     "observed": 3,
     "informative": true,
     "predicted": {
-     "A": 2,
+     "A": 3,
      "B": 3
     },
     "naive": 3

@@ -1,16 +1,16 @@
-"""Bonds between residues (issue #7).
+"""Bonds between residues.
 
 The bond list Hydride gets holds inter-residue bonds from three trusted sources:
 
-- the input's declarations: disulfides (input_metadata/disulfides.json, added
-  by the Hydride service) and the other covalent links
-  (input_metadata/covalent_links.json, added here);
+- the input's declarations: disulfides (input_metadata/disulfides.json) and
+  the other covalent links (input_metadata/covalent_links.json), both added
+  by the Hydride service, the links with their bond orders;
 - biotite's CCD polymer links (peptide / nucleotide), which biotite also makes
   across a gap in the chain because residues are renumbered 1..n;
 - a narrow class of crosslinks found by distance: Cys SG or Sec SE bonded to a
   C atom of another non-water residue (e.g. the Cys-Tyr thioether of 1GOF) or
   to the SG / SE of another Cys or Sec (diselenides and Cys-Sec S-Se bonds, e.g.
-  3U5S, issue #20; Cys-Cys disulfides are the disulfide step's).
+  3U5S; Cys-Cys disulfides are the disulfide step's).
 
 Every inter-residue bond between two non-metals is checked against the
 covalent cutoff r_cov(a) + r_cov(b) + COVALENT_TOLERANCE (Cordero 2008 radii,
@@ -18,9 +18,10 @@ metal_protonation.data.COVALENT_RADII); a longer one is dropped, which removes
 the bonds across chain gaps. Declared disulfides keep their own limit,
 MAX_DECLARED_DISULFIDE_DISTANCE. Bonds with a metal are not touched here.
 
-At a declared link or an applied crosslink both link atoms get formal charge 0,
-and a link C with a single terminal O gets a C=O double bond (a peptide
-carbonyl O the depositor named OXT), so Hydride adds no H to them.
+At an applied crosslink both link atoms get formal charge 0, and a link C with
+a single terminal O gets a C=O double bond, so Hydride adds no H to them. The
+charges at declared links are the Hydride service's (amide C-N links and
+Dimorphite-DL charges only).
 
 After the final Hydride run, valence_problems() lists atoms with more bonds
 than their element and charge allow, atoms with fewer (radicals, e.g. an S of
@@ -33,7 +34,7 @@ Atoms are always visited in index order, so the result is deterministic.
 from __future__ import annotations
 
 from pathlib import Path
-from typing import Any, Iterable
+from typing import Any, Callable, Iterable
 
 import numpy as np
 import biotite.structure as struc
@@ -43,13 +44,8 @@ from hydra_workflow.services.histidine_tautomers import (
     HISTIDINE_RESIDUE_NAMES,
     RING_ATOM_NAMES,
 )
-from hydra_workflow.services.input_metadata import (
-    covalent_links_path,
-    disulfides_path,
-    is_non_metal_element,
-    load_covalent_links,
-    load_disulfides,
-)
+from hydra_workflow.output_layout import disulfides_path
+from hydra_workflow.services.input_metadata import is_non_metal_element, load_disulfides
 from hydra_workflow.services.logger_services import logger
 from hydra_workflow.services.metal_protonation.data import COVALENT_RADII, METAL_CLASS
 
@@ -176,72 +172,6 @@ def filter_interresidue_bonds(
     return int(drop.sum())
 
 
-def add_declared_links(
-    atoms: Any,
-    identity: Any,
-    output_dir: str | Path,
-    stage: str,
-) -> list[tuple[int, int]]:
-    """Add the covalent links of input_metadata/covalent_links.json to the bond
-    list (single bonds; an existing bond keeps its type), matched by original
-    atom identity. A pair with an atom that is not found, or longer than
-    covalent_cutoff(), is skipped and logged. Returns the atom index pairs."""
-
-    links = load_covalent_links(covalent_links_path(output_dir))
-    if not links:
-        return []
-
-    elements = _upper(atoms.element)
-    atom_by_identity: dict[tuple[str, int, str, str], int] = {}
-    for index in range(atoms.array_length()):
-        if elements[index] in HYDROGEN_ELEMENTS:
-            continue
-        atom_by_identity.setdefault(
-            (*identity.residue(index), str(atoms.atom_name[index]).strip()), index
-        )
-
-    if atoms.bonds is None:
-        atoms.bonds = BondList(atoms.array_length())
-    existing = _bond_pairs(atoms)
-
-    pairs: list[tuple[int, int]] = []
-    for conn_type, atom_1_identity, atom_2_identity in links:
-        atom_1 = atom_by_identity.get((*atom_1_identity[:3], atom_1_identity[4]))
-        atom_2 = atom_by_identity.get((*atom_2_identity[:3], atom_2_identity[4]))
-        described = (
-            f"{_identity_text(atom_1_identity)} - {_identity_text(atom_2_identity)} ({conn_type})"
-        )
-        if atom_1 is None or atom_2 is None or atom_1 == atom_2:
-            logger.add(
-                f"Declared covalent link {described} skipped: atom not found",
-                level="WARNING",
-                stage=stage,
-            )
-            continue
-        distance = _distance(atoms, atom_1, atom_2)
-        cutoff = covalent_cutoff(elements[atom_1], elements[atom_2])
-        if cutoff is None or distance > cutoff:
-            logger.add(
-                f"Declared covalent link {described} ignored: distance {distance:.2f} A "
-                + (f"is longer than {cutoff:.2f} A" if cutoff is not None else "involves a metal"),
-                level="WARNING",
-                stage=stage,
-                distance=round(distance, 3),
-            )
-            continue
-        pair = (min(atom_1, atom_2), max(atom_1, atom_2))
-        _add_single_bond(atoms, pair, existing)
-        pairs.append(pair)
-
-    logger.add(
-        "Declared covalent links added to the bond list",
-        stage=stage,
-        declared_link_count=len(links),
-        applied_link_count=len(pairs),
-    )
-    return pairs
-
-
 def _add_single_bond(atoms: Any, pair: tuple[int, int], existing: set[tuple[int, int]]) -> None:
     """Add a single bond, or make an existing bond of unknown order (a PDB CONECT
     record read back) single: Hydride ignores atoms with an undefined bond type."""
@@ -277,11 +207,6 @@ def _is_crosslink(
     ):
         return False
     return distance <= covalent_cutoff(elements[sulfur], elements[partner], CROSSLINK_TOLERANCE)
-
-
-def _identity_text(atom_identity: tuple[str, int, str, str, str]) -> str:
-    chain, number, ins_code, comp_id, atom_name = atom_identity
-    return f"{chain}/{comp_id} {number}{ins_code}/{atom_name}"
 
 
 def apply_crosslinks(
@@ -470,24 +395,26 @@ def prepare_interresidue_bonds(
     output_dir: str | Path,
     water_residue_names: Iterable[str],
     stage: str,
+    add_declared_links: Callable[[], int] | None = None,
 ) -> None:
     """The inter-residue bond steps both Hydride stages run before Hydride:
-    drop gap and over-long bonds, add the declared links and the Cys/Sec
-    crosslinks, then fix charges and bond orders at those links. Undeclared
-    contacts are warned about in the final stage only (it also runs in
-    recompute), so they are not logged twice."""
+    drop gap and over-long bonds, add the declared links (add_declared_links,
+    the Hydride service's adder; returns the number of links found), add the
+    Cys/Sec crosslinks, then fix charges and bond orders at the crosslinks.
+    Undeclared contacts are warned about in the final stage only (it also runs
+    in recompute), so they are not logged twice."""
 
     dropped = filter_interresidue_bonds(atoms, identity, output_dir, stage)
-    links = add_declared_links(atoms, identity, output_dir, stage)
+    declared = add_declared_links() if add_declared_links is not None else 0
     crosslinks = apply_crosslinks(
         atoms, identity, water_residue_names, stage, warn_contacts=stage == "final"
     )
-    changed = apply_link_chemistry(atoms, charges, links + crosslinks, identity, stage)
+    changed = apply_link_chemistry(atoms, charges, crosslinks, identity, stage)
     logger.add(
         "Inter-residue bonds prepared",
         stage=stage,
         dropped_bond_count=dropped,
-        declared_link_count=len(links),
+        declared_link_count=declared,
         crosslink_count=len(crosslinks),
         link_charge_change_count=changed,
     )

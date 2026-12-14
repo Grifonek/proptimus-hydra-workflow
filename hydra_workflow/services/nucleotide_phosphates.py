@@ -1,4 +1,4 @@
-"""Formal charges of nucleotide phosphates (issues GitLab #3, #34).
+"""Formal charges of nucleotide phosphates.
 
 A nucleotide is a residue with a standard nucleotide name or a DNA/RNA link type in the
 CCD (biotite's bundled CCD; the pinned SDF file has no types), so modified nucleotides

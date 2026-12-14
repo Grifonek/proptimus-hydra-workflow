@@ -1,4 +1,4 @@
-"""PDBFixer templates for nonstandard residues, built offline from the pinned CCD (issue #26).
+"""PDBFixer templates for nonstandard residues, built offline from the pinned CCD.
 
 PDBFixer completes a residue only from a registered template. Standard residues have
 built-in ones; every other residue name gets one here:
@@ -47,6 +47,7 @@ from typing import Any, Iterable
 import numpy as np
 
 from hydra_workflow.services.ccd_records import ccd_records, normalize_ccd_name
+from hydra_workflow.services.input_metadata import is_non_metal_element
 from hydra_workflow.services.logger_services import logger
 
 
@@ -109,17 +110,12 @@ def _biotite_ccd_entry(
     return names, symbols, leaving, bonds
 
 
-def ccd_template(name: str, record: str) -> tuple[tuple[Any, Any, list[bool]] | None, str]:
-    """PDBFixer template (topology, positions, terminal flags) of a residue, and the reason
-    when there is none. Geometry, elements and bonds from the SDF record, atom names and
-    leaving flags from biotite's CCD when both describe the same atoms and bonds."""
-
-    from openmm import Vec3, app, unit
-
-    graph = sdf_record_graph(record)
-    if graph is None:
-        return None, "the CCD SDF record cannot be read"
-    elements, coordinates, sdf_bonds = graph
+def sdf_atom_names(
+    name: str, elements: list[str], sdf_bonds: set[frozenset[int]]
+) -> tuple[tuple[list[str], list[bool]] | None, str]:
+    """(atom names, leaving flags) of the atoms of a CCD SDF record, in record order, and
+    the reason when there are none: from biotite's CCD, only when it has the same atoms in
+    the same order (elements) and the same bonds as the record."""
 
     named = _biotite_ccd_entry(name)
     if named is None:
@@ -132,6 +128,25 @@ def ccd_template(name: str, record: str) -> tuple[tuple[Any, Any, list[bool]] | 
         return None, "biotite's CCD entry has duplicate or unknown atom names"
     if {frozenset((index[a], index[b])) for a, b in named_bonds} != sdf_bonds:
         return None, "the bonds of the CCD SDF record and of biotite's CCD differ"
+    return (names, leaving), ""
+
+
+def ccd_template(name: str, record: str) -> tuple[tuple[Any, Any, list[bool]] | None, str]:
+    """PDBFixer template (topology, positions, terminal flags) of a residue, and the reason
+    when there is none. Geometry, elements and bonds from the SDF record, atom names and
+    leaving flags from biotite's CCD when both describe the same atoms and bonds."""
+
+    from openmm import Vec3, app, unit
+
+    graph = sdf_record_graph(record)
+    if graph is None:
+        return None, "the CCD SDF record cannot be read"
+    elements, coordinates, sdf_bonds = graph
+
+    named, reason = sdf_atom_names(name, elements, sdf_bonds)
+    if named is None:
+        return None, reason
+    names, leaving = named
 
     try:
         element_objects = [app.Element.getBySymbol(symbol.capitalize()) for symbol in elements]
@@ -193,12 +208,13 @@ def register_ccd_templates(fixer: Any, ccd_path: str) -> set[str]:
 
 
 def linked_atoms_of_declared_links(
-    fixer: Any, links: Iterable[tuple[str, tuple, tuple]]
+    fixer: Any, links: Iterable[tuple[tuple, tuple, str]] | None
 ) -> set[tuple[Any, str]]:
     """(OpenMM residue, atom name) of both atoms of every declared covalent link
-    (input_metadata.load_covalent_links), matched by author chain, auth_seq_id,
-    insertion code and residue name. PDBFixer runs before renumbering, so the OpenMM
-    residue identities are the original ones."""
+    (input_metadata.load_covalent_links; None: no file), matched by author chain,
+    auth_seq_id, insertion code and residue name. PDBFixer runs before renumbering, so
+    the OpenMM residue identities are the original ones. A link whose atoms are not
+    both present non-metals (a metal partner: a coordination bond) is left out."""
 
     residues: dict[tuple[str, int, str, str], list[Any]] = defaultdict(list)
     for residue in fixer.topology.residues():
@@ -209,9 +225,21 @@ def linked_atoms_of_declared_links(
         key = (str(residue.chain.id).strip(), seq_id, (residue.insertionCode or "").strip(), residue.name)
         residues[key].append(residue)
 
+    def element(atom: tuple) -> str | None:
+        """element of the first atom of that identity, None when there is none"""
+
+        chain, seq_id, ins_code, comp_id, atom_name = atom
+        for residue in residues.get((chain, seq_id, ins_code, comp_id), ()):
+            for residue_atom in residue.atoms():
+                if residue_atom.name == atom_name:
+                    return residue_atom.element.symbol.upper() if residue_atom.element else None
+        return None
+
     linked = set()
-    for _, atom_1, atom_2 in links:
+    for atom_1, atom_2, _order in links or ():
         if atom_1[:4] == atom_2[:4]:
+            continue
+        if not (is_non_metal_element(element(atom_1)) and is_non_metal_element(element(atom_2))):
             continue
         for chain, seq_id, ins_code, comp_id, atom_name in (atom_1, atom_2):
             for residue in residues.get((chain, seq_id, ins_code, comp_id), ()):

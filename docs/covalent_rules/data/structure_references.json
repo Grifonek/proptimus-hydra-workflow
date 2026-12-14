@@ -1,0 +1,652 @@
+{
+ "2QXI": {
+  "authors": "Debela M, Hess P, Magdolen V, Schechter NM, Steiner T, Huber R, Bode W, Goettig P",
+  "year": 2007,
+  "title": "Chymotryptic specificity determinants in the 1.0 Å structure of the zinc-inhibited human tissue kallikrein 7",
+  "source": "Proceedings of the National Academy of Sciences",
+  "volume": "104",
+  "pages": "16086-16091",
+  "doi": "10.1073/pnas.0707811104",
+  "rcsb_title": "Chymotryptic specificity determinants in the 1.0 A structure of the zinc-inhibited human tissue kallikrein 7."
+ },
+ "3I03": {
+  "authors": "Fernandes CAH, Marchi-Salvador DP, Salvador GM, Silva MCO, Costa TR, Soares AM, Fontes MRM",
+  "year": 2010,
+  "title": "Comparison between apo and complexed structures of bothropstoxin-I reveals the role of Lys122 and Ca2+-binding loop region for the catalytically inactive Lys49-PLA2s",
+  "source": "Journal of Structural Biology",
+  "volume": "171",
+  "pages": "31-43",
+  "doi": "10.1016/j.jsb.2010.03.019",
+  "rcsb_title": "Comparison between apo and complexed structures of bothropstoxin-I reveals the role of Lys122 and Ca(2+)-binding loop region for the catalytically inactive Lys49-PLA(2)s."
+ },
+ "1CXP": {
+  "authors": "Fiedler TJ, Davey CA, Fenna RE",
+  "year": 2000,
+  "title": "X-ray Crystal Structure and Characterization of Halide-binding Sites of Human Myeloperoxidase at 1.8 Å Resolution",
+  "source": "Journal of Biological Chemistry",
+  "volume": "275",
+  "pages": "11964-11971",
+  "doi": "10.1074/jbc.275.16.11964",
+  "rcsb_title": "X-ray crystal structure and characterization of halide-binding sites of human myeloperoxidase at 1.8 A resolution."
+ },
+ "6Y7A": {
+  "authors": "Wilhelm J, Kühn S, Tarnawski M, Gotthard G, Tünnermann J, Tänzer T, Karpenko J, Mertes N, Xue L, Uhrig U, Reinstein J, Hiblot J, Johnsson K",
+  "year": 2021,
+  "title": "Kinetic and Structural Characterization of the Self-Labeling Protein Tags HaloTag7, SNAP-tag, and CLIP-tag",
+  "source": "Biochemistry",
+  "volume": "60",
+  "pages": "2560-2575",
+  "doi": "10.1021/acs.biochem.1c00258",
+  "rcsb_title": "Kinetic and Structural Characterization of the Self-Labeling Protein Tags HaloTag7, SNAP-tag, and CLIP-tag."
+ },
+ "1EXP": {
+  "authors": "White A, Tull D, Johns K, Withers SG, Rose DR",
+  "year": 1996,
+  "title": "Crystallographic observation of a covalent catalytic intermediate in a β-glycosidase",
+  "source": "Nature Structural Biology",
+  "volume": "3",
+  "pages": "149-154",
+  "doi": "10.1038/nsb0296-149",
+  "rcsb_title": "Crystallographic observation of a covalent catalytic intermediate in a beta-glycosidase."
+ },
+ "1C3W": {
+  "authors": "Luecke H, Schobert B, Richter HT, Cartailler JP, Lanyi JK",
+  "year": 1999,
+  "title": "Structure of bacteriorhodopsin at 1.55 Å resolution",
+  "source": "Journal of Molecular Biology",
+  "volume": "291",
+  "pages": "899-911",
+  "doi": "10.1006/jmbi.1999.3027",
+  "rcsb_title": "Structure of bacteriorhodopsin at 1.55 A resolution."
+ },
+ "2W8T": {
+  "authors": "Raman MCC, Johnson KA, Yard BA, Lowther J, Carter LG, Naismith JH, Campopiano DJ",
+  "year": 2009,
+  "title": "The External Aldimine Form of Serine Palmitoyltransferase",
+  "source": "Journal of Biological Chemistry",
+  "volume": "284",
+  "pages": "17328-17339",
+  "doi": "10.1074/jbc.m109.008680",
+  "rcsb_title": "The External-Aldimine Form of Serine Palmitoyltranserase; Structural, Kinetic and Spectroscopic Analysis of the Wild-Type Enzyme and Hsan1 Mutant Mimics."
+ },
+ "9SYN": {
+  "authors": "Vögtle M, Sellner H, Chapeau E, Furet P, Salem B, Le Douget M, Bordas V, Groell JM, Le Goff AL, Rouzet C, Wietlisbach T, Zimmermann T, McKenna J, Brocklehurst CE, Chène P, Wartmann M, Scheufler C, Kallen J, de Kanter R, Harlfinger S, Zécri F, Schmelzle T, Soldermann N",
+  "year": 2026,
+  "title": "Discovery of Clinical Candidate IAG933, a Potent YAP-TEAD PPI Disrupter",
+  "source": "Journal of Medicinal Chemistry",
+  "volume": "69",
+  "pages": "7782-7816",
+  "doi": "10.1021/acs.jmedchem.5c03009",
+  "rcsb_title": "Discovery of Clinical Candidate IAG933, a Potent YAP-TEAD PPI Disrupter."
+ },
+ "6H5G": {
+  "authors": "Maneiro M, Lence E, Sanz-Gaitero M, Otero JM, van Raaij MJ, Thompson P, Hawkins AR, González-Bello C",
+  "year": 2019,
+  "title": "Hydroxylammonium derivatives for selective active-site lysine modification in the anti-virulence bacterial target DHQ1 enzyme",
+  "source": "Organic Chemistry Frontiers",
+  "volume": "6",
+  "pages": "3127-3135",
+  "doi": "10.1039/c9qo00453j",
+  "rcsb_title": "Hydroxylammonium Derivatives for Selective Active-site Lysine Modification in the Anti-virulence Bacterial Target DHQ1 Enzyme."
+ },
+ "5INH": {
+  "authors": "Lanier M, Cole DC, Istratiy Y, Klein MG, Schwartz PA, Tjhen R, Jennings A, Hixon MS",
+  "year": 2017,
+  "title": "Repurposing Suzuki Coupling Reagents as a Directed Fragment Library Targeting Serine Hydrolases and Related Enzymes",
+  "source": "Journal of Medicinal Chemistry",
+  "volume": "60",
+  "pages": "5209-5215",
+  "doi": "10.1021/acs.jmedchem.6b01224",
+  "rcsb_title": "Repurposing Suzuki Coupling Reagents as a Directed Fragment Library Targeting Serine Hydrolases and Related Enzymes."
+ },
+ "8AFB": {
+  "authors": "Bröker J, Waterson AG, Smethurst C, Kessler D, Böttcher J, Mayer M, Gmaschitz G, Phan J, Little A, Abbott JR, Sun Q, Gmachl M, Rudolph D, Arnhof H, Rumpel K, Savarese F, Gerstberger T, Mischerikow N, Treu M, Herdeis L, Wunberg T, Gollner A, Weinstabl H, Mantoulidis A, Krämer O, McConnell DB, W. Fesik S",
+  "year": 2022,
+  "title": "Fragment Optimization of Reversible Binding to the Switch II Pocket on KRAS Leads to a Potent, In Vivo Active KRAS G12C Inhibitor",
+  "source": "Journal of Medicinal Chemistry",
+  "volume": "65",
+  "pages": "14614-14629",
+  "doi": "10.1021/acs.jmedchem.2c01120",
+  "rcsb_title": "Fragment Optimization of Reversible Binding to the Switch II Pocket on KRAS Leads to a Potent, In Vivo Active KRAS G12C Inhibitor."
+ },
+ "1WVF": {
+  "authors": "Cunane LM, Chen Zw, McIntire WS, Mathews FS",
+  "year": 2005,
+  "title": "p-Cresol Methylhydroxylase: Alteration of the Structure of the Flavoprotein Subunit upon Its Binding to the Cytochrome Subunit",
+  "source": "Biochemistry",
+  "volume": "44",
+  "pages": "2963-2973",
+  "doi": "10.1021/bi048020r",
+  "rcsb_title": "p-Cresol Methylhydroxylase: Alteration of the Structure of the Flavoprotein Subunit upon Its Binding to the Cytochrome Subunit"
+ },
+ "3KAN": {
+  "authors": "Rajasekaran D, Zierow S, Syed M, Bucala R, Bhandari V, Lolis EJ",
+  "year": 2014,
+  "title": "Targeting distinct tautomerase sites of D‐DT and MIF with a single molecule for inhibition of neutrophil lung recruitment",
+  "source": "The FASEB Journal",
+  "volume": "28",
+  "pages": "4961-4971",
+  "doi": "10.1096/fj.14-256636",
+  "rcsb_title": "Targeting distinct tautomerase sites of D-DT and MIF with a single molecule for inhibition of neutrophil lung recruitment."
+ },
+ "5A93": {
+  "authors": "Vandavasi VG, Weiss KL, Cooper JB, Erskine PT, Tomanicek SJ, Ostermann A, Schrader TE, Ginell SL, Coates L",
+  "year": 2016,
+  "title": "Exploring the Mechanism of β-Lactam Ring Protonation in the Class A β-lactamase Acylation Mechanism Using Neutron and X-ray Crystallography",
+  "source": "Journal of Medicinal Chemistry",
+  "volume": "59",
+  "pages": "474-479",
+  "doi": "10.1021/acs.jmedchem.5b01215",
+  "rcsb_title": "Exploring the Mechanism of Beta-Lactam Ring Protonation in the Class a Beta-Lactamase Acylation Mechanism Using Neutron and X-Ray Crystallography."
+ },
+ "5KSC": {
+  "authors": "Vandavasi VG, Langan PS, Weiss KL, Parks JM, Cooper JB, Ginell SL, Coates L",
+  "year": 2017,
+  "title": "Active-Site Protonation States in an Acyl-Enzyme Intermediate of a Class A β-Lactamase with a Monobactam Substrate",
+  "source": "Antimicrobial Agents and Chemotherapy",
+  "volume": "61",
+  "pages": "e01636-16",
+  "doi": "10.1128/aac.01636-16",
+  "rcsb_title": "Active-Site Protonation States in an Acyl-Enzyme Intermediate of a Class A beta-Lactamase with a Monobactam Substrate."
+ },
+ "4BD1": {
+  "authors": "Tomanicek SJ, Standaert RF, Weiss KL, Ostermann A, Schrader TE, Ng JD, Coates L",
+  "year": 2013,
+  "title": "Neutron and X-ray Crystal Structures of a Perdeuterated Enzyme Inhibitor Complex Reveal the Catalytic Proton Network of the Toho-1 β-Lactamase for the Acylation Reaction",
+  "source": "Journal of Biological Chemistry",
+  "volume": "288",
+  "pages": "4715-4722",
+  "doi": "10.1074/jbc.m112.436238",
+  "rcsb_title": "Neutron and X-Ray Crystal Structures of a Perdeuterated Enzyme Inhibitor Complex Reveal the Catalytic Proton Network of the Toho-1 Beta-Lactamase for the Acylation Reaction."
+ },
+ "3HGN": {
+  "authors": "Tamada T, Kinoshita T, Kurihara K, Adachi M, Ohhara T, Imai K, Kuroki R, Tada T",
+  "year": 2009,
+  "title": "Combined High-Resolution Neutron and X-ray Analysis of Inhibited Elastase Confirms the Active-Site Oxyanion Hole but Rules against a Low-Barrier Hydrogen Bond",
+  "source": "Journal of the American Chemical Society",
+  "volume": "131",
+  "pages": "11033-11040",
+  "doi": "10.1021/ja9028846",
+  "rcsb_title": "Combined High-Resolution Neutron and X-ray Analysis of Inhibited Elastase Confirms the Active-Site Oxyanion Hole but Rules against a Low-Barrier Hydrogen Bond"
+ },
+ "2ZOI": {
+  "authors": "Yamaguchi S, Kamikubo H, Kurihara K, Kuroki R, Niimura N, Shimizu N, Yamazaki Y, Kataoka M",
+  "year": 2009,
+  "title": "Low-barrier hydrogen bond in photoactive yellow protein",
+  "source": "Proceedings of the National Academy of Sciences",
+  "volume": "106",
+  "pages": "440-444",
+  "doi": "10.1073/pnas.0811882106",
+  "rcsb_title": "Low-barrier hydrogen bond in photoactive yellow protein"
+ },
+ "7TDU": {
+  "authors": "Kneller DW, Li H, Phillips G, Weiss KL, Zhang Q, Arnould MA, Jonsson CB, Surendranathan S, Parvathareddy J, Blakeley MP, Coates L, Louis JM, Bonnesen PV, Kovalevsky A",
+  "year": 2022,
+  "title": "Covalent narlaprevir- and boceprevir-derived hybrid inhibitors of SARS-CoV-2 main protease",
+  "source": "Nature Communications",
+  "volume": "13",
+  "pages": "2268",
+  "doi": "10.1038/s41467-022-29915-z",
+  "rcsb_title": "Covalent narlaprevir- and boceprevir-derived hybrid inhibitors of SARS-CoV-2 main protease"
+ },
+ "7LB7": {
+  "authors": "Kneller DW, Phillips G, Weiss KL, Zhang Q, Coates L, Kovalevsky A",
+  "year": 2021,
+  "title": "Direct Observation of Protonation State Modulation in SARS-CoV-2 Main Protease upon Inhibitor Binding with Neutron Crystallography",
+  "source": "Journal of Medicinal Chemistry",
+  "volume": "64",
+  "pages": "4991-5000",
+  "doi": "10.1021/acs.jmedchem.1c00058",
+  "rcsb_title": "Direct Observation of Protonation State Modulation in SARS-CoV-2 Main Protease upon Inhibitor Binding with Neutron Crystallography."
+ },
+ "1H2Y": {
+  "authors": "Szeltner Z, Rea D, Renner V, Fülöp V, Polgár L",
+  "year": 2002,
+  "title": "Electrostatic Effects and Binding Determinants in the Catalysis of Prolyl Oligopeptidase",
+  "source": "Journal of Biological Chemistry",
+  "volume": "277",
+  "pages": "42613-42622",
+  "doi": "10.1074/jbc.m208043200",
+  "rcsb_title": "Electrostatic Effects and Binding Determinants in the Catalysis of Prolyl Oligopeptidase: Site Specific Mutagenesis at the Oxyanion Binding Site"
+ },
+ "1J0P": {
+  "authors": "Ozawa K, Takayama Y, Yasukawa F, Ohmura T, Cusanovich MA, Tomimoto Y, Ogata H, Higuchi Y, Akutsu H",
+  "year": 2003,
+  "title": "Role of the Aromatic Ring of Tyr43 in Tetraheme Cytochrome c3 from Desulfovibrio vulgaris Miyazaki F",
+  "source": "Biophysical Journal",
+  "volume": "85",
+  "pages": "3367-3374",
+  "doi": "10.1016/s0006-3495(03)74756-0",
+  "rcsb_title": "Role of the aromatic ring of Tyr43 in tetraheme cytochrome c(3) from Desulfovibrio vulgaris Miyazaki F."
+ },
+ "1M1Q": {
+  "authors": "Leys D, Meyer TE, Tsapin AS, Nealson KH, Cusanovich MA, Van Beeumen JJ",
+  "year": 2002,
+  "title": "Crystal Structures at Atomic Resolution Reveal the Novel Concept of “Electron-harvesting” as a Role for the Small Tetraheme Cytochrome c",
+  "source": "Journal of Biological Chemistry",
+  "volume": "277",
+  "pages": "35703-35711",
+  "doi": "10.1074/jbc.m203866200",
+  "rcsb_title": "Crystal structures at atomic resolution reveal the novel concept of 'electron-harvesting' as a role for the small tetraheme cytochrome c"
+ },
+ "1ONG": {
+  "authors": "Nukaga M, Abe T, Venkatesan AM, Mansour TS, Bonomo RA, Knox JR",
+  "year": 2003,
+  "title": "Inhibition of Class A and Class C β-Lactamases by Penems: Crystallographic Structures of a Novel 1,4-Thiazepine Intermediate",
+  "source": "Biochemistry",
+  "volume": "42",
+  "pages": "13152-13159",
+  "doi": "10.1021/bi034986b",
+  "rcsb_title": "Inhibition of Class A and Class C Beta-Lactamases by Penems: Crystallographic Structures of a Novel 1,4-Thiazepine Intermediate"
+ },
+ "1W3T": {
+  "authors": "Theodossis A, Walden H, Westwick EJ, Connaris H, Lamble HJ, Hough DW, Danson MJ, Taylor GL",
+  "year": 2004,
+  "title": "The Structural Basis for Substrate Promiscuity in 2-Keto-3-deoxygluconate Aldolase from the Entner-Doudoroff Pathway in Sulfolobus solfataricus",
+  "source": "Journal of Biological Chemistry",
+  "volume": "279",
+  "pages": "43886-43892",
+  "doi": "10.1074/jbc.m407702200",
+  "rcsb_title": "The structural basis for substrate promiscuity in 2-keto-3-deoxygluconate aldolase from the Entner-Doudoroff pathway in Sulfolobus solfataricus."
+ },
+ "2B5Z": {
+  "authors": "López-Jaramillo FJ, Pérez-Banderas F, Hernández-Mateo F, Santoyo-González F",
+  "year": 2005,
+  "title": "Production, crystallization and X-ray characterization of chemically glycosylated hen egg-white lysozyme",
+  "source": "Acta Crystallographica Section F Structural Biology and Crystallization Communications",
+  "volume": "61",
+  "pages": "435-438",
+  "doi": "10.1107/s1744309105008869",
+  "rcsb_title": "Production, crystallization and X-ray characterization of chemically glycosylated hen egg-white lysozyme."
+ },
+ "2EWI": {
+  "authors": "Higuchi, Y., Komori, H., Morita, K.",
+  "year": null,
+  "title": "The F20Y mutant of tetraheme cytochrome c3 from Desulfovibrio Vulgaris",
+  "source": "To be published",
+  "volume": "",
+  "pages": "",
+  "doi": "",
+  "rcsb_title": "The F20Y mutant of tetraheme cytochrome c3 from Desulfovibrio Vulgaris"
+ },
+ "2F5V": {
+  "authors": "Bannwarth M, Heckmann-Pohl D, Bastian S, Giffhorn F, Schulz GE",
+  "year": 2006,
+  "title": "Reaction Geometry and Thermostable Variant of Pyranose 2-Oxidase from the White-Rot Fungus Peniophora sp.",
+  "source": "Biochemistry",
+  "volume": "45",
+  "pages": "6587-6595",
+  "doi": "10.1021/bi052465d",
+  "rcsb_title": "Reaction Geometry and Thermostable Variant of Pyranose 2-Oxidase from the White-Rot Fungus Peniophora sp."
+ },
+ "2GZ5": {
+  "authors": "Addlagatta A, Matthews BW",
+  "year": 2006,
+  "title": "Structure of the angiogenesis inhibitor ovalicin bound to its noncognate target, human Type 1 methionine aminopeptidase",
+  "source": "Protein Science",
+  "volume": "15",
+  "pages": "1842-1848",
+  "doi": "10.1110/ps.062278006",
+  "rcsb_title": "Structure of the angiogenesis inhibitor ovalicin bound to its noncognate target, human Type 1 methionine aminopeptidase."
+ },
+ "2VFR": {
+  "authors": "Forneris F, Heuts DPHM, Delvecchio M, Rovida S, Fraaije MW, Mattevi A",
+  "year": 2008,
+  "title": "Structural Analysis of the Catalytic Mechanism and Stereoselectivity in Streptomyces coelicolor Alditol Oxidase",
+  "source": "Biochemistry",
+  "volume": "47",
+  "pages": "978-985",
+  "doi": "10.1021/bi701886t",
+  "rcsb_title": "Structural Analysis of the Catalytic Mechanism and Stereoselectivity in Streptomyces Coelicolor Alditol Oxidase."
+ },
+ "2X5X": {
+  "authors": "Wakadkar S, Hermawan S, Jendrossek D, Papageorgiou AC",
+  "year": 2010,
+  "title": "The structure of PhaZ7 at atomic (1.2 Å) resolution reveals details of the active site and suggests a substrate-binding mode",
+  "source": "Acta Crystallographica Section F Structural Biology and Crystallization Communications",
+  "volume": "66",
+  "pages": "648-654",
+  "doi": "10.1107/s174430911001434x",
+  "rcsb_title": "The structure of PhaZ7 at atomic (1.2 A) resolution reveals details of the active site and suggests a substrate-binding mode."
+ },
+ "2ZQA": {
+  "authors": "Nitanai, Y., Shimamura, T., Uchiyama, T., Ishii, Y., Takehira, M., Yutan, K., Matsuzawa, H., Miyano, M.",
+  "year": null,
+  "title": "Structural Basis of Extend Spectrum Beta-Lactamase in Correlation of Enzymatic Kinetics and Thermal Stability of Acyl-Intermediates",
+  "source": "To be published",
+  "volume": "",
+  "pages": "",
+  "doi": "",
+  "rcsb_title": "Structural Basis of Extend Spectrum Beta-Lactamase in Correlation of Enzymatic Kinetics and Thermal Stability of Acyl-Intermediates"
+ },
+ "3CU4": {
+  "authors": "Pokkuluri PR, Londer YY, Wood SJ, Duke NEC, Morgado L, Salgueiro CA, Schiffer M",
+  "year": 2009,
+  "title": "Outer membrane cytochrome c, OmcF, from Geobacter sulfurreducens: High structural similarity to an algal cytochrome c6",
+  "source": "Proteins: Structure, Function, and Bioinformatics",
+  "volume": "74",
+  "pages": "266-270",
+  "doi": "10.1002/prot.22260",
+  "rcsb_title": "Outer membrane cytochrome c, OmcF, from Geobacter sulfurreducens: High structural similarity to an algal cytochrome c(6)."
+ },
+ "3DR0": {
+  "authors": "Bialek W, Krzywda S, Jaskolski M, Szczepaniak A",
+  "year": 2009,
+  "title": "Atomic‐resolution structure of reduced cyanobacterial cytochrome c6 with an unusual sequence insertion",
+  "source": "The FEBS Journal",
+  "volume": "276",
+  "pages": "4426-4436",
+  "doi": "10.1111/j.1742-4658.2009.07150.x",
+  "rcsb_title": "Atomic-resolution structure of reduced cyanobacterial cytochrome c6 with an unusual sequence insertion"
+ },
+ "3FDY": {
+  "authors": "Spadiut O, Radakovits K, Pisanelli I, Salaheddin C, Yamabhai M, Tan T, Divne C, Haltrich D",
+  "year": 2009,
+  "title": "A thermostable triple mutant of pyranose 2‐oxidase from Trametes multicolor with improved properties for biotechnological applications",
+  "source": "Biotechnology Journal",
+  "volume": "4",
+  "pages": "525-534",
+  "doi": "10.1002/biot.200800260",
+  "rcsb_title": "A thermostable triple mutant of pyranose 2-oxidase from Trametes multicolor with improved properties for biotechnological applications"
+ },
+ "3FW9": {
+  "authors": "Winkler, A., Motz, K., Riedl, S., Puhl, M., Macheroux, P., Gruber, K.",
+  "year": null,
+  "title": "Structural roles of biocovalent flaninylation in berberine bridge enzyme",
+  "source": "To be published",
+  "volume": "",
+  "pages": "",
+  "doi": "",
+  "rcsb_title": "Structural roles of biocovalent flaninylation in berberine bridge enzyme"
+ },
+ "3I06": {
+  "authors": "Mott BT, Ferreira RS, Simeonov A, Jadhav A, Ang KKH, Leister W, Shen M, Silveira JT, Doyle PS, Arkin MR, McKerrow JH, Inglese J, Austin CP, Thomas CJ, Shoichet BK, Maloney DJ",
+  "year": 2010,
+  "title": "Identification and Optimization of Inhibitors of Trypanosomal Cysteine Proteases: Cruzain, Rhodesain, and TbCatB",
+  "source": "Journal of Medicinal Chemistry",
+  "volume": "53",
+  "pages": "52-60",
+  "doi": "10.1021/jm901069a",
+  "rcsb_title": "Identification and optimization of inhibitors of trypanosomal cysteine proteases: cruzain, rhodesain, and TbCatB."
+ },
+ "3KWZ": {
+  "authors": "Rankovic Z, Cai J, Kerr J, Fradera X, Robinson J, Mistry A, Hamilton E, McGarry G, Andrews F, Caulfield W, Cumming I, Dempster M, Waller J, Scullion P, Martin I, Mitchell A, Long C, Baugh M, Westwood P, Kinghorn E, Bruin J, Hamilton W, Uitdehaag J, Zeeland Mv, Potin D, Saniere L, Fouquet A, Chevallier F, Deronzier H, Dorleans C, Nicolai E",
+  "year": 2010,
+  "title": "Design and optimization of a series of novel 2-cyano-pyrimidines as cathepsin K inhibitors",
+  "source": "Bioorganic & Medicinal Chemistry Letters",
+  "volume": "20",
+  "pages": "1524-1527",
+  "doi": "10.1016/j.bmcl.2010.01.100",
+  "rcsb_title": "Design and optimization of a series of novel 2-cyano-pyrimidines as cathepsin K inhibitors"
+ },
+ "3NDE": {
+  "authors": "Tremblay, L.W., Blanchard, J.S.",
+  "year": null,
+  "title": "BlaC-E166A covalently bound with cephalosporins and penicillins",
+  "source": "To be published",
+  "volume": "",
+  "pages": "",
+  "doi": "",
+  "rcsb_title": "BlaC-E166A covalently bound with cephalosporins and penicillins"
+ },
+ "3OVX": {
+  "authors": "Cai J, Robinson J, Belshaw S, Everett K, Fradera X, van Zeeland M, van Berkom L, van Rijnsbergen P, Popplestone L, Baugh M, Dempster M, Bruin J, Hamilton W, Kinghorn E, Westwood P, Kerr J, Rankovic Z, Arbuckle W, Bennett DJ, Jones PS, Long C, Martin I, Uitdehaag JCM, Meulemans T",
+  "year": 2010,
+  "title": "Trifluoromethylphenyl as P2 for ketoamide-based cathepsin S inhibitors",
+  "source": "Bioorganic & Medicinal Chemistry Letters",
+  "volume": "20",
+  "pages": "6890-6894",
+  "doi": "10.1016/j.bmcl.2010.10.012",
+  "rcsb_title": "Trifluoromethylphenyl as P2 for ketoamide-based cathepsin S inhibitors."
+ },
+ "3VYP": {
+  "authors": "Li WJ, Li DF, Hu YL, Zhang XE, Bi LJ, Wang DC",
+  "year": 2013,
+  "title": "Crystal structure of L,D-transpeptidase LdtMt2 in complex with meropenem reveals the mechanism of carbapenem against Mycobacterium tuberculosis",
+  "source": "Cell Research",
+  "volume": "23",
+  "pages": "728-731",
+  "doi": "10.1038/cr.2013.53",
+  "rcsb_title": "Crystal structure of L,D-transpeptidase LdtMt2 in complex with meropenem reveals the mechanism of carbapenem against Mycobacterium tuberculosis"
+ },
+ "3ZTM": {
+  "authors": "Antonyuk SV, Rustage N, Petersen CA, Arnst JL, Heyes DJ, Sharma R, Berry NG, Scrutton NS, Eady RR, Andrew CR, Hasnain SS",
+  "year": 2011,
+  "title": "Carbon monoxide poisoning is prevented by the energy costs of conformational changes in gas-binding haemproteins",
+  "source": "Proceedings of the National Academy of Sciences",
+  "volume": "108",
+  "pages": "15780-15785",
+  "doi": "10.1073/pnas.1109051108",
+  "rcsb_title": "Carbon Monoxide Poisoning is Prevented by the Energy Costs of Conformational Changes in Gas- Binding Haemproteins."
+ },
+ "4CZS": {
+  "authors": "Ng S, Lin E, Kitov PI, Tjhung KF, Gerlits OO, Deng L, Kasper B, Sood A, Paschal BM, Zhang P, Ling CC, Klassen JS, Noren CJ, Mahal LK, Woods RJ, Coates L, Derda R",
+  "year": 2015,
+  "title": "Genetically Encoded Fragment-Based Discovery of Glycopeptide Ligands for Carbohydrate-Binding Proteins",
+  "source": "Journal of the American Chemical Society",
+  "volume": "137",
+  "pages": "5248-5251",
+  "doi": "10.1021/ja511237n",
+  "rcsb_title": "Genetically-Encoded Fragment-Based Discovery of Glycopeptide Ligands for Carbohydrate-Binding Proteins."
+ },
+ "4EIC": {
+  "authors": "Bialek W, Krzywda S, Zatwarnicki P, Jaskolski M, Kolesinski P, Szczepaniak A",
+  "year": 2014,
+  "title": "Insights into the relationship between the haem-binding pocket and the redox potential of c6 cytochromes: four atomic resolution structures of c6 and c6-like proteins from Synechococcus sp. PCC 7002",
+  "source": "Acta Crystallographica Section D Biological Crystallography",
+  "volume": "70",
+  "pages": "2823-2832",
+  "doi": "10.1107/s1399004714013108",
+  "rcsb_title": "Insights into the relationship between the haem-binding pocket and the redox potential of c6 cytochromes: four atomic resolution structures of c6 and c6-like proteins from Synechococcus sp. PCC 7002."
+ },
+ "4GOG": {
+  "authors": "Smith CA, Frase H, Toth M, Kumarasiri M, Wiafe K, Munoz J, Mobashery S, Vakulenko SB",
+  "year": 2012,
+  "title": "Structural Basis for Progression toward the Carbapenemase Activity in the GES Family of β-Lactamases",
+  "source": "Journal of the American Chemical Society",
+  "volume": "134",
+  "pages": "19512-19515",
+  "doi": "10.1021/ja308197j",
+  "rcsb_title": "Structural basis for progression toward the carbapenemase activity in the GES family of beta-lactamases."
+ },
+ "4H7U": {
+  "authors": "Tan TC, Spadiut O, Wongnate T, Sucharitakul J, Krondorfer I, Sygmund C, Haltrich D, Chaiyen P, Peterbauer CK, Divne C",
+  "year": 2013,
+  "title": "The 1.6 Å Crystal Structure of Pyranose Dehydrogenase from Agaricus meleagris Rationalizes Substrate Specificity and Reveals a Flavin Intermediate",
+  "source": "PLoS ONE",
+  "volume": "8",
+  "pages": "e53567",
+  "doi": "10.1371/journal.pone.0053567",
+  "rcsb_title": "The 1.6 A crystal structure of pyranose dehydrogenase from Agaricus meleagris rationalizes substrate specificity and reveals a flavin intermediate."
+ },
+ "4ITB": {
+  "authors": "Park J, Rhee S",
+  "year": 2013,
+  "title": "Structural Basis for a Cofactor-dependent Oxidation Protection and Catalysis of Cyanobacterial Succinic Semialdehyde Dehydrogenase",
+  "source": "Journal of Biological Chemistry",
+  "volume": "288",
+  "pages": "15760-15770",
+  "doi": "10.1074/jbc.m113.460428",
+  "rcsb_title": "Structural Basis for a Cofactor-dependent Oxidation Protection and Catalysis of Cyanobacterial Succinic Semialdehyde Dehydrogenase."
+ },
+ "4JEA": {
+  "authors": "Medina-Morales A, Perez A, Brodin JD, Tezcan FA",
+  "year": 2013,
+  "title": "In Vitro and Cellular Self-Assembly of a Zn-Binding Protein Cryptand via Templated Disulfide Bonds",
+  "source": "Journal of the American Chemical Society",
+  "volume": "135",
+  "pages": "12013-12022",
+  "doi": "10.1021/ja405318d",
+  "rcsb_title": "In Vitro and Cellular Self-Assembly of a Zn-Binding Protein Cryptand via Templated Disulfide Bonds."
+ },
+ "4OOY": {
+  "authors": "Lahiri SD, Johnstone MR, Ross PL, McLaughlin RE, Olivier NB, Alm RA",
+  "year": 2014,
+  "title": "Avibactam and Class C β-Lactamases: Mechanism of Inhibition, Conservation of the Binding Pocket, and Implications for Resistance",
+  "source": "Antimicrobial Agents and Chemotherapy",
+  "volume": "58",
+  "pages": "5704-5713",
+  "doi": "10.1128/aac.03057-14",
+  "rcsb_title": "Avibactam and Class C beta-Lactamases: Mechanism of Inhibition, Conservation of the Binding Pocket, and Implications for Resistance."
+ },
+ "4WX4": {
+  "authors": "Grosche P, Sirockin F, Mac Sweeney A, Ramage P, Erbel P, Melkko S, Bernardi A, Hughes N, Ellis D, Combrink KD, Jarousse N, Altmann E",
+  "year": 2015,
+  "title": "Structure-based design and optimization of potent inhibitors of the adenoviral protease",
+  "source": "Bioorganic & Medicinal Chemistry Letters",
+  "volume": "25",
+  "pages": "438-443",
+  "doi": "10.1016/j.bmcl.2014.12.057",
+  "rcsb_title": "Structure-based design and optimization of potent inhibitors of the adenoviral protease."
+ },
+ "6EZP": {
+  "authors": "Giroud M, Dietzel U, Anselm L, Banner D, Kuglstatter A, Benz J, Blanc JB, Gaufreteau D, Liu H, Lin X, Stich A, Kuhn B, Schuler F, Kaiser M, Brun R, Schirmeister T, Kisker C, Diederich F, Haap W",
+  "year": 2018,
+  "title": "Repurposing a Library of Human Cathepsin L Ligands: Identification of Macrocyclic Lactams as Potent Rhodesain and Trypanosoma brucei Inhibitors",
+  "source": "Journal of Medicinal Chemistry",
+  "volume": "61",
+  "pages": "3350-3369",
+  "doi": "10.1021/acs.jmedchem.7b01869",
+  "rcsb_title": "Repurposing a Library of Human Cathepsin L Ligands: Identification of Macrocyclic Lactams as Potent Rhodesain and Trypanosoma brucei Inhibitors."
+ },
+ "6MZ1": {
+  "authors": "Pemberton OA, Noor RE, Kumar M. V. V, Sanishvili R, Kemp MT, Kearns FL, Woodcock HL, Gelis I, Chen Y",
+  "year": 2020,
+  "title": "Mechanism of proton transfer in class A β-lactamase catalysis and inhibition by avibactam",
+  "source": "Proceedings of the National Academy of Sciences",
+  "volume": "117",
+  "pages": "5818-5825",
+  "doi": "10.1073/pnas.1922203117",
+  "rcsb_title": "Mechanism of proton transfer in class A beta-lactamase catalysis and inhibition by avibactam."
+ },
+ "6N6V": {
+  "authors": "Stewart NK, Smith CA, Antunes NT, Toth M, Vakulenko SB",
+  "year": 2019,
+  "title": "Role of the Hydrophobic Bridge in the Carbapenemase Activity of Class D β-Lactamases",
+  "source": "Antimicrobial Agents and Chemotherapy",
+  "volume": "63",
+  "pages": "e02191-18",
+  "doi": "10.1128/aac.02191-18",
+  "rcsb_title": "Role of the Hydrophobic Bridge in the Carbapenemase Activity of Class D beta-Lactamases."
+ },
+ "6S3M": {
+  "authors": "Dai YX, Chen WF, Liu NN, Teng FY, Guo HL, Hou XM, Dou SX, Rety S, Xi XG",
+  "year": 2021,
+  "title": "Structural and functional studies of SF1B Pif1 from Thermus oshimai reveal dimerization-induced helicase inhibition",
+  "source": "Nucleic Acids Research",
+  "volume": "49",
+  "pages": "4129-4143",
+  "doi": "10.1093/nar/gkab188",
+  "rcsb_title": "Structural and functional studies of SF1B Pif1 from Thermus oshimai reveal dimerization-induced helicase inhibition."
+ },
+ "7ATM": {
+  "authors": "Newman H, Krajnc A, Bellini D, Eyermann CJ, Boyle GA, Paterson NG, McAuley KE, Lesniak R, Gangar M, von Delft F, Brem J, Chibale K, Schofield CJ, Dowson CG",
+  "year": 2021,
+  "title": "High-Throughput Crystallography Reveals Boron-Containing Inhibitors of a Penicillin-Binding Protein with Di- and Tricovalent Binding Modes",
+  "source": "Journal of Medicinal Chemistry",
+  "volume": "64",
+  "pages": "11379-11394",
+  "doi": "10.1021/acs.jmedchem.1c00717",
+  "rcsb_title": "High-Throughput Crystallography Reveals Boron-Containing Inhibitors of a Penicillin-Binding Protein with Di- and Tricovalent Binding Modes."
+ },
+ "7PBG": {
+  "authors": "Alvigini L, Gran‐Scheuch A, Guo Y, Trajkovic M, Saifuddin M, Fraaije MW, Mattevi A",
+  "year": 2021,
+  "title": "Discovery, Biocatalytic Exploration and Structural Analysis of a 4‐Ethylphenol Oxidase from Gulosibacter chungangensis",
+  "source": "ChemBioChem",
+  "volume": "22",
+  "pages": "3225-3233",
+  "doi": "10.1002/cbic.202100457",
+  "rcsb_title": "Discovery, Biocatalytic Exploration and Structural Analysis of a 4-Ethylphenol Oxidase from Gulosibacter chungangensis."
+ },
+ "7XRL": {
+  "authors": "Shibata N, Higuchi Y, Kräutler B, Toraya T",
+  "year": 2022,
+  "title": "Structural Insights into the Very Low Activity of the Homocoenzyme B12 Adenosylmethylcobalamin in Coenzyme B12‐Dependent Diol Dehydratase and Ethanolamine Ammonia‐Lyase",
+  "source": "Chemistry – A European Journal",
+  "volume": "28",
+  "pages": "e202202196",
+  "doi": "10.1002/chem.202202196",
+  "rcsb_title": "Structural Insights into the Very Low Activity of the Homocoenzyme B 12 Adenosylmethylcobalamin in Coenzyme B 12 -Dependent Diol Dehydratase and Ethanolamine Ammonia-Lyase."
+ },
+ "7ZZK": {
+  "authors": "Boverio A, Widodo WS, Santema LL, Rozeboom HJ, Xiang R, Guallar V, Mattevi A, Fraaije MW",
+  "year": 2023,
+  "title": "Structural Elucidation and Engineering of a Bacterial Carbohydrate Oxidase",
+  "source": "Biochemistry",
+  "volume": "62",
+  "pages": "429-436",
+  "doi": "10.1021/acs.biochem.2c00307",
+  "rcsb_title": "Structural Elucidation and Engineering of a Bacterial Carbohydrate Oxidase."
+ },
+ "8KH9": {
+  "authors": "Yang F, Lin Q, Song X, Huang H, Chen X, Tan J, Li Y, Zhou Y, Tu Z, Du H, Zhang Zm, Ortega R, Lin X, Patterson AV, Smaill JB, Chen Y, Lu X",
+  "year": 2024,
+  "title": "Discovery of 6-Formylpyridyl Urea Derivatives as Potent Reversible-Covalent Fibroblast Growth Factor Receptor 4 Inhibitors with Improved Anti-Hepatocellular Carcinoma Activity",
+  "source": "Journal of Medicinal Chemistry",
+  "volume": "67",
+  "pages": "2667-2689",
+  "doi": "10.1021/acs.jmedchem.3c01810",
+  "rcsb_title": "Discovery of 6-Formylpyridyl Urea Derivatives as Potent Reversible-Covalent Fibroblast Growth Factor Receptor 4 Inhibitors with Improved Anti-Hepatocellular Carcinoma Activity."
+ },
+ "8VJP": {
+  "authors": "Alboreggia G, Udompholkul P, Baggio C, Muzzarelli K, Assar Z, Pellecchia M",
+  "year": 2024,
+  "title": "Histidine-Covalent Stapled Alpha-Helical Peptides Targeting hMcl-1",
+  "source": "Journal of Medicinal Chemistry",
+  "volume": "67",
+  "pages": "8172-8185",
+  "doi": "10.1021/acs.jmedchem.4c00277",
+  "rcsb_title": "Histidine-Covalent Stapled Alpha-Helical Peptides Targeting hMcl-1."
+ },
+ "9I24": {
+  "authors": "Üstok FI, Faille A, Huntington JA",
+  "year": 2026,
+  "title": "A 3.3-Å cryo-EM structure of an engineered high-affinity human prothrombinase complex",
+  "source": "Blood",
+  "volume": "147",
+  "pages": "573-583",
+  "doi": "10.1182/blood.2025031527",
+  "rcsb_title": "A 3.3- angstrom cryo-EM structure of an engineered high-affinity human prothrombinase complex."
+ },
+ "9KP8": {
+  "authors": "Chang, C.Y., Kuo, Y.M., Cheng, T., Liang, C.H., Hsiao, P.Y., Lin, Y.C., Wang, N.",
+  "year": null,
+  "title": "Crystal structure of FAD-dependent oxidase CpaO",
+  "source": "To be published",
+  "volume": "",
+  "pages": "",
+  "doi": "",
+  "rcsb_title": "Crystal structure of FAD-dependent oxidase CpaO"
+ },
+ "7GCH": {
+  "authors": "Brady K, Wei A, Ringe D, Abeles RH",
+  "year": 1990,
+  "title": "Structure of chymotrypsin-trifluoromethyl ketone inhibitor complexes: comparison of slowly and rapidly equilibrating inhibitors",
+  "source": "Biochemistry",
+  "volume": "29",
+  "pages": "7600-7607",
+  "doi": "10.1021/bi00485a009",
+  "rcsb_title": "Structure of chymotrypsin-trifluoromethyl ketone inhibitor complexes: comparison of slowly and rapidly equilibrating inhibitors."
+ },
+ "6GCH": {
+  "authors": "Brady K, Wei A, Ringe D, Abeles RH",
+  "year": 1990,
+  "title": "Structure of chymotrypsin-trifluoromethyl ketone inhibitor complexes: comparison of slowly and rapidly equilibrating inhibitors",
+  "source": "Biochemistry",
+  "volume": "29",
+  "pages": "7600-7607",
+  "doi": "10.1021/bi00485a009",
+  "rcsb_title": "Structure of chymotrypsin-trifluoromethyl ketone inhibitor complexes: comparison of slowly and rapidly equilibrating inhibitors."
+ },
+ "1PPB": {
+  "authors": "Bode W, Mayr I, Baumann U, Huber R, Stone SR, Hofsteenge J",
+  "year": 1989,
+  "title": "The refined 1.9 A crystal structure of human alpha‐thrombin: interaction with D‐Phe‐Pro‐Arg chloromethylketone and significance of the Tyr‐Pro‐Pro‐Trp insertion segment.",
+  "source": "The EMBO Journal",
+  "volume": "8",
+  "pages": "3467-3475",
+  "doi": "10.1002/j.1460-2075.1989.tb08511.x",
+  "rcsb_title": "The refined 1.9 A crystal structure of human alpha-thrombin: interaction with D-Phe-Pro-Arg chloromethylketone and significance of the Tyr-Pro-Pro-Trp insertion segment."
+ }
+}

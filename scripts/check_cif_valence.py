@@ -1,5 +1,5 @@
 """
-RDKit valence check of the CIF results of an output tree (issue #11).
+RDKit valence check of the CIF results of an output tree.
 
 Every ``<ID>/<run>_cif/main_results/*.cif`` of the tree is read with biotite (bonds from the file's
 ``_chem_comp_bond`` and ``_struct_conn``, formal charges from ``_atom_site.pdbx_formal_charge``),

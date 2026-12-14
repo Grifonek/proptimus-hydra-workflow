@@ -38,7 +38,8 @@ import hydride
 import numpy as np
 from biotite.structure import BondType
 
-from hydra_workflow.services.input_metadata import load_residue_lookup, normalize_ins_code, residue_map_path
+from hydra_workflow.output_layout import residue_map_path
+from hydra_workflow.services.input_metadata import load_residue_lookup, normalize_ins_code
 from hydra_workflow.services.logger_services import logger, original_residue_fields
 from hydra_workflow.services.metal_protonation.data import METAL_CLASS
 
@@ -158,20 +159,18 @@ def original_identity(
     chain_id: str,
     res_id: int,
     ins_code: str,
-    short_to_original: dict[str, str],
     residue_lookup: dict[tuple[str, int, str], dict[str, Any] | None] | None,
 ) -> tuple[str, int, str]:
     """(chain, residue number, insertion code) as the user sees them"""
 
-    chain = short_to_original.get(chain_id, chain_id)
     if residue_lookup is None:
-        return chain, res_id, ins_code
-    original = residue_lookup.get((chain, res_id, ins_code))
+        return chain_id, res_id, ins_code
+    original = residue_lookup.get((chain_id, res_id, ins_code))
     if not original:
         # no residue map entry or a residue without an original keeps its identity
-        return chain, res_id, ins_code
+        return chain_id, res_id, ins_code
     return (
-        str(original.get("auth_asym_id", chain)),
+        str(original.get("auth_asym_id", chain_id)),
         int(original.get("auth_seq_id", res_id)),
         normalize_ins_code(original.get("pdbx_PDB_ins_code", "")),
     )
@@ -183,16 +182,13 @@ def map_hydride_warnings(
     mask: np.ndarray,
     stage: str,
     output_dir: str | Path,
-    short_to_original: dict[str, str] | None = None,
 ) -> list[dict[str, Any]]:
     """Hydride warning messages -> atom entries (see module docstring).
 
     atoms and mask are what was passed to hydride.add_hydrogen; output_dir is
     the run folder (its input_metadata/residue_map.json gives the original
-    numbering); short_to_original maps 1-character chain IDs of a remapped
-    structure back to the original ones."""
+    numbering)."""
 
-    short_to_original = short_to_original or {}
     residue_lookup = load_residue_lookup(residue_map_path(output_dir))
     mask = np.asarray(mask, dtype=bool)
     elements = np.char.upper(np.asarray(atoms.element, dtype=str))
@@ -211,7 +207,6 @@ def map_hydride_warnings(
             str(atoms.chain_id[index]),
             int(atoms.res_id[index]),
             normalize_ins_code(atoms.ins_code[index]),
-            short_to_original,
             residue_lookup,
         )
 

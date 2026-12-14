@@ -304,8 +304,9 @@ class HydrogenOptimisationService:
         self,
         structure_path: str,
         atom_charges: list[tuple[tuple[Any, ...], float]] | None = None,
-    ) -> dict[str, object]:
+    ) -> str:
         """Optimise the hydrogens; only hydrogen_optimization/final/<stem>_optimized<suffix> is kept.
+        Returns its path (a copy of the input when the optimisation was skipped).
 
         The per-atom substructure folders (several GB for a large protein) are
         deleted as soon as each atom is done, and the working folder after the run.
@@ -342,12 +343,7 @@ class HydrogenOptimisationService:
                 optimized=False,
                 result_path=str(final_output_path),
             )
-            return {
-                "result_path": str(final_output_path),
-                "optimized": False,
-                "optimized_file": str(final_output_path),
-                "skipped_reason": reason,
-            }
+            return str(final_output_path)
 
         data_dir.mkdir(parents=True, exist_ok=True)
         legacy = HydrogenOptimisationService(
@@ -373,12 +369,7 @@ class HydrogenOptimisationService:
                 optimized=False,
                 result_path=str(final_output_path),
             )
-            return {
-                "result_path": str(final_output_path),
-                "optimized": False,
-                "optimized_file": str(final_output_path),
-                "skipped_reason": reason,
-            }
+            return str(final_output_path)
         finally:
             shutil.rmtree(data_dir, ignore_errors=True)
 
@@ -386,11 +377,7 @@ class HydrogenOptimisationService:
             optimized=True,
             result_path=str(final_output_path),
         )
-        return {
-            "result_path": str(final_output_path),
-            "optimized": True,
-            "optimized_file": str(final_output_path),
-        }
+        return str(final_output_path)
 
     def _closest_atom(self, coord: Any, radius: float) -> Any:
         """The atom nearest to coord (written to a substructure PDB, so rounded) within radius."""
