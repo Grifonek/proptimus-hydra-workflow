@@ -56,21 +56,45 @@ def neutral_termini(pH: float) -> tuple[bool, bool]:
     return pH >= N_TERMINUS_PKA, pH < C_TERMINUS_PKA
 
 
-def system_prepare(molecule: Molecule, *, pH: float, **kwargs: Any) -> Any:
-    """MoleculeKit systemPrepare with the termini protonated for pH (neutral_termini).
+def _with_force_field_charges(biomolecule_to_molecule: Callable[[Any], Molecule]) -> Callable[[Any], Molecule]:
+    """MoleculeKit's pdb2pqr result converter, also keeping each atom's force-field charge
+    (pdb2pqr ffcharge) in Molecule.charge; MoleculeKit itself leaves Molecule.charge empty"""
 
-    systemPrepare has no termini arguments: they are set as defaults of the private
-    _pdb2pqr (MoleculeKit 1.10.5, pinned) for this call only. Every systemPrepare call
-    of the workflow goes through here, so all of them see the same termini.
+    def convert(biomolecule: Any) -> Molecule:
+        molecule = biomolecule_to_molecule(biomolecule)
+        for index, atom in enumerate(biomolecule.atoms):
+            molecule.charge[index] = atom.ffcharge
+        return molecule
+
+    return convert
+
+
+def system_prepare(molecule: Molecule, *, pH: float, opt: bool = False, **kwargs: Any) -> Any:
+    """MoleculeKit systemPrepare as the workflow needs it. Every systemPrepare call of the
+    workflow goes through here.
+
+    Changes to MoleculeKit 1.10.5 (pinned), made for this call only, as defaults of its private
+    _pdb2pqr and around its _biomolecule_to_molecule (systemPrepare has no arguments for them):
+    - no pdb2pqr debumping, and no pdb2pqr H-bond optimisation unless opt is set
+      (histidine_optimisation runs the one optimised systemPrepare);
+    - the termini protonated for pH (neutral_termini);
+    - the force-field partial charges kept in Molecule.charge.
+    They replace the manual patch of moleculekit/tools/preparation.py, and give the same
+    result on a MoleculeKit with or without that patch.
     """
 
     neutraln, neutralc = neutral_termini(pH)
     original_pdb2pqr = preparation._pdb2pqr
-    preparation._pdb2pqr = functools.partial(original_pdb2pqr, neutraln=neutraln, neutralc=neutralc)
+    original_biomolecule_to_molecule = preparation._biomolecule_to_molecule
+    preparation._pdb2pqr = functools.partial(
+        original_pdb2pqr, debump=False, opt=opt, neutraln=neutraln, neutralc=neutralc
+    )
+    preparation._biomolecule_to_molecule = _with_force_field_charges(original_biomolecule_to_molecule)
     try:
         return preparation.systemPrepare(molecule, pH=pH, **kwargs)
     finally:
         preparation._pdb2pqr = original_pdb2pqr
+        preparation._biomolecule_to_molecule = original_biomolecule_to_molecule
 
 
 @dataclass

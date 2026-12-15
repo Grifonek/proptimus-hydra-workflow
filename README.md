@@ -25,20 +25,13 @@ uv pip install -e .                # or: pip install -e .   (dev tools: -e ".[de
 
 All dependencies are pinned to exact versions in `pyproject.toml`, because the result depends on them.
 
-### MoleculeKit patch
+### MoleculeKit settings
 
-MoleculeKit 1.10.5 needs a small patch (pdb2pqr's H-bond optimisation and debumping off by default in
-`systemPrepare`, force-field charges mapped). Apply it once per virtual environment, after the install:
-
-```bash
-P=.venv/lib/python3.12/site-packages/moleculekit/tools/preparation.py
-sed -i 's/^    debump=True,$/    debump=False,/; s/^    opt=True,$/    opt=False,/' "$P"
-sed -i 's/^        ("charge", "formalcharge"),$/&\n        ("ffcharge", "charge")/' "$P"
-grep -c '^    debump=False,$\|^    opt=False,$\|^        ("ffcharge", "charge")$' "$P"   # prints 3
-```
-
-For another environment, point `P` at its `moleculekit/tools/preparation.py` (on Windows, make the same
-edits by hand).
+The workflow changes MoleculeKit 1.10.5 (pinned) at run time, for its own `systemPrepare` calls only
+(`hydra_workflow/services/system_prepare_chunks.py`, `system_prepare`): no pdb2pqr debumping, pdb2pqr's
+H-bond optimisation only in the histidine step, the termini protonated for the pH and the force-field
+charges kept. No manual patch of the installed MoleculeKit is needed; a MoleculeKit patched by hand
+with the former `sed` commands (`debump=False`, `opt=False`, `("ffcharge", "charge")`) gives the same result.
 
 ### CCD file
 

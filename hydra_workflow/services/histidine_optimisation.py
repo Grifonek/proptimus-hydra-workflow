@@ -1,6 +1,6 @@
 """His states (HID, HIE, HIP) and the pdb2pqr H-bond network optimisation.
 
-The MoleculeKit patch (README) turns pdb2pqr's optimisation off (opt=False) for the
+system_prepare turns pdb2pqr's optimisation off (opt=False) for the
 charge runs, so they give HID for every neutral His. The state of each His is set here:
 
 - HIP where the charge run made it HIP (PROPKA pKa >= pH);
@@ -28,12 +28,10 @@ protein_services.HISTIDINE_VARIANT_ATOM_CHARGES (HID = ND1 +1 / NE2 -1, HIE = 0 
 HIP = +1 / 0). The metal-site step runs afterwards and overrides His at metal sites.
 """
 
-import functools
 from pathlib import Path
 
 import numpy as np
 from moleculekit.molecule import Molecule
-from moleculekit.tools import preparation
 from scipy.spatial import cKDTree
 
 from hydra_workflow.services.event_codes import EventCode
@@ -207,15 +205,13 @@ def optimised_histidine_variants(
             state = states.get(_residue_key(copy, index))
             if state is not None:
                 copy.resname[index] = state
-    # systemPrepare has no opt argument: the patch sets it as a default of the private
-    # _pdb2pqr (MoleculeKit 1.10.5, pinned), so only this call gets opt=True
-    original_pdb2pqr = preparation._pdb2pqr
-    preparation._pdb2pqr = functools.partial(original_pdb2pqr, opt=True)
 
     def prepare(molecule: Molecule) -> Molecule:
         forced, held = _hold_histidines(molecule) if states else ([], [])
+        # the one systemPrepare run with pdb2pqr's H-bond optimisation
         return system_prepare(
             molecule,
+            opt=True,
             verbose=False,
             pH=pH,
             hold_nonpeptidic_bonds=False,
@@ -224,12 +220,9 @@ def optimised_histidine_variants(
             no_opt=held or None,
         )
 
-    try:
-        prepared = run_chunked_system_prepare(
-            copy, chunks, prepare, "system_prepare_optimised", chunk_dir=chunk_dir
-        )
-    finally:
-        preparation._pdb2pqr = original_pdb2pqr
+    prepared = run_chunked_system_prepare(
+        copy, chunks, prepare, "system_prepare_optimised", chunk_dir=chunk_dir
+    )
 
     if output_path is not None:
         try:
