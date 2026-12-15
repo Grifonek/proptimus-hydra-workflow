@@ -21,15 +21,18 @@ chain IDs. write_prepared_molecule writes it as PDB with the full chain ID in SE
 prepared_chain_ids reads it back.
 """
 
+import functools
 import time
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Callable
+from typing import Any, Callable
 
 import numpy as np
 from moleculekit.molecule import Molecule
+from moleculekit.tools import preparation
 from scipy.spatial import cKDTree
 
+from hydra_workflow.services.event_codes import EventCode
 from hydra_workflow.services.logger_services import logger
 
 # one-character chain IDs build_short_chain_id_map can assign (A-Z, a-z, 0-9)
@@ -38,6 +41,36 @@ MAX_CHUNK_CHAINS = 62
 MAX_CHUNK_ATOMS = 99_999
 # largest residue number of a PDB file; MoleculeKit's writer keeps the last 4 digits
 MAX_PDB_RESID = 9999
+
+
+# PROPKA's model pKa values of the termini (propka.cfg: N+ 8.00, C- 3.20). MoleculeKit drops
+# PROPKA's terminal pKa values, so pdb2pqr would build NH3+ and COO- at every pH.
+N_TERMINUS_PKA = 8.0
+C_TERMINUS_PKA = 3.2
+
+
+def neutral_termini(pH: float) -> tuple[bool, bool]:
+    """(neutral N-terminus, neutral C-terminus) of every chain at pH, by pdb2pqr's own
+    rule for titrated termini: the amine is neutral at pH >= pKa, the carboxyl at pH < pKa."""
+
+    return pH >= N_TERMINUS_PKA, pH < C_TERMINUS_PKA
+
+
+def system_prepare(molecule: Molecule, *, pH: float, **kwargs: Any) -> Any:
+    """MoleculeKit systemPrepare with the termini protonated for pH (neutral_termini).
+
+    systemPrepare has no termini arguments: they are set as defaults of the private
+    _pdb2pqr (MoleculeKit 1.10.5, pinned) for this call only. Every systemPrepare call
+    of the workflow goes through here, so all of them see the same termini.
+    """
+
+    neutraln, neutralc = neutral_termini(pH)
+    original_pdb2pqr = preparation._pdb2pqr
+    preparation._pdb2pqr = functools.partial(original_pdb2pqr, neutraln=neutraln, neutralc=neutralc)
+    try:
+        return preparation.systemPrepare(molecule, pH=pH, **kwargs)
+    finally:
+        preparation._pdb2pqr = original_pdb2pqr
 
 
 @dataclass
@@ -255,6 +288,7 @@ def write_prepared_molecule(molecule: Molecule, path: str | Path, warn: bool = T
                 chain_id=chain,
                 largest_residue_id=largest,
                 path=str(path),
+                code=EventCode.HYDROGENS_RESIDUE_NUMBERS_TRUNCATED,
             )
 
     output = molecule.copy()

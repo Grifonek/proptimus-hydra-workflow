@@ -20,6 +20,7 @@ from hydra_workflow.services.input_metadata import (
     PDB_RESIDUE_FIELDS,
     pdb_link_same_copy,
 )
+from hydra_workflow.services.event_codes import EventCode
 from hydra_workflow.services.logger_services import logger
 from hydra_workflow.services.metal_protonation.data import METAL_CLASS
 from hydra_workflow.services.output_finalizer_shared import (
@@ -470,6 +471,7 @@ def _set_b_factors_pdb(
                 "B-factors too wide for the PDB format, written as 0.00",
                 level="WARNING",
                 atom_count=too_wide,
+                code=EventCode.OUTPUT_BFACTORS_TOO_WIDE,
             )
 
 

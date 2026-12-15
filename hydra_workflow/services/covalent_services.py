@@ -46,6 +46,7 @@ from hydra_workflow.services.covalent_anchors import (
 )
 from hydra_workflow.output_layout import covalent_links_path, formal_charges_dir
 from hydra_workflow.services.input_metadata import load_covalent_links
+from hydra_workflow.services.event_codes import EventCode
 from hydra_workflow.services.logger_services import logger
 from hydra_workflow.services.metal_protonation.core import CANONICAL_AA, WATER_NAMES
 from hydra_workflow.services.metal_protonation.data import METAL_CLASS
@@ -125,10 +126,11 @@ class CovalentService:
             _write_audit(path, result, identity, pH, heavy_indices,
                          declared_available, declared, missing)
         except Exception as exc:
-            logger.add_exception(exc, message="Failed to assign formal charges to covalent anchors")
+            logger.add_exception(exc, message="Failed to assign formal charges to covalent anchors", code=EventCode.COVALENT_ANCHOR_FAILED)
             logger.add_warning(
                 "Covalent-anchor rules skipped after an error: the formal charges of covalently "
-                "bound groups are those of the protein step"
+                "bound groups are those of the protein step",
+                code=EventCode.COVALENT_ANCHOR_SKIPPED,
             )
             return unchanged
 
@@ -231,6 +233,7 @@ def _log_result(result: Any, identity: Identity, old_charges: np.ndarray,
             f"Covalent anchor, rule {warning.rule} ({RULES[warning.rule].title}): {warning.message}",
             rule=warning.rule,
             **fields,
+            code=EventCode.COVALENT_ANCHOR_RULE,
         )
 
     title = RULES["D1"].title
@@ -243,6 +246,7 @@ def _log_result(result: Any, identity: Identity, old_charges: np.ndarray,
                     "bond list of the ligand step",
                     rule="D1",
                     **identity.fields(anchor.atom),
+                    code=EventCode.COVALENT_ANCHOR_RULE,
                 )
     for i, j in missing:
         logger.add_warning(
@@ -250,6 +254,7 @@ def _log_result(result: Any, identity: Identity, old_charges: np.ndarray,
             f"{identity.label(i)} - {identity.label(j)} that is not in the bond list; the "
             "charges and hydrogens of both atoms are those of unbound atoms",
             rule="D1",
+            code=EventCode.COVALENT_ANCHOR_RULE,
         )
     # rejected links: declared ones one by one, the others per hetero residue;
     # the contacts of a residue that overlaps the protein are removed from the
@@ -268,6 +273,7 @@ def _log_result(result: Any, identity: Identity, old_charges: np.ndarray,
                 level="INFO" if carbon and not link.overlap else "WARNING",
                 rule="D1",
                 **identity.fields(link.atom),
+                code=EventCode.COVALENT_ANCHOR_RULE,
             )
         else:
             undeclared[identity.residue_label(link.partner)].append(link)
@@ -284,6 +290,7 @@ def _log_result(result: Any, identity: Identity, old_charges: np.ndarray,
         logger.add_warning(
             f"Covalent anchor, rule D1 ({title}): {summary}: {atoms_text}{more}",
             rule="D1",
+            code=EventCode.COVALENT_ANCHOR_RULE,
         )
 
 
@@ -401,7 +408,7 @@ def prepare_covalent_partner_bonds(
     try:
         anchors, changes, removed = prepare_partner_bonds(atoms, ccd_path)
     except Exception as exc:
-        logger.add_exception(exc, message="Bonds of covalent links (rule H1) not prepared after an error")
+        logger.add_exception(exc, message="Bonds of covalent links (rule H1) not prepared after an error", code=EventCode.COVALENT_LINK_BONDS_FAILED)
         return []
     if changes or removed:
         identity = Identity(atoms, output_dir)
@@ -444,7 +451,7 @@ def check_covalent_anchor_valences(
     try:
         warnings = check_link_valences(atoms, ccd_path)
     except Exception as exc:
-        logger.add_exception(exc, message="Valence check at covalent links (rule H2) failed")
+        logger.add_exception(exc, message="Valence check at covalent links (rule H2) failed", code=EventCode.COVALENT_LINK_VALENCE_CHECK_FAILED)
         return 0
     if not warnings:
         return 0
@@ -462,5 +469,6 @@ def check_covalent_anchor_valences(
             rule="H2",
             atom_count=len(items),
             **fields,
+            code=EventCode.COVALENT_LINK_VALENCE,
         )
     return len(warnings)

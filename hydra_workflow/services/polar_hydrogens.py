@@ -31,6 +31,7 @@ import numpy as np
 from moleculekit.molecule import Molecule
 from scipy.spatial import cKDTree
 
+from hydra_workflow.services.event_codes import EventCode
 from hydra_workflow.services.logger_services import logger
 from hydra_workflow.services.metal_protonation import metal_aware_partial_charges
 from hydra_workflow.services.residue_names import standard_residue_name
@@ -249,7 +250,7 @@ def relax_polar_network(
             freed_clashing_group_count=len(clashing_parents),
         )
     except Exception as exc:
-        logger.add_exception(exc, message="Hydrogen relax failed; keeping the unrelaxed hydrogens")
+        logger.add_exception(exc, message="Hydrogen relax failed; keeping the unrelaxed hydrogens", code=EventCode.HYDROGENS_RELAX_FAILED)
 
     # carboxyl H in the plane, rotatable H out of short contacts
     if partial is None:
@@ -265,7 +266,7 @@ def relax_polar_network(
                 step(atoms, partial, parents, *args)
             except Exception as exc:
                 atoms.coord = coords
-                logger.add_exception(exc, message=failure)
+                logger.add_exception(exc, message=failure, code=EventCode.HYDROGENS_STEP_FAILED)
 
     # waters last, against every other atom (Hydride's relax never moves a water H)
     if partial is None and water_mask is not None and np.any(water_mask):
@@ -276,7 +277,7 @@ def relax_polar_network(
             orient_waters(atoms, partial, np.asarray(water_mask, dtype=bool), parents, metal_donors)
         except Exception as exc:
             atoms.coord = coords
-            logger.add_exception(exc, message="Water orientation failed; keeping the water hydrogens")
+            logger.add_exception(exc, message="Water orientation failed; keeping the water hydrogens", code=EventCode.WATER_ORIENTATION_FAILED)
 
     contacts = short_heavy_contacts(atoms, parents)
     if contacts:
@@ -292,6 +293,7 @@ def relax_polar_network(
                 }
                 for i, j, distance in contacts
             ],
+            code=EventCode.HYDROGENS_SHORT_HEAVY_CONTACTS,
         )
 
     clashes = hydrogen_clashes(atoms, parents)
@@ -307,4 +309,5 @@ def relax_polar_network(
                 }
                 for i, j, distance in clashes
             ],
+            code=EventCode.HYDROGENS_SHORT_HH_CONTACTS,
         )

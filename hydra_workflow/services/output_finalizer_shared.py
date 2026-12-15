@@ -9,6 +9,7 @@ import biotite.structure.io.pdbx as pdbx
 
 from hydra_workflow.services.charge_sources import NO_SOURCE
 from hydra_workflow.services.input_metadata import HYDROGEN_ELEMENTS, normalize_ins_code
+from hydra_workflow.services.event_codes import EventCode
 from hydra_workflow.services.logger_services import logger
 
 
@@ -78,6 +79,7 @@ def match_charges(
             "Heavy atoms without a formal charge match, written as 0",
             level="WARNING",
             unmatched_heavy_atom_count=unmatched_heavy,
+            code=EventCode.OUTPUT_FORMAL_CHARGE_UNMATCHED,
         )
     return charges
 
@@ -188,6 +190,7 @@ def match_b_factors(
                 "No final bond list: hydrogen B-factors written as 0.0",
                 level="WARNING",
                 hydrogen_count=hydrogen_count,
+                code=EventCode.OUTPUT_NO_FINAL_BONDS,
             )
     result: list[float] = []
     hydrogens_without_value = 0

@@ -46,6 +46,7 @@ from hydra_workflow.services.histidine_tautomers import (
 )
 from hydra_workflow.output_layout import disulfides_path
 from hydra_workflow.services.input_metadata import is_non_metal_element, load_disulfides
+from hydra_workflow.services.event_codes import EventCode
 from hydra_workflow.services.logger_services import logger
 from hydra_workflow.services.metal_protonation.data import COVALENT_RADII, METAL_CLASS
 
@@ -165,6 +166,7 @@ def filter_interresidue_bonds(
             stage=stage,
             distance=round(distance, 3),
             cutoff=round(cutoff, 3),
+            code=EventCode.BONDS_DECLARED_BOND_DROPPED,
         )
 
     if drop.any():
@@ -303,6 +305,7 @@ def apply_crosslinks(
             level="WARNING",
             stage=stage,
             distance=round(distance, 3),
+            code=EventCode.BONDS_UNDECLARED_CROSSLINK_APPLIED,
         )
 
     if warn_contacts:
@@ -314,6 +317,7 @@ def apply_crosslinks(
                 stage=stage,
                 distance=round(distance, 3),
                 cutoff=round(cutoff, 3),
+                code=EventCode.BONDS_UNDECLARED_CONTACT_NOT_BONDED,
             )
     logger.add(
         "Inter-residue contacts checked",
@@ -585,6 +589,7 @@ def log_valence_problems(problems: list[dict[str, Any]], identity: Any, stage: s
                 f"{problem['bond_count']} bonds, at most {problem['max_bond_count']} expected",
                 level="WARNING",
                 stage=stage,
+                code=EventCode.VALENCE_IMPOSSIBLE,
             )
         elif problem["problem"] == "radical":
             logger.add(
@@ -592,6 +597,7 @@ def log_valence_problems(problems: list[dict[str, Any]], identity: Any, stage: s
                 f"{problem['valence']}, at least {problem['min_valence']} expected for its charge",
                 level="WARNING",
                 stage=stage,
+                code=EventCode.VALENCE_RADICAL,
             )
         else:
             logger.add(
@@ -600,6 +606,7 @@ def log_valence_problems(problems: list[dict[str, Any]], identity: Any, stage: s
                 f"{problem['distance']:.2f} A",
                 level="WARNING",
                 stage=stage,
+                code=EventCode.HYDROGENS_TOO_CLOSE,
             )
     logger.add(
         "Valence check after hydrogenation",

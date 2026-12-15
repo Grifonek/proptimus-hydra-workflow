@@ -28,12 +28,17 @@ class GlobalLogger:
         self._metadata = metadata or {}
         self.add("Run started", level="INFO")
 
-    def add(self, message: str, level: str = "INFO", **data: object) -> None:
+    def add(self, message: str, level: str = "INFO", code: str | None = None, **data: object) -> None:
+        """Append an event; every WARNING and ERROR passes the code of its family
+        (hydra_workflow.services.event_codes.EventCode), stored as the top-level "code"."""
+
         event = {
             "timestamp_utc": datetime.now(timezone.utc).isoformat(),
             "level": str(level).upper(),
-            "message": str(message),
         }
+        if code is not None:
+            event["code"] = str(code)
+        event["message"] = str(message)
         if data:
             event["data"] = self._safe_json_obj(data)
         self._events.append(event)
@@ -48,18 +53,21 @@ class GlobalLogger:
         if isinstance(copied_event, dict):
             self._events.append(copied_event)
 
-    def add_exception(self, exc: BaseException, message: str = "Unhandled exception", **data: object) -> None:
+    def add_exception(
+        self, exc: BaseException, message: str = "Unhandled exception", code: str | None = None, **data: object
+    ) -> None:
         self.add(
             message=message,
             level="ERROR",
+            code=code,
             exception_type=type(exc).__name__,
             exception_message=str(exc),
             traceback=traceback.format_exc(),
             **data,
         )
 
-    def add_warning(self, message: str, **data: object) -> None:
-        self.add(message=message, level="WARNING", **data)
+    def add_warning(self, message: str, code: str | None = None, **data: object) -> None:
+        self.add(message=message, level="WARNING", code=code, **data)
 
     def print(self, message: str, end: str = "\n", silence: bool = False) -> None:
         if not silence:

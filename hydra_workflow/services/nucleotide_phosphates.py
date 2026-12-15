@@ -17,6 +17,7 @@ from typing import Any
 import biotite.structure.info as structure_info
 import numpy as np
 
+from hydra_workflow.services.event_codes import EventCode
 from hydra_workflow.services.logger_services import logger
 
 
@@ -128,6 +129,7 @@ def nucleic_acid_phosphate_charges(
                     residue_name=residue_name,
                     chain_id=chain_id,
                     residue_id=residue_id,
+                    code=EventCode.NUCLEOTIDE_PHOSPHATE_LEFT_NEUTRAL,
                 )
             charged = [("OP2", -1)]
             rule = "phosphodiester"
@@ -142,6 +144,7 @@ def nucleic_acid_phosphate_charges(
                 residue_name=residue_name,
                 chain_id=chain_id,
                 residue_id=residue_id,
+                code=EventCode.NUCLEOTIDE_PHOSPHATE_LEFT_NEUTRAL,
             )
             continue
 

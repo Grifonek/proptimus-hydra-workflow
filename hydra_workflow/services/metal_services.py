@@ -62,6 +62,7 @@ from hydra_workflow.services.input_metadata import (
     pdb_link_partners,
     struct_conn_partners,
 )
+from hydra_workflow.services.event_codes import EventCode
 from hydra_workflow.services.logger_services import logger, original_residue_fields
 from hydra_workflow.services.metal_protonation import (
     RULES,
@@ -108,7 +109,7 @@ def is_neutron_structure(structure_path: str | Path) -> bool:
             with open(path, "r", encoding="utf-8", errors="replace") as file:
                 methods = [line[10:].strip() for line in file if line.startswith("EXPDTA")]
     except Exception as exc:
-        logger.add_exception(exc, message="Experimental method of the input could not be read")
+        logger.add_exception(exc, message="Experimental method of the input could not be read", code=EventCode.METAL_SITE_METHOD_UNREADABLE)
         return False
     return any("NEUTRON" in str(method).upper() for method in methods)
 
@@ -122,7 +123,8 @@ def crystal_symmetry(output_dir: str | Path) -> CrystalSymmetry | None:
         symmetry = load_crystal_symmetry(cryst1_path(output_dir), preserved_blocks_path(output_dir))
     except Exception as exc:
         logger.add_exception(exc, message="Unit cell of the input could not be read; "
-                                          "symmetry copies of metals not considered")
+                                          "symmetry copies of metals not considered",
+                                          code=EventCode.METAL_SITE_UNIT_CELL_UNREADABLE)
         return None
     if symmetry is not None:
         logger.add("Symmetry copies of metals considered", crystal_symmetry=repr(symmetry))
@@ -284,7 +286,7 @@ class MetalService:
             metal_sites_path = formal_charges_dir(self.output_dir) / METAL_SITES_FILENAME
             _write_audit(metal_sites_path, result, identity, heavy_indices, pH, neutron, shown)
         except Exception as exc:
-            logger.add_exception(exc, message="Failed to assign formal charges to metal sites")
+            logger.add_exception(exc, message="Failed to assign formal charges to metal sites", code=EventCode.METAL_SITE_FAILED)
             raise
 
         logger.add(
@@ -366,6 +368,7 @@ def _log_result(
             f"Metal site, rule {warning.rule} ({RULES[warning.rule].title}): {warning.message}",
             rule=warning.rule,
             **fields,
+            code=EventCode.METAL_SITE_RULE,
         )
 
 
@@ -684,7 +687,8 @@ def place_metal_site_hydrogens(
         partial = metal_aware_partial_charges(atoms, charges)
     except Exception as exc:
         logger.add_exception(
-            exc, message="PEOE partial charges failed; hydrogens at metal sites oriented by repulsion only"
+            exc, message="PEOE partial charges failed; hydrogens at metal sites oriented by repulsion only",
+            code=EventCode.METAL_SITE_PEOE_FAILED,
         )
         partial = np.where(np.isin(elements, list(METAL_CLASS)), np.rint(charges), 0.0)
 
@@ -706,6 +710,7 @@ def place_metal_site_hydrogens(
             rule="H1",
             metals=metals_of.get(donor, []),
             **identity.fields(donor),
+            code=EventCode.METAL_SITE_HYDROGEN_ORIENTATION,
         )
     for metal, donor, hydrogen, angle in violations:
         logger.add_warning(
@@ -713,6 +718,7 @@ def place_metal_site_hydrogens(
             f"the metal {identity.label(metal)} (M-D-H {angle:.0f} deg)",
             rule="H2",
             **identity.fields(donor),
+            code=EventCode.METAL_SITE_HYDROGEN_ORIENTATION,
         )
     logger.add(
         "Hydrogens at metal sites oriented",

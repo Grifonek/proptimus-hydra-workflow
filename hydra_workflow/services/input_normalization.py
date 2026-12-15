@@ -24,6 +24,7 @@ from hydra_workflow.output_layout import (
     PRESERVED_BLOCKS_FILENAME,
     input_metadata_dir,
 )
+from hydra_workflow.services.event_codes import EventCode
 from hydra_workflow.services.logger_services import logger
 
 # suffix (lower case) -> normalised suffix
@@ -106,6 +107,7 @@ def normalize_input(input_path: str | Path, output_dir: str | Path) -> Path | No
                     path=str(source),
                     data_blocks=names,
                     atom_site_blocks=[_block_name(block) for block in atom_site_blocks],
+                    code=EventCode.INPUT_DATA_BLOCKS_AMBIGUOUS,
                 )
                 raise ValueError(
                     f"Input CIF has {block_count} data blocks and {len(atom_site_blocks)} of them "

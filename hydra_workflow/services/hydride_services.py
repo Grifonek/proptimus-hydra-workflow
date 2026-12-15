@@ -14,7 +14,6 @@ import numpy as np
 import os
 import biotite.structure.io as strucio
 from moleculekit.molecule import Molecule
-from moleculekit.tools.preparation import systemPrepare
 
 from rdkit.Chem import rdFMCS
 from Bio.PDB import NeighborSearch, PDBParser, PDBIO, Polypeptide, Select
@@ -25,6 +24,7 @@ from Bio.PDB.MMCIFParser import MMCIFParser
 from Bio.PDB.PDBExceptions import PDBIOException
 import io
 import tempfile
+from hydra_workflow.services.event_codes import EventCode
 from hydra_workflow.services.logger_services import logger, original_residue_fields
 import hydra_workflow.output_layout as layout
 from hydra_workflow.services.pdb_alignment import align_biopython_pdb_text
@@ -94,7 +94,7 @@ from hydra_workflow.services.nucleotide_phosphates import (
 from hydra_workflow.services.polar_hydrogens import relax_polar_network, transfer_optimised_hydrogens
 from hydra_workflow.services.radicals import radical_atom_mask
 from hydra_workflow.services.residue_names import rename_heavy_water_for_system_prepare
-from hydra_workflow.services.system_prepare_chunks import prepared_chain_ids
+from hydra_workflow.services.system_prepare_chunks import prepared_chain_ids, system_prepare
 
 
 WATER_RESIDUE_NAMES = frozenset({
@@ -370,7 +370,8 @@ class HydrideService:
         except Exception as exc:
             logger.add_exception(
                 exc,
-                message="Failed to reset atom IDs sequentially before save"
+                message="Failed to reset atom IDs sequentially before save",
+                code=EventCode.STRUCTURE_ATOM_ID_RESET_FAILED,
             )
             raise
         return structure
@@ -498,7 +499,8 @@ class HydrideService:
             logger.add(
                 "Too many unique chain IDs to create a collision-free one-char PDB mapping",
                 level="WARNING",
-                unique_chain_count=len(set(model_chain_ids.tolist()))
+                unique_chain_count=len(set(model_chain_ids.tolist())),
+                code=EventCode.STRUCTURE_CHAIN_ID_MAPPING,
             )
             return None
 
@@ -571,6 +573,7 @@ class HydrideService:
                 logger.add_warning(
                     f"Input disulfide bond {residue_1} - {residue_2} ignored: "
                     f"S-S distance {distance:.2f} A is longer than {MAX_DECLARED_DISULFIDE_DISTANCE} A",
+                    code=EventCode.DISULFIDE_INPUT_IGNORED,
                 )
                 continue
             pairs.append(tuple(sorted((atom_1, atom_2))))
@@ -641,6 +644,7 @@ class HydrideService:
                     f"{identity.label(atom_2)}, {distance:.2f} A",
                     level="WARNING",
                     distance=round(distance, 3),
+                    code=EventCode.DISULFIDE_UNDECLARED_APPLIED,
                 )
 
         if not selected_pairs:
@@ -820,6 +824,7 @@ class HydrideService:
                         level="WARNING",
                         residue_name=residue_name,
                         assignment_tool=assignment_tool,
+                        code=EventCode.LIGAND_MISSING_ATOMS_NOT_CHECKED,
                     )
                 continue
             atom_names = [str(name).strip().upper() for name in structure.atom_name[start:stop]]
@@ -853,6 +858,7 @@ class HydrideService:
                     log_type="residue",
                     residue_status="warning",
                     assignment_tool=assignment_tool,
+                    code=EventCode.LIGAND_MISSING_HEAVY_ATOMS,
                 )
         return warning_count
 
@@ -946,6 +952,7 @@ class HydrideService:
                     chain_id=str(residue.get_parent().id),
                     residue_id=int(residue.id[1]),
                     source_tool=source_tool,
+                    code=EventCode.LIGAND_TABLE_INVALID_ATOM_CHARGE,
                 )
 
         matched_table_atom_count = 0
@@ -1199,6 +1206,7 @@ class HydrideService:
                     residue_name=resname,
                     bonds_only_in_pinned_ccd=len(sdf_pairs - biotite_pairs),
                     bonds_only_in_biotite=len(biotite_pairs - sdf_pairs),
+                    code=EventCode.LIGAND_CCD_TOPOLOGY_DIFFERS,
                 )
             return
 
@@ -1313,6 +1321,7 @@ class HydrideService:
                 "Skipped inter-residual bond correction because the structure is too large for PDB serialization",
                 level="WARNING",
                 atom_count=len(structure_atoms_for_pdb_check),
+                code=EventCode.BOND_CORRECTION_SKIPPED,
             )
             return
 
@@ -1333,6 +1342,7 @@ class HydrideService:
                 "Skipped inter-residual bond correction because atom serial numbers are not PDB-compatible",
                 level="WARNING",
                 invalid_serial_number_count=len(invalid_serial_numbers),
+                code=EventCode.BOND_CORRECTION_SKIPPED,
             )
             return
 
@@ -1345,6 +1355,7 @@ class HydrideService:
             logger.add(
                 "Skipped inter-residual bond correction because no structure atoms matched the serial mapping",
                 level="WARNING",
+                code=EventCode.BOND_CORRECTION_SKIPPED,
             )
             return
 
@@ -1385,6 +1396,7 @@ class HydrideService:
                     residue_name=str(residue.resname),
                     chain_id=str(residue.get_parent().id),
                     residue_id=int(residue.id[1]),
+                    code=EventCode.BOND_CORRECTION_SKIPPED,
                 )
                 continue
 
@@ -1405,6 +1417,7 @@ class HydrideService:
                     residue_name=str(residue.resname),
                     chain_id=str(residue.get_parent().id),
                     residue_id=int(residue.id[1]),
+                    code=EventCode.BOND_CORRECTION_SKIPPED,
                 )
                 return
 
@@ -1429,6 +1442,7 @@ class HydrideService:
                     residue_name=str(residue.resname),
                     chain_id=str(residue.get_parent().id),
                     residue_id=int(residue.id[1]),
+                    code=EventCode.BOND_CORRECTION_SKIPPED,
                 )
                 restore_original_state()
                 return
@@ -1729,7 +1743,7 @@ class HydrideService:
 
                     prepared_structure = Molecule(str(temporary_path))
                     rename_heavy_water_for_system_prepare(prepared_structure)
-                    prepared_structure, _ = systemPrepare(
+                    prepared_structure, _ = system_prepare(
                         prepared_structure,
                         return_details=True,
                         verbose=False,
@@ -1875,11 +1889,13 @@ class HydrideService:
                         oxygen_tolerance_angstrom=WATER_OXYGEN_TOLERANCE,
                         unmatched_waters=unmatched_waters[:WATER_WARNING_EXAMPLES],
                         distant_waters=distant_waters[:WATER_WARNING_EXAMPLES],
+                        code=EventCode.WATER_REFERENCE_MISMATCH,
                     )
         except Exception as exc:
             logger.add_exception(
                 exc,
                 message="MoleculeKit water coordinate update failed; keeping Hydride coordinates",
+                code=EventCode.WATER_COORDINATE_UPDATE_FAILED,
             )
         return updated_hydrogens
 
@@ -1891,6 +1907,7 @@ class HydrideService:
                 "No CCD file (HYDRA_CCD_PATH): radical centres of hetero residues not found, "
                 "Hydride may add hydrogens to them",
                 level="WARNING",
+                code=EventCode.RADICALS_NO_CCD,
             )
             return
         radical_mask = radical_atom_mask(protein, self.ccd_path) & (protein.element != "H")
@@ -2180,6 +2197,7 @@ class HydrideService:
                 logger.add_exception(
                     exc,
                     message="Polar hydrogen transfer from MoleculeKit failed; keeping Hydride coordinates",
+                    code=EventCode.POLAR_HYDROGENS_TRANSFER_FAILED,
                 )
 
         # hydrogens of metal-bound donors turned away from the metal (rules H1, H2);
@@ -2353,7 +2371,8 @@ class HydrideService:
                 except Exception as exc:
                     logger.add_exception(
                         exc,
-                        message="Failed to convert atom serial to integer"
+                        message="Failed to convert atom serial to integer",
+                        code=EventCode.STRUCTURE_ATOM_SERIAL_INVALID,
                     )
 
         warnings = []
@@ -2369,11 +2388,12 @@ class HydrideService:
         sdf_bonds: list[tuple[int, int, int]] = []
         topology_warned: set[str] = set()
 
-        def residue_warning(message: str, resname: str, index: int, tool: str) -> None:
+        def residue_warning(message: str, resname: str, index: int, tool: str, code: str) -> None:
             warnings.append(message)
             logger.add(
                 message,
                 level="WARNING",
+                code=code,
                 log_type="residue",
                 residue_status="warning",
                 assignment_tool=tool,
@@ -2422,6 +2442,7 @@ class HydrideService:
                     log_type="residue",
                     residue_status="skipped",
                     assignment_tool="CCD",
+                    code=EventCode.LIGAND_UNKNOWN_RESIDUE_SKIPPED,
                 )
             elif not all_mapped:
                 warning_msg = "Could not map all structure atoms to array indices"
@@ -2435,6 +2456,7 @@ class HydrideService:
                     log_type="residue",
                     residue_status="warning",
                     assignment_tool="CCD",
+                    code=EventCode.LIGAND_ATOM_MAPPING_INCOMPLETE,
                 )
             else:
                 # fills charges, hydride_mask and charged_by_dimorphite in place
@@ -2483,11 +2505,18 @@ class HydrideService:
                 )
 
                 # the ligand-level message (charges_services) and this instance's own problem
-                for warning_msg in filter(None, (ligand_obj.get("message"), msg, consistency_msg)):
+                for warning_msg, code in (
+                    (ligand_obj.get("message"), EventCode.LIGAND_CHARGE_ASSIGNMENT_NOTE),
+                    (msg, EventCode.LIGAND_CHARGE_ASSIGNMENT_NOTE),
+                    (consistency_msg, EventCode.LIGAND_CHARGE_BOND_ORDER_CONFLICT),
+                ):
+                    if not warning_msg:
+                        continue
                     warnings.append(warning_msg)
                     logger.add(
                         warning_msg,
                         level="WARNING",
+                        code=code,
                         residue_name=resname,
                         chain_id=str(residue.get_parent().id),
                         residue_id=int(residue.id[1]),
@@ -2522,12 +2551,16 @@ class HydrideService:
                     resname,
                     first_index,
                     str(ligand_obj.get("source_tool") or "CCD"),
+                    EventCode.LIGAND_NO_BOND_INFORMATION,
                 )
 
             if ok and ligand_obj.get("source_tool") == COFACTOR_TABLE_TOOL:
                 cofactor_atoms[residue_atom_indices] = True
                 for warning_msg in ligand_obj.get("instance_warnings") or []:
-                    residue_warning(warning_msg, resname, first_index, COFACTOR_TABLE_TOOL)
+                    residue_warning(
+                        warning_msg, resname, first_index, COFACTOR_TABLE_TOOL,
+                        EventCode.LIGAND_CHARGE_ASSIGNMENT_NOTE,
+                    )
 
             if ok:
                 successfully_mapped_ligand_residues.append(residue)
@@ -2539,6 +2572,7 @@ class HydrideService:
                     resname,
                     first_index,
                     "Unassigned",
+                    EventCode.LIGAND_UNASSIGNED,
                 )
 
         if warnings:

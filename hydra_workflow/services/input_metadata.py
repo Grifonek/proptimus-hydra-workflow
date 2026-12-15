@@ -100,6 +100,7 @@ from hydra_workflow.output_layout import (
     preserved_blocks_path,
     residue_map_path,
 )
+from hydra_workflow.services.event_codes import EventCode
 from hydra_workflow.services.logger_services import logger
 from hydra_workflow.services.metal_protonation.data import COVALENT_RADII, METAL_CLASS
 
@@ -171,6 +172,7 @@ def save_preserved_blocks(
             level="WARNING",
             input_block_name=source_name,
             result_block_name=DEFAULT_BLOCK_NAME,
+            code=EventCode.INPUT_BLOCK_NAME_INVALID,
         )
     if not len(block) and not valid_name:
         logger.add("Input has no metadata, entity or struct_conn categories to preserve")
@@ -827,6 +829,7 @@ def build_residue_map(
                 residue_name=res_name,
                 chain_id=internal["chain_id"],
                 residue_id=internal["res_id"],
+                code=EventCode.RESIDUE_MAP_NO_INPUT_MATCH,
             )
 
     unmatched = matched.count(None)
@@ -948,6 +951,7 @@ def capture_atom_b_factors(
             "Duplicate input atom keys, the first B-factor and occupancy are kept",
             level="WARNING",
             duplicate_atom_count=duplicates,
+            code=EventCode.INPUT_DUPLICATE_ATOM_KEYS,
         )
     logger.add(
         "Input B-factors and occupancies captured",
@@ -977,6 +981,7 @@ def _raw_atom_site_values(
         logger.add(
             f"Input atom_site has no id column, missing {name} values are read as 0.0",
             level="WARNING",
+            code=EventCode.INPUT_ATOM_SITE_WITHOUT_ID,
         )
         return [float(value) for value in parsed]
     column = atom_site[name]
@@ -1190,5 +1195,6 @@ def capture_input_metadata(
             level="WARNING",
             model_count=model_count,
             dropped_model_count=model_count - 1,
+            code=EventCode.INPUT_MULTIPLE_MODELS,
         )
     return capture_input_residues(structure_path=structure_path, suffix=suffix)

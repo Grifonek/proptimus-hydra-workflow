@@ -5,6 +5,7 @@ from pathlib import Path
 import hydra_workflow.output_layout as layout
 from hydra_workflow.mmcif_gate import validate_result_cif
 from hydra_workflow.run_record import RunRecord
+from hydra_workflow.services.event_codes import EventCode
 from hydra_workflow.services.logger_services import logger
 from hydra_workflow.services.protein_services import ProteinService
 from hydra_workflow.services.ligands_services import GettingLigands
@@ -158,7 +159,7 @@ class MainRunner:
 
         except Exception as exc:
             record.fail(exc)
-            logger.add_exception(exc, message="Pipeline failed")
+            logger.add_exception(exc, message="Pipeline failed", code=EventCode.PIPELINE_FAILED)
             raise
 
         finally:

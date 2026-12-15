@@ -12,6 +12,7 @@ from datetime import datetime
 from typing import Any
 
 from hydra_workflow.services.output_finalizer_shared import atom_key
+from hydra_workflow.services.event_codes import EventCode
 
 # xtb optimisation engines, tried in this order; the next one only when the previous one gave no xtbopt.pdb
 XTB_ENGINES = ("rf", "lbfgs")
@@ -121,6 +122,7 @@ class HydrogenOptimisationService:
             command=command[0],
             atom_serial_number=central_atom.serial_number,
             error=error,
+            code=EventCode.HYDROGEN_OPTIMISATION_COMMAND_FAILED,
         )
         for hydrogen in bonded_hydrogens:
             hydrogen.optimised = False
@@ -222,7 +224,8 @@ class HydrogenOptimisationService:
                 self.logger.add_warning(warning,
                                         residue_name=residue.resname,
                                         chain_id=residue.get_parent().id,
-                                        residue_id=residue.id[1])
+                                        residue_id=residue.id[1],
+                                        code=EventCode.HYDROGEN_OPTIMISATION_HYDROGENS_NOT_OPTIMISED)
         self.logger.print("ok", silence=True)
 
         self.logger.print("Writing structure with optimised hydrogens to file... ", end="")
@@ -270,7 +273,8 @@ class HydrogenOptimisationService:
 
         if self.atom_charges is None:
             self.logger.add_warning(
-                "Formal charges not given to the hydrogen optimisation, every fragment is optimised as neutral"
+                "Formal charges not given to the hydrogen optimisation, every fragment is optimised as neutral",
+                code=EventCode.HYDROGEN_OPTIMISATION_NEUTRAL_CHARGES,
             )
             return {}
         charges = {}
@@ -292,6 +296,7 @@ class HydrogenOptimisationService:
             self.logger.add_warning(
                 "Heavy atoms without a formal charge in the hydrogen optimisation are taken as neutral",
                 atoms=missing,
+                code=EventCode.HYDROGEN_OPTIMISATION_NEUTRAL_CHARGES,
             )
         return charge_by_full_id
 
@@ -337,6 +342,7 @@ class HydrogenOptimisationService:
                 reason,
                 source_path=str(source_path),
                 output_path=str(final_output_path),
+                code=EventCode.HYDROGEN_OPTIMISATION_SKIPPED,
             )
             shutil.copy2(source_path, final_output_path)
             self._log_optimization_completed(
@@ -363,6 +369,7 @@ class HydrogenOptimisationService:
                 reason,
                 source_path=str(source_path),
                 output_path=str(final_output_path),
+                code=EventCode.HYDROGEN_OPTIMISATION_SKIPPED,
             )
             shutil.copy2(source_path, final_output_path)
             self._log_optimization_completed(

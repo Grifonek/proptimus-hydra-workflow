@@ -106,6 +106,13 @@ the web app reads, and `not_auxiliary_files`, the files `--delete-auxiliary-file
 and its `charge_sources.json`, the source structure, the `formal_charges/`, `hydride/` and
 `input_metadata/` inputs of `recompute`, the normalised input and the `analysis/` files).
 
+Every `WARNING` and `ERROR` event of `run_log.json` carries a top-level `code` next to `level` and
+`message`, e.g. `pdbfixer.atoms_added`: one code per family of events, defined in
+`hydra_workflow/services/event_codes.py` (`EventCode`, exported by `hydra_workflow.contract`). The
+variants of a family differ in the message and in `data`. Readers select events by code, never by
+message; a code keeps its value once used. `tests/test_event_codes.py` fails on a WARNING or ERROR
+logged without a known code.
+
 ### `hydra-workflow recompute`
 
 Recomputes the hydrogens of an earlier run with changed formal charges (e.g. after a manual
@@ -164,7 +171,8 @@ Any other code means the process died before writing the manifest.
 `hydra_workflow.contract` is the only module meant for import by other code: histidine
 tautomer helpers (`HISTIDINE_TAUTOMERS_FILENAME`, `histidine_h_atom`, `histidine_rings`,
 `parse_histidine_tautomers`, `substituted_ring_nitrogen`) and `apply_struct_conn_bond_orders`, which
-restores the bond orders of `_struct_conn` links that biotite reads as single bonds. Everything else is
+restores the bond orders of `_struct_conn` links that biotite reads as single bonds, and `EventCode` /
+`ALL_EVENT_CODES`, the codes of the run log's WARNING and ERROR events. Everything else is
 internal. The command line, the manifest, `request.json` and `contract` form the stable interface and
 change only backward compatibly.
 

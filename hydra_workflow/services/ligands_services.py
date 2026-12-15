@@ -1,6 +1,7 @@
 from Bio.PDB.MMCIFParser import MMCIFParser
 from Bio.PDB.PDBParser import PDBParser
 from typing import Any
+from hydra_workflow.services.event_codes import EventCode
 from hydra_workflow.services.logger_services import logger
 
 
@@ -51,7 +52,8 @@ class GettingLigands:
         except Exception as exc:
             logger.add_exception(
                 exc,
-                message=f"Failed to extract ligands from {suffix.upper()} structure"
+                message=f"Failed to extract ligands from {suffix.upper()} structure",
+                code=EventCode.LIGAND_EXTRACTION_FAILED,
             )
             raise
 

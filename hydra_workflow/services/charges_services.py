@@ -10,13 +10,14 @@ from rdkit.Chem import rdFMCS
 
 from hydra_workflow.services.ccd_records import ccd_records
 from hydra_workflow.services.ligand_bonds import biotite_knows_residue
+from hydra_workflow.services.event_codes import EventCode
 from hydra_workflow.services.logger_services import logger
 
 # curated ligand protonation table, shipped with the package
 LIGAND_TABLE_PATH = Path(__file__).resolve().parent.parent / "data" / "ligand_protonation_table_v1.json"
 # curated cofactor charges, shipped with the package; takes precedence over the table above
 COFACTOR_TABLE_PATH = Path(__file__).resolve().parent.parent / "data" / "cofactor_charges_v1.json"
-COFACTOR_TABLE_KEYS = ("name", "state", "atom_charges", "total_charge", "sources", "note")
+COFACTOR_TABLE_KEYS = ("state", "atom_charges")
 # the cofactor table describes the state at physiological pH; outside this range each instance is warned about
 COFACTOR_PH_RANGE = (6.0, 8.5)
 HEME_CODES = frozenset({"HEM", "HEC"})
@@ -54,9 +55,9 @@ class CofactorTableError(ValueError):
 
 
 def load_cofactor_table(table_path: str | Path) -> dict[str, dict[str, Any]]:
-    """Entries of the cofactor table keyed by normalised CCD code; raises
-    CofactorTableError on a missing or malformed file, a non-integer charge or
-    an entry whose atom charges do not sum to its total_charge."""
+    """Entries of the cofactor table keyed by normalised CCD code, each with
+    its state, atom_charges and total_charge (the sum of atom_charges); raises
+    CofactorTableError on a missing or malformed file or a non-integer charge."""
 
     table_path = Path(table_path)
 
@@ -96,15 +97,8 @@ def load_cofactor_table(table_path: str | Path) -> dict[str, dict[str, Any]]:
         missing = [key for key in COFACTOR_TABLE_KEYS if key not in entry]
         if missing:
             raise CofactorTableError(f"{where}: missing keys {', '.join(missing)}")
-        for key in ("name", "state", "note"):
-            if not isinstance(entry[key], str):
-                raise CofactorTableError(f"{where}: {key} must be a string")
-        if not isinstance(entry["sources"], list) or not all(
-            isinstance(source, str) and source.strip() for source in entry["sources"]
-        ):
-            raise CofactorTableError(f"{where}: sources must be a list of non-empty strings")
-        if not is_int(entry["total_charge"]):
-            raise CofactorTableError(f"{where}: total_charge must be an integer")
+        if not isinstance(entry["state"], str):
+            raise CofactorTableError(f"{where}: state must be a string")
         atom_charges = entry["atom_charges"]
         if not isinstance(atom_charges, dict):
             raise CofactorTableError(f"{where}: atom_charges must be a JSON object")
@@ -118,12 +112,11 @@ def load_cofactor_table(table_path: str | Path) -> dict[str, dict[str, Any]]:
                     f"{where}: charge of atom {raw_atom} must be a non-zero integer, got {charge!r}"
                 )
             charges[atom] = charge
-        if sum(charges.values()) != entry["total_charge"]:
-            raise CofactorTableError(
-                f"{where}: atom charges sum to {sum(charges.values())}, "
-                f"but total_charge is {entry['total_charge']}"
-            )
-        table[code] = {**entry, "atom_charges": charges}
+        table[code] = {
+            "state": entry["state"],
+            "atom_charges": charges,
+            "total_charge": sum(charges.values()),
+        }
     return table
 
 
@@ -392,6 +385,7 @@ class ChargesService:
                     exc,
                     message=f"Dimorphite-DL broad pH probe failed for {mol_name}; continuing with requested pH",
                     molecule_name=mol_name,
+                    code=EventCode.LIGAND_DIMORPHITE_PROBE_FAILED,
                 )
                 broad_pH_variants = None
             if broad_pH_variants is not None and len(broad_pH_variants) == 1:
@@ -640,7 +634,7 @@ class ChargesService:
         # table-wide problems always, entry problems only for ligands of this structure
         for ligand_name, level, message in self.ligand_table_problems:
             if ligand_name is None or ligand_name in normalized_ligands:
-                logger.add(message, level=level)
+                logger.add(message, level=level, code=EventCode.LIGAND_TABLE_PROBLEM)
 
         results = dict()
         remaining_ligands = set()
@@ -674,7 +668,6 @@ class ChargesService:
                     pH=pH,
                     state=cofactor_entry["state"],
                     total_charge=cofactor_entry["total_charge"],
-                    sources=cofactor_entry["sources"],
                     assignment_tool=COFACTOR_TABLE_TOOL,
                 )
                 if not biotite_knows_residue(ligand_name):

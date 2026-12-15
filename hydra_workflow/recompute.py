@@ -22,6 +22,7 @@ from Bio.PDB import MMCIFParser
 
 import hydra_workflow.output_layout as layout
 from hydra_workflow.run_record import RunRecord, relative_path
+from hydra_workflow.services.event_codes import EventCode
 from hydra_workflow.services.logger_services import logger
 from hydra_workflow.services.hydride_services import HydrideService
 from hydra_workflow.services.output_finalizer import OutputFinalizer
@@ -287,7 +288,7 @@ def recompute(
         error_detail = f"{type(exc).__name__}: {exc}"
         error_traceback = traceback.format_exc()
         try:
-            logger.add_exception(exc, message="Selective hydrogenation failed")
+            logger.add_exception(exc, message="Selective hydrogenation failed", code=EventCode.RECOMPUTE_FAILED)
         except Exception:
             pass
 

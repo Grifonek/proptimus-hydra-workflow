@@ -34,9 +34,9 @@ from pathlib import Path
 import numpy as np
 from moleculekit.molecule import Molecule
 from moleculekit.tools import preparation
-from moleculekit.tools.preparation import systemPrepare
 from scipy.spatial import cKDTree
 
+from hydra_workflow.services.event_codes import EventCode
 from hydra_workflow.services.logger_services import logger
 from hydra_workflow.services.metal_protonation.data import METAL_CLASS
 from hydra_workflow.services.metal_protonation.symmetry import CrystalSymmetry
@@ -44,6 +44,7 @@ from hydra_workflow.services.residue_names import rename_heavy_water_for_system_
 from hydra_workflow.services.system_prepare_chunks import (
     Chunk,
     run_chunked_system_prepare,
+    system_prepare,
     write_prepared_molecule,
 )
 
@@ -213,7 +214,7 @@ def optimised_histidine_variants(
 
     def prepare(molecule: Molecule) -> Molecule:
         forced, held = _hold_histidines(molecule) if states else ([], [])
-        return systemPrepare(
+        return system_prepare(
             molecule,
             verbose=False,
             pH=pH,
@@ -235,7 +236,7 @@ def optimised_histidine_variants(
             # the charge run already warned about cut residue numbers
             write_prepared_molecule(prepared, output_path, warn=False)
         except Exception as exc:
-            logger.add_exception(exc, message="Failed to save the optimised systemPrepare result")
+            logger.add_exception(exc, message="Failed to save the optimised systemPrepare result", code=EventCode.HISTIDINE_OPTIMISATION_SAVE_FAILED)
 
     hydrogens: dict[tuple[str, int, str], set[str]] = {}
     for index in np.flatnonzero(np.isin(prepared.resname, list(HIS_NAMES))):

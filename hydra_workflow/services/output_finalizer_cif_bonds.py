@@ -24,6 +24,7 @@ from hydra_workflow.services.input_metadata import (
     struct_conn_partners,
     take_category_rows,
 )
+from hydra_workflow.services.event_codes import EventCode
 from hydra_workflow.services.logger_services import logger, original_residue_fields
 from hydra_workflow.services.output_finalizer_shared import (
     AtomKey,
@@ -114,6 +115,7 @@ def bonded_atoms(block: Any, bonds: list[BondEntry]) -> Any:
         level="WARNING" if unmatched else "INFO",
         bond_count=len(pairs),
         unmatched_bond_count=unmatched,
+        code=EventCode.OUTPUT_BONDS_UNMATCHED,
     )
     return atoms
 
@@ -235,6 +237,7 @@ def _chem_comp_atom(atoms: Any, atom_site: Any, chem_comp_bond: Any | None) -> A
             level="WARNING",
             conflicting_atom_count=len(conflicting),
             comp_ids=sorted({comp_id for comp_id, _ in conflicting}),
+            code=EventCode.OUTPUT_CHEM_COMP_INCONSISTENT,
         )
 
     rows = [
@@ -284,6 +287,7 @@ def _check_chem_comp_atom_complete(
             level="ERROR",
             missing_atom_count=len(missing),
             comp_ids=sorted({comp_id for comp_id, _ in missing}),
+            code=EventCode.OUTPUT_CHEM_COMP_ATOM_MISSING,
         )
 
 
@@ -353,6 +357,7 @@ def _chem_comp_bond(atoms: Any, atom_site: Any) -> Any | None:
             level="WARNING",
             conflicting_bond_count=len(conflicting),
             comp_ids=sorted({comp_id for comp_id, _ in conflicting}),
+            code=EventCode.OUTPUT_CHEM_COMP_INCONSISTENT,
         )
     if not rows:
         return None
@@ -420,6 +425,7 @@ def _existing_struct_conn_rows(struct_conn: Any, atom_site: Any) -> Any | None:
                 logger.add_warning(
                     f"Input struct_conn row {row_ids[row]} dropped: partner atom {identity[4]} is not in the result",
                     **_partner_residue_fields(identity, use_auth),
+                    code=EventCode.OUTPUT_STRUCT_CONN_ROW_DROPPED,
                 )
 
     logger.add(
@@ -646,6 +652,7 @@ def _warn_hydrogens_at_copied_bonds(struct_conn: Any, atom_site: Any, atoms: Any
                 logger.add_warning(
                     f"Copied struct_conn row {row_ids[row]}: partner atom {identity[4]} carries a hydrogen the bond forbids",
                     **_partner_residue_fields(identity, use_auth),
+                    code=EventCode.OUTPUT_STRUCT_CONN_HYDROGEN_CONFLICT,
                 )
 
 

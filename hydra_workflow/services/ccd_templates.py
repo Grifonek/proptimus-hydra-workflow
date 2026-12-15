@@ -48,6 +48,7 @@ import numpy as np
 
 from hydra_workflow.services.ccd_records import ccd_records, normalize_ccd_name
 from hydra_workflow.services.input_metadata import is_non_metal_element
+from hydra_workflow.services.event_codes import EventCode
 from hydra_workflow.services.logger_services import logger
 
 
@@ -192,6 +193,7 @@ def register_ccd_templates(fixer: Any, ccd_path: str) -> set[str]:
                 "No CCD template for this residue name; PDBFixer does not complete it",
                 residue_name=name,
                 reason=reason,
+                code=EventCode.PDBFIXER_NO_CCD_TEMPLATE,
             )
             continue
         topology, positions, terminal = template

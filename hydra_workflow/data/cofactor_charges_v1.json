@@ -1,174 +1,83 @@
 {
   "FAD": {
-    "name": "flavin adenine dinucleotide",
     "state": "oxidised",
-    "atom_charges": {"O2A": -1, "O2P": -1},
-    "total_charge": -2,
-    "sources": [
-      "doi:10.1039/d4ra05540c",
-      "doi:10.1039/CS9821100015"
-    ],
-    "note": "oxidised FAD; reduced FADH-/FADH2 not represented; N3 stays protonated (FAD pKa: N3 ~9.75, diphosphate ~2, adenine N1 ~3.6; flavin N3 pKa ~10, Heelis 1982)"
+    "atom_charges": { "O2A": -1, "O2P": -1 }
   },
   "FMN": {
-    "name": "flavin mononucleotide",
     "state": "oxidised",
-    "atom_charges": {"O2P": -1, "O3P": -1},
-    "total_charge": -2,
-    "sources": [
-      "Felder M, Bastian M, Liang G, Song B, Sigel H, Halbach R: acid-base and metal-ion-binding properties of riboflavin and FMN (potentiometric, I = 0.1 M NaNO3, 25 C; phosphate pKa 0.7 and 6.18)",
-      "doi:10.1039/CS9821100015"
-    ],
-    "note": "phosphate ~87 % dianion at pH 7.0 (pKa2 6.18); N3 protonated"
+    "atom_charges": { "O2P": -1, "O3P": -1 }
   },
   "NAD": {
-    "name": "nicotinamide adenine dinucleotide",
     "state": "NAD+",
-    "atom_charges": {"N1N": 1, "O2N": -1, "O2A": -1},
-    "total_charge": -1,
-    "sources": [
-      "doi:10.1039/d4ra05540c",
-      "ChEBI:57540 NAD(1-)"
-    ],
-    "note": "N1N +1 and O2N -1 are already in the CCD; diphosphate pKa ~2"
+    "atom_charges": { "N1N": 1, "O2N": -1, "O2A": -1 }
   },
   "NAI": {
-    "name": "1,4-dihydronicotinamide adenine dinucleotide",
     "state": "NADH",
-    "atom_charges": {"O1N": -1, "O2A": -1},
-    "total_charge": -2,
-    "sources": [
-      "doi:10.1039/d4ra05540c",
-      "ChEBI:57945 NADH(2-)"
-    ],
-    "note": ""
+    "atom_charges": { "O1N": -1, "O2A": -1 }
   },
   "NAP": {
-    "name": "nicotinamide adenine dinucleotide phosphate",
     "state": "NADP+",
-    "atom_charges": {"N1N": 1, "O2N": -1, "O2A": -1, "O2X": -1, "O3X": -1},
-    "total_charge": -3,
-    "sources": [
-      "doi:10.1039/d4ra05540c",
-      "doi:10.1038/257564a0",
-      "ChEBI:58349 NADP(3-)"
-    ],
-    "note": "2'-phosphate dianion (Feeney et al. 1975: dianionic in the enzyme complex, 31P NMR)"
+    "atom_charges": { "N1N": 1, "O2N": -1, "O2A": -1, "O2X": -1, "O3X": -1 }
   },
   "NDP": {
-    "name": "dihydro-nicotinamide adenine dinucleotide phosphate",
     "state": "NADPH",
-    "atom_charges": {"O2N": -1, "O2A": -1, "O2X": -1, "O3X": -1},
-    "total_charge": -4,
-    "sources": [
-      "doi:10.1039/d4ra05540c",
-      "doi:10.1038/257564a0",
-      "ChEBI:57783 NADPH(4-)"
-    ],
-    "note": "2'-phosphate dianion"
+    "atom_charges": { "O2N": -1, "O2A": -1, "O2X": -1, "O3X": -1 }
   },
   "HEM": {
-    "name": "heme b (protoporphyrin IX containing Fe)",
     "state": "Fe(II) protoporphyrin IX assumed; porphyrinate 2-, propionates ionised",
-    "atom_charges": {"FE": 2, "NA": -1, "NC": -1, "O2A": -1, "O2D": -1},
-    "total_charge": -2,
-    "sources": [
-      "lide2003"
-    ],
-    "note": "porphyrinate 2- on the pyrrole-type N (NA, NC; NB/ND are the imine-type N in the CCD); propionic acid pKa 4.87; Fe(II) assumed, no source for a default oxidation state; per-instance warning"
+    "atom_charges": { "FE": 2, "NA": -1, "NC": -1, "O2A": -1, "O2D": -1 }
   },
   "HEC": {
-    "name": "heme c",
     "state": "Fe(II) assumed; porphyrinate 2-, propionates ionised",
-    "atom_charges": {"FE": 2, "NA": -1, "NC": -1, "O2A": -1, "O2D": -1},
-    "total_charge": -2,
-    "sources": [
-      "lide2003"
-    ],
-    "note": "as HEM; Cys thioether links handled by issue #7"
+    "atom_charges": { "FE": 2, "NA": -1, "NC": -1, "O2A": -1, "O2D": -1 }
   },
   "SF4": {
-    "name": "iron/sulfur cluster [4Fe-4S]",
     "state": "[4Fe-4S]2+ (oxidised ferredoxin / resting radical-SAM)",
-    "atom_charges": {"FE1": 3, "FE2": 3, "FE3": 2, "FE4": 2, "S1": -2, "S2": -2, "S3": -2, "S4": -2},
-    "total_charge": 2,
-    "sources": [
-      "doi:10.1126/science.277.5326.653"
-    ],
-    "note": "Fe sites are delocalised Fe2.5+ pairs; which two Fe are +3 is arbitrary (by atom name)"
+    "atom_charges": {
+      "FE1": 3,
+      "FE2": 3,
+      "FE3": 2,
+      "FE4": 2,
+      "S1": -2,
+      "S2": -2,
+      "S3": -2,
+      "S4": -2
+    }
   },
   "F3S": {
-    "name": "iron/sulfur cluster [3Fe-4S]",
     "state": "[3Fe-4S]+ (oxidised)",
-    "atom_charges": {"FE1": 3, "FE3": 3, "FE4": 3, "S1": -2, "S2": -2, "S3": -2, "S4": -2},
-    "total_charge": 1,
-    "sources": [
-      "doi:10.1126/science.277.5326.653",
-      "doi:10.1039/C5DT04760A"
-    ],
-    "note": "all-ferric oxidised cluster (Moessbauer); atom names are FE1, FE3, FE4 (no FE2 in the CCD)"
+    "atom_charges": {
+      "FE1": 3,
+      "FE3": 3,
+      "FE4": 3,
+      "S1": -2,
+      "S2": -2,
+      "S3": -2,
+      "S4": -2
+    }
   },
   "FES": {
-    "name": "iron/sulfur cluster [2Fe-2S]",
     "state": "[2Fe-2S]2+ (oxidised)",
-    "atom_charges": {"FE1": 3, "FE2": 3, "S1": -2, "S2": -2},
-    "total_charge": 2,
-    "sources": [
-      "doi:10.1126/science.277.5326.653"
-    ],
-    "note": ""
+    "atom_charges": { "FE1": 3, "FE2": 3, "S1": -2, "S2": -2 }
   },
   "KCX": {
-    "name": "N6-carboxylysine",
     "state": "carbamate anion",
-    "atom_charges": {"OQ2": -1},
-    "total_charge": -1,
-    "sources": [
-      "doi:10.1126/science.7754395"
-    ],
-    "note": "Lys217 carbamate bridges the two Ni(II) of urease (Jabri et al. 1995); no measured pKa of a protein lysine carbamate was found; the anion follows from its bridging-ligand role and the instability of protonated carbamic acids; NZ keeps its H"
+    "atom_charges": { "OQ2": -1 }
   },
   "SEC": {
-    "name": "selenocysteine",
     "state": "selenolate",
-    "atom_charges": {"SE": -1},
-    "total_charge": -1,
-    "sources": [
-      "doi:10.1016/0003-9861(67)90136-1"
-    ],
-    "note": "selenol pKa 5.24 (Huber & Criddle 1967); a Sec in a declared link or issue #7 crosslink is set to 0 by that correction"
+    "atom_charges": { "SE": -1 }
   },
   "TPQ": {
-    "name": "topaquinone",
     "state": "4-hydroxyl ionised",
-    "atom_charges": {"O4": -1},
-    "total_charge": -1,
-    "sources": [
-      "doi:10.1021/ja00069a008"
-    ],
-    "note": "TPQ model pKa 4.13 (Mure & Klinman 1993); O2/O5 are the quinone carbonyls"
+    "atom_charges": { "O4": -1 }
   },
   "PLP": {
-    "name": "pyridoxal 5'-phosphate",
     "state": "phosphate dianion, 3-phenolate, pyridinium N1 (zwitterion)",
-    "atom_charges": {"O2P": -1, "O3P": -1, "O3": -1, "N1": 1},
-    "total_charge": -2,
-    "sources": [
-      "doi:10.1021/ja01614a022",
-      "ChEBI:597326 pyridoxal 5'-phosphate(2-)",
-      "doi:10.1146/annurev.biochem.73.011303.074021"
-    ],
-    "note": "free PLP pKa: 3-OH ~4.1, phosphate ~6.2, ring N1 ~8.7 (Metzler & Snell 1955), so phenolate and N1-H+ at pH 7.0; ChEBI draws the same net -2 as the neutral phenol / N1 tautomer; O1P keeps the P=O of the CCD; the C4A aldehyde is neutral"
+    "atom_charges": { "O2P": -1, "O3P": -1, "O3": -1, "N1": 1 }
   },
   "LLP": {
-    "name": "N6-(pyridoxal phosphate)-L-lysine (internal aldimine)",
     "state": "protonated Schiff base (iminium-phenolate), pyridinium N1, phosphate dianion",
-    "atom_charges": {"OP2": -1, "OP3": -1, "O3": -1, "N1": 1, "NZ": 1},
-    "total_charge": -1,
-    "sources": [
-      "doi:10.1146/annurev.biochem.73.011303.074021",
-      "doi:10.1021/ja01614a022"
-    ],
-    "note": "Lys-PLP internal aldimine as usually drawn in PLP enzymes: NZ=C4' protonated, O3 phenolate; the Schiff base pKa depends on the enzyme (about 6.8 in aspartate aminotransferase), so some instances are neutral imines; ChEBI:143915 (major species at pH 7.3, computed) draws the neutral imine/phenol, net -2; side-chain atoms only, the backbone is handled like KCX"
+    "atom_charges": { "OP2": -1, "OP3": -1, "O3": -1, "N1": 1, "NZ": 1 }
   }
 }

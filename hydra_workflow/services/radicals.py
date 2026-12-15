@@ -31,6 +31,7 @@ import numpy as np
 
 from hydra_workflow.services.ccd_records import ccd_records, normalize_ccd_name
 from hydra_workflow.services.ccd_templates import sdf_atom_names
+from hydra_workflow.services.event_codes import EventCode
 from hydra_workflow.services.logger_services import logger
 
 __all__ = ["radical_atom_mask", "radical_atom_names"]
@@ -144,6 +145,7 @@ def radical_atom_mask(atoms: struc.AtomArray, ccd_path: str) -> np.ndarray:
                 f"Radical centres of {res_name} not found: {reason}",
                 level="WARNING",
                 residue_name=str(res_name),
+                code=EventCode.RADICALS_NOT_FOUND,
             )
         if names:
             mask |= (res_names == res_name) & np.isin(atoms.atom_name, list(names))

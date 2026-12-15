@@ -73,6 +73,7 @@ from hydra_workflow.services.input_metadata import (
     struct_conn_partners,
     take_category_rows,
 )
+from hydra_workflow.services.event_codes import EventCode
 from hydra_workflow.services.logger_services import logger, original_residue_fields
 from hydra_workflow.services.metal_protonation.core import WATER_NAMES
 from hydra_workflow.services.metal_protonation.data import METAL_CLASS
@@ -471,6 +472,7 @@ def _choose_conformers(atoms: _Atoms) -> _Selection:
                     letter: round(float(np.mean(values)), 4)
                     for letter, values in sorted(occupancies.get(position, {}).items())
                 },
+                code=EventCode.ALTLOC_RESIDUE_REMOVED,
             )
     for position in sorted(microheterogeneous, key=alt_positions.index):
         logger.add(
@@ -618,6 +620,7 @@ def _remove_unlabelled_alternatives(atoms: _Atoms, keep: np.ndarray) -> None:
             occupancy=round(mean_occupancy(r), 4),
             distance=round(distance, 3),
             **partner_fields,
+            code=EventCode.ALTLOC_UNLABELLED_ALTERNATIVE_REMOVED,
         )
         keep[members[r]] = False
 
@@ -685,6 +688,7 @@ def _remove_waters_of_other_conformers(atoms: _Atoms, selection: _Selection) -> 
             kept_altloc_letter=str(atoms.alt[i]),
             kept_occupancy=round(float(atoms.occupancy[i]), 4),
             fitting_letters=fitting(water, atoms.position(i)),
+            code=EventCode.ALTLOC_UNLABELLED_ALTERNATIVE_REMOVED,
         )
         keep[members[water]] = False
 
@@ -758,6 +762,7 @@ def _filter_struct_conn(
             level="WARNING",
             dropped_row_count=dropped,
             kept_row_count=int(rows.sum()),
+            code=EventCode.ALTLOC_LINKS_REMOVED,
         )
     if not rows.any():
         del block["struct_conn"]
@@ -882,6 +887,7 @@ def _write_pdb(lines: list[str], atoms: _Atoms, selection: _Selection, out_path:
             "LINK records of a dropped alternate location removed",
             level="WARNING",
             dropped_record_count=dropped_links,
+            code=EventCode.ALTLOC_LINKS_REMOVED,
         )
     with open(out_path, "w", encoding="utf-8", errors="surrogateescape", newline="") as handle:
         handle.write("".join(out))

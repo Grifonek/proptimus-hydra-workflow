@@ -8,7 +8,6 @@ import numpy as np
 
 from biotite.structure import AtomArrayStack, check_res_id_continuity
 from moleculekit.molecule import Molecule
-from moleculekit.tools.preparation import systemPrepare
 
 from Bio.PDB.MMCIFParser import MMCIFParser
 from Bio.PDB import PDBIO, PDBParser
@@ -51,6 +50,7 @@ from biotite.structure.io import load_structure, save_structure
 from pdbfixer import PDBFixer
 
 from openmm.app import PDBxFile
+from hydra_workflow.services.event_codes import EventCode
 from hydra_workflow.services.logger_services import logger, original_residue_fields
 from hydra_workflow.services.pdb_alignment import align_biopython_pdb_records
 from hydra_workflow.services.input_normalization import INPUT_SUFFIXES
@@ -63,6 +63,7 @@ from hydra_workflow.services.system_prepare_chunks import (
     Chunk,
     plan_chunks,
     run_chunked_system_prepare,
+    system_prepare,
     write_prepared_molecule,
 )
 from hydra_workflow.services.residue_names import (
@@ -128,6 +129,7 @@ def _log_pdbfixer_additions(fixer: Any) -> None:
         logger.add_warning(
             f"Atom(s) {' '.join(atom_names)} were added by PDBFixer.",
             **_openmm_residue_fields(residue),
+            code=EventCode.PDBFIXER_ATOMS_ADDED,
         )
 
 
@@ -142,6 +144,7 @@ def _log_duplicate_atoms(fixer: Any) -> None:
             logger.add_warning(
                 f"Duplicate atom(s) {' '.join(duplicates)} were removed, the first one is kept.",
                 **_openmm_residue_fields(residue),
+                code=EventCode.PDBFIXER_DUPLICATE_ATOMS_REMOVED,
             )
 
 
@@ -157,6 +160,7 @@ def _log_charge_conflict(
         residue_name=residue_name,
         chain_id=chain_id,
         residue_id=residue_id,
+        code=EventCode.PROTEIN_CHARGE_PARTIAL_SUM_MISMATCH,
     )
 
 
@@ -307,7 +311,8 @@ class ProteinService:
                 "Unsupported input file suffix",
                 level="ERROR",
                 path=structure_path,
-                suffix=str(Path(structure_path).suffix)
+                suffix=str(Path(structure_path).suffix),
+                code=EventCode.INPUT_UNSUPPORTED_SUFFIX,
             )
             raise RuntimeError("Input file should be a .pdb, .cif or .mmcif file!")
         
@@ -437,6 +442,7 @@ class ProteinService:
                     discontinuity_atom_indices=[
                         int(index) for index in discontinuities_after
                     ],
+                    code=EventCode.RESIDUE_MAP_DISCONTINUITIES,
                 )
 
             logger.add(
@@ -455,6 +461,7 @@ class ProteinService:
                     "Biotite residue-id normalization failed; "
                     "continuing with the original input file"
                 ),
+                code=EventCode.RESIDUE_MAP_NORMALIZATION_FAILED,
             )
             self.__write_identity_residue_map(source_path, input_format, original_residues)
             return str(source_path)
@@ -473,7 +480,8 @@ class ProteinService:
             residue_map = build_residue_map(structure, None, original_residues, suffix)
         except Exception as exc:
             logger.add_exception(
-                exc, message="Failed to build the identity residue map; saving an empty map"
+                exc, message="Failed to build the identity residue map; saving an empty map",
+                code=EventCode.RESIDUE_MAP_BUILD_FAILED,
             )
             residue_map = {
                 "version": RESIDUE_MAP_VERSION,
@@ -604,6 +612,7 @@ class ProteinService:
                 destination_path=str(destination),
                 source_atom_count=source_atom_count,
                 destination_atom_count=saved_atom_count,
+                code=EventCode.STRUCTURE_ATOM_COUNT_CHANGED,
             )
 
         logger.add(
@@ -668,6 +677,7 @@ class ProteinService:
                     destination_path=str(destination),
                     source_atom_count=source_atom_count,
                     destination_atom_count=saved_atom_count,
+                    code=EventCode.STRUCTURE_ATOM_COUNT_CHANGED,
                 )
 
             logger.add(
@@ -696,6 +706,7 @@ class ProteinService:
                 destination_path=str(destination),
                 source_atom_count=source_atom_count,
                 destination_atom_count=saved_atom_count,
+                code=EventCode.STRUCTURE_ATOM_COUNT_CHANGED,
             )
 
         logger.add(
@@ -1299,6 +1310,7 @@ class ProteinService:
                 level="WARNING",
                 original_atom_count=int(protein.numAtoms),
                 formal_charge_count=int(len(formal_charges_arr)),
+                code=EventCode.PROTEIN_CHARGE_ARRAY_LENGTH,
             )
 
         audit_rows = []
@@ -1370,7 +1382,8 @@ class ProteinService:
                 level="ERROR",
                 num_of_atoms=protein.numAtoms,
                 hydride_mask_len=int(hydride_mask.shape[0]),
-                path=path
+                path=path,
+                code=EventCode.PROTEIN_HYDRIDE_MASK_MISMATCH,
             )
             raise ValueError(
                 "Atom count mismatch between structure and hydride_mask")
@@ -1391,7 +1404,7 @@ class ProteinService:
         rename_heavy_water_for_system_prepare(protein_cp)
 
         def prepare(chunk_molecule: Molecule) -> Molecule:
-            prepared, _ = systemPrepare(
+            prepared, _ = system_prepare(
                 chunk_molecule,
                 return_details=True,
                 verbose=False,
@@ -1489,7 +1502,8 @@ class ProteinService:
         except Exception as exc:
             logger.add_exception(
                 exc,
-                message="Failed to assign formal charges to protein structure"
+                message="Failed to assign formal charges to protein structure",
+                code=EventCode.PROTEIN_CHARGES_FAILED,
             )
             raise
 
@@ -1594,5 +1608,6 @@ class ProteinService:
             return final_fixed_path
         except Exception as exc:
             logger.add_exception(
-                exc, message="Failed to fix structure with PDBFixer")
+                exc, message="Failed to fix structure with PDBFixer",
+                code=EventCode.PDBFIXER_FAILED)
             raise

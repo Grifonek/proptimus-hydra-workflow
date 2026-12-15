@@ -40,6 +40,7 @@ from biotite.structure import BondType
 
 from hydra_workflow.output_layout import residue_map_path
 from hydra_workflow.services.input_metadata import load_residue_lookup, normalize_ins_code
+from hydra_workflow.services.event_codes import EventCode
 from hydra_workflow.services.logger_services import logger, original_residue_fields
 from hydra_workflow.services.metal_protonation.data import METAL_CLASS
 
@@ -244,7 +245,7 @@ def map_hydride_warnings(
                 index = candidates.pop(0)
         else:
             # not a "this atom may have wrong hydrogens" warning
-            logger.add_warning(f"Hydride warning ({stage} stage): {message}", stage=stage)
+            logger.add_warning(f"Hydride warning ({stage} stage): {message}", stage=stage, code=EventCode.HYDRIDE_WARNING)
             continue
 
         if index is None:
@@ -282,6 +283,7 @@ def map_hydride_warnings(
                 warning_kind=kind,
                 warning_count=count,
                 atoms_found=expected[kind],
+                code=EventCode.HYDRIDE_WARNING_COUNT_MISMATCH,
             )
     return entries
 
@@ -296,4 +298,5 @@ def log_hydride_warnings(entries: list[dict[str, Any]], stage: str) -> None:
             **original_residue_fields(
                 entry["residue_name"], entry["chain_id"], entry["residue_number"], entry["insertion_code"]
             ),
+            code=EventCode.HYDRIDE_ATOM_WARNING,
         )

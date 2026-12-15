@@ -20,6 +20,7 @@ from hydra_workflow.services.input_metadata import (
     normalize_ins_code,
     take_category_rows,
 )
+from hydra_workflow.services.event_codes import EventCode
 from hydra_workflow.services.logger_services import logger, original_residue_fields
 from hydra_workflow.services.output_finalizer_cif_bonds import bonded_atoms, write_bonds
 from hydra_workflow.services.output_finalizer_shared import (
@@ -387,6 +388,7 @@ def _check_label_consistency(block: Any) -> None:
             level="WARNING",
             missing_entity_ids=missing_entities,
             missing_asym_entity_pairs=[list(pair) for pair in missing_pairs],
+            code=EventCode.OUTPUT_ATOM_SITE_LABELS_ORPHAN,
         )
     else:
         logger.add(
@@ -450,6 +452,7 @@ def _write_schemes_cif(block: Any, scheme_categories: dict[str, Any]) -> None:
                     logger.add_warning(
                         f"Input _{name} row dropped: the residue is not in the result",
                         **_scheme_residue_fields(key),
+                        code=EventCode.OUTPUT_SCHEME_ROW_DROPPED,
                     )
             if not matched.any():
                 continue
@@ -460,6 +463,7 @@ def _write_schemes_cif(block: Any, scheme_categories: dict[str, Any]) -> None:
         logger.add_warning(
             "Residue has no residue scheme row (no row added)",
             **_scheme_residue_fields(key),
+            code=EventCode.OUTPUT_SCHEME_ROW_MISSING,
         )
 
 
@@ -547,6 +551,7 @@ def _reconcile_poly_seq_scheme(category: Any, matched: np.ndarray) -> Any:
             logger.add_warning(
                 "Input _pdbx_poly_seq_scheme author fields set to '?': the residue is not in the result",
                 **_scheme_residue_fields(key),
+                code=EventCode.OUTPUT_POLY_SEQ_SCHEME_BLANKED,
             )
     return category
 
@@ -593,6 +598,7 @@ def _write_metadata_cif(
         logger.add(
             "Input has no _chem_comp: _chem_comp_atom / _chem_comp_bond written without their parent",
             level="WARNING",
+            code=EventCode.OUTPUT_NO_CHEM_COMP,
         )
     if "atom_type" in fitted_categories:
         symbols = list(dict.fromkeys(
@@ -649,6 +655,7 @@ def _chem_comp(input_chem_comp: Any, comp_ids: list[str]) -> Any:
         dropped_comp_ids=dropped,
         added_comp_ids=added,
         added_comp_ids_not_in_ccd=not_in_ccd,
+        code=EventCode.OUTPUT_CHEM_COMP_NOT_IN_CCD,
     )
     return chem_comp
 

@@ -17,6 +17,7 @@ from hydra_workflow.services.input_metadata import (
     load_residue_lookup,
 )
 from hydra_workflow.services.charge_sources import write_charge_sources
+from hydra_workflow.services.event_codes import EventCode
 from hydra_workflow.services.logger_services import logger
 from hydra_workflow.services.output_finalizer_cif import finalize_cif
 from hydra_workflow.services.output_finalizer_pdb import finalize_pdb
@@ -174,7 +175,7 @@ class OutputFinalizer:
             if charge_sources is not None:
                 write_charge_sources(layout.result_charge_sources_path(path), charge_sources)
         except Exception as exc:
-            logger.add_exception(exc, message="Failed to finalize the result file")
+            logger.add_exception(exc, message="Failed to finalize the result file", code=EventCode.OUTPUT_FINALIZE_FAILED)
             raise
 
         logger.add("Result file finalized", result_path=str(path))
@@ -205,6 +206,7 @@ class OutputFinalizer:
                 "Duplicate atom keys with different formal charges, the first one is used",
                 level="WARNING",
                 conflicting_atom_count=conflicting,
+                code=EventCode.OUTPUT_DUPLICATE_ATOM_KEYS,
             )
         return lookup
 
@@ -237,6 +239,7 @@ class OutputFinalizer:
                 "No input B-factors, the B-factor column is left as written",
                 level="WARNING",
                 atom_b_factors_path=str(path) if path else None,
+                code=EventCode.OUTPUT_NO_INPUT_BFACTORS,
             )
         return lookup
 
