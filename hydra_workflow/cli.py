@@ -36,6 +36,17 @@ EXIT_MANIFEST_WRITE_FAILED = 3
 CCD_PATH_ENV = "HYDRA_CCD_PATH"
 
 
+def _positive_int(value: str) -> int:
+    """argparse type: an integer of at least 1 (anything else is a usage error, exit code 2)."""
+    try:
+        number = int(value)
+    except ValueError:
+        raise argparse.ArgumentTypeError(f"invalid integer: {value!r}") from None
+    if number < 1:
+        raise argparse.ArgumentTypeError(f"must be at least 1, got {number}")
+    return number
+
+
 def _parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         prog="hydra-workflow",
@@ -86,6 +97,17 @@ def _parser() -> argparse.ArgumentParser:
         action="store_true",
         default=False,
         help="Run the optional hydrogen-position optimization step.",
+    )
+    run.add_argument(
+        "--hydrogen-optimisation-cpus",
+        dest="hydrogen_optimisation_cpus",
+        type=_positive_int,
+        default=1,
+        metavar="N",
+        help=(
+            "Number of PROPTIMUS RAPHAN worker processes of the hydrogen optimisation "
+            "(default 1; no effect without --optimize-hydrogens; the result does not depend on it)."
+        ),
     )
     run.add_argument(
         "--validate-mmcif",
@@ -195,6 +217,7 @@ def _run(args: argparse.Namespace, output_dir: Path) -> dict[str, Any]:
         pH=args.pH,
         PDBFixer_enabled=args.PDBFixer_enabled,
         hydrogens_optimization_enabled=args.hydrogens_optimization_enabled,
+        hydrogen_optimisation_cpus=args.hydrogen_optimisation_cpus,
         keep_auxiliary_files=args.keep_auxiliary_files,
         mmcif_validation_enabled=args.mmcif_validation_enabled,
         add_missing_heteroatoms=args.add_missing_heteroatoms,

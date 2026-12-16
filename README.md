@@ -72,6 +72,7 @@ hydra-workflow run --input-protein 1h2o.cif --output-dir out/1h2o --ccd-path CCD
 | `--no-fix` | PDBFixer on | skip the PDBFixer structure repair |
 | `--add-missing-heteroatoms` | off | let PDBFixer also add missing heavy atoms of hetero residues (from the CCD) |
 | `--optimize-hydrogens` | off | optimise hydrogen positions with PROPTIMUS RAPHAN, see [Hydrogen optimisation](#hydrogen-optimisation) |
+| `--hydrogen-optimisation-cpus N` | `1` | worker processes of PROPTIMUS RAPHAN in the hydrogen optimisation (integer ≥ 1, else exit code 2); no effect without `--optimize-hydrogens`; the result does not depend on it |
 | `--validate-mmcif` | off | fail a CIF run if the result has mmCIF errors the input does not have |
 | `--keep-auxiliary-files` | default | keep all intermediate files |
 | `--delete-auxiliary-files` | | after success, delete intermediate files not needed by `recompute` |
@@ -103,8 +104,11 @@ With `--optimize-hydrogens`, after the final hydrogenation and before the result
 [PROPTIMUS RAPHAN](https://github.com/sb-ncbr/proptimus_raphan) (GFN-FF through the `gfnff` and `ase`
 packages, installed with the workflow; no system binaries) moves the hydrogens of the whole final system
 (protein, ligands, water) in its hydrogens-only mode. It runs in a child process
-(`python -m hydra_workflow.services.raphan_runner`, one CPU, `OMP_NUM_THREADS=1`, no timeout) on a copy
-of the structure that carries the formal charges of the final hydrogenation. Only the new hydrogen x/y/z
+(`python -m hydra_workflow.services.raphan_runner`, `OMP_NUM_THREADS=1`, no timeout) on a copy of the
+structure that carries the formal charges of the final hydrogenation. RAPHAN uses
+`--hydrogen-optimisation-cpus` worker processes (default 1, each single-threaded); the result is
+byte-identical for any number (`tests/test_raphan_runner.py` checks 1 against 2 on a peptide), only the
+run time changes. The run log's metadata records it as `hydrogen_optimisation_cpus`. Only the new hydrogen x/y/z
 are copied into the workflow's own structure, matched by chain, residue number, insertion code, residue
 name and atom name; RAPHAN's rewritten file is not used. Its scratch dir
 `hydrogen_optimization/<stem>_<timestamp>/` (input copy, log, one folder per residue) is deleted after
