@@ -94,6 +94,11 @@ Main outputs:
 | `analysis/run_log.json`, `analysis/benchmark.json` | run log with warnings, step timings |
 | `hydrogen_optimization/final/MAIN_RESULT_optimized.*` | the result with `--optimize-hydrogens` |
 
+`python scripts/check_hydrogen_only_diff.py OPTIMISED NOT_OPTIMISED` checks an optimised result
+against `main_results/MAIN_RESULT.*` of a run of the same input without `--optimize-hydrogens`: it passes
+(exit 0) only if every line is identical except the x/y/z of hydrogen atoms, and otherwise prints the
+first differences (exit 1).
+
 `hydra_workflow/output_layout.py` defines every path of this layout that another step, `recompute` or
 the web app reads, and `not_auxiliary_files`, the files `--delete-auxiliary-files` keeps (the result
 and its `charge_sources.json`, the source structure, the `formal_charges/`, `hydride/` and
@@ -186,7 +191,8 @@ hydra_workflow/          the package:
   data/, dictionaries/   ligand and cofactor charge tables, PDBx/mmCIF dictionary
 tests/                   unit tests
 test_structures/         regression check (inputs, scripts, known violations)
-scripts/                 dev tools (valence, H...H contacts, metal rules, ligand table PDF)
+scripts/                 dev tools (valence, H...H contacts, metal rules, ligand table PDF,
+                         check_hydrogen_only_diff.py: optimised result differs only in hydrogen x/y/z)
 docs/                    ADRs and the metal-site / covalent-anchor rule documents with their validation
 diagrams/                diagrams of the pipeline steps
 compare_two_structures.py, run_pdb_cif_comparison.py, comparison/   result comparison tools
