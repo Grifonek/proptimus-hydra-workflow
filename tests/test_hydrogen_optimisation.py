@@ -38,13 +38,17 @@ _spec.loader.exec_module(check)
 # A stand-in for hydra_workflow.services.raphan_runner, called as
 #   fake_runner.py MODE RECORD_DIR structure data_dir cpu result_json
 # It copies the structure it gets into RECORD_DIR and, like RAPHAN, writes a Biopython rewrite of it
-# (hydrogens shifted by SHIFT) into data_dir. MODE: ok, fail, no_json, no_file, missing_hydrogen.
+# (hydrogens shifted by SHIFT) into data_dir. MODE: ok, fail (exit 1), no_json (exit 0 without the JSON),
+# no_file (JSON without the optimised file), missing_hydrogen / extra_atom (one atom less / more),
+# renamed_hydrogen / renamed_heavy (an atom of residue 2 renamed), duplicate_atom (HB3 of residue 2 renamed
+# to HB2), copy (the structure itself as the optimised file), moved_heavy (CA of residue 2 moved by MOVE), unconverged (residues 2 and 5 reported unconverged).
 FAKE_RUNNER = r'''
 import json, shutil, sys
 from pathlib import Path
 from Bio.PDB import MMCIFIO, MMCIFParser, PDBIO, PDBParser
 
 SHIFT = (0.25, -0.125, 0.5)
+MOVE = (0.003, 0.0, 0.0)
 mode, record_dir, structure, data_dir, cpu, result_json = sys.argv[1:]
 shutil.copy(structure, Path(record_dir) / ("received" + Path(structure).suffix))
 print("fake RAPHAN progress")
@@ -52,22 +56,52 @@ if mode == "fail":
     print("ERROR! fake failure", file=sys.stderr)
     sys.exit(1)
 if mode == "no_json":
+    print("ERROR! fake bare exit()")
+    sys.exit(0)
+if mode == "copy":
+    out = Path(data_dir) / ("optimised" + Path(structure).suffix)
+    out.parent.mkdir(parents=True)
+    shutil.copy(structure, out)
+    Path(result_json).write_text(json.dumps({"optimised_file": str(out), "unconverged_residues": []}))
     sys.exit(0)
 cif = Path(structure).suffix == ".cif"
 model = (MMCIFParser(QUIET=True) if cif else PDBParser(QUIET=True)).get_structure("s", structure)[0]
 for atom in list(model.get_atoms()):
     if atom.element == "H":
         atom.coord = atom.coord + SHIFT
+residue = model["A"][2]
+
+
+def rename(atom, name):
+    atom.name, atom.fullname, atom.id = name, f" {name:<3}", name
+
+
 if mode == "missing_hydrogen":
     hydrogen = next(atom for atom in model.get_atoms() if atom.element == "H")
     hydrogen.get_parent().detach_child(hydrogen.get_id())
+if mode == "extra_atom":
+    extra = residue["HB3"].copy()
+    rename(extra, "HX9")
+    residue.add(extra)
+if mode == "renamed_hydrogen":
+    rename(residue["HB3"], "HX9")
+if mode == "renamed_heavy":
+    rename(residue["CB"], "CX9")
+if mode == "duplicate_atom":
+    residue["HB3"].name, residue["HB3"].fullname = "HB2", " HB2"  # the id stays, Biopython refuses a duplicate
+if mode == "moved_heavy":
+    residue["CA"].coord = residue["CA"].coord + MOVE
 out = Path(data_dir) / "optimised" / ("optimised" + Path(structure).suffix)
 out.parent.mkdir(parents=True)
 io = MMCIFIO() if cif else PDBIO()
 io.set_structure(model)
 if mode != "no_file":
     io.save(str(out))
-Path(result_json).write_text(json.dumps({"optimised_file": str(out), "unconverged_residues": []}))
+unconverged = []
+if mode == "unconverged":
+    unconverged = [{"chain_id": "A", "residue_id": number, "residue_name": model["A"][number].resname}
+                   for number in (2, 5)]
+Path(result_json).write_text(json.dumps({"optimised_file": str(out), "unconverged_residues": unconverged}))
 '''
 
 SHIFT = (0.25, -0.125, 0.5)
@@ -219,21 +253,115 @@ class FakeRunnerTest(HydrogenOptimisationTestBase):
         self.assertIn("not given", warning["message"])
         self.assertTrue(self.completed())
 
-    def test_failure_passes_structure_through(self):
+    def assert_passed_through(self, suffix: str, mode: str, error: str, structure: Path | None = None,
+                              charges: list | None = None):
+        """The fake runner in mode on the structure (default: P0DL07 in a new case): the result is a
+        copy of the structure and the COMMAND_FAILED warning's error contains error."""
+        if structure is None:
+            self.new_case()
+            structure = self.structure(suffix)
+        result = self.optimise(structure, charges or self.charges(structure), mode=mode)
+        self.assertEqual(result.read_bytes(), structure.read_bytes())
+        [warning] = self.events(EventCode.HYDROGEN_OPTIMISATION_COMMAND_FAILED)
+        self.assertEqual(warning["level"], "WARNING")
+        self.assertEqual(warning["data"]["source_path"], str(structure))
+        self.assertEqual(warning["data"]["output_path"], str(result))
+        self.assertIn(error, warning["data"]["error"])
+        self.assertEqual(self.events(EventCode.HYDROGEN_OPTIMISATION_HYDROGENS_NOT_OPTIMISED), [])
+        self.assertFalse(self.completed())
+        self.assert_only_result_left(result)
+        return warning["data"]["error"]
+
+    def test_non_zero_exit_passes_structure_through(self):
         for suffix in (".pdb", ".cif"):
-            for mode in ("fail", "no_json", "no_file", "missing_hydrogen"):
+            with self.subTest(suffix=suffix):
+                error = self.assert_passed_through(suffix, "fail", "exit status 1")
+                self.assertIn("ERROR! fake failure", error)
+
+    def test_exit_zero_without_json_passes_structure_through(self):
+        for suffix in (".pdb", ".cif"):
+            with self.subTest(suffix=suffix):
+                error = self.assert_passed_through(suffix, "no_json", "exit status 0 but no result JSON written")
+                self.assertIn("ERROR! fake bare exit()", error)
+
+    def test_missing_optimised_file_passes_structure_through(self):
+        for suffix in (".pdb", ".cif"):
+            with self.subTest(suffix=suffix):
+                self.assert_passed_through(suffix, "no_file", "optimised file not found")
+
+    def test_atom_count_mismatch_passes_structure_through(self):
+        for suffix in (".pdb", ".cif"):
+            for mode, count in (("missing_hydrogen", 191), ("extra_atom", 193)):
                 with self.subTest(suffix=suffix, mode=mode):
-                    self.new_case()
-                    structure = self.structure(suffix)
-                    result = self.optimise(structure, self.charges(structure), mode=mode)
-                    self.assertEqual(result.read_bytes(), structure.read_bytes())
-                    [warning] = self.events(EventCode.HYDROGEN_OPTIMISATION_COMMAND_FAILED)
-                    self.assertEqual(warning["level"], "WARNING")
-                    if mode == "fail":
-                        self.assertIn("exit status 1", warning["data"]["error"])
-                        self.assertIn("ERROR! fake failure", warning["data"]["error"])
-                    self.assertFalse(self.completed())
-                    self.assert_only_result_left(result)
+                    self.assert_passed_through(suffix, mode, f"RAPHAN's output has {count} atoms, the structure 192")
+
+    def test_missing_key_passes_structure_through(self):
+        for suffix in (".pdb", ".cif"):
+            for mode, ours, theirs in (("renamed_hydrogen", "A/HIS2/HB3", "A/HIS2/HX9"),
+                                       ("renamed_heavy", "A/HIS2/CB", "A/HIS2/CX9")):
+                with self.subTest(suffix=suffix, mode=mode):
+                    self.assert_passed_through(
+                        suffix, mode, f"atoms of the structure not in RAPHAN's output: {ours}; "
+                                      f"atoms of RAPHAN's output not in the structure: {theirs}")
+
+    def test_duplicate_key_in_raphan_output_passes_structure_through(self):
+        for suffix in (".pdb", ".cif"):
+            with self.subTest(suffix=suffix):
+                self.assert_passed_through(suffix, "duplicate_atom", "RAPHAN's output has the atom A/HIS2/HB2 more than once")
+
+    def test_duplicate_key_in_structure_passes_structure_through(self):
+        for suffix in (".pdb", ".cif"):
+            with self.subTest(suffix=suffix):
+                self.new_case()
+                structure = self.structure(suffix)
+                charges = self.charges(structure)
+                # HB3 of residue 2 renamed to HB2 in our own file; RAPHAN's output is that file
+                text = structure.read_text()
+                if suffix == ".pdb":
+                    old, new = " HB3 HIS A   2", " HB2 HIS A   2"
+                    self.assertEqual(text.count(old), 1)
+                    text = text.replace(old, new)
+                else:
+                    lines = text.split("\n")
+                    [row] = [i for i, line in enumerate(lines) if line.startswith("ATOM")
+                             and line.split()[2] == "HB3" and line.split()[7] == "2"]
+                    lines[row] = lines[row].replace(" HB3 ", " HB2 ")
+                    text = "\n".join(lines)
+                structure.write_text(text)
+                self.assert_passed_through(suffix, "copy", "the structure has the atom A/HIS2/HB2 more than once",
+                                           structure=structure, charges=charges)
+
+    def test_moved_heavy_atom_passes_structure_through(self):
+        for suffix in (".pdb", ".cif"):
+            with self.subTest(suffix=suffix):
+                self.assert_passed_through(suffix, "moved_heavy", "RAPHAN moved 1 heavy atoms by more than 0.002 A")
+
+    def test_unconverged_residues_are_reported_and_used(self):
+        for suffix in (".pdb", ".cif"):
+            with self.subTest(suffix=suffix):
+                self.new_case()
+                structure = self.structure(suffix)
+                result = self.optimise(structure, self.charges(structure), mode="unconverged")
+                [warning] = self.events(EventCode.HYDROGEN_OPTIMISATION_HYDROGENS_NOT_OPTIMISED)
+                self.assertEqual(warning["level"], "WARNING")
+                residue_names = {number: name for (_, number, _, name, _) in atoms(structure)}
+                self.assertEqual(warning["data"], {
+                    "residue_count": 2,
+                    "residues": [{"chain_id": "A", "residue_id": 2, "residue_name": residue_names[2]},
+                                 {"chain_id": "A", "residue_id": 5, "residue_name": residue_names[5]}]})
+                self.assertEqual(self.events(EventCode.HYDROGEN_OPTIMISATION_COMMAND_FAILED), [])
+                self.assertTrue(self.completed())
+                before, after = atoms(structure), atoms(result)
+                for key, (element, coordinates) in before.items():
+                    if element == "H" and key[1] in (2, 5):
+                        for axis in range(3):
+                            self.assertAlmostEqual(float(after[key][1][axis]),
+                                                   float(coordinates[axis]) + SHIFT[axis], delta=0.0011)
+
+    def test_converged_run_has_no_unconverged_warning(self):
+        structure = self.structure(".pdb")
+        self.optimise(structure, self.charges(structure))
+        self.assertEqual(self.events(EventCode.HYDROGEN_OPTIMISATION_HYDROGENS_NOT_OPTIMISED), [])
 
 
 @unittest.skipIf(RAPHAN_MISSING, "PROPTIMUS RAPHAN or gfnff not installed")

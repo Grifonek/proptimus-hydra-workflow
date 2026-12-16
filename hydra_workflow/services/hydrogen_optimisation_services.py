@@ -28,10 +28,17 @@ RAPHAN_RUNNER = (sys.executable, "-m", "hydra_workflow.services.raphan_runner")
 HYDROGEN_SYMBOLS = {"H", "D"}
 # lines of the child's log kept in the warning of a failed run (the log is deleted with the scratch dir)
 LOG_TAIL_LINES = 20
+# atom keys listed in the error of a mismatch
+KEYS_SHOWN = 5
+# largest distance (A) a heavy atom of RAPHAN's output may lie from ours: RAPHAN writes coordinates
+# rounded to 0.001 A, so a heavy atom it kept lies up to 0.0005 A per axis (0.00087 A in space) from
+# ours (exact in PDB, float32 in our mmCIF); anything farther was moved
+HEAVY_ATOM_TOLERANCE = 0.002
 # one mmCIF value: a quoted string or a bare word
 _CIF_TOKEN = re.compile(r"""'(?:[^']|'(?=\S))*'(?=\s|$)|"(?:[^"]|"(?=\S))*"(?=\s|$)|\S+""")
 
 Coordinates = dict[AtomKey, tuple[float, float, float]]
+Atoms = dict[AtomKey, tuple[bool, tuple[float, float, float]]]  # key: (is hydrogen, (x, y, z))
 
 
 class OptimisationFailed(Exception):
@@ -152,20 +159,33 @@ class HydrogenOptimisationService:
         if process.returncode != 0:
             raise OptimisationFailed(f"exit status {process.returncode}: {_log_tail(log_path)}")
         if not result_json.is_file():
-            raise OptimisationFailed(f"no result JSON written: {_log_tail(log_path)}")
+            # RAPHAN's bare exit() on an error ends the child with status 0 before the JSON is written
+            raise OptimisationFailed(f"exit status 0 but no result JSON written: {_log_tail(log_path)}")
         try:
-            optimised_file = Path(json.loads(result_json.read_text(encoding="utf-8"))["optimised_file"])
+            result = json.loads(result_json.read_text(encoding="utf-8"))
+            optimised_file = Path(result["optimised_file"])
         except (ValueError, KeyError, TypeError) as exc:
             raise OptimisationFailed(f"unreadable result JSON: {exc!r}") from None
+        unconverged = _unconverged_residues(result)
         if not optimised_file.is_file():
             raise OptimisationFailed(f"optimised file not found: {optimised_file}")
 
-        coordinates = _read_cif_coordinates(optimised_file) if is_cif else _read_pdb_coordinates(optimised_file)
+        read_atoms = _read_cif_atoms if is_cif else _read_pdb_atoms
+        ours = read_atoms(source_path, "the structure")
+        coordinates = _check_match(ours, read_atoms(optimised_file, "RAPHAN's output"))
         lines = source_path.read_text(encoding="utf-8").split("\n")
         if is_cif:
             _transplant_cif(lines, coordinates)
         else:
             _transplant_pdb(lines, coordinates)
+        if unconverged:
+            self.logger.add_warning(
+                f"Hydrogen optimisation did not converge for {len(unconverged)} residues; "
+                "their hydrogens keep RAPHAN's last positions",
+                residue_count=len(unconverged),
+                residues=unconverged,
+                code=EventCode.HYDROGEN_OPTIMISATION_HYDROGENS_NOT_OPTIMISED,
+            )
         return "\n".join(lines)
 
     def _charge_lookup(self, atom_charges: list[tuple[tuple[Any, ...], float]] | None) -> dict[AtomKey, int] | None:
@@ -262,40 +282,43 @@ def _write_cif_with_charges(source: Path, target: Path, charges: dict[AtomKey, i
     return missing
 
 
-# --------- RAPHAN's output: hydrogen coordinates by atom key ---------
-def _add_coordinates(coordinates: Coordinates, key: AtomKey | None, xyz: tuple[float, float, float]) -> None:
+# --------- RAPHAN's output and our structure: atoms by atom key ---------
+def _add_atom(atoms: Atoms, key: AtomKey | None, hydrogen: bool, xyz: tuple[float, float, float],
+              source: str) -> None:
     if key is None:
-        raise OptimisationFailed("RAPHAN's output has an atom with a non-integer residue number")
-    if key in coordinates:
-        raise OptimisationFailed(f"RAPHAN's output has the atom {key} more than once")
-    coordinates[key] = xyz
+        raise OptimisationFailed(f"{source} has an atom with a non-integer residue number")
+    if key in atoms:
+        raise OptimisationFailed(f"{source} has the atom {_key_label(key)} more than once")
+    atoms[key] = (hydrogen, xyz)
 
 
-def _read_pdb_coordinates(path: Path) -> Coordinates:
-    """{atom key: (x, y, z)} of the hydrogens of the first model of a PDB file."""
+def _read_pdb_atoms(path: Path, source: str) -> Atoms:
+    """{atom key: (is hydrogen, (x, y, z))} of every atom of the first model of a PDB file; source
+    names the file in errors."""
 
-    coordinates: Coordinates = {}
+    atoms: Atoms = {}
     for line in path.read_text(encoding="utf-8").split("\n"):
         if line.startswith("ENDMDL"):
             break
-        if line.startswith(("ATOM  ", "HETATM")) and _is_hydrogen(line[76:78]):
+        if line.startswith(("ATOM  ", "HETATM")):
             try:
                 xyz = (float(line[30:38]), float(line[38:46]), float(line[46:54]))
             except ValueError:
-                raise OptimisationFailed(f"unreadable coordinates in RAPHAN's output: {line!r}") from None
-            _add_coordinates(coordinates, _pdb_atom_key(line), xyz)
-    return coordinates
+                raise OptimisationFailed(f"unreadable coordinates in {source}: {line!r}") from None
+            _add_atom(atoms, _pdb_atom_key(line), _is_hydrogen(line[76:78]), xyz, source)
+    return atoms
 
 
-def _read_cif_coordinates(path: Path) -> Coordinates:
-    """{atom key: (x, y, z)} of the hydrogens of the first model of an mmCIF file."""
+def _read_cif_atoms(path: Path, source: str) -> Atoms:
+    """{atom key: (is hydrogen, (x, y, z))} of every atom of the first model of an mmCIF file; source
+    names the file in errors."""
 
     try:
         cif = MMCIF2Dict(str(path))
     except Exception as exc:  # Biopython raises several types on a broken file
-        raise OptimisationFailed(f"unreadable RAPHAN output: {exc!r}") from None
+        raise OptimisationFailed(f"unreadable {source}: {exc!r}") from None
     if "_atom_site.Cartn_x" not in cif:
-        raise OptimisationFailed("RAPHAN's output has no _atom_site")
+        raise OptimisationFailed(f"{source} has no _atom_site")
     rows = len(cif["_atom_site.Cartn_x"])
 
     def column(*names: str) -> list[str]:
@@ -306,7 +329,7 @@ def _read_cif_coordinates(path: Path) -> Coordinates:
         return [""] * rows
 
     models = column("pdbx_PDB_model_num")
-    coordinates: Coordinates = {}
+    atoms: Atoms = {}
     for *key, element, x, y, z, model in zip(
         column("auth_asym_id", "label_asym_id"),
         column("auth_seq_id", "label_seq_id"),
@@ -319,14 +342,60 @@ def _read_cif_coordinates(path: Path) -> Coordinates:
     ):
         if model != models[0]:
             break
-        if not _is_hydrogen(element):
-            continue
         try:
             xyz = (float(x), float(y), float(z))
         except ValueError:
-            raise OptimisationFailed(f"unreadable coordinates in RAPHAN's output: {key}") from None
-        _add_coordinates(coordinates, atom_key(*key), xyz)
-    return coordinates
+            raise OptimisationFailed(f"unreadable coordinates in {source}: {key}") from None
+        _add_atom(atoms, atom_key(*key), _is_hydrogen(element), xyz, source)
+    return atoms
+
+
+def _key_label(key: AtomKey) -> str:
+    chain, residue, ins, name, atom = key
+    return f"{chain}/{name}{residue}{ins}/{atom}"
+
+
+def _keys_label(keys: set[AtomKey]) -> str:
+    labels = [_key_label(key) for key in sorted(keys)]
+    shown = ", ".join(labels[:KEYS_SHOWN])
+    return shown if len(labels) <= KEYS_SHOWN else f"{shown} and {len(labels) - KEYS_SHOWN} more"
+
+
+def _check_match(ours: Atoms, theirs: Atoms) -> Coordinates:
+    """Fail unless RAPHAN's output has exactly our atoms and every heavy atom where we have it;
+    return the hydrogen coordinates of RAPHAN's output."""
+
+    if len(ours) != len(theirs):
+        raise OptimisationFailed(f"RAPHAN's output has {len(theirs)} atoms, the structure {len(ours)}")
+    missing = ours.keys() - theirs.keys()
+    if missing:
+        extra = theirs.keys() - ours.keys()
+        raise OptimisationFailed(f"atoms of the structure not in RAPHAN's output: {_keys_label(missing)}; "
+                                 f"atoms of RAPHAN's output not in the structure: {_keys_label(extra)}")
+    moved = {}
+    for key, (hydrogen, xyz) in ours.items():
+        if not hydrogen:
+            distance = float(np.linalg.norm(np.subtract(theirs[key][1], xyz)))
+            if distance > HEAVY_ATOM_TOLERANCE:
+                moved[key] = distance
+    if moved:
+        largest = max(moved, key=moved.get)
+        raise OptimisationFailed(f"RAPHAN moved {len(moved)} heavy atoms by more than {HEAVY_ATOM_TOLERANCE} A "
+                                 f"(at most {moved[largest]:.3f} A, {_key_label(largest)}): {_keys_label(set(moved))}")
+    return {key: xyz for key, (hydrogen, xyz) in theirs.items() if hydrogen}
+
+
+def _unconverged_residues(result: Any) -> list[dict[str, Any]]:
+    """The result JSON's unconverged_residues as [{"chain_id", "residue_id", "residue_name"}]."""
+
+    residues = result.get("unconverged_residues", [])
+    if not isinstance(residues, list):
+        raise OptimisationFailed("unreadable result JSON: unconverged_residues is not a list")
+    try:
+        return [{"chain_id": str(residue["chain_id"]), "residue_id": int(residue["residue_id"]),
+                 "residue_name": str(residue["residue_name"])} for residue in residues]
+    except (KeyError, TypeError, ValueError) as exc:
+        raise OptimisationFailed(f"unreadable result JSON: unconverged_residues: {exc!r}") from None
 
 
 # --------- transplant: our file with RAPHAN's hydrogen coordinates ---------

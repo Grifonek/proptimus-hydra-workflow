@@ -110,9 +110,15 @@ name and atom name; RAPHAN's rewritten file is not used. Its scratch dir
 `hydrogen_optimization/<stem>_<timestamp>/` (input copy, log, one folder per residue) is deleted after
 the step. `hydrogen_optimization/final/MAIN_RESULT_optimized.*` is then finalised like `MAIN_RESULT.*`,
 so it differs from the result of a run without the flag only in hydrogen coordinates. When RAPHAN fails
-(non-zero exit, no result) or its output does not match the structure, the run log gets
-`hydrogen_optimisation.command_failed` and the structure passes through unchanged; heavy atoms without
-a formal charge are taken as neutral (`hydrogen_optimisation.neutral_charges`).
+or its output cannot be mapped safely, the run log gets `hydrogen_optimisation.command_failed` (its
+`error` says why) and the structure passes through unchanged; the run stays `ok`. That is the case on a
+non-zero exit, an exit 0 without the result JSON (RAPHAN's bare `exit()`), a missing optimised file, a
+different atom count, an atom key missing or duplicated in either file, or a heavy atom of RAPHAN's
+output more than 0.002 Å from ours (RAPHAN rounds coordinates to 0.001 Å). Residues whose substructure
+RAPHAN reports as unconverged keep RAPHAN's hydrogen positions and are listed in
+`hydrogen_optimisation.hydrogens_not_optimised` (`data`: `residue_count`, `residues` as
+`{chain_id, residue_id, residue_name}`, no insertion code). Heavy atoms without a formal charge are taken
+as neutral (`hydrogen_optimisation.neutral_charges`).
 
 `hydra_workflow/output_layout.py` defines every path of this layout that another step, `recompute` or
 the web app reads, and `not_auxiliary_files`, the files `--delete-auxiliary-files` keeps (the result
