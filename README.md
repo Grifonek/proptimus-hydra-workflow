@@ -85,13 +85,19 @@ Main outputs:
 
 | Path | Content |
 | --- | --- |
-| `main_results/MAIN_RESULT.pdb\|cif` | the result, in the input's format |
+| `main_results/MAIN_RESULT.pdb\|cif` | the result, in the input's format (with `--optimize-hydrogens`: the unfinalised input of the hydrogen optimisation, see below) |
 | `main_results/charge_sources.json` | where each formal charge comes from |
 | `formal_charges/` | formal charges, histidine tautomers, audits of metal sites and covalent links |
 | `hydride/` | source structure of the final hydrogenation (`protein_w_hs_on_ligands.cif`, mmCIF for every input, original chain IDs) and the inputs of `recompute` |
 | `input_metadata/` | data of the input preserved for the output (numbering, records) |
 | `analysis/run_log.json`, `analysis/benchmark.json` | run log with warnings, step timings |
 | `hydrogen_optimization/final/MAIN_RESULT_optimized.*` | the result with `--optimize-hydrogens` |
+
+With `--optimize-hydrogens` the result is `hydrogen_optimization/final/MAIN_RESULT_optimized.*` (the
+manifest's `result_path`), and `charge_sources.json` is written next to it. Only that file is finalised:
+`main_results/MAIN_RESULT.*` then stays the final hydrogenation's raw output, the input of the hydrogen
+optimisation, without formal charges, bonds, CRYST1 or the input's B-factors and occupancies. Read the
+result from `result_path`, not from `main_results/`.
 
 `python scripts/check_hydrogen_only_diff.py OPTIMISED NOT_OPTIMISED` checks an optimised result
 against `main_results/MAIN_RESULT.*` of a run of the same input without `--optimize-hydrogens`: it passes
