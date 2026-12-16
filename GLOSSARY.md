@@ -32,6 +32,10 @@ _Avoid_: full protein, prepared structure
 The second Hydride pass, which adds all hydrogens to the source structure with its formal charges and produces the result.
 _Avoid_: second hydride step
 
+**Hydrogen optimisation**:
+The optional last step that moves only the hydrogen positions of the final hydrogenation's whole system (protein, ligands, water), using PROPTIMUS RAPHAN; atoms, charges, bonds and heavy-atom positions stay as the result had them.
+_Avoid_: H-bond optimisation (that is the protonation-time hydrogen-bond network optimisation, a different step), post-workflow optimisation
+
 **Auxiliary file**:
 An intermediate file of a run that `--delete-auxiliary-files` removes; nothing the web app shows or a recompute reads is auxiliary.
 _Avoid_: temp file, intermediate (alone)
