@@ -9,7 +9,8 @@ How the pipeline works is described in the project wiki.
 Requirements:
 
 - Python 3.12 (newer versions are not supported by the scientific dependencies).
-- Git and a C compiler (`hydride` is installed from Git and builds a C extension).
+- Git and a C compiler (`hydride` is installed from Git and builds a C extension; PROPTIMUS RAPHAN,
+  not on PyPI, is installed from Git too).
 - Optional, for `--optimize-hydrogens` only: Open Babel (`obabel` on `PATH`) and
   [xtb 6.7.1](https://github.com/grimme-lab/xtb/releases/tag/v6.7.1) (`xtb` on `PATH`,
   `XTBPATH=<xtb>/share/xtb`). Without them the optimisation step is skipped.
