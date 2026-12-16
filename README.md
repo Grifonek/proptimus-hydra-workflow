@@ -2,7 +2,11 @@
 
 The scientific pipeline of HYDRA: it adds hydrogens and formal charges to a protein structure in PDB or
 mmCIF format. It is a Python package (`hydra_workflow`) with a command line (`hydra-workflow`).
-How the pipeline works is described in the project wiki.
+
+This README covers installation and the command line. How the pipeline works, its settings, every warning,
+the result files and the limitations are described in the
+[project wiki](https://github.com/Grifonek/proptimus-hydra-workflow/wiki) (its pages are written in
+[`docs/wiki/`](docs/wiki/), see [Wiki](#wiki)).
 
 ## Installation
 
@@ -23,13 +27,8 @@ uv pip install -e .                # or: pip install -e .   (dev tools: -e ".[de
 
 All dependencies are pinned to exact versions in `pyproject.toml`, because the result depends on them.
 
-### MoleculeKit settings
-
-The workflow changes MoleculeKit 1.10.5 (pinned) at run time, for its own `systemPrepare` calls only
-(`hydra_workflow/services/system_prepare_chunks.py`, `system_prepare`): no pdb2pqr debumping, pdb2pqr's
-H-bond optimisation only in the histidine step, the termini protonated for the pH and the force-field
-charges kept. No manual patch of the installed MoleculeKit is needed; a MoleculeKit patched by hand
-with the former `sed` commands (`debump=False`, `opt=False`, `("ffcharge", "charge")`) gives the same result.
+The workflow sets MoleculeKit's `systemPrepare` options itself at run time (see the wiki, *How it works*); no
+manual patch of the installed MoleculeKit is needed.
 
 ### CCD file
 
@@ -81,23 +80,10 @@ hydra-workflow run --input-protein 1h2o.cif --output-dir out/1h2o --ccd-path CCD
 
 Only model 1 of a multi-model input is used, and of alternate locations one conformer is kept.
 
-Main outputs:
-
-| Path | Content |
-| --- | --- |
-| `main_results/MAIN_RESULT.pdb\|cif` | the result, in the input's format (with `--optimize-hydrogens`: the unfinalised input of the hydrogen optimisation, see below) |
-| `main_results/charge_sources.json` | where each formal charge comes from |
-| `formal_charges/` | formal charges, histidine tautomers, audits of metal sites and covalent links |
-| `hydride/` | source structure of the final hydrogenation (`protein_w_hs_on_ligands.cif`, mmCIF for every input, original chain IDs) and the inputs of `recompute` |
-| `input_metadata/` | data of the input preserved for the output (numbering, records) |
-| `analysis/run_log.json`, `analysis/benchmark.json` | run log with warnings, step timings |
-| `hydrogen_optimization/final/MAIN_RESULT_optimized.*` | the result with `--optimize-hydrogens` |
-
-With `--optimize-hydrogens` the result is `hydrogen_optimization/final/MAIN_RESULT_optimized.*` (the
-manifest's `result_path`), and `charge_sources.json` is written next to it. Only that file is finalised:
-`main_results/MAIN_RESULT.*` then stays the final hydrogenation's raw output, the input of the hydrogen
-optimisation, without formal charges, bonds, CRYST1 or the input's B-factors and occupancies. Read the
-result from `result_path`, not from `main_results/`.
+The result is the manifest's `result_path`: `main_results/MAIN_RESULT.pdb|cif`, in the input's format, or with
+`--optimize-hydrogens` `hydrogen_optimization/final/MAIN_RESULT_optimized.*` (then `main_results/MAIN_RESULT.*`
+is the unfinalised input of the hydrogen optimisation). The run log with every warning is
+`analysis/run_log.json`. The wiki page *Results* describes every output file, *Warnings* every warning code.
 
 `python scripts/check_hydrogen_only_diff.py OPTIMISED NOT_OPTIMISED` checks an optimised result
 against `main_results/MAIN_RESULT.*` of a run of the same input without `--optimize-hydrogens`: it passes
@@ -106,41 +92,20 @@ first differences (exit 1).
 
 #### Hydrogen optimisation
 
-With `--optimize-hydrogens`, after the final hydrogenation and before the result is finalised,
-[PROPTIMUS RAPHAN](https://github.com/sb-ncbr/proptimus_raphan) (GFN-FF through the `gfnff` and `ase`
-packages, installed with the workflow; no system binaries) moves the hydrogens of the whole final system
-(protein, ligands, water) in its hydrogens-only mode. It runs in a child process
-(`python -m hydra_workflow.services.raphan_runner`, `OMP_NUM_THREADS=1`, no timeout) on a copy of the
-structure that carries the formal charges of the final hydrogenation. RAPHAN uses
-`--hydrogen-optimisation-cpus` worker processes (default 1, each single-threaded); the result is
-byte-identical for any number (`tests/test_raphan_runner.py` checks 1 against 2 on a peptide), only the
-run time changes. The run log's metadata records it as `hydrogen_optimisation_cpus`. Only the new hydrogen x/y/z
-are copied into the workflow's own structure, matched by chain, residue number, insertion code, residue
-name and atom name; RAPHAN's rewritten file is not used. Its scratch dir
-`hydrogen_optimization/<stem>_<timestamp>/` (input copy, log, one folder per residue) is deleted after
-the step. `hydrogen_optimization/final/MAIN_RESULT_optimized.*` is then finalised like `MAIN_RESULT.*`,
-so it differs from the result of a run without the flag only in hydrogen coordinates. When RAPHAN fails
-or its output cannot be mapped safely, the run log gets `hydrogen_optimisation.command_failed` (its
-`error` says why) and the structure passes through unchanged; the run stays `ok`. That is the case on a
-non-zero exit, an exit 0 without the result JSON (RAPHAN's bare `exit()`), a missing optimised file, a
-different atom count, an atom key missing or duplicated in either file, or a heavy atom of RAPHAN's
-output more than 0.002 Å from ours (RAPHAN rounds coordinates to 0.001 Å). Residues whose substructure
-RAPHAN reports as unconverged keep RAPHAN's hydrogen positions and are listed in
-`hydrogen_optimisation.hydrogens_not_optimised` (`data`: `residue_count`, `residues` as
-`{chain_id, residue_id, residue_name}`, no insertion code). Heavy atoms without a formal charge are taken
-as neutral (`hydrogen_optimisation.neutral_charges`).
+With `--optimize-hydrogens`, [PROPTIMUS RAPHAN](https://github.com/sb-ncbr/proptimus_raphan) (GFN-FF through the
+`gfnff` and `ase` packages, installed with the workflow; no system binaries) moves the hydrogens of the final
+structure in a child process (`python -m hydra_workflow.services.raphan_runner`, no timeout) with
+`--hydrogen-optimisation-cpus` single-threaded worker processes; the result is byte-identical for any number.
+When RAPHAN fails, the structure passes through unchanged and the run stays `ok`
+(`hydrogen_optimisation.command_failed`). The wiki (*How it works*, *Warnings*) describes the step and its
+failure cases.
 
-`hydra_workflow/output_layout.py` defines every path of this layout that another step, `recompute` or
-the web app reads, and `not_auxiliary_files`, the files `--delete-auxiliary-files` keeps (the result
-and its `charge_sources.json`, the source structure, the `formal_charges/`, `hydride/` and
-`input_metadata/` inputs of `recompute`, the normalised input and the `analysis/` files).
+#### Output layout and event codes
 
-Every `WARNING` and `ERROR` event of `run_log.json` carries a top-level `code` next to `level` and
-`message`, e.g. `pdbfixer.atoms_added`: one code per family of events, defined in
-`hydra_workflow/services/event_codes.py` (`EventCode`, exported by `hydra_workflow.contract`). The
-variants of a family differ in the message and in `data`. Readers select events by code, never by
-message; a code keeps its value once used. `tests/test_event_codes.py` fails on a WARNING or ERROR
-logged without a known code.
+`hydra_workflow/output_layout.py` defines every path that another step, `recompute` or the web app reads, and
+the files `--delete-auxiliary-files` keeps. Every `WARNING` and `ERROR` event of `run_log.json` carries a
+top-level `code` (`hydra_workflow/services/event_codes.py`, `EventCode`); readers select events by code, a code
+keeps its value once used, and each code has an entry on the wiki page *Warnings*.
 
 ### `hydra-workflow recompute`
 
@@ -201,7 +166,10 @@ Any other code means the process died before writing the manifest.
 tautomer helpers (`HISTIDINE_TAUTOMERS_FILENAME`, `histidine_h_atom`, `histidine_rings`,
 `parse_histidine_tautomers`, `substituted_ring_nitrogen`) and `apply_struct_conn_bond_orders`, which
 restores the bond orders of `_struct_conn` links that biotite reads as single bonds, and `EventCode` /
-`ALL_EVENT_CODES`, the codes of the run log's WARNING and ERROR events. Everything else is
+`ALL_EVENT_CODES`, the codes of the run log's WARNING and ERROR events, and `warning_doc_url(code)` /
+`settings_doc_url(setting)`, the wiki links of an event code and of a setting of the web app (keys
+`pdbfixer`, `ph`, `hydrogen_optimisation`, `keep_auxiliary_files`, `restricted_to_browser`, `cutoff_radius`);
+both take `base_url` (default `WIKI_BASE_URL`) for a wiki that moved. Everything else is
 internal. The command line, the manifest, `request.json` and `contract` form the stable interface and
 change only backward compatibly.
 
@@ -218,16 +186,26 @@ hydra_workflow/          the package:
   output_layout.py       the output dir layout (paths read across steps) and the files that are not auxiliary
   mmcif_gate.py          the optional mmCIF validation gate (--validate-mmcif)
   contract.py            the names the web app imports
+  wiki_links.py          wiki links of the event codes and the settings (exported by contract)
   services/              the pipeline steps
   data/, dictionaries/   ligand and cofactor charge tables, PDBx/mmCIF dictionary
 tests/                   unit tests
 test_structures/         regression check (inputs, scripts, known violations)
 scripts/                 dev tools (valence, H...H contacts, metal rules, ligand table PDF,
                          check_hydrogen_only_diff.py: optimised result differs only in hydrogen x/y/z)
-docs/                    ADRs and the metal-site / covalent-anchor rule documents with their validation
+docs/                    ADRs, the wiki pages (docs/wiki/) and the metal-site / covalent-anchor rule documents
 diagrams/                diagrams of the pipeline steps
 compare_two_structures.py, run_pdb_cif_comparison.py, comparison/   result comparison tools
 ```
+
+### Wiki
+
+The wiki pages are Markdown files in `docs/wiki/` (`Home.md`, `_Sidebar.md`, `_Footer.md`, images in
+`docs/wiki/images/`) and change in the same pull request as the code they describe. A new `EventCode` needs a
+`### <code>` heading on `Warnings.md` (an internal error can join a group of `STEP_FAILURE_HEADINGS` in
+`hydra_workflow/wiki_links.py` instead); `tests/test_wiki_links.py` fails otherwise. Publish the pages with
+`scripts/sync_wiki.sh` (clones the `.wiki.git` of `origin`, replaces its content, commits and pushes after a
+confirmation).
 
 ### Tests
 
