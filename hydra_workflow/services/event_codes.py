@@ -111,6 +111,7 @@ class EventCode:
     WATER_ORIENTATION_FAILED = "water.orientation_failed"
     HYDROGEN_OPTIMISATION_COMMAND_FAILED = "hydrogen_optimisation.command_failed"
     HYDROGEN_OPTIMISATION_NEUTRAL_CHARGES = "hydrogen_optimisation.neutral_charges"
+    # no longer logged (missing obabel/xtb of the former optimiser); kept for stored run logs
     HYDROGEN_OPTIMISATION_SKIPPED = "hydrogen_optimisation.skipped"
     HYDROGEN_OPTIMISATION_HYDROGENS_NOT_OPTIMISED = "hydrogen_optimisation.hydrogens_not_optimised"
 
