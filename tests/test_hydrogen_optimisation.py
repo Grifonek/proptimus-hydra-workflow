@@ -37,7 +37,7 @@ _spec.loader.exec_module(check)
 
 # A stand-in for hydra_workflow.services.raphan_runner, called as
 #   fake_runner.py MODE RECORD_DIR structure data_dir cpu result_json
-# It copies the structure it gets into RECORD_DIR and, like RAPHAN, writes a Biopython rewrite of it
+# It copies the structure it gets into RECORD_DIR, writes the cpu it got to RECORD_DIR/cpu and, like RAPHAN, writes a Biopython rewrite of it
 # (hydrogens shifted by SHIFT) into data_dir. MODE: ok, fail (exit 1), no_json (exit 0 without the JSON),
 # no_file (JSON without the optimised file), missing_hydrogen / extra_atom (one atom less / more),
 # renamed_hydrogen / renamed_heavy (an atom of residue 2 renamed), duplicate_atom (HB3 of residue 2 renamed
@@ -51,6 +51,7 @@ SHIFT = (0.25, -0.125, 0.5)
 MOVE = (0.003, 0.0, 0.0)
 mode, record_dir, structure, data_dir, cpu, result_json = sys.argv[1:]
 shutil.copy(structure, Path(record_dir) / ("received" + Path(structure).suffix))
+(Path(record_dir) / "cpu").write_text(cpu)
 print("fake RAPHAN progress")
 if mode == "fail":
     print("ERROR! fake failure", file=sys.stderr)
@@ -196,10 +197,26 @@ class FakeRunnerTest(HydrogenOptimisationTestBase):
         self.runner = self.root / "fake_runner.py"
         self.runner.write_text(FAKE_RUNNER)
 
-    def optimise(self, structure: Path, charges, mode="ok") -> Path:
+    def optimise(self, structure: Path, charges, mode="ok", **kwargs) -> Path:
         service = HydrogenOptimisationService(output_path=str(self.output_dir), logger=self.logger,
                                               command=[sys.executable, str(self.runner), mode, str(self.record_dir)])
-        return Path(service.optimise_hydrogens(str(structure), charges))
+        return Path(service.optimise_hydrogens(str(structure), charges, **kwargs))
+
+    def test_cpu_reaches_runner(self):
+        for kwargs, expected in (({}, "1"), ({"cpu": 4}, "4")):
+            with self.subTest(**kwargs):
+                self.new_case()
+                structure = self.structure(".pdb")
+                self.optimise(structure, self.charges(structure), **kwargs)
+                self.assertEqual((self.record_dir / "cpu").read_text(), expected)
+                self.assertTrue(self.completed())
+
+    def test_cpu_below_one_is_rejected(self):
+        structure = self.structure(".pdb")
+        for cpu in (0, -1, 1.5, True):
+            with self.subTest(cpu=cpu), self.assertRaises(ValueError):
+                self.optimise(structure, self.charges(structure), cpu=cpu)
+        self.assertFalse((self.record_dir / "cpu").exists())
 
     def test_only_hydrogen_coordinates_change(self):
         for suffix in (".pdb", ".cif"):

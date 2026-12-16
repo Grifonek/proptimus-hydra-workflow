@@ -80,10 +80,13 @@ class RaphanRunnerTest(unittest.TestCase):
                 self.check_only_hydrogens_moved(structure, optimised)
 
     def test_cpu_count_does_not_change_result(self):
-        structure = DATA / "P0DL07.pdb"
-        one, _ = self.run_runner(structure, "cpu1", cpu=1)
-        two, _ = self.run_runner(structure, "cpu2", cpu=2)
-        self.assertEqual(Path(one["optimised_file"]).read_bytes(), Path(two["optimised_file"]).read_bytes())
+        for suffix in (".pdb", ".cif"):
+            with self.subTest(suffix=suffix):
+                structure = DATA / f"P0DL07{suffix}"
+                one, _ = self.run_runner(structure, f"cpu1{suffix}", cpu=1)
+                two, _ = self.run_runner(structure, f"cpu2{suffix}", cpu=2)
+                self.assertEqual(Path(one["optimised_file"]).read_bytes(),
+                                 Path(two["optimised_file"]).read_bytes())
 
 
 if __name__ == "__main__":

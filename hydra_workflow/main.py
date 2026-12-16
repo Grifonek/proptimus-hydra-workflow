@@ -120,6 +120,7 @@ class MainRunner:
         keep_auxiliary_files: bool = True,
         mmcif_validation_enabled: bool = False,
         add_missing_heteroatoms: bool = False,
+        hydrogen_optimisation_cpus: int = 1,
     ) -> dict[str, object]:
         # making sure that specific results dir exists
         os.makedirs(self.output_dir, exist_ok=True)
@@ -136,6 +137,7 @@ class MainRunner:
                 "output_dir": str(self.output_dir),
                 "fix_enabled": PDBFixer_enabled,
                 "optimize_hydrogens_enabled": hydrogens_optimization_enabled,
+                "hydrogen_optimisation_cpus": hydrogen_optimisation_cpus,
                 "mmcif_validation_enabled": mmcif_validation_enabled,
                 "add_missing_heteroatoms": add_missing_heteroatoms,
                 "pH": pH,
@@ -153,6 +155,7 @@ class MainRunner:
                 hydrogens_optimization_enabled=hydrogens_optimization_enabled,
                 mmcif_validation_enabled=mmcif_validation_enabled,
                 add_missing_heteroatoms=add_missing_heteroatoms,
+                hydrogen_optimisation_cpus=hydrogen_optimisation_cpus,
             )
             run_succeeded = True
             return result
@@ -196,6 +199,7 @@ class MainRunner:
         hydrogens_optimization_enabled: bool,
         mmcif_validation_enabled: bool,
         add_missing_heteroatoms: bool,
+        hydrogen_optimisation_cpus: int,
     ) -> tuple[dict[str, object], str | None]:
         """Run the steps in order, each timed by ``record``; return the result of run() and the
         normalised copy of the input (input_metadata/<stem>.cif|.pdb), None if none was needed."""
@@ -341,6 +345,7 @@ class MainRunner:
                 final_result_path = self.hydrogen_optimisation_service.optimise_hydrogens(
                     structure_path=final_result_path,
                     atom_charges=hydrogenated.final_atom_charges,
+                    cpu=hydrogen_optimisation_cpus,
                 )
 
         # 16. format-level fixes of the result file, input metadata restored
