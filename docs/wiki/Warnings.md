@@ -250,13 +250,9 @@ Example: `Atom count changed after saving with Biopython` (data: `"source_atom_c
 
 Example: `Too many unique chain IDs to create a collision-free one-char PDB mapping` (data: `"unique_chain_count": 80`)
 
-**What it means.** To match a ligand to its CCD entry, HYDRA writes the ligand temporarily in PDB format, which allows only one-character chain IDs. The structure has more chains than can be given distinct one-character IDs (62: A–Z, a–z, 0–9).
+**Not logged by current versions.** Older versions logged it when a structure had more chains than can be given distinct one-character IDs (62: A–Z, a–z, 0–9); the ligands that needed a CCD mapping then got no charges from the CCD. HYDRA now writes such a ligand under a placeholder chain ID for the mapping, so these ligands are charged as in any other structure, and chain IDs in the result are not changed.
 
-**Why it happens.** Very large assemblies with many chains, mostly with multi-character chain IDs.
-
-**Effect on the result.** The ligand cannot be mapped to its CCD entry, so its formal charges are not taken from the CCD; the ligand step reports this for each affected ligand. Chain IDs in the result are not changed.
-
-**What you can do.** Split the assembly into smaller parts (fewer chains) and upload each part, or check the charges of the affected ligands and edit them manually in the app.
+**What you can do.** If an older result shows this warning, recompute the structure with the current version.
 
 ### residue_map.discontinuities
 
@@ -341,19 +337,19 @@ Example: `Atom count mismatch between structure and hydride_mask` (data: `"num_o
 
 ## Ligands
 
-In HYDRA, a "ligand" is every residue that the protein charge step does not handle: small molecules, ions, cofactors, modified amino acids and modified nucleotides. Their formal charges come, in this order, from the cofactor table, the curated ligand table, or the CCD combined with Dimorphite-DL (see [How it works](How-it-works)).
+In HYDRA, a "ligand" is every residue that the protein charge step does not handle: small molecules, ions, cofactors, modified amino acids and modified nucleotides. Their formal charges come from the curated ligand table or, for ligands it does not cover, from the CCD combined with Dimorphite-DL (see [How it works](How-it-works)).
 
 ### ligand_table.problem
 
 **Level:** error when the curated ligand table cannot be read, warning otherwise.
 
-Example: `Curated ligand table entry for SO4 skipped: invalid pH range`
+Example: `Curated ligand table entry for SO4 skipped (pH ranges [[0.0, 1.99], [2.0, 14.0]] must cover 0.0-14.0 without gaps or overlaps); it is charged from CCD / Dimorphite-DL`
 
-**What it means.** An entry of the curated ligand table shipped with HYDRA is malformed, or the whole table is missing or unreadable. Problems of single entries are reported only for ligands present in the structure.
+**What it means.** An entry of the curated ligand table shipped with HYDRA is malformed (an invalid pH range, ranges that leave a gap or overlap, a zero or non-integer charge, an empty or repeated atom name, a CCD code listed twice), or the whole table is unreadable. Problems of single entries are reported only for ligands present in the structure. A missing table file is not a warning: the run fails.
 
 **Why it happens.** A defect in the installed table; it does not depend on the input structure.
 
-**Effect on the result.** The skipped entry (or the whole table) is not used; the ligand gets its charges from the CCD and Dimorphite-DL instead. A single non-integer atom charge is dropped and the rest of the entry is used.
+**Effect on the result.** The whole entry of the ligand (or the whole table) is not used; the ligand gets its charges from the CCD and Dimorphite-DL instead. For a CCD code listed twice, its first entry is used.
 
 **What you can do.** Check the charges of the affected ligand in the result, edit them manually in the app if needed, and report a bug on the GitHub issues page.
 
@@ -363,7 +359,7 @@ Example: `Skipping invalid formal charge of atom O1 in curated ligand table assi
 
 **What it means.** An atom charge of a table entry is not an integer when it is applied to a residue.
 
-**Why it happens.** A defect in the curated ligand table. Both tables are checked when they are loaded, so this message is not expected in normal runs.
+**Why it happens.** A defect in the curated ligand table. The table is checked when it is loaded, so this message is not expected in normal runs.
 
 **Effect on the result.** That atom keeps charge 0; the other charges of the entry are applied.
 
@@ -375,15 +371,11 @@ Example: `Some curated ligand table atom names were not found in the residue: OX
 
 **What it means.** A note about how the formal charges of one ligand residue were obtained. It is logged once for each residue of the ligand. The variants are:
 
-- `Multiple curated ligand states matched the requested pH; …`: the pH lies in the range of more than one table entry; the entry with the highest lower pH bound is used.
-- `Some curated ligand table atom names were not found in the residue: …`: atoms named in the table are absent from the residue (often an OXT or a leaving atom); the charges of the atoms present are applied.
-- `Some cofactor table atoms are missing from the residue: …; expected total charge …, instance total …`: as above for a cofactor; the total charge of this residue differs from that of the complete cofactor.
-- `Curated ligand table atom names did not match residue atom names` (or `Cofactor table …`): no table atom name was found in the residue; the residue gets no charges, and [ligand.unassigned](#ligandunassigned) follows.
+- `Some curated ligand table atom names were not found in the residue: …; expected total charge …, instance total …`: atoms named in the table are absent from the residue (often an OXT or a leaving atom); the charges of the atoms present are applied, so the total charge of this residue can differ from that of the complete ligand.
+- `Curated ligand table atom names did not match residue atom names`: no table atom name was found in the residue; the residue gets no charges, and [ligand.unassigned](#ligandunassigned) follows.
 - `The molecule cannot be loaded by RDKit …` or `The ligand is not in the CCD file, …`: no charges can be derived; [ligand.unassigned](#ligandunassigned) follows.
 - `MCS mapping between structure residue and CCD failed` or `Incomplete mapping between residue and CCD atoms (12/15 atoms)`: the atoms of the residue could not be matched to the CCD molecule (at most one unmatched atom is tolerated); [ligand.unassigned](#ligandunassigned) follows.
 - `Dimorphite-DL returned no protonation variants; …`, `All Dimorphite-DL variants failed to parse; …` or `Mapping of formal charges from Dimorphite-DL to CCD failed …`: the pH-dependent step did not work, and the charges written in the CCD are used unchanged.
-- `pH 9.0 is outside 6.0-8.5: the cofactor table state of NAD (…) assumes neutral pH; its charges are applied anyway`: cofactor table entries describe the state at neutral pH.
-- `heme Fe taken as Fe(II) (cofactor table); the oxidation state (Fe(III) met/resting forms, Fe(IV) compounds I/II) is not encoded in the CCD code`: HEM and HEC are always charged as Fe(II).
 
 **Effect on the result.** As stated for each variant.
 

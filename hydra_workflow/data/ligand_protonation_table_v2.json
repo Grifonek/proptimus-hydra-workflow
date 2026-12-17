@@ -1,0 +1,4640 @@
+{
+  "SO4": [
+    {
+      "source": "https://doi.org/10.1021/acs.jpcb.8b01947; https://doi.org/10.1063/1.1416902",
+      "pH_range": [0.0, 1.99],
+      "formal_charges_map": {
+        "O3": -1
+      }
+    },
+    {
+      "source": "https://doi.org/10.1021/acs.jpcb.8b01947; https://doi.org/10.1063/1.1416902",
+      "pH_range": [1.99, 14.0],
+      "formal_charges_map": {
+        "O3": -1,
+        "O4": -1
+      }
+    }
+  ],
+  "GOL": [
+    {
+      "source": "https://doi.org/10.5281/zenodo.7236452; https://doi.org/10.1021/ja01489a008; https://doi.org/10.3891/acta.chem.scand.18-1043",
+      "pH_range": [0.0, 14.0],
+      "formal_charges_map": {}
+    }
+  ],
+  "EDO": [
+    {
+      "source": "https://doi.org/10.5281/zenodo.7236452; https://doi.org/10.1021/ja01489a008",
+      "pH_range": [0.0, 14.0],
+      "formal_charges_map": {}
+    }
+  ],
+  "NAG": [
+    {
+      "source": "https://doi.org/10.5281/zenodo.7236452; https://doi.org/10.1039/J29700001646",
+      "pH_range": [0.0, 12.28],
+      "formal_charges_map": {}
+    },
+    {
+      "source": "https://doi.org/10.5281/zenodo.7236452; https://doi.org/10.1039/J29700001646",
+      "pH_range": [12.28, 14.0],
+      "formal_charges_map": {
+        "O1": -1
+      }
+    }
+  ],
+  "MSE": [
+    {
+      "source": "https://doi.org/10.5281/zenodo.7236452",
+      "pH_range": [0.0, 2.12],
+      "formal_charges_map": {
+        "N": 1
+      }
+    },
+    {
+      "source": "https://doi.org/10.5281/zenodo.7236452",
+      "pH_range": [2.12, 9.28],
+      "formal_charges_map": {
+        "OXT": -1,
+        "N": 1
+      }
+    },
+    {
+      "source": "https://doi.org/10.5281/zenodo.7236452",
+      "pH_range": [9.28, 14.0],
+      "formal_charges_map": {
+        "OXT": -1
+      }
+    }
+  ],
+  "PO4": [
+    {
+      "source": "https://doi.org/10.1063/1.1416902",
+      "pH_range": [0.0, 2.15],
+      "formal_charges_map": {}
+    },
+    {
+      "source": "https://doi.org/10.1063/1.1416902",
+      "pH_range": [2.15, 7.2],
+      "formal_charges_map": {
+        "O2": -1
+      }
+    },
+    {
+      "source": "https://doi.org/10.1063/1.1416902",
+      "pH_range": [7.2, 12.35],
+      "formal_charges_map": {
+        "O2": -1,
+        "O3": -1
+      }
+    },
+    {
+      "source": "https://doi.org/10.1063/1.1416902",
+      "pH_range": [12.35, 14.0],
+      "formal_charges_map": {
+        "O2": -1,
+        "O3": -1,
+        "O4": -1
+      }
+    }
+  ],
+  "ACT": [
+    {
+      "source": "https://doi.org/10.1063/1.1416902",
+      "pH_range": [0.0, 4.76],
+      "formal_charges_map": {}
+    },
+    {
+      "source": "https://doi.org/10.1063/1.1416902",
+      "pH_range": [4.76, 14.0],
+      "formal_charges_map": {
+        "OXT": -1
+      }
+    }
+  ],
+  "PEG": [
+    {
+      "source": "https://doi.org/10.5281/zenodo.7236452; https://doi.org/10.1021/ja01489a008",
+      "pH_range": [0.0, 14.0],
+      "formal_charges_map": {}
+    }
+  ],
+  "HEM": [
+    {
+      "source": "https://files.rcsb.org/ligands/view/HEM.cif; https://files.rcsb.org/ligands/view/ZNH.cif; https://doi.org/10.5281/zenodo.7236452",
+      "pH_range": [0.0, 4.87],
+      "formal_charges_map": {
+        "NA": -1,
+        "NC": -1,
+        "FE": 2
+      }
+    },
+    {
+      "source": "https://files.rcsb.org/ligands/view/HEM.cif; https://files.rcsb.org/ligands/view/ZNH.cif; https://doi.org/10.5281/zenodo.7236452",
+      "pH_range": [4.87, 14.0],
+      "formal_charges_map": {
+        "NA": -1,
+        "NC": -1,
+        "FE": 2,
+        "O2A": -1,
+        "O2D": -1
+      }
+    }
+  ],
+  "DMS": [
+    {
+      "source": "https://doi.org/10.5281/zenodo.7236452; https://doi.org/10.1021/ja01052a028",
+      "pH_range": [0.0, 14.0],
+      "formal_charges_map": {}
+    }
+  ],
+  "BMA": [
+    {
+      "source": "https://doi.org/10.5281/zenodo.7236452; https://doi.org/10.1039/J29700001646",
+      "pH_range": [0.0, 12.08],
+      "formal_charges_map": {}
+    },
+    {
+      "source": "https://doi.org/10.5281/zenodo.7236452; https://doi.org/10.1039/J29700001646",
+      "pH_range": [12.08, 14.0],
+      "formal_charges_map": {
+        "O1": -1
+      }
+    }
+  ],
+  "ADP": [
+    {
+      "source": "https://doi.org/10.5451/unibas-003227640; https://doi.org/10.1002/chem.200390109",
+      "pH_range": [0.0, 1.02],
+      "formal_charges_map": {
+        "O2B": -1,
+        "N1": 1
+      }
+    },
+    {
+      "source": "https://doi.org/10.5451/unibas-003227640; https://doi.org/10.1002/chem.200390109",
+      "pH_range": [1.02, 3.92],
+      "formal_charges_map": {
+        "O2B": -1,
+        "O2A": -1,
+        "N1": 1
+      }
+    },
+    {
+      "source": "https://doi.org/10.5451/unibas-003227640; https://doi.org/10.1002/chem.200390109",
+      "pH_range": [3.92, 6.4],
+      "formal_charges_map": {
+        "O2B": -1,
+        "O2A": -1
+      }
+    },
+    {
+      "source": "https://doi.org/10.5451/unibas-003227640; https://doi.org/10.1002/chem.200390109; https://doi.org/10.5281/zenodo.7236452",
+      "pH_range": [6.4, 12.35],
+      "formal_charges_map": {
+        "O2B": -1,
+        "O2A": -1,
+        "O3B": -1
+      }
+    },
+    {
+      "source": "https://doi.org/10.5451/unibas-003227640; https://doi.org/10.5281/zenodo.7236452",
+      "pH_range": [12.35, 14.0],
+      "formal_charges_map": {
+        "O2B": -1,
+        "O2A": -1,
+        "O3B": -1,
+        "O2'": -1
+      }
+    }
+  ],
+  "MAN": [
+    {
+      "source": "https://doi.org/10.5281/zenodo.7236452; https://doi.org/10.1039/J29700001646",
+      "pH_range": [0.0, 12.08],
+      "formal_charges_map": {}
+    },
+    {
+      "source": "https://doi.org/10.5281/zenodo.7236452; https://doi.org/10.1039/J29700001646",
+      "pH_range": [12.08, 14.0],
+      "formal_charges_map": {
+        "O1": -1
+      }
+    }
+  ],
+  "ATP": [
+    {
+      "source": "https://doi.org/10.5451/unibas-003227640; https://doi.org/10.1111/j.1432-1033.1988.tb13742.x",
+      "pH_range": [0.0, 1.7],
+      "formal_charges_map": {
+        "O2G": -1,
+        "O2B": -1,
+        "N1": 1
+      }
+    },
+    {
+      "source": "https://doi.org/10.5451/unibas-003227640; https://doi.org/10.1111/j.1432-1033.1988.tb13742.x; https://doi.org/10.1021/ic00260a028",
+      "pH_range": [1.7, 4.0],
+      "formal_charges_map": {
+        "O2G": -1,
+        "O2B": -1,
+        "O2A": -1,
+        "N1": 1
+      }
+    },
+    {
+      "source": "https://doi.org/10.5451/unibas-003227640; https://doi.org/10.1021/ic00260a028",
+      "pH_range": [4.0, 6.47],
+      "formal_charges_map": {
+        "O2G": -1,
+        "O2B": -1,
+        "O2A": -1
+      }
+    },
+    {
+      "source": "https://doi.org/10.5451/unibas-003227640; https://doi.org/10.1021/ic00260a028; https://doi.org/10.5281/zenodo.7236452",
+      "pH_range": [6.47, 12.35],
+      "formal_charges_map": {
+        "O2G": -1,
+        "O2B": -1,
+        "O2A": -1,
+        "O3G": -1
+      }
+    },
+    {
+      "source": "https://doi.org/10.5451/unibas-003227640; https://doi.org/10.5281/zenodo.7236452",
+      "pH_range": [12.35, 14.0],
+      "formal_charges_map": {
+        "O2G": -1,
+        "O2B": -1,
+        "O2A": -1,
+        "O3G": -1,
+        "O2'": -1
+      }
+    }
+  ],
+  "FAD": [
+    {
+      "source": "https://doi.org/10.1021/ic9809862; https://doi.org/10.1002/chem.200390109",
+      "pH_range": [0.0, 3.92],
+      "formal_charges_map": {
+        "O2A": -1,
+        "O2P": -1,
+        "N1A": 1
+      }
+    },
+    {
+      "source": "https://doi.org/10.1021/ic9809862; https://doi.org/10.1002/chem.200390109; https://doi.org/10.5281/zenodo.7236452",
+      "pH_range": [3.92, 9.69],
+      "formal_charges_map": {
+        "O2A": -1,
+        "O2P": -1
+      }
+    },
+    {
+      "source": "https://doi.org/10.1021/ic9809862; https://doi.org/10.5281/zenodo.7236452",
+      "pH_range": [9.69, 12.35],
+      "formal_charges_map": {
+        "O2A": -1,
+        "O2P": -1,
+        "N3": -1
+      }
+    },
+    {
+      "source": "https://doi.org/10.1021/ic9809862; https://doi.org/10.5281/zenodo.7236452",
+      "pH_range": [12.35, 14.0],
+      "formal_charges_map": {
+        "O2A": -1,
+        "O2P": -1,
+        "N3": -1,
+        "O2B": -1
+      }
+    }
+  ],
+  "ACE": [
+    {
+      "source": "https://doi.org/10.5281/zenodo.7236452; https://files.rcsb.org/ligands/view/ACE.cif",
+      "pH_range": [0.0, 14.0],
+      "formal_charges_map": {}
+    }
+  ],
+  "SF4": [
+    {
+      "source": "https://files.rcsb.org/ligands/view/SF4.cif; https://doi.org/10.3390/inorganics11120475",
+      "pH_range": [0.0, 14.0],
+      "formal_charges_map": {
+        "S1": -2,
+        "S2": -2,
+        "S3": -2,
+        "S4": -2,
+        "FE1": 3,
+        "FE2": 3,
+        "FE3": 2,
+        "FE4": 2
+      }
+    }
+  ],
+  "GDP": [
+    {
+      "source": "https://doi.org/10.5451/unibas-003227640",
+      "pH_range": [0.0, 0.77],
+      "formal_charges_map": {
+        "O2B": -1,
+        "N7": 1
+      }
+    },
+    {
+      "source": "https://doi.org/10.5451/unibas-003227640",
+      "pH_range": [0.77, 2.67],
+      "formal_charges_map": {
+        "O2B": -1,
+        "O2A": -1,
+        "N7": 1
+      }
+    },
+    {
+      "source": "https://doi.org/10.5451/unibas-003227640",
+      "pH_range": [2.67, 6.38],
+      "formal_charges_map": {
+        "O2B": -1,
+        "O2A": -1
+      }
+    },
+    {
+      "source": "https://doi.org/10.5451/unibas-003227640",
+      "pH_range": [6.38, 9.56],
+      "formal_charges_map": {
+        "O2B": -1,
+        "O2A": -1,
+        "O3B": -1
+      }
+    },
+    {
+      "source": "https://doi.org/10.5451/unibas-003227640; https://doi.org/10.5281/zenodo.7236452",
+      "pH_range": [9.56, 12.33],
+      "formal_charges_map": {
+        "O2B": -1,
+        "O2A": -1,
+        "O3B": -1,
+        "N1": -1
+      }
+    },
+    {
+      "source": "https://doi.org/10.5451/unibas-003227640; https://doi.org/10.5281/zenodo.7236452",
+      "pH_range": [12.33, 14.0],
+      "formal_charges_map": {
+        "O2B": -1,
+        "O2A": -1,
+        "O3B": -1,
+        "N1": -1,
+        "O2'": -1
+      }
+    }
+  ],
+  "FUC": [
+    {
+      "source": "https://doi.org/10.5281/zenodo.7236452; https://doi.org/10.1039/J29700001646",
+      "pH_range": [0.0, 12.35],
+      "formal_charges_map": {}
+    },
+    {
+      "source": "https://doi.org/10.5281/zenodo.7236452; https://doi.org/10.1039/J29700001646",
+      "pH_range": [12.35, 14.0],
+      "formal_charges_map": {
+        "O1": -1
+      }
+    }
+  ],
+  "TRS": [
+    {
+      "source": "https://doi.org/10.1063/1.1416902",
+      "pH_range": [0.0, 8.07],
+      "formal_charges_map": {
+        "N": 1
+      }
+    },
+    {
+      "source": "https://doi.org/10.1063/1.1416902",
+      "pH_range": [8.07, 14.0],
+      "formal_charges_map": {}
+    }
+  ],
+  "PGE": [
+    {
+      "source": "https://doi.org/10.5281/zenodo.7236452; https://doi.org/10.1021/ja01489a008",
+      "pH_range": [0.0, 14.0],
+      "formal_charges_map": {}
+    }
+  ],
+  "MES": [
+    {
+      "source": "https://doi.org/10.5281/zenodo.7236452; https://doi.org/10.1021/ja01105a053; https://doi.org/10.1063/1.1416902",
+      "pH_range": [0.0, 6.27],
+      "formal_charges_map": {
+        "O3S": -1,
+        "N4": 1
+      }
+    },
+    {
+      "source": "https://doi.org/10.5281/zenodo.7236452; https://doi.org/10.1021/ja01105a053; https://doi.org/10.1063/1.1416902",
+      "pH_range": [6.27, 14.0],
+      "formal_charges_map": {
+        "O3S": -1
+      }
+    }
+  ],
+  "MPD": [
+    {
+      "source": "https://doi.org/10.5281/zenodo.7236452; https://doi.org/10.3891/acta.chem.scand.18-1043",
+      "pH_range": [0.0, 14.0],
+      "formal_charges_map": {}
+    }
+  ],
+  "SEP": [
+    {
+      "source": "https://doi.org/10.5281/zenodo.7236452",
+      "pH_range": [0.0, 1.54],
+      "formal_charges_map": {
+        "N": 1
+      }
+    },
+    {
+      "source": "https://doi.org/10.5281/zenodo.7236452",
+      "pH_range": [1.54, 2.08],
+      "formal_charges_map": {
+        "O2P": -1,
+        "N": 1
+      }
+    },
+    {
+      "source": "https://doi.org/10.5281/zenodo.7236452",
+      "pH_range": [2.08, 5.65],
+      "formal_charges_map": {
+        "O2P": -1,
+        "OXT": -1,
+        "N": 1
+      }
+    },
+    {
+      "source": "https://doi.org/10.5281/zenodo.7236452",
+      "pH_range": [5.65, 9.74],
+      "formal_charges_map": {
+        "O2P": -1,
+        "OXT": -1,
+        "O3P": -1,
+        "N": 1
+      }
+    },
+    {
+      "source": "https://doi.org/10.5281/zenodo.7236452",
+      "pH_range": [9.74, 14.0],
+      "formal_charges_map": {
+        "O2P": -1,
+        "OXT": -1,
+        "O3P": -1
+      }
+    }
+  ],
+  "PG4": [
+    {
+      "source": "https://doi.org/10.5281/zenodo.7236452; https://doi.org/10.1021/ja01489a008",
+      "pH_range": [0.0, 14.0],
+      "formal_charges_map": {}
+    }
+  ],
+  "GLC": [
+    {
+      "source": "https://doi.org/10.1002/recl.19570760404",
+      "pH_range": [0.0, 12.48],
+      "formal_charges_map": {}
+    },
+    {
+      "source": "https://doi.org/10.1002/recl.19570760404",
+      "pH_range": [12.48, 14.0],
+      "formal_charges_map": {
+        "O1": -1
+      }
+    }
+  ],
+  "NH2": [
+    {
+      "source": "https://doi.org/10.5281/zenodo.7236452; https://doi.org/10.1021/ja01393a023; Kezdy F, Bruylants A (1959) Bull Soc Chim Fr 947 (no DOI; as digitised in Perrin 1965 / IUPAC Digitized pKa Dataset v2.4 (doi:10.5281/zenodo.7236452))",
+      "pH_range": [0.0, 14.0],
+      "formal_charges_map": {}
+    }
+  ],
+  "NAD": [
+    {
+      "source": "https://files.rcsb.org/ligands/view/NAD.cif; https://doi.org/10.1021/ic9809862; https://doi.org/10.3390/molecules17089379",
+      "pH_range": [0.0, 3.81],
+      "formal_charges_map": {
+        "N1N": 1,
+        "O2N": -1,
+        "O2A": -1,
+        "N1A": 1
+      }
+    },
+    {
+      "source": "https://files.rcsb.org/ligands/view/NAD.cif; https://doi.org/10.1021/ic9809862; https://doi.org/10.3390/molecules17089379; https://doi.org/10.5281/zenodo.7236452",
+      "pH_range": [3.81, 12.35],
+      "formal_charges_map": {
+        "N1N": 1,
+        "O2N": -1,
+        "O2A": -1
+      }
+    },
+    {
+      "source": "https://files.rcsb.org/ligands/view/NAD.cif; https://doi.org/10.1021/ic9809862; https://doi.org/10.5281/zenodo.7236452",
+      "pH_range": [12.35, 14.0],
+      "formal_charges_map": {
+        "N1N": 1,
+        "O2N": -1,
+        "O2A": -1,
+        "O2B": -1
+      }
+    }
+  ],
+  "GTP": [
+    {
+      "source": "https://doi.org/10.5451/unibas-003227640",
+      "pH_range": [0.0, 1.3],
+      "formal_charges_map": {
+        "O2G": -1,
+        "O2B": -1,
+        "N7": 1
+      }
+    },
+    {
+      "source": "https://doi.org/10.5451/unibas-003227640",
+      "pH_range": [1.3, 2.94],
+      "formal_charges_map": {
+        "O2G": -1,
+        "O2B": -1,
+        "O2A": -1,
+        "N7": 1
+      }
+    },
+    {
+      "source": "https://doi.org/10.5451/unibas-003227640",
+      "pH_range": [2.94, 6.5],
+      "formal_charges_map": {
+        "O2G": -1,
+        "O2B": -1,
+        "O2A": -1
+      }
+    },
+    {
+      "source": "https://doi.org/10.5451/unibas-003227640",
+      "pH_range": [6.5, 9.57],
+      "formal_charges_map": {
+        "O2G": -1,
+        "O2B": -1,
+        "O2A": -1,
+        "O3G": -1
+      }
+    },
+    {
+      "source": "https://doi.org/10.5451/unibas-003227640; https://doi.org/10.5281/zenodo.7236452",
+      "pH_range": [9.57, 12.33],
+      "formal_charges_map": {
+        "O2G": -1,
+        "O2B": -1,
+        "O2A": -1,
+        "O3G": -1,
+        "N1": -1
+      }
+    },
+    {
+      "source": "https://doi.org/10.5451/unibas-003227640; https://doi.org/10.5281/zenodo.7236452",
+      "pH_range": [12.33, 14.0],
+      "formal_charges_map": {
+        "O2G": -1,
+        "O2B": -1,
+        "O2A": -1,
+        "O3G": -1,
+        "N1": -1,
+        "O2'": -1
+      }
+    }
+  ],
+  "FMT": [
+    {
+      "source": "https://doi.org/10.5281/zenodo.7236452",
+      "pH_range": [0.0, 3.74],
+      "formal_charges_map": {}
+    },
+    {
+      "source": "https://doi.org/10.5281/zenodo.7236452",
+      "pH_range": [3.74, 14.0],
+      "formal_charges_map": {
+        "O2": -1
+      }
+    }
+  ],
+  "FMN": [
+    {
+      "source": "https://doi.org/10.3390/molecules27092625; https://doi.org/10.5281/zenodo.7236452",
+      "pH_range": [0.0, 1.1],
+      "formal_charges_map": {}
+    },
+    {
+      "source": "https://doi.org/10.3390/molecules27092625",
+      "pH_range": [1.1, 6.36],
+      "formal_charges_map": {
+        "O2P": -1
+      }
+    },
+    {
+      "source": "https://doi.org/10.3390/molecules27092625; https://doi.org/10.5281/zenodo.7236452",
+      "pH_range": [6.36, 9.69],
+      "formal_charges_map": {
+        "O2P": -1,
+        "O3P": -1
+      }
+    },
+    {
+      "source": "https://doi.org/10.5281/zenodo.7236452",
+      "pH_range": [9.69, 14.0],
+      "formal_charges_map": {
+        "O2P": -1,
+        "O3P": -1,
+        "N3": -1
+      }
+    }
+  ],
+  "NAP": [
+    {
+      "source": "https://files.rcsb.org/ligands/view/NAP.cif; https://doi.org/10.1021/ic9809862; https://doi.org/10.3390/molecules27092625",
+      "pH_range": [0.0, 1.1],
+      "formal_charges_map": {
+        "N1N": 1,
+        "O2N": -1,
+        "O2A": -1,
+        "N1A": 1
+      }
+    },
+    {
+      "source": "https://files.rcsb.org/ligands/view/NAP.cif; https://doi.org/10.1021/ic9809862; https://doi.org/10.3390/molecules27092625; https://doi.org/10.3390/molecules17089379",
+      "pH_range": [1.1, 3.81],
+      "formal_charges_map": {
+        "N1N": 1,
+        "O2N": -1,
+        "O2A": -1,
+        "O2X": -1,
+        "N1A": 1
+      }
+    },
+    {
+      "source": "https://files.rcsb.org/ligands/view/NAP.cif; https://doi.org/10.1021/ic9809862; https://doi.org/10.3390/molecules17089379; https://doi.org/10.1021/bi00303a015",
+      "pH_range": [3.81, 6.13],
+      "formal_charges_map": {
+        "N1N": 1,
+        "O2N": -1,
+        "O2A": -1,
+        "O2X": -1
+      }
+    },
+    {
+      "source": "https://files.rcsb.org/ligands/view/NAP.cif; https://doi.org/10.1021/ic9809862; https://doi.org/10.1021/bi00303a015",
+      "pH_range": [6.13, 14.0],
+      "formal_charges_map": {
+        "N1N": 1,
+        "O2N": -1,
+        "O2A": -1,
+        "O2X": -1,
+        "O3X": -1
+      }
+    }
+  ],
+  "TPO": [
+    {
+      "source": "https://doi.org/10.5281/zenodo.7236452",
+      "pH_range": [0.0, 1.75],
+      "formal_charges_map": {
+        "N": 1
+      }
+    },
+    {
+      "source": "https://doi.org/10.5281/zenodo.7236452",
+      "pH_range": [1.75, 2.08],
+      "formal_charges_map": {
+        "O2P": -1,
+        "N": 1
+      }
+    },
+    {
+      "source": "https://doi.org/10.5281/zenodo.7236452; https://doi.org/10.1023/a:1008375029746",
+      "pH_range": [2.08, 6.3],
+      "formal_charges_map": {
+        "O2P": -1,
+        "OXT": -1,
+        "N": 1
+      }
+    },
+    {
+      "source": "https://doi.org/10.1023/a:1008375029746; https://doi.org/10.5281/zenodo.7236452",
+      "pH_range": [6.3, 9.74],
+      "formal_charges_map": {
+        "O2P": -1,
+        "OXT": -1,
+        "O3P": -1,
+        "N": 1
+      }
+    },
+    {
+      "source": "https://doi.org/10.5281/zenodo.7236452",
+      "pH_range": [9.74, 14.0],
+      "formal_charges_map": {
+        "O2P": -1,
+        "OXT": -1,
+        "O3P": -1
+      }
+    }
+  ],
+  "GAL": [
+    {
+      "source": "https://doi.org/10.5281/zenodo.7236452; https://doi.org/10.1039/J29700001646",
+      "pH_range": [0.0, 12.35],
+      "formal_charges_map": {}
+    },
+    {
+      "source": "https://doi.org/10.5281/zenodo.7236452; https://doi.org/10.1039/J29700001646",
+      "pH_range": [12.35, 14.0],
+      "formal_charges_map": {
+        "O1": -1
+      }
+    }
+  ],
+  "EPE": [
+    {
+      "source": "https://doi.org/10.5281/zenodo.7236452; https://doi.org/10.1021/ja01105a053; https://doi.org/10.1063/1.1416902",
+      "pH_range": [0.0, 3.0],
+      "formal_charges_map": {
+        "O3S": -1,
+        "N1": 1,
+        "N4": 1
+      }
+    },
+    {
+      "source": "https://doi.org/10.5281/zenodo.7236452; https://doi.org/10.1021/ja01105a053; https://doi.org/10.1063/1.1416902",
+      "pH_range": [3.0, 7.56],
+      "formal_charges_map": {
+        "O3S": -1,
+        "N4": 1
+      }
+    },
+    {
+      "source": "https://doi.org/10.5281/zenodo.7236452; https://doi.org/10.1021/ja01105a053; https://doi.org/10.1063/1.1416902",
+      "pH_range": [7.56, 14.0],
+      "formal_charges_map": {
+        "O3S": -1
+      }
+    }
+  ],
+  "BGC": [
+    {
+      "source": "https://doi.org/10.1002/recl.19570760404",
+      "pH_range": [0.0, 12.18],
+      "formal_charges_map": {}
+    },
+    {
+      "source": "https://doi.org/10.1002/recl.19570760404",
+      "pH_range": [12.18, 14.0],
+      "formal_charges_map": {
+        "O1": -1
+      }
+    }
+  ],
+  "CIT": [
+    {
+      "source": "https://doi.org/10.1063/1.1416902",
+      "pH_range": [0.0, 3.13],
+      "formal_charges_map": {}
+    },
+    {
+      "source": "https://doi.org/10.1063/1.1416902",
+      "pH_range": [3.13, 4.76],
+      "formal_charges_map": {
+        "O6": -1
+      }
+    },
+    {
+      "source": "https://doi.org/10.1063/1.1416902",
+      "pH_range": [4.76, 6.4],
+      "formal_charges_map": {
+        "O6": -1,
+        "O2": -1
+      }
+    },
+    {
+      "source": "https://doi.org/10.1063/1.1416902",
+      "pH_range": [6.4, 14.0],
+      "formal_charges_map": {
+        "O6": -1,
+        "O2": -1,
+        "O4": -1
+      }
+    }
+  ],
+  "FES": [
+    {
+      "source": "https://files.rcsb.org/ligands/view/FES.cif; https://doi.org/10.3390/inorganics11120475",
+      "pH_range": [0.0, 14.0],
+      "formal_charges_map": {
+        "S1": -2,
+        "S2": -2,
+        "FE1": 3,
+        "FE2": 3
+      }
+    }
+  ],
+  "SAH": [
+    {
+      "source": "https://doi.org/10.5281/zenodo.7236452",
+      "pH_range": [0.0, 1.95],
+      "formal_charges_map": {
+        "N1": 1,
+        "N": 1
+      }
+    },
+    {
+      "source": "https://doi.org/10.5281/zenodo.7236452",
+      "pH_range": [1.95, 3.5],
+      "formal_charges_map": {
+        "OXT": -1,
+        "N1": 1,
+        "N": 1
+      }
+    },
+    {
+      "source": "https://doi.org/10.5281/zenodo.7236452",
+      "pH_range": [3.5, 9.28],
+      "formal_charges_map": {
+        "OXT": -1,
+        "N": 1
+      }
+    },
+    {
+      "source": "https://doi.org/10.5281/zenodo.7236452",
+      "pH_range": [9.28, 12.35],
+      "formal_charges_map": {
+        "OXT": -1
+      }
+    },
+    {
+      "source": "https://doi.org/10.5281/zenodo.7236452",
+      "pH_range": [12.35, 14.0],
+      "formal_charges_map": {
+        "OXT": -1,
+        "O2'": -1
+      }
+    }
+  ],
+  "ANP": [
+    {
+      "source": "https://doi.org/10.5451/unibas-003227640; https://doi.org/10.1111/j.1432-1033.1988.tb13742.x",
+      "pH_range": [0.0, 1.7],
+      "formal_charges_map": {
+        "O2G": -1,
+        "O2B": -1,
+        "N1": 1
+      }
+    },
+    {
+      "source": "https://doi.org/10.5451/unibas-003227640; https://doi.org/10.1111/j.1432-1033.1988.tb13742.x; https://doi.org/10.1042/bj1590169",
+      "pH_range": [1.7, 4.32],
+      "formal_charges_map": {
+        "O2G": -1,
+        "O2B": -1,
+        "O2A": -1,
+        "N1": 1
+      }
+    },
+    {
+      "source": "https://doi.org/10.5451/unibas-003227640; https://doi.org/10.1042/bj1590169",
+      "pH_range": [4.32, 8.41],
+      "formal_charges_map": {
+        "O2G": -1,
+        "O2B": -1,
+        "O2A": -1
+      }
+    },
+    {
+      "source": "https://doi.org/10.5451/unibas-003227640; https://doi.org/10.1042/bj1590169; https://doi.org/10.5281/zenodo.7236452",
+      "pH_range": [8.41, 12.35],
+      "formal_charges_map": {
+        "O2G": -1,
+        "O2B": -1,
+        "O2A": -1,
+        "O3G": -1
+      }
+    },
+    {
+      "source": "https://doi.org/10.5451/unibas-003227640; https://doi.org/10.5281/zenodo.7236452",
+      "pH_range": [12.35, 14.0],
+      "formal_charges_map": {
+        "O2G": -1,
+        "O2B": -1,
+        "O2A": -1,
+        "O3G": -1,
+        "O2'": -1
+      }
+    }
+  ],
+  "CLR": [
+    {
+      "source": "https://doi.org/10.5281/zenodo.7236452; https://doi.org/10.3891/acta.chem.scand.18-1043",
+      "pH_range": [0.0, 14.0],
+      "formal_charges_map": {}
+    }
+  ],
+  "PLP": [
+    {
+      "source": "https://doi.org/10.1016/j.bbapap.2011.06.004",
+      "pH_range": [0.0, 2.4],
+      "formal_charges_map": {
+        "N1": 1
+      }
+    },
+    {
+      "source": "https://doi.org/10.1016/j.bbapap.2011.06.004; https://doi.org/10.5281/zenodo.7236452",
+      "pH_range": [2.4, 4.14],
+      "formal_charges_map": {
+        "O2P": -1,
+        "N1": 1
+      }
+    },
+    {
+      "source": "https://doi.org/10.5281/zenodo.7236452",
+      "pH_range": [4.14, 6.2],
+      "formal_charges_map": {
+        "O2P": -1,
+        "O3": -1,
+        "N1": 1
+      }
+    },
+    {
+      "source": "https://doi.org/10.5281/zenodo.7236452",
+      "pH_range": [6.2, 8.69],
+      "formal_charges_map": {
+        "O2P": -1,
+        "O3": -1,
+        "O3P": -1,
+        "N1": 1
+      }
+    },
+    {
+      "source": "https://doi.org/10.5281/zenodo.7236452",
+      "pH_range": [8.69, 14.0],
+      "formal_charges_map": {
+        "O2P": -1,
+        "O3": -1,
+        "O3P": -1
+      }
+    }
+  ],
+  "HEC": [
+    {
+      "source": "https://files.rcsb.org/ligands/view/HEC.cif; https://files.rcsb.org/ligands/view/ZNH.cif; https://doi.org/10.5281/zenodo.7236452",
+      "pH_range": [0.0, 4.87],
+      "formal_charges_map": {
+        "NA": -1,
+        "NC": -1,
+        "FE": 2
+      }
+    },
+    {
+      "source": "https://files.rcsb.org/ligands/view/HEC.cif; https://files.rcsb.org/ligands/view/ZNH.cif; https://doi.org/10.5281/zenodo.7236452",
+      "pH_range": [4.87, 14.0],
+      "formal_charges_map": {
+        "NA": -1,
+        "NC": -1,
+        "FE": 2,
+        "O2A": -1,
+        "O2D": -1
+      }
+    }
+  ],
+  "PSU": [
+    {
+      "source": "https://doi.org/10.1111/j.1432-1033.1987.tb10807.x",
+      "pH_range": [0.0, 0.4],
+      "formal_charges_map": {}
+    },
+    {
+      "source": "https://doi.org/10.1111/j.1432-1033.1987.tb10807.x; https://doi.org/10.1002/chem.200390109",
+      "pH_range": [0.4, 6.21],
+      "formal_charges_map": {
+        "OP2": -1
+      }
+    },
+    {
+      "source": "https://doi.org/10.1002/chem.200390109; https://doi.org/10.5281/zenodo.7236452; https://doi.org/10.1021/bi00809a013",
+      "pH_range": [6.21, 9.1],
+      "formal_charges_map": {
+        "OP2": -1,
+        "OP3": -1
+      }
+    },
+    {
+      "source": "https://doi.org/10.5281/zenodo.7236452; https://doi.org/10.1021/bi00809a013",
+      "pH_range": [9.1, 12.35],
+      "formal_charges_map": {
+        "OP2": -1,
+        "OP3": -1,
+        "N1": -1
+      }
+    },
+    {
+      "source": "https://doi.org/10.5281/zenodo.7236452",
+      "pH_range": [12.35, 14.0],
+      "formal_charges_map": {
+        "OP2": -1,
+        "OP3": -1,
+        "N1": -1,
+        "O2'": -1
+      }
+    }
+  ],
+  "NDP": [
+    {
+      "source": "https://doi.org/10.1021/ic9809862; https://doi.org/10.3390/molecules27092625",
+      "pH_range": [0.0, 1.1],
+      "formal_charges_map": {
+        "O2N": -1,
+        "O2A": -1,
+        "N1A": 1
+      }
+    },
+    {
+      "source": "https://doi.org/10.1021/ic9809862; https://doi.org/10.3390/molecules27092625; https://doi.org/10.3390/molecules17089379",
+      "pH_range": [1.1, 3.81],
+      "formal_charges_map": {
+        "O2N": -1,
+        "O2A": -1,
+        "O2X": -1,
+        "N1A": 1
+      }
+    },
+    {
+      "source": "https://doi.org/10.1021/ic9809862; https://doi.org/10.3390/molecules17089379; https://doi.org/10.1021/bi00303a015",
+      "pH_range": [3.81, 6.13],
+      "formal_charges_map": {
+        "O2N": -1,
+        "O2A": -1,
+        "O2X": -1
+      }
+    },
+    {
+      "source": "https://doi.org/10.1021/ic9809862; https://doi.org/10.1021/bi00303a015",
+      "pH_range": [6.13, 14.0],
+      "formal_charges_map": {
+        "O2N": -1,
+        "O2A": -1,
+        "O2X": -1,
+        "O3X": -1
+      }
+    }
+  ],
+  "CSO": [
+    {
+      "source": "https://doi.org/10.1016/s0076-6879(02)48632-6",
+      "pH_range": [0.0, 6.1],
+      "formal_charges_map": {}
+    },
+    {
+      "source": "https://doi.org/10.1016/s0076-6879(02)48632-6",
+      "pH_range": [6.1, 14.0],
+      "formal_charges_map": {
+        "OD": -1
+      }
+    }
+  ],
+  "1PE": [
+    {
+      "source": "https://doi.org/10.5281/zenodo.7236452; https://doi.org/10.1021/ja01489a008",
+      "pH_range": [0.0, 14.0],
+      "formal_charges_map": {}
+    }
+  ],
+  "IMD": [
+    {
+      "source": "https://doi.org/10.1063/1.1416902",
+      "pH_range": [0.0, 6.99],
+      "formal_charges_map": {
+        "N3": 1
+      }
+    },
+    {
+      "source": "https://doi.org/10.1063/1.1416902",
+      "pH_range": [6.99, 14.0],
+      "formal_charges_map": {}
+    }
+  ],
+  "MLI": [
+    {
+      "source": "https://doi.org/10.5281/zenodo.7236452",
+      "pH_range": [0.0, 2.85],
+      "formal_charges_map": {}
+    },
+    {
+      "source": "https://doi.org/10.5281/zenodo.7236452",
+      "pH_range": [2.85, 5.7],
+      "formal_charges_map": {
+        "O7": -1
+      }
+    },
+    {
+      "source": "https://doi.org/10.5281/zenodo.7236452",
+      "pH_range": [5.7, 14.0],
+      "formal_charges_map": {
+        "O7": -1,
+        "O9": -1
+      }
+    }
+  ],
+  "5MC": [
+    {
+      "source": "https://doi.org/10.1111/j.1432-1033.1987.tb10807.x",
+      "pH_range": [0.0, 0.4],
+      "formal_charges_map": {
+        "N3": 1
+      }
+    },
+    {
+      "source": "https://doi.org/10.1111/j.1432-1033.1987.tb10807.x; https://doi.org/10.5281/zenodo.7236452; https://doi.org/10.1021/ja01510a042",
+      "pH_range": [0.4, 4.21],
+      "formal_charges_map": {
+        "OP2": -1,
+        "N3": 1
+      }
+    },
+    {
+      "source": "https://doi.org/10.5281/zenodo.7236452; https://doi.org/10.1021/ja01510a042; https://doi.org/10.1002/chem.200390109",
+      "pH_range": [4.21, 6.21],
+      "formal_charges_map": {
+        "OP2": -1
+      }
+    },
+    {
+      "source": "https://doi.org/10.1002/chem.200390109; https://doi.org/10.5281/zenodo.7236452",
+      "pH_range": [6.21, 12.35],
+      "formal_charges_map": {
+        "OP2": -1,
+        "OP3": -1
+      }
+    },
+    {
+      "source": "https://doi.org/10.5281/zenodo.7236452",
+      "pH_range": [12.35, 14.0],
+      "formal_charges_map": {
+        "OP2": -1,
+        "OP3": -1,
+        "O2'": -1
+      }
+    }
+  ],
+  "AMP": [
+    {
+      "source": "https://doi.org/10.1111/j.1432-1033.1987.tb10807.x",
+      "pH_range": [0.0, 0.4],
+      "formal_charges_map": {
+        "N1": 1
+      }
+    },
+    {
+      "source": "https://doi.org/10.1111/j.1432-1033.1987.tb10807.x; https://doi.org/10.1002/chem.200390109",
+      "pH_range": [0.4, 3.84],
+      "formal_charges_map": {
+        "O2P": -1,
+        "N1": 1
+      }
+    },
+    {
+      "source": "https://doi.org/10.1002/chem.200390109",
+      "pH_range": [3.84, 6.21],
+      "formal_charges_map": {
+        "O2P": -1
+      }
+    },
+    {
+      "source": "https://doi.org/10.1002/chem.200390109; https://doi.org/10.5281/zenodo.7236452",
+      "pH_range": [6.21, 12.35],
+      "formal_charges_map": {
+        "O2P": -1,
+        "O3P": -1
+      }
+    },
+    {
+      "source": "https://doi.org/10.5281/zenodo.7236452",
+      "pH_range": [12.35, 14.0],
+      "formal_charges_map": {
+        "O2P": -1,
+        "O3P": -1,
+        "O2'": -1
+      }
+    }
+  ],
+  "OMG": [
+    {
+      "source": "https://doi.org/10.1111/j.1432-1033.1987.tb10807.x",
+      "pH_range": [0.0, 0.4],
+      "formal_charges_map": {
+        "N7": 1
+      }
+    },
+    {
+      "source": "https://doi.org/10.1111/j.1432-1033.1987.tb10807.x; https://doi.org/10.5281/zenodo.7236452; https://doi.org/10.1021/bi00875a019",
+      "pH_range": [0.4, 2.17],
+      "formal_charges_map": {
+        "OP2": -1,
+        "N7": 1
+      }
+    },
+    {
+      "source": "https://doi.org/10.5281/zenodo.7236452; https://doi.org/10.1021/bi00875a019; https://doi.org/10.1002/chem.200390109",
+      "pH_range": [2.17, 6.21],
+      "formal_charges_map": {
+        "OP2": -1
+      }
+    },
+    {
+      "source": "https://doi.org/10.1002/chem.200390109; https://doi.org/10.5281/zenodo.7236452; https://doi.org/10.1021/bi00827a012",
+      "pH_range": [6.21, 9.25],
+      "formal_charges_map": {
+        "OP2": -1,
+        "OP3": -1
+      }
+    },
+    {
+      "source": "https://doi.org/10.5281/zenodo.7236452; https://doi.org/10.1021/bi00827a012",
+      "pH_range": [9.25, 14.0],
+      "formal_charges_map": {
+        "OP2": -1,
+        "OP3": -1,
+        "N1": -1
+      }
+    }
+  ],
+  "ACY": [
+    {
+      "source": "https://doi.org/10.1063/1.1416902",
+      "pH_range": [0.0, 4.76],
+      "formal_charges_map": {}
+    },
+    {
+      "source": "https://doi.org/10.1063/1.1416902",
+      "pH_range": [4.76, 14.0],
+      "formal_charges_map": {
+        "OXT": -1
+      }
+    }
+  ],
+  "BME": [
+    {
+      "source": "https://doi.org/10.1063/1.1416902",
+      "pH_range": [0.0, 9.75],
+      "formal_charges_map": {}
+    },
+    {
+      "source": "https://doi.org/10.1063/1.1416902",
+      "pH_range": [9.75, 14.0],
+      "formal_charges_map": {
+        "S2": -1
+      }
+    }
+  ],
+  "OMC": [
+    {
+      "source": "https://doi.org/10.1111/j.1432-1033.1987.tb10807.x",
+      "pH_range": [0.0, 0.4],
+      "formal_charges_map": {
+        "N3": 1
+      }
+    },
+    {
+      "source": "https://doi.org/10.1111/j.1432-1033.1987.tb10807.x; https://doi.org/10.5281/zenodo.7236452; https://doi.org/10.1039/j29660000210",
+      "pH_range": [0.4, 4.22],
+      "formal_charges_map": {
+        "OP2": -1,
+        "N3": 1
+      }
+    },
+    {
+      "source": "https://doi.org/10.5281/zenodo.7236452; https://doi.org/10.1039/j29660000210; https://doi.org/10.1002/chem.200390109",
+      "pH_range": [4.22, 6.21],
+      "formal_charges_map": {
+        "OP2": -1
+      }
+    },
+    {
+      "source": "https://doi.org/10.1002/chem.200390109",
+      "pH_range": [6.21, 14.0],
+      "formal_charges_map": {
+        "OP2": -1,
+        "OP3": -1
+      }
+    }
+  ],
+  "NO3": [
+    {
+      "source": "https://files.rcsb.org/ligands/view/NO3.cif; https://doi.org/10.1134/S0036024417070196",
+      "pH_range": [0.0, 14.0],
+      "formal_charges_map": {
+        "N": 1,
+        "O3": -1,
+        "O2": -1
+      }
+    }
+  ],
+  "PCA": [
+    {
+      "source": "CRC Handbook of Chemistry and Physics, 91st ed. (2010), section 8, 'Dissociation Constants of Organic Acids and Bases'",
+      "pH_range": [0.0, 3.32],
+      "formal_charges_map": {}
+    },
+    {
+      "source": "CRC Handbook of Chemistry and Physics, 91st ed. (2010), section 8, 'Dissociation Constants of Organic Acids and Bases'",
+      "pH_range": [3.32, 14.0],
+      "formal_charges_map": {
+        "OXT": -1
+      }
+    }
+  ],
+  "IPA": [
+    {
+      "source": "https://doi.org/10.5281/zenodo.7236452; https://doi.org/10.3891/acta.chem.scand.18-1043",
+      "pH_range": [0.0, 14.0],
+      "formal_charges_map": {}
+    }
+  ],
+  "PTR": [
+    {
+      "source": "https://doi.org/10.5281/zenodo.7236452",
+      "pH_range": [0.0, 1.0],
+      "formal_charges_map": {
+        "N": 1
+      }
+    },
+    {
+      "source": "https://doi.org/10.5281/zenodo.7236452",
+      "pH_range": [1.0, 2.21],
+      "formal_charges_map": {
+        "O2P": -1,
+        "N": 1
+      }
+    },
+    {
+      "source": "https://doi.org/10.5281/zenodo.7236452; https://doi.org/10.1023/a:1008375029746",
+      "pH_range": [2.21, 5.96],
+      "formal_charges_map": {
+        "O2P": -1,
+        "OXT": -1,
+        "N": 1
+      }
+    },
+    {
+      "source": "https://doi.org/10.1023/a:1008375029746; https://doi.org/10.5281/zenodo.7236452",
+      "pH_range": [5.96, 9.35],
+      "formal_charges_map": {
+        "O2P": -1,
+        "OXT": -1,
+        "O3P": -1,
+        "N": 1
+      }
+    },
+    {
+      "source": "https://doi.org/10.5281/zenodo.7236452",
+      "pH_range": [9.35, 14.0],
+      "formal_charges_map": {
+        "O2P": -1,
+        "OXT": -1,
+        "O3P": -1
+      }
+    }
+  ],
+  "OMU": [
+    {
+      "source": "https://doi.org/10.1111/j.1432-1033.1987.tb10807.x",
+      "pH_range": [0.0, 0.4],
+      "formal_charges_map": {}
+    },
+    {
+      "source": "https://doi.org/10.1111/j.1432-1033.1987.tb10807.x; https://doi.org/10.1002/chem.200390109",
+      "pH_range": [0.4, 6.21],
+      "formal_charges_map": {
+        "OP2": -1
+      }
+    },
+    {
+      "source": "https://doi.org/10.1002/chem.200390109; https://doi.org/10.5281/zenodo.7236452; https://doi.org/10.1135/cccc19620716",
+      "pH_range": [6.21, 9.25],
+      "formal_charges_map": {
+        "OP2": -1,
+        "OP3": -1
+      }
+    },
+    {
+      "source": "https://doi.org/10.5281/zenodo.7236452; https://doi.org/10.1135/cccc19620716",
+      "pH_range": [9.25, 14.0],
+      "formal_charges_map": {
+        "OP2": -1,
+        "OP3": -1,
+        "N3": -1
+      }
+    }
+  ],
+  "5MU": [
+    {
+      "source": "https://doi.org/10.1111/j.1432-1033.1987.tb10807.x",
+      "pH_range": [0.0, 0.4],
+      "formal_charges_map": {}
+    },
+    {
+      "source": "https://doi.org/10.1111/j.1432-1033.1987.tb10807.x; https://doi.org/10.1002/chem.200390109",
+      "pH_range": [0.4, 6.21],
+      "formal_charges_map": {
+        "OP2": -1
+      }
+    },
+    {
+      "source": "https://doi.org/10.1002/chem.200390109; https://doi.org/10.1093/nar/gkw1347",
+      "pH_range": [6.21, 9.54],
+      "formal_charges_map": {
+        "OP2": -1,
+        "OP3": -1
+      }
+    },
+    {
+      "source": "https://doi.org/10.1093/nar/gkw1347; https://doi.org/10.5281/zenodo.7236452",
+      "pH_range": [9.54, 12.35],
+      "formal_charges_map": {
+        "OP2": -1,
+        "OP3": -1,
+        "N3": -1
+      }
+    },
+    {
+      "source": "https://doi.org/10.5281/zenodo.7236452",
+      "pH_range": [12.35, 14.0],
+      "formal_charges_map": {
+        "OP2": -1,
+        "OP3": -1,
+        "N3": -1,
+        "O2'": -1
+      }
+    }
+  ],
+  "MA6": [
+    {
+      "source": "https://doi.org/10.1111/j.1432-1033.1987.tb10807.x",
+      "pH_range": [0.0, 0.4],
+      "formal_charges_map": {
+        "N1": 1
+      }
+    },
+    {
+      "source": "https://doi.org/10.1111/j.1432-1033.1987.tb10807.x; https://doi.org/10.5281/zenodo.7236452; https://doi.org/10.1039/j39680001731",
+      "pH_range": [0.4, 4.5],
+      "formal_charges_map": {
+        "OP2": -1,
+        "N1": 1
+      }
+    },
+    {
+      "source": "https://doi.org/10.5281/zenodo.7236452; https://doi.org/10.1039/j39680001731; https://doi.org/10.1002/chem.200390109",
+      "pH_range": [4.5, 6.21],
+      "formal_charges_map": {
+        "OP2": -1
+      }
+    },
+    {
+      "source": "https://doi.org/10.1002/chem.200390109; https://doi.org/10.5281/zenodo.7236452",
+      "pH_range": [6.21, 12.35],
+      "formal_charges_map": {
+        "OP2": -1,
+        "OP3": -1
+      }
+    },
+    {
+      "source": "https://doi.org/10.5281/zenodo.7236452",
+      "pH_range": [12.35, 14.0],
+      "formal_charges_map": {
+        "OP2": -1,
+        "OP3": -1,
+        "O2'": -1
+      }
+    }
+  ],
+  "CME": [
+    {
+      "source": "https://doi.org/10.5281/zenodo.7236452",
+      "pH_range": [0.0, 1.94],
+      "formal_charges_map": {
+        "N": 1
+      }
+    },
+    {
+      "source": "https://doi.org/10.5281/zenodo.7236452",
+      "pH_range": [1.94, 8.64],
+      "formal_charges_map": {
+        "OXT": -1,
+        "N": 1
+      }
+    },
+    {
+      "source": "https://doi.org/10.5281/zenodo.7236452",
+      "pH_range": [8.64, 14.0],
+      "formal_charges_map": {
+        "OXT": -1
+      }
+    }
+  ],
+  "2MG": [
+    {
+      "source": "https://doi.org/10.1111/j.1432-1033.1987.tb10807.x",
+      "pH_range": [0.0, 0.4],
+      "formal_charges_map": {
+        "N7": 1
+      }
+    },
+    {
+      "source": "https://doi.org/10.1111/j.1432-1033.1987.tb10807.x; https://doi.org/10.1042/bj0720294",
+      "pH_range": [0.4, 2.3],
+      "formal_charges_map": {
+        "OP2": -1,
+        "N7": 1
+      }
+    },
+    {
+      "source": "https://doi.org/10.1042/bj0720294; https://doi.org/10.1002/chem.200390109",
+      "pH_range": [2.3, 6.21],
+      "formal_charges_map": {
+        "OP2": -1
+      }
+    },
+    {
+      "source": "https://doi.org/10.1002/chem.200390109; https://doi.org/10.1042/bj0720294",
+      "pH_range": [6.21, 9.7],
+      "formal_charges_map": {
+        "OP2": -1,
+        "OP3": -1
+      }
+    },
+    {
+      "source": "https://doi.org/10.1042/bj0720294; https://doi.org/10.5281/zenodo.7236452",
+      "pH_range": [9.7, 12.35],
+      "formal_charges_map": {
+        "OP2": -1,
+        "OP3": -1,
+        "N1": -1
+      }
+    },
+    {
+      "source": "https://doi.org/10.5281/zenodo.7236452",
+      "pH_range": [12.35, 14.0],
+      "formal_charges_map": {
+        "OP2": -1,
+        "OP3": -1,
+        "N1": -1,
+        "O2'": -1
+      }
+    }
+  ],
+  "UR3": [
+    {
+      "source": "https://doi.org/10.1111/j.1432-1033.1987.tb10807.x",
+      "pH_range": [0.0, 0.4],
+      "formal_charges_map": {}
+    },
+    {
+      "source": "https://doi.org/10.1111/j.1432-1033.1987.tb10807.x; https://doi.org/10.1002/chem.200390109",
+      "pH_range": [0.4, 6.21],
+      "formal_charges_map": {
+        "OP2": -1
+      }
+    },
+    {
+      "source": "https://doi.org/10.1002/chem.200390109; https://doi.org/10.5281/zenodo.7236452",
+      "pH_range": [6.21, 12.35],
+      "formal_charges_map": {
+        "OP2": -1,
+        "OP3": -1
+      }
+    },
+    {
+      "source": "https://doi.org/10.5281/zenodo.7236452",
+      "pH_range": [12.35, 14.0],
+      "formal_charges_map": {
+        "OP2": -1,
+        "OP3": -1,
+        "O2'": -1
+      }
+    }
+  ],
+  "COA": [
+    {
+      "source": "https://doi.org/10.1021/ic9809862; https://doi.org/10.3390/molecules27092625",
+      "pH_range": [0.0, 1.1],
+      "formal_charges_map": {
+        "O2A": -1,
+        "O5A": -1,
+        "N1A": 1
+      }
+    },
+    {
+      "source": "https://doi.org/10.1021/ic9809862; https://doi.org/10.3390/molecules27092625; https://doi.org/10.5281/zenodo.7236452",
+      "pH_range": [1.1, 3.65],
+      "formal_charges_map": {
+        "O2A": -1,
+        "O5A": -1,
+        "O8A": -1,
+        "N1A": 1
+      }
+    },
+    {
+      "source": "https://doi.org/10.1021/ic9809862; https://doi.org/10.5281/zenodo.7236452",
+      "pH_range": [3.65, 5.83],
+      "formal_charges_map": {
+        "O2A": -1,
+        "O5A": -1,
+        "O8A": -1
+      }
+    },
+    {
+      "source": "https://doi.org/10.1021/ic9809862; https://doi.org/10.5281/zenodo.7236452; https://doi.org/10.1021/jo00042a022",
+      "pH_range": [5.83, 9.83],
+      "formal_charges_map": {
+        "O2A": -1,
+        "O5A": -1,
+        "O8A": -1,
+        "O9A": -1
+      }
+    },
+    {
+      "source": "https://doi.org/10.1021/ic9809862; https://doi.org/10.1021/jo00042a022",
+      "pH_range": [9.83, 14.0],
+      "formal_charges_map": {
+        "O2A": -1,
+        "O5A": -1,
+        "O8A": -1,
+        "O9A": -1,
+        "S1P": -1
+      }
+    }
+  ],
+  "KCX": [
+    {
+      "source": "https://doi.org/10.1021/acs.joc.3c00701",
+      "pH_range": [0.0, 5.89],
+      "formal_charges_map": {}
+    },
+    {
+      "source": "https://doi.org/10.1021/acs.joc.3c00701",
+      "pH_range": [5.89, 14.0],
+      "formal_charges_map": {
+        "OQ2": -1
+      }
+    }
+  ],
+  "SAM": [
+    {
+      "source": "https://files.rcsb.org/ligands/view/SAM.cif; https://doi.org/10.5281/zenodo.7236452",
+      "pH_range": [0.0, 1.9],
+      "formal_charges_map": {
+        "SD": 1,
+        "N1": 1,
+        "N": 1
+      }
+    },
+    {
+      "source": "https://files.rcsb.org/ligands/view/SAM.cif; https://doi.org/10.5281/zenodo.7236452",
+      "pH_range": [1.9, 3.5],
+      "formal_charges_map": {
+        "SD": 1,
+        "OXT": -1,
+        "N1": 1,
+        "N": 1
+      }
+    },
+    {
+      "source": "https://files.rcsb.org/ligands/view/SAM.cif; https://doi.org/10.5281/zenodo.7236452",
+      "pH_range": [3.5, 7.9],
+      "formal_charges_map": {
+        "SD": 1,
+        "OXT": -1,
+        "N": 1
+      }
+    },
+    {
+      "source": "https://files.rcsb.org/ligands/view/SAM.cif; https://doi.org/10.5281/zenodo.7236452",
+      "pH_range": [7.9, 12.35],
+      "formal_charges_map": {
+        "SD": 1,
+        "OXT": -1
+      }
+    },
+    {
+      "source": "https://files.rcsb.org/ligands/view/SAM.cif; https://doi.org/10.5281/zenodo.7236452",
+      "pH_range": [12.35, 14.0],
+      "formal_charges_map": {
+        "SD": 1,
+        "OXT": -1,
+        "O2'": -1
+      }
+    }
+  ],
+  "GNP": [
+    {
+      "source": "https://doi.org/10.5451/unibas-003227640",
+      "pH_range": [0.0, 1.3],
+      "formal_charges_map": {
+        "O2G": -1,
+        "O2B": -1,
+        "N7": 1
+      }
+    },
+    {
+      "source": "https://doi.org/10.5451/unibas-003227640",
+      "pH_range": [1.3, 2.94],
+      "formal_charges_map": {
+        "O2G": -1,
+        "O2B": -1,
+        "O2A": -1,
+        "N7": 1
+      }
+    },
+    {
+      "source": "https://doi.org/10.5451/unibas-003227640; https://doi.org/10.1042/bj1590169",
+      "pH_range": [2.94, 8.41],
+      "formal_charges_map": {
+        "O2G": -1,
+        "O2B": -1,
+        "O2A": -1
+      }
+    },
+    {
+      "source": "https://doi.org/10.5451/unibas-003227640; https://doi.org/10.1042/bj1590169",
+      "pH_range": [8.41, 9.57],
+      "formal_charges_map": {
+        "O2G": -1,
+        "O2B": -1,
+        "O2A": -1,
+        "O3G": -1
+      }
+    },
+    {
+      "source": "https://doi.org/10.5451/unibas-003227640; https://doi.org/10.5281/zenodo.7236452",
+      "pH_range": [9.57, 12.33],
+      "formal_charges_map": {
+        "O2G": -1,
+        "O2B": -1,
+        "O2A": -1,
+        "O3G": -1,
+        "N1": -1
+      }
+    },
+    {
+      "source": "https://doi.org/10.5451/unibas-003227640; https://doi.org/10.5281/zenodo.7236452",
+      "pH_range": [12.33, 14.0],
+      "formal_charges_map": {
+        "O2G": -1,
+        "O2B": -1,
+        "O2A": -1,
+        "O3G": -1,
+        "N1": -1,
+        "O2'": -1
+      }
+    }
+  ],
+  "LLP": [
+    {
+      "source": "https://doi.org/10.1021/jp067334g; https://doi.org/10.5281/zenodo.7236452",
+      "pH_range": [0.0, 2.16],
+      "formal_charges_map": {
+        "O3": -1,
+        "N1": 1,
+        "N": 1,
+        "NZ": 1
+      }
+    },
+    {
+      "source": "https://doi.org/10.1021/jp067334g; https://doi.org/10.5281/zenodo.7236452; https://doi.org/10.1016/j.bbapap.2011.06.004",
+      "pH_range": [2.16, 2.4],
+      "formal_charges_map": {
+        "O3": -1,
+        "OXT": -1,
+        "N1": 1,
+        "N": 1,
+        "NZ": 1
+      }
+    },
+    {
+      "source": "https://doi.org/10.1021/jp067334g; https://doi.org/10.1016/j.bbapap.2011.06.004",
+      "pH_range": [2.4, 5.8],
+      "formal_charges_map": {
+        "O3": -1,
+        "OXT": -1,
+        "OP2": -1,
+        "N1": 1,
+        "N": 1,
+        "NZ": 1
+      }
+    },
+    {
+      "source": "https://doi.org/10.1021/jp067334g; https://doi.org/10.5281/zenodo.7236452",
+      "pH_range": [5.8, 6.2],
+      "formal_charges_map": {
+        "O3": -1,
+        "OXT": -1,
+        "OP2": -1,
+        "N": 1,
+        "NZ": 1
+      }
+    },
+    {
+      "source": "https://doi.org/10.1021/jp067334g; https://doi.org/10.5281/zenodo.7236452",
+      "pH_range": [6.2, 9.18],
+      "formal_charges_map": {
+        "O3": -1,
+        "OXT": -1,
+        "OP2": -1,
+        "OP3": -1,
+        "N": 1,
+        "NZ": 1
+      }
+    },
+    {
+      "source": "https://doi.org/10.1021/jp067334g; https://doi.org/10.5281/zenodo.7236452",
+      "pH_range": [9.18, 11.4],
+      "formal_charges_map": {
+        "O3": -1,
+        "OXT": -1,
+        "OP2": -1,
+        "OP3": -1,
+        "NZ": 1
+      }
+    },
+    {
+      "source": "https://doi.org/10.1021/jp067334g",
+      "pH_range": [11.4, 14.0],
+      "formal_charges_map": {
+        "O3": -1,
+        "OXT": -1,
+        "OP2": -1,
+        "OP3": -1
+      }
+    }
+  ],
+  "PLM": [
+    {
+      "source": "https://doi.org/10.5281/zenodo.7236452",
+      "pH_range": [0.0, 4.8],
+      "formal_charges_map": {}
+    },
+    {
+      "source": "https://doi.org/10.5281/zenodo.7236452",
+      "pH_range": [4.8, 14.0],
+      "formal_charges_map": {
+        "O1": -1
+      }
+    }
+  ],
+  "FME": [
+    {
+      "source": "CRC Handbook of Chemistry and Physics, 91st ed. (2010), section 8, 'Dissociation Constants of Organic Acids and Bases'",
+      "pH_range": [0.0, 3.67],
+      "formal_charges_map": {}
+    },
+    {
+      "source": "CRC Handbook of Chemistry and Physics, 91st ed. (2010), section 8, 'Dissociation Constants of Organic Acids and Bases'",
+      "pH_range": [3.67, 14.0],
+      "formal_charges_map": {
+        "OXT": -1
+      }
+    }
+  ],
+  "H4B": [
+    {
+      "source": "https://doi.org/10.5281/zenodo.7236452",
+      "pH_range": [0.0, 5.4],
+      "formal_charges_map": {
+        "N5": 1
+      }
+    },
+    {
+      "source": "https://doi.org/10.5281/zenodo.7236452",
+      "pH_range": [5.4, 10.5],
+      "formal_charges_map": {}
+    },
+    {
+      "source": "https://doi.org/10.5281/zenodo.7236452",
+      "pH_range": [10.5, 14.0],
+      "formal_charges_map": {
+        "N3": -1
+      }
+    }
+  ],
+  "LMT": [
+    {
+      "source": "CRC Handbook of Chemistry and Physics, 91st ed. (2010), section 8, 'Dissociation Constants of Organic Acids and Bases'; https://doi.org/10.5281/zenodo.7236452",
+      "pH_range": [0.0, 14.0],
+      "formal_charges_map": {}
+    }
+  ],
+  "CDL": [
+    {
+      "source": "https://doi.org/10.1371/journal.pone.0073040",
+      "pH_range": [0.0, 2.3],
+      "formal_charges_map": {}
+    },
+    {
+      "source": "https://doi.org/10.1371/journal.pone.0073040",
+      "pH_range": [2.3, 3.0],
+      "formal_charges_map": {
+        "OA4": -1
+      }
+    },
+    {
+      "source": "https://doi.org/10.1371/journal.pone.0073040",
+      "pH_range": [3.0, 14.0],
+      "formal_charges_map": {
+        "OA4": -1,
+        "OB4": -1
+      }
+    }
+  ],
+  "UDP": [
+    {
+      "source": "https://doi.org/10.5451/unibas-003227640; https://doi.org/10.1021/ic9809862",
+      "pH_range": [0.0, 1.26],
+      "formal_charges_map": {
+        "O2B": -1
+      }
+    },
+    {
+      "source": "https://doi.org/10.5451/unibas-003227640; https://doi.org/10.1021/ic9809862",
+      "pH_range": [1.26, 6.38],
+      "formal_charges_map": {
+        "O2B": -1,
+        "O2A": -1
+      }
+    },
+    {
+      "source": "https://doi.org/10.5451/unibas-003227640; https://doi.org/10.1021/ic9809862",
+      "pH_range": [6.38, 9.47],
+      "formal_charges_map": {
+        "O2B": -1,
+        "O2A": -1,
+        "O3B": -1
+      }
+    },
+    {
+      "source": "https://doi.org/10.5451/unibas-003227640; https://doi.org/10.1021/ic9809862; https://doi.org/10.5281/zenodo.7236452",
+      "pH_range": [9.47, 12.35],
+      "formal_charges_map": {
+        "O2B": -1,
+        "O2A": -1,
+        "O3B": -1,
+        "N3": -1
+      }
+    },
+    {
+      "source": "https://doi.org/10.5451/unibas-003227640; https://doi.org/10.5281/zenodo.7236452",
+      "pH_range": [12.35, 14.0],
+      "formal_charges_map": {
+        "O2B": -1,
+        "O2A": -1,
+        "O3B": -1,
+        "N3": -1,
+        "O2'": -1
+      }
+    }
+  ],
+  "FLC": [
+    {
+      "source": "https://doi.org/10.1063/1.1416902",
+      "pH_range": [0.0, 3.13],
+      "formal_charges_map": {}
+    },
+    {
+      "source": "https://doi.org/10.1063/1.1416902",
+      "pH_range": [3.13, 4.76],
+      "formal_charges_map": {
+        "OB2": -1
+      }
+    },
+    {
+      "source": "https://doi.org/10.1063/1.1416902",
+      "pH_range": [4.76, 6.4],
+      "formal_charges_map": {
+        "OB2": -1,
+        "OA2": -1
+      }
+    },
+    {
+      "source": "https://doi.org/10.1063/1.1416902",
+      "pH_range": [6.4, 14.0],
+      "formal_charges_map": {
+        "OB2": -1,
+        "OA2": -1,
+        "OG2": -1
+      }
+    }
+  ],
+  "6MZ": [
+    {
+      "source": "https://doi.org/10.1111/j.1432-1033.1987.tb10807.x",
+      "pH_range": [0.0, 0.4],
+      "formal_charges_map": {
+        "N1": 1
+      }
+    },
+    {
+      "source": "https://doi.org/10.1111/j.1432-1033.1987.tb10807.x; https://doi.org/10.5281/zenodo.7236452; https://doi.org/10.1039/j39680001731",
+      "pH_range": [0.4, 4.01],
+      "formal_charges_map": {
+        "OP2": -1,
+        "N1": 1
+      }
+    },
+    {
+      "source": "https://doi.org/10.5281/zenodo.7236452; https://doi.org/10.1039/j39680001731; https://doi.org/10.1002/chem.200390109",
+      "pH_range": [4.01, 6.21],
+      "formal_charges_map": {
+        "OP2": -1
+      }
+    },
+    {
+      "source": "https://doi.org/10.1002/chem.200390109; https://doi.org/10.5281/zenodo.7236452",
+      "pH_range": [6.21, 12.35],
+      "formal_charges_map": {
+        "OP2": -1,
+        "OP3": -1
+      }
+    },
+    {
+      "source": "https://doi.org/10.5281/zenodo.7236452",
+      "pH_range": [12.35, 14.0],
+      "formal_charges_map": {
+        "OP2": -1,
+        "OP3": -1,
+        "O2'": -1
+      }
+    }
+  ],
+  "G7M": [
+    {
+      "source": "https://files.rcsb.org/ligands/view/G7M.cif; https://doi.org/10.1111/j.1432-1033.1987.tb10807.x",
+      "pH_range": [0.0, 0.4],
+      "formal_charges_map": {
+        "N7": 1
+      }
+    },
+    {
+      "source": "https://files.rcsb.org/ligands/view/G7M.cif; https://doi.org/10.1111/j.1432-1033.1987.tb10807.x; https://doi.org/10.1002/chem.200390109",
+      "pH_range": [0.4, 6.21],
+      "formal_charges_map": {
+        "N7": 1,
+        "OP2": -1
+      }
+    },
+    {
+      "source": "https://files.rcsb.org/ligands/view/G7M.cif; https://doi.org/10.1002/chem.200390109; https://doi.org/10.1016/s0167-4838(00)00206-5",
+      "pH_range": [6.21, 7.0],
+      "formal_charges_map": {
+        "N7": 1,
+        "OP2": -1,
+        "OP3": -1
+      }
+    },
+    {
+      "source": "https://files.rcsb.org/ligands/view/G7M.cif; https://doi.org/10.1016/s0167-4838(00)00206-5; https://doi.org/10.5281/zenodo.7236452",
+      "pH_range": [7.0, 12.35],
+      "formal_charges_map": {
+        "N7": 1,
+        "OP2": -1,
+        "OP3": -1,
+        "N1": -1
+      }
+    },
+    {
+      "source": "https://files.rcsb.org/ligands/view/G7M.cif; https://doi.org/10.5281/zenodo.7236452",
+      "pH_range": [12.35, 14.0],
+      "formal_charges_map": {
+        "N7": 1,
+        "OP2": -1,
+        "OP3": -1,
+        "N1": -1,
+        "O2'": -1
+      }
+    }
+  ],
+  "SIA": [
+    {
+      "source": "https://doi.org/10.1111/xen.12424",
+      "pH_range": [0.0, 2.6],
+      "formal_charges_map": {}
+    },
+    {
+      "source": "https://doi.org/10.1111/xen.12424",
+      "pH_range": [2.6, 14.0],
+      "formal_charges_map": {
+        "O1B": -1
+      }
+    }
+  ],
+  "OLC": [
+    {
+      "source": "https://doi.org/10.5281/zenodo.7236452; https://doi.org/10.1021/ja01489a008",
+      "pH_range": [0.0, 14.0],
+      "formal_charges_map": {}
+    }
+  ],
+  "TLA": [
+    {
+      "source": "https://doi.org/10.1063/1.1416902",
+      "pH_range": [0.0, 3.04],
+      "formal_charges_map": {}
+    },
+    {
+      "source": "https://doi.org/10.1063/1.1416902",
+      "pH_range": [3.04, 4.37],
+      "formal_charges_map": {
+        "O11": -1
+      }
+    },
+    {
+      "source": "https://doi.org/10.1063/1.1416902",
+      "pH_range": [4.37, 14.0],
+      "formal_charges_map": {
+        "O11": -1,
+        "O41": -1
+      }
+    }
+  ],
+  "OXY": [
+    {
+      "source": "https://files.rcsb.org/ligands/view/OXY.cif",
+      "pH_range": [0.0, 14.0],
+      "formal_charges_map": {}
+    }
+  ],
+  "CSD": [
+    {
+      "source": "https://doi.org/10.5281/zenodo.7236452",
+      "pH_range": [0.0, 1.89],
+      "formal_charges_map": {
+        "N": 1
+      }
+    },
+    {
+      "source": "https://doi.org/10.5281/zenodo.7236452",
+      "pH_range": [1.89, 2.11],
+      "formal_charges_map": {
+        "OXT": -1,
+        "N": 1
+      }
+    },
+    {
+      "source": "https://doi.org/10.5281/zenodo.7236452",
+      "pH_range": [2.11, 8.7],
+      "formal_charges_map": {
+        "OXT": -1,
+        "OD2": -1,
+        "N": 1
+      }
+    },
+    {
+      "source": "https://doi.org/10.5281/zenodo.7236452",
+      "pH_range": [8.7, 14.0],
+      "formal_charges_map": {
+        "OXT": -1,
+        "OD2": -1
+      }
+    }
+  ],
+  "AGS": [
+    {
+      "source": "https://doi.org/10.5451/unibas-003227640; https://doi.org/10.1111/j.1432-1033.1988.tb13742.x",
+      "pH_range": [0.0, 1.7],
+      "formal_charges_map": {
+        "O2G": -1,
+        "O2B": -1,
+        "N1": 1
+      }
+    },
+    {
+      "source": "https://doi.org/10.5451/unibas-003227640; https://doi.org/10.1111/j.1432-1033.1988.tb13742.x; https://doi.org/10.1021/ic00260a028",
+      "pH_range": [1.7, 4.0],
+      "formal_charges_map": {
+        "O2G": -1,
+        "O2B": -1,
+        "O2A": -1,
+        "N1": 1
+      }
+    },
+    {
+      "source": "https://doi.org/10.5451/unibas-003227640; https://doi.org/10.1021/ic00260a028; https://doi.org/10.1002/chem.19970030106",
+      "pH_range": [4.0, 4.83],
+      "formal_charges_map": {
+        "O2G": -1,
+        "O2B": -1,
+        "O2A": -1
+      }
+    },
+    {
+      "source": "https://doi.org/10.5451/unibas-003227640; https://doi.org/10.1002/chem.19970030106; https://doi.org/10.5281/zenodo.7236452",
+      "pH_range": [4.83, 12.35],
+      "formal_charges_map": {
+        "O2G": -1,
+        "O2B": -1,
+        "O2A": -1,
+        "O3G": -1
+      }
+    },
+    {
+      "source": "https://doi.org/10.5451/unibas-003227640; https://doi.org/10.5281/zenodo.7236452",
+      "pH_range": [12.35, 14.0],
+      "formal_charges_map": {
+        "O2G": -1,
+        "O2B": -1,
+        "O2A": -1,
+        "O3G": -1,
+        "O2'": -1
+      }
+    }
+  ],
+  "MRD": [
+    {
+      "source": "https://doi.org/10.5281/zenodo.7236452; https://doi.org/10.3891/acta.chem.scand.18-1043",
+      "pH_range": [0.0, 14.0],
+      "formal_charges_map": {}
+    }
+  ],
+  "SCN": [
+    {
+      "source": "https://doi.org/10.1139/v00-152",
+      "pH_range": [0.0, 14.0],
+      "formal_charges_map": {
+        "S": -1
+      }
+    }
+  ],
+  "4OC": [
+    {
+      "source": "https://doi.org/10.1111/j.1432-1033.1987.tb10807.x",
+      "pH_range": [0.0, 0.4],
+      "formal_charges_map": {
+        "N3": 1
+      }
+    },
+    {
+      "source": "https://doi.org/10.1111/j.1432-1033.1987.tb10807.x; https://doi.org/10.5281/zenodo.7236452; https://doi.org/10.1021/ja01484a016",
+      "pH_range": [0.4, 3.88],
+      "formal_charges_map": {
+        "OP2": -1,
+        "N3": 1
+      }
+    },
+    {
+      "source": "https://doi.org/10.5281/zenodo.7236452; https://doi.org/10.1021/ja01484a016; https://doi.org/10.1002/chem.200390109",
+      "pH_range": [3.88, 6.21],
+      "formal_charges_map": {
+        "OP2": -1
+      }
+    },
+    {
+      "source": "https://doi.org/10.1002/chem.200390109",
+      "pH_range": [6.21, 14.0],
+      "formal_charges_map": {
+        "OP2": -1,
+        "OP3": -1
+      }
+    }
+  ],
+  "P6G": [
+    {
+      "source": "https://doi.org/10.5281/zenodo.7236452; https://doi.org/10.1021/ja01489a008",
+      "pH_range": [0.0, 14.0],
+      "formal_charges_map": {}
+    }
+  ],
+  "RET": [
+    {
+      "source": "https://files.rcsb.org/ligands/view/RET.cif",
+      "pH_range": [0.0, 14.0],
+      "formal_charges_map": {}
+    }
+  ],
+  "Y01": [
+    {
+      "source": "https://doi.org/10.1016/s0005-2736(99)00186-8",
+      "pH_range": [0.0, 5.8],
+      "formal_charges_map": {}
+    },
+    {
+      "source": "https://doi.org/10.1016/s0005-2736(99)00186-8",
+      "pH_range": [5.8, 14.0],
+      "formal_charges_map": {
+        "OAH": -1
+      }
+    }
+  ],
+  "2MA": [
+    {
+      "source": "https://doi.org/10.1111/j.1432-1033.1987.tb10807.x",
+      "pH_range": [0.0, 0.4],
+      "formal_charges_map": {
+        "N1": 1
+      }
+    },
+    {
+      "source": "https://doi.org/10.1111/j.1432-1033.1987.tb10807.x; https://doi.org/10.1021/acs.jpca.1c10905",
+      "pH_range": [0.4, 5.3],
+      "formal_charges_map": {
+        "OP2": -1,
+        "N1": 1
+      }
+    },
+    {
+      "source": "https://doi.org/10.1021/acs.jpca.1c10905; https://doi.org/10.1002/chem.200390109",
+      "pH_range": [5.3, 6.21],
+      "formal_charges_map": {
+        "OP2": -1
+      }
+    },
+    {
+      "source": "https://doi.org/10.1002/chem.200390109; https://doi.org/10.5281/zenodo.7236452",
+      "pH_range": [6.21, 12.35],
+      "formal_charges_map": {
+        "OP2": -1,
+        "OP3": -1
+      }
+    },
+    {
+      "source": "https://doi.org/10.5281/zenodo.7236452",
+      "pH_range": [12.35, 14.0],
+      "formal_charges_map": {
+        "OP2": -1,
+        "OP3": -1,
+        "O2'": -1
+      }
+    }
+  ],
+  "ACP": [
+    {
+      "source": "https://doi.org/10.5281/zenodo.7236452; https://doi.org/10.1111/j.1432-1033.1988.tb13742.x",
+      "pH_range": [0.0, 1.7],
+      "formal_charges_map": {
+        "N1": 1
+      }
+    },
+    {
+      "source": "https://doi.org/10.5281/zenodo.7236452; https://doi.org/10.1021/bi00531a018; https://doi.org/10.1111/j.1432-1033.1988.tb13742.x",
+      "pH_range": [1.7, 3.05],
+      "formal_charges_map": {
+        "O2G": -1,
+        "O2A": -1,
+        "N1": 1
+      }
+    },
+    {
+      "source": "https://doi.org/10.1021/bi00531a018; https://doi.org/10.1021/ic00260a028",
+      "pH_range": [3.05, 4.0],
+      "formal_charges_map": {
+        "O2G": -1,
+        "O2B": -1,
+        "O2A": -1,
+        "N1": 1
+      }
+    },
+    {
+      "source": "https://doi.org/10.1021/ic00260a028; https://doi.org/10.1021/bi00531a018",
+      "pH_range": [4.0, 8.8],
+      "formal_charges_map": {
+        "O2G": -1,
+        "O2B": -1,
+        "O2A": -1
+      }
+    },
+    {
+      "source": "https://doi.org/10.1021/bi00531a018; https://doi.org/10.5281/zenodo.7236452",
+      "pH_range": [8.8, 12.35],
+      "formal_charges_map": {
+        "O2G": -1,
+        "O2B": -1,
+        "O2A": -1,
+        "O3G": -1
+      }
+    },
+    {
+      "source": "https://doi.org/10.5281/zenodo.7236452",
+      "pH_range": [12.35, 14.0],
+      "formal_charges_map": {
+        "O2G": -1,
+        "O2B": -1,
+        "O2A": -1,
+        "O3G": -1,
+        "O2'": -1
+      }
+    }
+  ],
+  "GLY": [
+    {
+      "source": "https://doi.org/10.5281/zenodo.7236452",
+      "pH_range": [0.0, 2.35],
+      "formal_charges_map": {
+        "N": 1
+      }
+    },
+    {
+      "source": "https://doi.org/10.5281/zenodo.7236452",
+      "pH_range": [2.35, 9.78],
+      "formal_charges_map": {
+        "OXT": -1,
+        "N": 1
+      }
+    },
+    {
+      "source": "https://doi.org/10.5281/zenodo.7236452",
+      "pH_range": [9.78, 14.0],
+      "formal_charges_map": {
+        "OXT": -1
+      }
+    }
+  ],
+  "MYR": [
+    {
+      "source": "https://doi.org/10.5281/zenodo.7236452",
+      "pH_range": [0.0, 4.8],
+      "formal_charges_map": {}
+    },
+    {
+      "source": "https://doi.org/10.5281/zenodo.7236452",
+      "pH_range": [4.8, 14.0],
+      "formal_charges_map": {
+        "O2": -1
+      }
+    }
+  ],
+  "H2U": [
+    {
+      "source": "https://doi.org/10.1111/j.1432-1033.1987.tb10807.x",
+      "pH_range": [0.0, 0.4],
+      "formal_charges_map": {}
+    },
+    {
+      "source": "https://doi.org/10.1111/j.1432-1033.1987.tb10807.x; https://doi.org/10.1002/chem.200390109",
+      "pH_range": [0.4, 6.21],
+      "formal_charges_map": {
+        "OP2": -1
+      }
+    },
+    {
+      "source": "https://doi.org/10.1002/chem.200390109; https://doi.org/10.1021/acs.jpca.1c10905",
+      "pH_range": [6.21, 11.7],
+      "formal_charges_map": {
+        "OP2": -1,
+        "OP3": -1
+      }
+    },
+    {
+      "source": "https://doi.org/10.1021/acs.jpca.1c10905; https://doi.org/10.5281/zenodo.7236452",
+      "pH_range": [11.7, 12.35],
+      "formal_charges_map": {
+        "OP2": -1,
+        "OP3": -1,
+        "N3": -1
+      }
+    },
+    {
+      "source": "https://doi.org/10.5281/zenodo.7236452",
+      "pH_range": [12.35, 14.0],
+      "formal_charges_map": {
+        "OP2": -1,
+        "OP3": -1,
+        "N3": -1,
+        "O2'": -1
+      }
+    }
+  ],
+  "FRU": [
+    {
+      "source": "https://doi.org/10.5281/zenodo.7236452; https://doi.org/10.1039/J29700001646",
+      "pH_range": [0.0, 12.03],
+      "formal_charges_map": {}
+    },
+    {
+      "source": "https://doi.org/10.5281/zenodo.7236452; https://doi.org/10.1039/J29700001646",
+      "pH_range": [12.03, 14.0],
+      "formal_charges_map": {
+        "O2": -1
+      }
+    }
+  ],
+  "GLU": [
+    {
+      "source": "https://doi.org/10.5281/zenodo.7236452",
+      "pH_range": [0.0, 2.13],
+      "formal_charges_map": {
+        "N": 1
+      }
+    },
+    {
+      "source": "https://doi.org/10.5281/zenodo.7236452",
+      "pH_range": [2.13, 4.31],
+      "formal_charges_map": {
+        "OXT": -1,
+        "N": 1
+      }
+    },
+    {
+      "source": "https://doi.org/10.5281/zenodo.7236452",
+      "pH_range": [4.31, 9.76],
+      "formal_charges_map": {
+        "OXT": -1,
+        "OE2": -1,
+        "N": 1
+      }
+    },
+    {
+      "source": "https://doi.org/10.5281/zenodo.7236452",
+      "pH_range": [9.76, 14.0],
+      "formal_charges_map": {
+        "OXT": -1,
+        "OE2": -1
+      }
+    }
+  ],
+  "BCT": [
+    {
+      "source": "https://doi.org/10.1021/acs.jpcb.5b12428",
+      "pH_range": [0.0, 3.49],
+      "formal_charges_map": {}
+    },
+    {
+      "source": "https://doi.org/10.1021/acs.jpcb.5b12428; https://doi.org/10.1063/1.1416902",
+      "pH_range": [3.49, 10.33],
+      "formal_charges_map": {
+        "O2": -1
+      }
+    },
+    {
+      "source": "https://doi.org/10.1063/1.1416902",
+      "pH_range": [10.33, 14.0],
+      "formal_charges_map": {
+        "O2": -1,
+        "O3": -1
+      }
+    }
+  ],
+  "BOG": [
+    {
+      "source": "CRC Handbook of Chemistry and Physics, 91st ed. (2010), section 8, 'Dissociation Constants of Organic Acids and Bases'; https://doi.org/10.5281/zenodo.7236452",
+      "pH_range": [0.0, 14.0],
+      "formal_charges_map": {}
+    }
+  ],
+  "HIC": [
+    {
+      "source": "https://doi.org/10.5281/zenodo.7236452",
+      "pH_range": [0.0, 1.82],
+      "formal_charges_map": {
+        "ND1": 1,
+        "N": 1
+      }
+    },
+    {
+      "source": "https://doi.org/10.5281/zenodo.7236452; https://doi.org/10.1016/0167-4838(83)90276-5",
+      "pH_range": [1.82, 5.91],
+      "formal_charges_map": {
+        "OXT": -1,
+        "ND1": 1,
+        "N": 1
+      }
+    },
+    {
+      "source": "https://doi.org/10.1016/0167-4838(83)90276-5; https://doi.org/10.5281/zenodo.7236452",
+      "pH_range": [5.91, 9.12],
+      "formal_charges_map": {
+        "OXT": -1,
+        "N": 1
+      }
+    },
+    {
+      "source": "https://doi.org/10.5281/zenodo.7236452",
+      "pH_range": [9.12, 14.0],
+      "formal_charges_map": {
+        "OXT": -1
+      }
+    }
+  ],
+  "GSH": [
+    {
+      "source": "https://doi.org/10.1155/S1565363304000172",
+      "pH_range": [0.0, 2.13],
+      "formal_charges_map": {
+        "N1": 1
+      }
+    },
+    {
+      "source": "https://doi.org/10.1155/S1565363304000172",
+      "pH_range": [2.13, 3.51],
+      "formal_charges_map": {
+        "O12": -1,
+        "N1": 1
+      }
+    },
+    {
+      "source": "https://doi.org/10.1155/S1565363304000172",
+      "pH_range": [3.51, 8.74],
+      "formal_charges_map": {
+        "O12": -1,
+        "O32": -1,
+        "N1": 1
+      }
+    },
+    {
+      "source": "https://doi.org/10.1155/S1565363304000172",
+      "pH_range": [8.74, 9.66],
+      "formal_charges_map": {
+        "O12": -1,
+        "O32": -1,
+        "SG2": -1,
+        "N1": 1
+      }
+    },
+    {
+      "source": "https://doi.org/10.1155/S1565363304000172",
+      "pH_range": [9.66, 14.0],
+      "formal_charges_map": {
+        "O12": -1,
+        "O32": -1,
+        "SG2": -1
+      }
+    }
+  ],
+  "CAC": [
+    {
+      "source": "https://doi.org/10.1063/1.1416902",
+      "pH_range": [0.0, 1.78],
+      "formal_charges_map": {
+        "O1": 1
+      }
+    },
+    {
+      "source": "https://doi.org/10.1063/1.1416902",
+      "pH_range": [1.78, 6.28],
+      "formal_charges_map": {}
+    },
+    {
+      "source": "https://doi.org/10.1063/1.1416902",
+      "pH_range": [6.28, 14.0],
+      "formal_charges_map": {
+        "O2": -1
+      }
+    }
+  ],
+  "BTB": [
+    {
+      "source": "https://doi.org/10.1063/1.1416902",
+      "pH_range": [0.0, 6.48],
+      "formal_charges_map": {
+        "N": 1
+      }
+    },
+    {
+      "source": "https://doi.org/10.1063/1.1416902",
+      "pH_range": [6.48, 14.0],
+      "formal_charges_map": {}
+    }
+  ],
+  "CMO": [
+    {
+      "source": "https://files.rcsb.org/ligands/view/CMO.cif",
+      "pH_range": [0.0, 14.0],
+      "formal_charges_map": {
+        "C": -1,
+        "O": 1
+      }
+    }
+  ],
+  "AKG": [
+    {
+      "source": "CRC Handbook of Chemistry and Physics, 91st ed. (2010), section 8, 'Dissociation Constants of Organic Acids and Bases'",
+      "pH_range": [0.0, 2.47],
+      "formal_charges_map": {}
+    },
+    {
+      "source": "CRC Handbook of Chemistry and Physics, 91st ed. (2010), section 8, 'Dissociation Constants of Organic Acids and Bases'",
+      "pH_range": [2.47, 4.68],
+      "formal_charges_map": {
+        "O2": -1
+      }
+    },
+    {
+      "source": "CRC Handbook of Chemistry and Physics, 91st ed. (2010), section 8, 'Dissociation Constants of Organic Acids and Bases'",
+      "pH_range": [4.68, 14.0],
+      "formal_charges_map": {
+        "O2": -1,
+        "O4": -1
+      }
+    }
+  ],
+  "CLA": [
+    {
+      "source": "https://files.rcsb.org/ligands/view/CLA.cif",
+      "pH_range": [0.0, 14.0],
+      "formal_charges_map": {
+        "MG": 2,
+        "NB": -1,
+        "ND": -1
+      }
+    }
+  ],
+  "NAI": [
+    {
+      "source": "https://doi.org/10.1021/ic9809862; https://doi.org/10.3390/molecules17089379",
+      "pH_range": [0.0, 3.81],
+      "formal_charges_map": {
+        "O1N": -1,
+        "O2A": -1,
+        "N1A": 1
+      }
+    },
+    {
+      "source": "https://doi.org/10.1021/ic9809862; https://doi.org/10.3390/molecules17089379; https://doi.org/10.5281/zenodo.7236452",
+      "pH_range": [3.81, 12.35],
+      "formal_charges_map": {
+        "O1N": -1,
+        "O2A": -1
+      }
+    },
+    {
+      "source": "https://doi.org/10.1021/ic9809862; https://doi.org/10.5281/zenodo.7236452",
+      "pH_range": [12.35, 14.0],
+      "formal_charges_map": {
+        "O1N": -1,
+        "O2A": -1,
+        "O2B": -1
+      }
+    }
+  ],
+  "OLA": [
+    {
+      "source": "https://pubchem.ncbi.nlm.nih.gov/source/hsdb/1240",
+      "pH_range": [0.0, 5.02],
+      "formal_charges_map": {}
+    },
+    {
+      "source": "https://pubchem.ncbi.nlm.nih.gov/source/hsdb/1240",
+      "pH_range": [5.02, 14.0],
+      "formal_charges_map": {
+        "O2": -1
+      }
+    }
+  ],
+  "LHG": [
+    {
+      "source": "https://doi.org/10.1016/j.bbamem.2016.03.007",
+      "pH_range": [0.0, 0.99],
+      "formal_charges_map": {}
+    },
+    {
+      "source": "https://doi.org/10.1016/j.bbamem.2016.03.007",
+      "pH_range": [0.99, 14.0],
+      "formal_charges_map": {
+        "O4": -1
+      }
+    }
+  ],
+  "BEF": [
+    {
+      "source": "https://files.rcsb.org/ligands/view/BEF.cif",
+      "pH_range": [0.0, 14.0],
+      "formal_charges_map": {
+        "BE": 2,
+        "F1": -1,
+        "F2": -1,
+        "F3": -1
+      }
+    }
+  ],
+  "4SU": [
+    {
+      "source": "https://doi.org/10.1111/j.1432-1033.1987.tb10807.x",
+      "pH_range": [0.0, 0.4],
+      "formal_charges_map": {}
+    },
+    {
+      "source": "https://doi.org/10.1111/j.1432-1033.1987.tb10807.x; https://doi.org/10.1002/chem.200390109",
+      "pH_range": [0.4, 6.21],
+      "formal_charges_map": {
+        "OP2": -1
+      }
+    },
+    {
+      "source": "https://doi.org/10.1002/chem.200390109; https://doi.org/10.5281/zenodo.7236452; https://doi.org/10.1016/s0021-9258(18)97137-1",
+      "pH_range": [6.21, 8.2],
+      "formal_charges_map": {
+        "OP2": -1,
+        "OP3": -1
+      }
+    },
+    {
+      "source": "https://doi.org/10.5281/zenodo.7236452; https://doi.org/10.1016/s0021-9258(18)97137-1",
+      "pH_range": [8.2, 12.35],
+      "formal_charges_map": {
+        "OP2": -1,
+        "OP3": -1,
+        "N3": -1
+      }
+    },
+    {
+      "source": "https://doi.org/10.5281/zenodo.7236452",
+      "pH_range": [12.35, 14.0],
+      "formal_charges_map": {
+        "OP2": -1,
+        "OP3": -1,
+        "N3": -1,
+        "O2'": -1
+      }
+    }
+  ],
+  "DAL": [
+    {
+      "source": "https://doi.org/10.5281/zenodo.7236452",
+      "pH_range": [0.0, 2.35],
+      "formal_charges_map": {
+        "N": 1
+      }
+    },
+    {
+      "source": "https://doi.org/10.5281/zenodo.7236452",
+      "pH_range": [2.35, 9.87],
+      "formal_charges_map": {
+        "OXT": -1,
+        "N": 1
+      }
+    },
+    {
+      "source": "https://doi.org/10.5281/zenodo.7236452",
+      "pH_range": [9.87, 14.0],
+      "formal_charges_map": {
+        "OXT": -1
+      }
+    }
+  ],
+  "ALY": [
+    {
+      "source": "https://doi.org/10.5281/zenodo.7236452",
+      "pH_range": [0.0, 2.16],
+      "formal_charges_map": {
+        "N": 1
+      }
+    },
+    {
+      "source": "https://doi.org/10.5281/zenodo.7236452",
+      "pH_range": [2.16, 9.46],
+      "formal_charges_map": {
+        "OXT": -1,
+        "N": 1
+      }
+    },
+    {
+      "source": "https://doi.org/10.5281/zenodo.7236452",
+      "pH_range": [9.46, 14.0],
+      "formal_charges_map": {
+        "OXT": -1
+      }
+    }
+  ],
+  "PC1": [
+    {
+      "source": "https://files.rcsb.org/ligands/view/PC1.cif; https://doi.org/10.1016/S0006-3495(94)80990-7",
+      "pH_range": [0.0, 0.8],
+      "formal_charges_map": {
+        "N": 1
+      }
+    },
+    {
+      "source": "https://files.rcsb.org/ligands/view/PC1.cif; https://doi.org/10.1016/S0006-3495(94)80990-7",
+      "pH_range": [0.8, 14.0],
+      "formal_charges_map": {
+        "N": 1,
+        "O12": -1
+      }
+    }
+  ],
+  "1MG": [
+    {
+      "source": "https://doi.org/10.1111/j.1432-1033.1987.tb10807.x",
+      "pH_range": [0.0, 0.4],
+      "formal_charges_map": {
+        "N7": 1
+      }
+    },
+    {
+      "source": "https://doi.org/10.1111/j.1432-1033.1987.tb10807.x; https://doi.org/10.5281/zenodo.7236452; https://doi.org/10.1021/bi00875a019",
+      "pH_range": [0.4, 2.17],
+      "formal_charges_map": {
+        "OP2": -1,
+        "N7": 1
+      }
+    },
+    {
+      "source": "https://doi.org/10.5281/zenodo.7236452; https://doi.org/10.1021/bi00875a019; https://doi.org/10.1002/chem.200390109",
+      "pH_range": [2.17, 6.21],
+      "formal_charges_map": {
+        "OP2": -1
+      }
+    },
+    {
+      "source": "https://doi.org/10.1002/chem.200390109; https://doi.org/10.5281/zenodo.7236452",
+      "pH_range": [6.21, 12.35],
+      "formal_charges_map": {
+        "OP2": -1,
+        "OP3": -1
+      }
+    },
+    {
+      "source": "https://doi.org/10.5281/zenodo.7236452",
+      "pH_range": [12.35, 14.0],
+      "formal_charges_map": {
+        "OP2": -1,
+        "OP3": -1,
+        "O2'": -1
+      }
+    }
+  ],
+  "3PE": [
+    {
+      "source": "https://doi.org/10.1016/S0006-3495(94)80990-7",
+      "pH_range": [0.0, 0.5],
+      "formal_charges_map": {
+        "N": 1
+      }
+    },
+    {
+      "source": "https://doi.org/10.1016/S0006-3495(94)80990-7; https://doi.org/10.1016/S0006-3495(86)83655-4",
+      "pH_range": [0.5, 9.6],
+      "formal_charges_map": {
+        "O12": -1,
+        "N": 1
+      }
+    },
+    {
+      "source": "https://doi.org/10.1016/S0006-3495(86)83655-4",
+      "pH_range": [9.6, 14.0],
+      "formal_charges_map": {
+        "O12": -1
+      }
+    }
+  ],
+  "NDG": [
+    {
+      "source": "https://doi.org/10.5281/zenodo.7236452; https://doi.org/10.1039/J29700001646",
+      "pH_range": [0.0, 12.28],
+      "formal_charges_map": {}
+    },
+    {
+      "source": "https://doi.org/10.5281/zenodo.7236452; https://doi.org/10.1039/J29700001646",
+      "pH_range": [12.28, 14.0],
+      "formal_charges_map": {
+        "O1": -1
+      }
+    }
+  ],
+  "POV": [
+    {
+      "source": "https://files.rcsb.org/ligands/view/POV.cif; https://doi.org/10.1016/S0006-3495(94)80990-7",
+      "pH_range": [0.0, 0.8],
+      "formal_charges_map": {
+        "N": 1
+      }
+    },
+    {
+      "source": "https://files.rcsb.org/ligands/view/POV.cif; https://doi.org/10.1016/S0006-3495(94)80990-7",
+      "pH_range": [0.8, 14.0],
+      "formal_charges_map": {
+        "N": 1,
+        "O13": -1
+      }
+    }
+  ],
+  "HYP": [
+    {
+      "source": "CRC Handbook of Chemistry and Physics, 91st ed. (2010), section 8, 'Dissociation Constants of Organic Acids and Bases'",
+      "pH_range": [0.0, 1.82],
+      "formal_charges_map": {
+        "N": 1
+      }
+    },
+    {
+      "source": "CRC Handbook of Chemistry and Physics, 91st ed. (2010), section 8, 'Dissociation Constants of Organic Acids and Bases'",
+      "pH_range": [1.82, 9.66],
+      "formal_charges_map": {
+        "OXT": -1,
+        "N": 1
+      }
+    },
+    {
+      "source": "CRC Handbook of Chemistry and Physics, 91st ed. (2010), section 8, 'Dissociation Constants of Organic Acids and Bases'",
+      "pH_range": [9.66, 14.0],
+      "formal_charges_map": {
+        "OXT": -1
+      }
+    }
+  ],
+  "LMG": [
+    {
+      "source": "CRC Handbook of Chemistry and Physics, 91st ed. (2010), section 8, 'Dissociation Constants of Organic Acids and Bases'; https://doi.org/10.5281/zenodo.7236452",
+      "pH_range": [0.0, 14.0],
+      "formal_charges_map": {}
+    }
+  ],
+  "CO3": [
+    {
+      "source": "https://doi.org/10.1021/acs.jpcb.5b12428",
+      "pH_range": [0.0, 3.49],
+      "formal_charges_map": {}
+    },
+    {
+      "source": "https://doi.org/10.1021/acs.jpcb.5b12428; https://doi.org/10.1063/1.1416902",
+      "pH_range": [3.49, 10.33],
+      "formal_charges_map": {
+        "O2": -1
+      }
+    },
+    {
+      "source": "https://doi.org/10.1063/1.1416902",
+      "pH_range": [10.33, 14.0],
+      "formal_charges_map": {
+        "O2": -1,
+        "O3": -1
+      }
+    }
+  ],
+  "OGA": [
+    {
+      "source": "https://doi.org/10.1021/acsomega.2c00763",
+      "pH_range": [0.0, 3.18],
+      "formal_charges_map": {}
+    },
+    {
+      "source": "https://doi.org/10.1021/acsomega.2c00763; https://doi.org/10.5281/zenodo.7236452",
+      "pH_range": [3.18, 3.59],
+      "formal_charges_map": {
+        "O2": -1
+      }
+    },
+    {
+      "source": "https://doi.org/10.5281/zenodo.7236452",
+      "pH_range": [3.59, 14.0],
+      "formal_charges_map": {
+        "O2": -1,
+        "O3": -1
+      }
+    }
+  ],
+  "BCR": [
+    {
+      "source": "https://files.rcsb.org/ligands/view/BCR.cif",
+      "pH_range": [0.0, 14.0],
+      "formal_charges_map": {}
+    }
+  ],
+  "7MG": [
+    {
+      "source": "https://files.rcsb.org/ligands/view/7MG.cif; https://doi.org/10.1111/j.1432-1033.1987.tb10807.x",
+      "pH_range": [0.0, 0.4],
+      "formal_charges_map": {
+        "N7": 1
+      }
+    },
+    {
+      "source": "https://files.rcsb.org/ligands/view/7MG.cif; https://doi.org/10.1111/j.1432-1033.1987.tb10807.x; https://doi.org/10.1002/chem.200390109",
+      "pH_range": [0.4, 6.21],
+      "formal_charges_map": {
+        "N7": 1,
+        "OP2": -1
+      }
+    },
+    {
+      "source": "https://files.rcsb.org/ligands/view/7MG.cif; https://doi.org/10.1002/chem.200390109; https://doi.org/10.1016/s0167-4838(00)00206-5",
+      "pH_range": [6.21, 7.0],
+      "formal_charges_map": {
+        "N7": 1,
+        "OP2": -1,
+        "OP3": -1
+      }
+    },
+    {
+      "source": "https://files.rcsb.org/ligands/view/7MG.cif; https://doi.org/10.1016/s0167-4838(00)00206-5; https://doi.org/10.5281/zenodo.7236452",
+      "pH_range": [7.0, 12.35],
+      "formal_charges_map": {
+        "N7": 1,
+        "OP2": -1,
+        "OP3": -1,
+        "N1": -1
+      }
+    },
+    {
+      "source": "https://files.rcsb.org/ligands/view/7MG.cif; https://doi.org/10.5281/zenodo.7236452",
+      "pH_range": [12.35, 14.0],
+      "formal_charges_map": {
+        "N7": 1,
+        "OP2": -1,
+        "OP3": -1,
+        "N1": -1,
+        "O2'": -1
+      }
+    }
+  ],
+  "1MA": [
+    {
+      "source": "https://doi.org/10.1111/j.1432-1033.1987.tb10807.x",
+      "pH_range": [0.0, 0.4],
+      "formal_charges_map": {
+        "N6": 1
+      }
+    },
+    {
+      "source": "https://doi.org/10.1111/j.1432-1033.1987.tb10807.x; https://doi.org/10.1002/chem.200390109",
+      "pH_range": [0.4, 6.21],
+      "formal_charges_map": {
+        "OP2": -1,
+        "N6": 1
+      }
+    },
+    {
+      "source": "https://doi.org/10.1002/chem.200390109; https://doi.org/10.1021/bi00850a021",
+      "pH_range": [6.21, 8.25],
+      "formal_charges_map": {
+        "OP2": -1,
+        "OP3": -1,
+        "N6": 1
+      }
+    },
+    {
+      "source": "https://doi.org/10.1021/bi00850a021; https://doi.org/10.5281/zenodo.7236452",
+      "pH_range": [8.25, 12.35],
+      "formal_charges_map": {
+        "OP2": -1,
+        "OP3": -1
+      }
+    },
+    {
+      "source": "https://doi.org/10.5281/zenodo.7236452",
+      "pH_range": [12.35, 14.0],
+      "formal_charges_map": {
+        "OP2": -1,
+        "OP3": -1,
+        "O2'": -1
+      }
+    }
+  ],
+  "A2M": [
+    {
+      "source": "https://doi.org/10.1111/j.1432-1033.1987.tb10807.x",
+      "pH_range": [0.0, 0.4],
+      "formal_charges_map": {
+        "N1": 1
+      }
+    },
+    {
+      "source": "https://doi.org/10.1111/j.1432-1033.1987.tb10807.x; https://doi.org/10.5281/zenodo.7236452; https://doi.org/10.1016/s0021-9258(19)52468-1",
+      "pH_range": [0.4, 3.63],
+      "formal_charges_map": {
+        "OP2": -1,
+        "N1": 1
+      }
+    },
+    {
+      "source": "https://doi.org/10.5281/zenodo.7236452; https://doi.org/10.1016/s0021-9258(19)52468-1; https://doi.org/10.1002/chem.200390109",
+      "pH_range": [3.63, 6.21],
+      "formal_charges_map": {
+        "OP2": -1
+      }
+    },
+    {
+      "source": "https://doi.org/10.1002/chem.200390109",
+      "pH_range": [6.21, 14.0],
+      "formal_charges_map": {
+        "OP2": -1,
+        "OP3": -1
+      }
+    }
+  ],
+  "POP": [
+    {
+      "source": "https://doi.org/10.1063/1.1416902",
+      "pH_range": [0.0, 0.83],
+      "formal_charges_map": {}
+    },
+    {
+      "source": "https://doi.org/10.1063/1.1416902",
+      "pH_range": [0.83, 2.26],
+      "formal_charges_map": {
+        "O3": -1
+      }
+    },
+    {
+      "source": "https://doi.org/10.1063/1.1416902",
+      "pH_range": [2.26, 6.72],
+      "formal_charges_map": {
+        "O3": -1,
+        "O6": -1
+      }
+    },
+    {
+      "source": "https://doi.org/10.1063/1.1416902",
+      "pH_range": [6.72, 9.46],
+      "formal_charges_map": {
+        "O3": -1,
+        "O6": -1,
+        "O2": -1
+      }
+    },
+    {
+      "source": "https://doi.org/10.1063/1.1416902",
+      "pH_range": [9.46, 14.0],
+      "formal_charges_map": {
+        "O3": -1,
+        "O6": -1,
+        "O2": -1,
+        "O5": -1
+      }
+    }
+  ],
+  "SIN": [
+    {
+      "source": "https://doi.org/10.1063/1.1416902",
+      "pH_range": [0.0, 4.21],
+      "formal_charges_map": {}
+    },
+    {
+      "source": "https://doi.org/10.1063/1.1416902",
+      "pH_range": [4.21, 5.64],
+      "formal_charges_map": {
+        "O2": -1
+      }
+    },
+    {
+      "source": "https://doi.org/10.1063/1.1416902",
+      "pH_range": [5.64, 14.0],
+      "formal_charges_map": {
+        "O2": -1,
+        "O4": -1
+      }
+    }
+  ],
+  "MLY": [
+    {
+      "source": "https://doi.org/10.5281/zenodo.7236452",
+      "pH_range": [0.0, 2.16],
+      "formal_charges_map": {
+        "N": 1,
+        "NZ": 1
+      }
+    },
+    {
+      "source": "https://doi.org/10.5281/zenodo.7236452",
+      "pH_range": [2.16, 9.18],
+      "formal_charges_map": {
+        "OXT": -1,
+        "N": 1,
+        "NZ": 1
+      }
+    },
+    {
+      "source": "https://doi.org/10.5281/zenodo.7236452",
+      "pH_range": [9.18, 10.19],
+      "formal_charges_map": {
+        "OXT": -1,
+        "NZ": 1
+      }
+    },
+    {
+      "source": "https://doi.org/10.5281/zenodo.7236452",
+      "pH_range": [10.19, 14.0],
+      "formal_charges_map": {
+        "OXT": -1
+      }
+    }
+  ],
+  "F3S": [
+    {
+      "source": "https://files.rcsb.org/ligands/view/F3S.cif; https://doi.org/10.3390/inorganics11120475",
+      "pH_range": [0.0, 14.0],
+      "formal_charges_map": {
+        "S1": -2,
+        "S2": -2,
+        "S3": -2,
+        "S4": -2,
+        "FE1": 3,
+        "FE3": 3,
+        "FE4": 3
+      }
+    }
+  ],
+  "XYP": [
+    {
+      "source": "https://doi.org/10.5281/zenodo.7236452; https://doi.org/10.1039/J29700001646",
+      "pH_range": [0.0, 12.15],
+      "formal_charges_map": {}
+    },
+    {
+      "source": "https://doi.org/10.5281/zenodo.7236452; https://doi.org/10.1039/J29700001646",
+      "pH_range": [12.15, 14.0],
+      "formal_charges_map": {
+        "O1": -1
+      }
+    }
+  ],
+  "TYS": [
+    {
+      "source": "https://doi.org/10.1139/v78-385; https://doi.org/10.5281/zenodo.7236452",
+      "pH_range": [0.0, 2.21],
+      "formal_charges_map": {
+        "O3": -1,
+        "N": 1
+      }
+    },
+    {
+      "source": "https://doi.org/10.1139/v78-385; https://doi.org/10.5281/zenodo.7236452",
+      "pH_range": [2.21, 9.35],
+      "formal_charges_map": {
+        "O3": -1,
+        "OXT": -1,
+        "N": 1
+      }
+    },
+    {
+      "source": "https://doi.org/10.1139/v78-385; https://doi.org/10.5281/zenodo.7236452",
+      "pH_range": [9.35, 14.0],
+      "formal_charges_map": {
+        "O3": -1,
+        "OXT": -1
+      }
+    }
+  ],
+  "IHP": [
+    {
+      "source": "https://doi.org/10.1016/s0008-6215(00)84287-1",
+      "pH_range": [0.0, 1.1],
+      "formal_charges_map": {}
+    },
+    {
+      "source": "https://doi.org/10.1016/s0008-6215(00)84287-1",
+      "pH_range": [1.1, 1.5],
+      "formal_charges_map": {
+        "O32": -1
+      }
+    },
+    {
+      "source": "https://doi.org/10.1016/s0008-6215(00)84287-1",
+      "pH_range": [1.5, 1.7],
+      "formal_charges_map": {
+        "O31": -1,
+        "O32": -1,
+        "O33": -1
+      }
+    },
+    {
+      "source": "https://doi.org/10.1016/s0008-6215(00)84287-1",
+      "pH_range": [1.7, 2.1],
+      "formal_charges_map": {
+        "O31": -1,
+        "O32": -1,
+        "O33": -1,
+        "O35": -1
+      }
+    },
+    {
+      "source": "https://doi.org/10.1016/s0008-6215(00)84287-1",
+      "pH_range": [2.1, 5.7],
+      "formal_charges_map": {
+        "O31": -1,
+        "O32": -1,
+        "O33": -1,
+        "O34": -1,
+        "O35": -1,
+        "O36": -1
+      }
+    },
+    {
+      "source": "https://doi.org/10.1016/s0008-6215(00)84287-1",
+      "pH_range": [5.7, 6.85],
+      "formal_charges_map": {
+        "O31": -1,
+        "O41": -1,
+        "O32": -1,
+        "O33": -1,
+        "O34": -1,
+        "O35": -1,
+        "O36": -1
+      }
+    },
+    {
+      "source": "https://doi.org/10.1016/s0008-6215(00)84287-1",
+      "pH_range": [6.85, 7.6],
+      "formal_charges_map": {
+        "O31": -1,
+        "O41": -1,
+        "O32": -1,
+        "O42": -1,
+        "O33": -1,
+        "O34": -1,
+        "O35": -1,
+        "O36": -1
+      }
+    },
+    {
+      "source": "https://doi.org/10.1016/s0008-6215(00)84287-1",
+      "pH_range": [7.6, 10.0],
+      "formal_charges_map": {
+        "O31": -1,
+        "O41": -1,
+        "O32": -1,
+        "O42": -1,
+        "O33": -1,
+        "O34": -1,
+        "O35": -1,
+        "O45": -1,
+        "O36": -1
+      }
+    },
+    {
+      "source": "https://doi.org/10.1016/s0008-6215(00)84287-1",
+      "pH_range": [10.0, 12.0],
+      "formal_charges_map": {
+        "O31": -1,
+        "O41": -1,
+        "O32": -1,
+        "O42": -1,
+        "O33": -1,
+        "O34": -1,
+        "O44": -1,
+        "O35": -1,
+        "O45": -1,
+        "O36": -1,
+        "O46": -1
+      }
+    },
+    {
+      "source": "https://doi.org/10.1016/s0008-6215(00)84287-1",
+      "pH_range": [12.0, 14.0],
+      "formal_charges_map": {
+        "O31": -1,
+        "O41": -1,
+        "O32": -1,
+        "O42": -1,
+        "O33": -1,
+        "O43": -1,
+        "O34": -1,
+        "O44": -1,
+        "O35": -1,
+        "O45": -1,
+        "O36": -1,
+        "O46": -1
+      }
+    }
+  ],
+  "3TD": [
+    {
+      "source": "https://doi.org/10.1111/j.1432-1033.1987.tb10807.x",
+      "pH_range": [0.0, 0.4],
+      "formal_charges_map": {}
+    },
+    {
+      "source": "https://doi.org/10.1111/j.1432-1033.1987.tb10807.x; https://doi.org/10.1002/chem.200390109",
+      "pH_range": [0.4, 6.21],
+      "formal_charges_map": {
+        "OP1": -1
+      }
+    },
+    {
+      "source": "https://doi.org/10.1002/chem.200390109; https://doi.org/10.1016/s0008-6215(00)81043-5",
+      "pH_range": [6.21, 9.05],
+      "formal_charges_map": {
+        "OP1": -1,
+        "O9": -1
+      }
+    },
+    {
+      "source": "https://doi.org/10.1016/s0008-6215(00)81043-5; https://doi.org/10.5281/zenodo.7236452",
+      "pH_range": [9.05, 12.35],
+      "formal_charges_map": {
+        "OP1": -1,
+        "O9": -1,
+        "N1": -1
+      }
+    },
+    {
+      "source": "https://doi.org/10.5281/zenodo.7236452",
+      "pH_range": [12.35, 14.0],
+      "formal_charges_map": {
+        "OP1": -1,
+        "O9": -1,
+        "N1": -1,
+        "O2'": -1
+      }
+    }
+  ],
+  "M3L": [
+    {
+      "source": "https://files.rcsb.org/ligands/view/M3L.cif; https://doi.org/10.5281/zenodo.7236452",
+      "pH_range": [0.0, 2.16],
+      "formal_charges_map": {
+        "NZ": 1,
+        "N": 1
+      }
+    },
+    {
+      "source": "https://files.rcsb.org/ligands/view/M3L.cif; https://doi.org/10.5281/zenodo.7236452",
+      "pH_range": [2.16, 9.18],
+      "formal_charges_map": {
+        "NZ": 1,
+        "OXT": -1,
+        "N": 1
+      }
+    },
+    {
+      "source": "https://files.rcsb.org/ligands/view/M3L.cif; https://doi.org/10.5281/zenodo.7236452",
+      "pH_range": [9.18, 14.0],
+      "formal_charges_map": {
+        "NZ": 1,
+        "OXT": -1
+      }
+    }
+  ],
+  "SPD": [
+    {
+      "source": "https://doi.org/10.1039/DT9740002089",
+      "pH_range": [0.0, 8.3],
+      "formal_charges_map": {
+        "N1": 1,
+        "N10": 1,
+        "N6": 1
+      }
+    },
+    {
+      "source": "https://doi.org/10.1039/DT9740002089",
+      "pH_range": [8.3, 9.8],
+      "formal_charges_map": {
+        "N1": 1,
+        "N10": 1
+      }
+    },
+    {
+      "source": "https://doi.org/10.1039/DT9740002089",
+      "pH_range": [9.8, 10.9],
+      "formal_charges_map": {
+        "N1": 1
+      }
+    },
+    {
+      "source": "https://doi.org/10.1039/DT9740002089",
+      "pH_range": [10.9, 14.0],
+      "formal_charges_map": {}
+    }
+  ],
+  "BEN": [
+    {
+      "source": "https://doi.org/10.5281/zenodo.7236452",
+      "pH_range": [0.0, 11.6],
+      "formal_charges_map": {
+        "N1": 1
+      }
+    },
+    {
+      "source": "https://doi.org/10.5281/zenodo.7236452",
+      "pH_range": [11.6, 14.0],
+      "formal_charges_map": {}
+    }
+  ],
+  "CRO": [
+    {
+      "source": "https://doi.org/10.1021/bi992675o",
+      "pH_range": [0.0, 1.8],
+      "formal_charges_map": {
+        "N2": 1
+      }
+    },
+    {
+      "source": "https://doi.org/10.1021/bi992675o",
+      "pH_range": [1.8, 8.2],
+      "formal_charges_map": {}
+    },
+    {
+      "source": "https://doi.org/10.1021/bi992675o",
+      "pH_range": [8.2, 14.0],
+      "formal_charges_map": {
+        "OH": -1
+      }
+    }
+  ],
+  "SPM": [
+    {
+      "source": "https://doi.org/10.1039/DT9740002086",
+      "pH_range": [0.0, 7.96],
+      "formal_charges_map": {
+        "N1": 1,
+        "N14": 1,
+        "N5": 1,
+        "N10": 1
+      }
+    },
+    {
+      "source": "https://doi.org/10.1039/DT9740002086",
+      "pH_range": [7.96, 8.85],
+      "formal_charges_map": {
+        "N1": 1,
+        "N14": 1,
+        "N5": 1
+      }
+    },
+    {
+      "source": "https://doi.org/10.1039/DT9740002086",
+      "pH_range": [8.85, 10.02],
+      "formal_charges_map": {
+        "N1": 1,
+        "N14": 1
+      }
+    },
+    {
+      "source": "https://doi.org/10.1039/DT9740002086",
+      "pH_range": [10.02, 10.8],
+      "formal_charges_map": {
+        "N1": 1
+      }
+    },
+    {
+      "source": "https://doi.org/10.1039/DT9740002086",
+      "pH_range": [10.8, 14.0],
+      "formal_charges_map": {}
+    }
+  ],
+  "DTT": [
+    {
+      "source": "https://doi.org/10.1021/jo00422a034",
+      "pH_range": [0.0, 9.2],
+      "formal_charges_map": {}
+    },
+    {
+      "source": "https://doi.org/10.1021/jo00422a034",
+      "pH_range": [9.2, 10.1],
+      "formal_charges_map": {
+        "S1": -1
+      }
+    },
+    {
+      "source": "https://doi.org/10.1021/jo00422a034",
+      "pH_range": [10.1, 14.0],
+      "formal_charges_map": {
+        "S1": -1,
+        "S4": -1
+      }
+    }
+  ],
+  "DGD": [
+    {
+      "source": "CRC Handbook of Chemistry and Physics, 91st ed. (2010), section 8, 'Dissociation Constants of Organic Acids and Bases'; https://doi.org/10.5281/zenodo.7236452",
+      "pH_range": [0.0, 14.0],
+      "formal_charges_map": {}
+    }
+  ],
+  "EOH": [
+    {
+      "source": "https://doi.org/10.5281/zenodo.7236452; https://doi.org/10.3891/acta.chem.scand.18-1043",
+      "pH_range": [0.0, 14.0],
+      "formal_charges_map": {}
+    }
+  ],
+  "NH4": [
+    {
+      "source": "https://doi.org/10.1063/1.1416902",
+      "pH_range": [0.0, 9.24],
+      "formal_charges_map": {
+        "N": 1
+      }
+    },
+    {
+      "source": "https://doi.org/10.1063/1.1416902",
+      "pH_range": [9.24, 14.0],
+      "formal_charges_map": {}
+    }
+  ],
+  "D10": [
+    {
+      "source": "https://files.rcsb.org/ligands/view/D10.cif",
+      "pH_range": [0.0, 14.0],
+      "formal_charges_map": {}
+    }
+  ],
+  "OCS": [
+    {
+      "source": "https://doi.org/10.5281/zenodo.7236452",
+      "pH_range": [0.0, 1.89],
+      "formal_charges_map": {
+        "OD2": -1,
+        "N": 1
+      }
+    },
+    {
+      "source": "https://doi.org/10.5281/zenodo.7236452",
+      "pH_range": [1.89, 8.7],
+      "formal_charges_map": {
+        "OD2": -1,
+        "OXT": -1,
+        "N": 1
+      }
+    },
+    {
+      "source": "https://doi.org/10.5281/zenodo.7236452",
+      "pH_range": [8.7, 14.0],
+      "formal_charges_map": {
+        "OD2": -1,
+        "OXT": -1
+      }
+    }
+  ],
+  "CSS": [
+    {
+      "source": "https://doi.org/10.5281/zenodo.7236452",
+      "pH_range": [0.0, 1.94],
+      "formal_charges_map": {
+        "N": 1
+      }
+    },
+    {
+      "source": "https://doi.org/10.5281/zenodo.7236452; https://doi.org/10.1074/jbc.RA120.014728",
+      "pH_range": [1.94, 5.45],
+      "formal_charges_map": {
+        "OXT": -1,
+        "N": 1
+      }
+    },
+    {
+      "source": "https://doi.org/10.1074/jbc.RA120.014728; https://doi.org/10.5281/zenodo.7236452",
+      "pH_range": [5.45, 8.75],
+      "formal_charges_map": {
+        "OXT": -1,
+        "SD": -1,
+        "N": 1
+      }
+    },
+    {
+      "source": "https://doi.org/10.5281/zenodo.7236452",
+      "pH_range": [8.75, 14.0],
+      "formal_charges_map": {
+        "OXT": -1,
+        "SD": -1
+      }
+    }
+  ],
+  "ACO": [
+    {
+      "source": "https://doi.org/10.1021/ic9809862; https://doi.org/10.3390/molecules27092625",
+      "pH_range": [0.0, 1.1],
+      "formal_charges_map": {
+        "O2A": -1,
+        "O5A": -1,
+        "N1A": 1
+      }
+    },
+    {
+      "source": "https://doi.org/10.1021/ic9809862; https://doi.org/10.3390/molecules27092625; https://doi.org/10.5281/zenodo.7236452",
+      "pH_range": [1.1, 3.65],
+      "formal_charges_map": {
+        "O2A": -1,
+        "O5A": -1,
+        "O8A": -1,
+        "N1A": 1
+      }
+    },
+    {
+      "source": "https://doi.org/10.1021/ic9809862; https://doi.org/10.5281/zenodo.7236452",
+      "pH_range": [3.65, 5.83],
+      "formal_charges_map": {
+        "O2A": -1,
+        "O5A": -1,
+        "O8A": -1
+      }
+    },
+    {
+      "source": "https://doi.org/10.1021/ic9809862; https://doi.org/10.5281/zenodo.7236452",
+      "pH_range": [5.83, 14.0],
+      "formal_charges_map": {
+        "O2A": -1,
+        "O5A": -1,
+        "O8A": -1,
+        "O9A": -1
+      }
+    }
+  ],
+  "GLA": [
+    {
+      "source": "https://doi.org/10.5281/zenodo.7236452; https://doi.org/10.1039/J29700001646",
+      "pH_range": [0.0, 12.35],
+      "formal_charges_map": {}
+    },
+    {
+      "source": "https://doi.org/10.5281/zenodo.7236452; https://doi.org/10.1039/J29700001646",
+      "pH_range": [12.35, 14.0],
+      "formal_charges_map": {
+        "O1": -1
+      }
+    }
+  ],
+  "DTP": [
+    {
+      "source": "https://doi.org/10.5451/unibas-003227640; https://doi.org/10.1111/j.1432-1033.1988.tb13742.x",
+      "pH_range": [0.0, 1.7],
+      "formal_charges_map": {
+        "O2G": -1,
+        "O2B": -1,
+        "N1": 1
+      }
+    },
+    {
+      "source": "https://doi.org/10.5451/unibas-003227640; https://doi.org/10.1111/j.1432-1033.1988.tb13742.x; https://doi.org/10.1021/ic00260a028",
+      "pH_range": [1.7, 4.0],
+      "formal_charges_map": {
+        "O2G": -1,
+        "O2B": -1,
+        "O2A": -1,
+        "N1": 1
+      }
+    },
+    {
+      "source": "https://doi.org/10.5451/unibas-003227640; https://doi.org/10.1021/ic00260a028",
+      "pH_range": [4.0, 6.47],
+      "formal_charges_map": {
+        "O2G": -1,
+        "O2B": -1,
+        "O2A": -1
+      }
+    },
+    {
+      "source": "https://doi.org/10.5451/unibas-003227640; https://doi.org/10.1021/ic00260a028",
+      "pH_range": [6.47, 14.0],
+      "formal_charges_map": {
+        "O2G": -1,
+        "O2B": -1,
+        "O2A": -1,
+        "O3G": -1
+      }
+    }
+  ],
+  "PEE": [
+    {
+      "source": "https://doi.org/10.1016/S0006-3495(94)80990-7",
+      "pH_range": [0.0, 0.5],
+      "formal_charges_map": {
+        "N": 1
+      }
+    },
+    {
+      "source": "https://doi.org/10.1016/S0006-3495(94)80990-7; https://doi.org/10.1016/S0006-3495(86)83655-4",
+      "pH_range": [0.5, 9.6],
+      "formal_charges_map": {
+        "O2P": -1,
+        "N": 1
+      }
+    },
+    {
+      "source": "https://doi.org/10.1016/S0006-3495(86)83655-4",
+      "pH_range": [9.6, 14.0],
+      "formal_charges_map": {
+        "O2P": -1
+      }
+    }
+  ],
+  "TPP": [
+    {
+      "source": "https://files.rcsb.org/ligands/view/TPP.cif; https://doi.org/10.5451/unibas-003227640; https://doi.org/10.1021/ic9809862",
+      "pH_range": [0.0, 1.26],
+      "formal_charges_map": {
+        "N3": 1,
+        "O2B": -1,
+        "N1'": 1
+      }
+    },
+    {
+      "source": "https://files.rcsb.org/ligands/view/TPP.cif; https://doi.org/10.5451/unibas-003227640; https://doi.org/10.1021/ic9809862; https://doi.org/10.1111/j.1742-4658.2009.06964.x",
+      "pH_range": [1.26, 4.85],
+      "formal_charges_map": {
+        "N3": 1,
+        "O2B": -1,
+        "O2A": -1,
+        "N1'": 1
+      }
+    },
+    {
+      "source": "https://files.rcsb.org/ligands/view/TPP.cif; https://doi.org/10.5451/unibas-003227640; https://doi.org/10.1111/j.1742-4658.2009.06964.x; https://doi.org/10.1002/chem.200390109",
+      "pH_range": [4.85, 6.4],
+      "formal_charges_map": {
+        "N3": 1,
+        "O2B": -1,
+        "O2A": -1
+      }
+    },
+    {
+      "source": "https://files.rcsb.org/ligands/view/TPP.cif; https://doi.org/10.5451/unibas-003227640; https://doi.org/10.1002/chem.200390109",
+      "pH_range": [6.4, 14.0],
+      "formal_charges_map": {
+        "N3": 1,
+        "O2B": -1,
+        "O2A": -1,
+        "O3B": -1
+      }
+    }
+  ],
+  "ARG": [
+    {
+      "source": "https://doi.org/10.5281/zenodo.7236452",
+      "pH_range": [0.0, 1.82],
+      "formal_charges_map": {
+        "N": 1,
+        "NH2": 1
+      }
+    },
+    {
+      "source": "https://doi.org/10.5281/zenodo.7236452",
+      "pH_range": [1.82, 8.99],
+      "formal_charges_map": {
+        "OXT": -1,
+        "N": 1,
+        "NH2": 1
+      }
+    },
+    {
+      "source": "https://doi.org/10.5281/zenodo.7236452; https://doi.org/10.1002/pro.2647",
+      "pH_range": [8.99, 13.8],
+      "formal_charges_map": {
+        "OXT": -1,
+        "NH2": 1
+      }
+    },
+    {
+      "source": "https://doi.org/10.1002/pro.2647",
+      "pH_range": [13.8, 14.0],
+      "formal_charges_map": {
+        "OXT": -1
+      }
+    }
+  ],
+  "NHE": [
+    {
+      "source": "https://doi.org/10.5281/zenodo.7236452; https://doi.org/10.1021/ja01105a053; https://doi.org/10.1063/1.1416902",
+      "pH_range": [0.0, 9.39],
+      "formal_charges_map": {
+        "O3": -1,
+        "N": 1
+      }
+    },
+    {
+      "source": "https://doi.org/10.5281/zenodo.7236452; https://doi.org/10.1021/ja01105a053; https://doi.org/10.1063/1.1416902",
+      "pH_range": [9.39, 14.0],
+      "formal_charges_map": {
+        "O3": -1
+      }
+    }
+  ],
+  "DOC": [
+    {
+      "source": "https://doi.org/10.1111/j.1432-1033.1987.tb10807.x",
+      "pH_range": [0.0, 0.4],
+      "formal_charges_map": {
+        "N3": 1
+      }
+    },
+    {
+      "source": "https://doi.org/10.1111/j.1432-1033.1987.tb10807.x; https://doi.org/10.5281/zenodo.7236452; https://doi.org/10.1039/j29660000210",
+      "pH_range": [0.4, 4.22],
+      "formal_charges_map": {
+        "OP2": -1,
+        "N3": 1
+      }
+    },
+    {
+      "source": "https://doi.org/10.5281/zenodo.7236452; https://doi.org/10.1039/j29660000210; https://doi.org/10.1002/chem.200390109",
+      "pH_range": [4.22, 6.21],
+      "formal_charges_map": {
+        "OP2": -1
+      }
+    },
+    {
+      "source": "https://doi.org/10.1002/chem.200390109",
+      "pH_range": [6.21, 14.0],
+      "formal_charges_map": {
+        "OP2": -1,
+        "OP3": -1
+      }
+    }
+  ],
+  "PTY": [
+    {
+      "source": "https://doi.org/10.1016/S0006-3495(94)80990-7",
+      "pH_range": [0.0, 0.5],
+      "formal_charges_map": {
+        "N1": 1
+      }
+    },
+    {
+      "source": "https://doi.org/10.1016/S0006-3495(94)80990-7; https://doi.org/10.1016/S0006-3495(86)83655-4",
+      "pH_range": [0.5, 9.6],
+      "formal_charges_map": {
+        "O12": -1,
+        "N1": 1
+      }
+    },
+    {
+      "source": "https://doi.org/10.1016/S0006-3495(86)83655-4",
+      "pH_range": [9.6, 14.0],
+      "formal_charges_map": {
+        "O12": -1
+      }
+    }
+  ],
+  "8OG": [
+    {
+      "source": "https://doi.org/10.1111/j.1432-1033.1987.tb10807.x",
+      "pH_range": [0.0, 0.4],
+      "formal_charges_map": {}
+    },
+    {
+      "source": "https://doi.org/10.1111/j.1432-1033.1987.tb10807.x; https://doi.org/10.1002/chem.200390109",
+      "pH_range": [0.4, 6.21],
+      "formal_charges_map": {
+        "OP2": -1
+      }
+    },
+    {
+      "source": "https://doi.org/10.1002/chem.200390109; https://doi.org/10.1021/tx00017a010",
+      "pH_range": [6.21, 8.6],
+      "formal_charges_map": {
+        "OP2": -1,
+        "OP3": -1
+      }
+    },
+    {
+      "source": "https://doi.org/10.1021/tx00017a010",
+      "pH_range": [8.6, 11.7],
+      "formal_charges_map": {
+        "OP2": -1,
+        "OP3": -1,
+        "N1": -1
+      }
+    },
+    {
+      "source": "https://doi.org/10.1021/tx00017a010",
+      "pH_range": [11.7, 14.0],
+      "formal_charges_map": {
+        "OP2": -1,
+        "OP3": -1,
+        "N1": -1,
+        "N7": -1
+      }
+    }
+  ],
+  "LYS": [
+    {
+      "source": "https://doi.org/10.5281/zenodo.7236452",
+      "pH_range": [0.0, 2.16],
+      "formal_charges_map": {
+        "N": 1,
+        "NZ": 1
+      }
+    },
+    {
+      "source": "https://doi.org/10.5281/zenodo.7236452",
+      "pH_range": [2.16, 9.18],
+      "formal_charges_map": {
+        "OXT": -1,
+        "N": 1,
+        "NZ": 1
+      }
+    },
+    {
+      "source": "https://doi.org/10.5281/zenodo.7236452",
+      "pH_range": [9.18, 10.79],
+      "formal_charges_map": {
+        "OXT": -1,
+        "NZ": 1
+      }
+    },
+    {
+      "source": "https://doi.org/10.5281/zenodo.7236452",
+      "pH_range": [10.79, 14.0],
+      "formal_charges_map": {
+        "OXT": -1
+      }
+    }
+  ],
+  "NCO": [
+    {
+      "source": "https://files.rcsb.org/ligands/view/NCO.cif",
+      "pH_range": [0.0, 14.0],
+      "formal_charges_map": {
+        "CO": 3
+      }
+    }
+  ],
+  "SQD": [
+    {
+      "source": "https://doi.org/10.5281/zenodo.7236452",
+      "pH_range": [0.0, 14.0],
+      "formal_charges_map": {
+        "O8": -1
+      }
+    }
+  ],
+  "5CM": [
+    {
+      "source": "https://doi.org/10.1111/j.1432-1033.1987.tb10807.x",
+      "pH_range": [0.0, 0.4],
+      "formal_charges_map": {
+        "N3": 1
+      }
+    },
+    {
+      "source": "https://doi.org/10.1111/j.1432-1033.1987.tb10807.x; https://doi.org/10.5281/zenodo.7236452; https://doi.org/10.1021/ja01510a042",
+      "pH_range": [0.4, 4.33],
+      "formal_charges_map": {
+        "OP2": -1,
+        "N3": 1
+      }
+    },
+    {
+      "source": "https://doi.org/10.5281/zenodo.7236452; https://doi.org/10.1021/ja01510a042; https://doi.org/10.1002/chem.200390109",
+      "pH_range": [4.33, 6.21],
+      "formal_charges_map": {
+        "OP2": -1
+      }
+    },
+    {
+      "source": "https://doi.org/10.1002/chem.200390109",
+      "pH_range": [6.21, 14.0],
+      "formal_charges_map": {
+        "OP2": -1,
+        "OP3": -1
+      }
+    }
+  ],
+  "A2G": [
+    {
+      "source": "https://doi.org/10.5281/zenodo.7236452; https://doi.org/10.1039/J29700001646",
+      "pH_range": [0.0, 12.35],
+      "formal_charges_map": {}
+    },
+    {
+      "source": "https://doi.org/10.5281/zenodo.7236452; https://doi.org/10.1039/J29700001646",
+      "pH_range": [12.35, 14.0],
+      "formal_charges_map": {
+        "O1": -1
+      }
+    }
+  ],
+  "PYR": [
+    {
+      "source": "https://doi.org/10.5281/zenodo.7236452",
+      "pH_range": [0.0, 2.39],
+      "formal_charges_map": {}
+    },
+    {
+      "source": "https://doi.org/10.5281/zenodo.7236452",
+      "pH_range": [2.39, 14.0],
+      "formal_charges_map": {
+        "OXT": -1
+      }
+    }
+  ],
+  "DGT": [
+    {
+      "source": "https://doi.org/10.5451/unibas-003227640",
+      "pH_range": [0.0, 1.3],
+      "formal_charges_map": {
+        "O1G": -1,
+        "O1B": -1,
+        "N7": 1
+      }
+    },
+    {
+      "source": "https://doi.org/10.5451/unibas-003227640",
+      "pH_range": [1.3, 2.94],
+      "formal_charges_map": {
+        "O1G": -1,
+        "O1B": -1,
+        "O1A": -1,
+        "N7": 1
+      }
+    },
+    {
+      "source": "https://doi.org/10.5451/unibas-003227640",
+      "pH_range": [2.94, 6.5],
+      "formal_charges_map": {
+        "O1G": -1,
+        "O1B": -1,
+        "O1A": -1
+      }
+    },
+    {
+      "source": "https://doi.org/10.5451/unibas-003227640",
+      "pH_range": [6.5, 9.57],
+      "formal_charges_map": {
+        "O1G": -1,
+        "O1B": -1,
+        "O1A": -1,
+        "O2G": -1
+      }
+    },
+    {
+      "source": "https://doi.org/10.5451/unibas-003227640",
+      "pH_range": [9.57, 14.0],
+      "formal_charges_map": {
+        "O1G": -1,
+        "O1B": -1,
+        "O1A": -1,
+        "O2G": -1,
+        "N1": -1
+      }
+    }
+  ],
+  "MLA": [
+    {
+      "source": "https://doi.org/10.5281/zenodo.7236452",
+      "pH_range": [0.0, 2.85],
+      "formal_charges_map": {}
+    },
+    {
+      "source": "https://doi.org/10.5281/zenodo.7236452",
+      "pH_range": [2.85, 5.7],
+      "formal_charges_map": {
+        "O1A": -1
+      }
+    },
+    {
+      "source": "https://doi.org/10.5281/zenodo.7236452",
+      "pH_range": [5.7, 14.0],
+      "formal_charges_map": {
+        "O1A": -1,
+        "O3B": -1
+      }
+    }
+  ],
+  "TTP": [
+    {
+      "source": "https://doi.org/10.5451/unibas-003227640; https://doi.org/10.1021/ic00260a028",
+      "pH_range": [0.0, 2.0],
+      "formal_charges_map": {
+        "O2G": -1,
+        "O2B": -1
+      }
+    },
+    {
+      "source": "https://doi.org/10.5451/unibas-003227640; https://doi.org/10.1021/ic00260a028",
+      "pH_range": [2.0, 6.52],
+      "formal_charges_map": {
+        "O2G": -1,
+        "O2B": -1,
+        "O2A": -1
+      }
+    },
+    {
+      "source": "https://doi.org/10.5451/unibas-003227640; https://doi.org/10.1021/ic00260a028",
+      "pH_range": [6.52, 10.08],
+      "formal_charges_map": {
+        "O2G": -1,
+        "O2B": -1,
+        "O2A": -1,
+        "O3G": -1
+      }
+    },
+    {
+      "source": "https://doi.org/10.5451/unibas-003227640",
+      "pH_range": [10.08, 14.0],
+      "formal_charges_map": {
+        "O2G": -1,
+        "O2B": -1,
+        "O2A": -1,
+        "O3G": -1,
+        "N3": -1
+      }
+    }
+  ],
+  "LDA": [
+    {
+      "source": "https://files.rcsb.org/ligands/view/LDA.cif; https://doi.org/10.5281/zenodo.7236452",
+      "pH_range": [0.0, 4.65],
+      "formal_charges_map": {
+        "N1": 1
+      }
+    },
+    {
+      "source": "https://files.rcsb.org/ligands/view/LDA.cif; https://doi.org/10.5281/zenodo.7236452",
+      "pH_range": [4.65, 14.0],
+      "formal_charges_map": {
+        "N1": 1,
+        "O1": -1
+      }
+    }
+  ],
+  "TRP": [
+    {
+      "source": "https://doi.org/10.5281/zenodo.7236452",
+      "pH_range": [0.0, 2.46],
+      "formal_charges_map": {
+        "N": 1
+      }
+    },
+    {
+      "source": "https://doi.org/10.5281/zenodo.7236452",
+      "pH_range": [2.46, 9.41],
+      "formal_charges_map": {
+        "OXT": -1,
+        "N": 1
+      }
+    },
+    {
+      "source": "https://doi.org/10.5281/zenodo.7236452",
+      "pH_range": [9.41, 14.0],
+      "formal_charges_map": {
+        "OXT": -1
+      }
+    }
+  ],
+  "M2G": [
+    {
+      "source": "https://doi.org/10.1111/j.1432-1033.1987.tb10807.x",
+      "pH_range": [0.0, 0.4],
+      "formal_charges_map": {
+        "N7": 1
+      }
+    },
+    {
+      "source": "https://doi.org/10.1111/j.1432-1033.1987.tb10807.x; https://doi.org/10.1042/bj0720294",
+      "pH_range": [0.4, 2.5],
+      "formal_charges_map": {
+        "OP2": -1,
+        "N7": 1
+      }
+    },
+    {
+      "source": "https://doi.org/10.1042/bj0720294; https://doi.org/10.1002/chem.200390109",
+      "pH_range": [2.5, 6.21],
+      "formal_charges_map": {
+        "OP2": -1
+      }
+    },
+    {
+      "source": "https://doi.org/10.1002/chem.200390109; https://doi.org/10.1042/bj0720294",
+      "pH_range": [6.21, 9.7],
+      "formal_charges_map": {
+        "OP2": -1,
+        "OP3": -1
+      }
+    },
+    {
+      "source": "https://doi.org/10.1042/bj0720294; https://doi.org/10.5281/zenodo.7236452",
+      "pH_range": [9.7, 12.35],
+      "formal_charges_map": {
+        "OP2": -1,
+        "OP3": -1,
+        "N1": -1
+      }
+    },
+    {
+      "source": "https://doi.org/10.5281/zenodo.7236452",
+      "pH_range": [12.35, 14.0],
+      "formal_charges_map": {
+        "OP2": -1,
+        "OP3": -1,
+        "N1": -1,
+        "O2'": -1
+      }
+    }
+  ],
+  "ALF": [
+    {
+      "source": "https://files.rcsb.org/ligands/view/ALF.cif",
+      "pH_range": [0.0, 14.0],
+      "formal_charges_map": {
+        "AL": 3,
+        "F1": -1,
+        "F2": -1,
+        "F3": -1,
+        "F4": -1
+      }
+    }
+  ],
+  "FUL": [
+    {
+      "source": "https://doi.org/10.5281/zenodo.7236452; https://doi.org/10.1039/J29700001646",
+      "pH_range": [0.0, 12.35],
+      "formal_charges_map": {}
+    },
+    {
+      "source": "https://doi.org/10.5281/zenodo.7236452; https://doi.org/10.1039/J29700001646",
+      "pH_range": [12.35, 14.0],
+      "formal_charges_map": {
+        "O1": -1
+      }
+    }
+  ],
+  "OCT": [
+    {
+      "source": "https://files.rcsb.org/ligands/view/OCT.cif",
+      "pH_range": [0.0, 14.0],
+      "formal_charges_map": {}
+    }
+  ],
+  "AZI": [
+    {
+      "source": "https://files.rcsb.org/ligands/view/AZI.cif; https://doi.org/10.5281/zenodo.7236452; CRC Handbook of Chemistry and Physics, 91st ed. (2010), section 8, table 'Dissociation Constants of Inorganic Acids and Bases', compiled from Perrin DD (1982) Ionisation Constants of Inorganic Acids and Bases in Aqueous Solution, 2nd ed., IUPAC Chemical Data Series 29, Pergamon",
+      "pH_range": [0.0, 4.6],
+      "formal_charges_map": {
+        "N2": 1,
+        "N3": -1
+      }
+    },
+    {
+      "source": "https://files.rcsb.org/ligands/view/AZI.cif; https://doi.org/10.5281/zenodo.7236452; CRC Handbook of Chemistry and Physics, 91st ed. (2010), section 8, table 'Dissociation Constants of Inorganic Acids and Bases', compiled from Perrin DD (1982) Ionisation Constants of Inorganic Acids and Bases in Aqueous Solution, 2nd ed., IUPAC Chemical Data Series 29, Pergamon",
+      "pH_range": [4.6, 14.0],
+      "formal_charges_map": {
+        "N2": 1,
+        "N3": -1,
+        "N1": -1
+      }
+    }
+  ],
+  "CSX": [
+    {
+      "source": "https://doi.org/10.1016/s0076-6879(02)48632-6",
+      "pH_range": [0.0, 6.1],
+      "formal_charges_map": {}
+    },
+    {
+      "source": "https://doi.org/10.1016/s0076-6879(02)48632-6",
+      "pH_range": [6.1, 14.0],
+      "formal_charges_map": {
+        "SG": -1
+      }
+    }
+  ],
+  "AIB": [
+    {
+      "source": "https://doi.org/10.5281/zenodo.7236452",
+      "pH_range": [0.0, 2.36],
+      "formal_charges_map": {
+        "N": 1
+      }
+    },
+    {
+      "source": "https://doi.org/10.5281/zenodo.7236452",
+      "pH_range": [2.36, 10.21],
+      "formal_charges_map": {
+        "OXT": -1,
+        "N": 1
+      }
+    },
+    {
+      "source": "https://doi.org/10.5281/zenodo.7236452",
+      "pH_range": [10.21, 14.0],
+      "formal_charges_map": {
+        "OXT": -1
+      }
+    }
+  ],
+  "DPR": [
+    {
+      "source": "https://doi.org/10.5281/zenodo.7236452",
+      "pH_range": [0.0, 1.95],
+      "formal_charges_map": {
+        "N": 1
+      }
+    },
+    {
+      "source": "https://doi.org/10.5281/zenodo.7236452",
+      "pH_range": [1.95, 10.64],
+      "formal_charges_map": {
+        "OXT": -1,
+        "N": 1
+      }
+    },
+    {
+      "source": "https://doi.org/10.5281/zenodo.7236452",
+      "pH_range": [10.64, 14.0],
+      "formal_charges_map": {
+        "OXT": -1
+      }
+    }
+  ],
+  "MET": [
+    {
+      "source": "https://doi.org/10.5281/zenodo.7236452",
+      "pH_range": [0.0, 2.12],
+      "formal_charges_map": {
+        "N": 1
+      }
+    },
+    {
+      "source": "https://doi.org/10.5281/zenodo.7236452",
+      "pH_range": [2.12, 9.28],
+      "formal_charges_map": {
+        "OXT": -1,
+        "N": 1
+      }
+    },
+    {
+      "source": "https://doi.org/10.5281/zenodo.7236452",
+      "pH_range": [9.28, 14.0],
+      "formal_charges_map": {
+        "OXT": -1
+      }
+    }
+  ],
+  "PRO": [
+    {
+      "source": "https://doi.org/10.5281/zenodo.7236452",
+      "pH_range": [0.0, 1.95],
+      "formal_charges_map": {
+        "N": 1
+      }
+    },
+    {
+      "source": "https://doi.org/10.5281/zenodo.7236452",
+      "pH_range": [1.95, 10.64],
+      "formal_charges_map": {
+        "OXT": -1,
+        "N": 1
+      }
+    },
+    {
+      "source": "https://doi.org/10.5281/zenodo.7236452",
+      "pH_range": [10.64, 14.0],
+      "formal_charges_map": {
+        "OXT": -1
+      }
+    }
+  ],
+  "ADN": [
+    {
+      "source": "https://doi.org/10.1111/j.1432-1033.1987.tb10807.x",
+      "pH_range": [0.0, 3.61],
+      "formal_charges_map": {
+        "N1": 1
+      }
+    },
+    {
+      "source": "https://doi.org/10.1111/j.1432-1033.1987.tb10807.x; https://doi.org/10.5281/zenodo.7236452",
+      "pH_range": [3.61, 12.35],
+      "formal_charges_map": {}
+    },
+    {
+      "source": "https://doi.org/10.5281/zenodo.7236452",
+      "pH_range": [12.35, 14.0],
+      "formal_charges_map": {
+        "O2'": -1
+      }
+    }
+  ],
+  "SEC": [
+    {
+      "source": "https://doi.org/10.1016/0003-9861(67)90136-1",
+      "pH_range": [0.0, 2.01],
+      "formal_charges_map": {
+        "N": 1
+      }
+    },
+    {
+      "source": "https://doi.org/10.1016/0003-9861(67)90136-1",
+      "pH_range": [2.01, 5.24],
+      "formal_charges_map": {
+        "OXT": -1,
+        "N": 1
+      }
+    },
+    {
+      "source": "https://doi.org/10.1016/0003-9861(67)90136-1",
+      "pH_range": [5.24, 9.96],
+      "formal_charges_map": {
+        "OXT": -1,
+        "SE": -1,
+        "N": 1
+      }
+    },
+    {
+      "source": "https://doi.org/10.1016/0003-9861(67)90136-1",
+      "pH_range": [9.96, 14.0],
+      "formal_charges_map": {
+        "OXT": -1,
+        "SE": -1
+      }
+    }
+  ]
+}

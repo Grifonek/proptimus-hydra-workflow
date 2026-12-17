@@ -193,7 +193,7 @@ hydra_workflow/          the package:
   contract.py            the names the web app imports
   wiki_links.py          wiki links of the event codes and the settings (exported by contract)
   services/              the pipeline steps
-  data/, dictionaries/   ligand and cofactor charge tables, PDBx/mmCIF dictionary
+  data/, dictionaries/   curated ligand protonation table, PDBx/mmCIF dictionary
 tests/                   unit tests
 test_structures/         regression check (inputs, scripts, known violations)
 scripts/                 dev tools (valence, H...H contacts, metal rules, ligand table PDF,

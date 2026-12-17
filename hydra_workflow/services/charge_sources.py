@@ -2,12 +2,12 @@
 atom's charge. Shown in the result viewer, it does not change any result.
 
 Stored as JSON {"labels": [...], "codes": [...]}: one code per atom, an index
-into labels, or NO_SOURCE (-1) for hydrogens and unmatched atoms. Labels are
-only appended, so the labels of an older file are a prefix of the current ones.
+into labels, or NO_SOURCE (-1) for hydrogens and unmatched atoms. A file is
+read only when its labels are a prefix of the current ones.
 "Empirical rule" marks atoms whose charge a metal-site rule changed
 (services/metal_services.py), "Covalent rule" atoms whose charge a
-covalent-anchor rule changed (services/covalent_services.py). "Cofactor table" marks atoms of residues charged
-from the cofactor table (data/cofactor_charges_v1.json). "Unassigned" marks
+covalent-anchor rule changed (services/covalent_services.py). "Curated table" marks atoms of residues
+charged from the curated ligand table (data/ligand_protonation_table_v2.json). "Unassigned" marks
 atoms of residues handled by the ligand step that no table, CCD or
 Dimorphite-DL assignment reached (charge 0); one the protein step gives a
 non-zero charge is "MoleculeKit" again (unassigned_to_moleculekit).
@@ -32,14 +32,13 @@ CCD = 2
 DIMORPHITE = 3
 MANUAL = 4
 EMPIRICAL_RULE = 5
-COFACTOR_TABLE = 6
-UNASSIGNED = 7
-COVALENT_RULE = 8
+UNASSIGNED = 6
+COVALENT_RULE = 7
 NO_SOURCE = -1
-# append only: the labels of an older file must stay a prefix of these
+# a file whose labels are not a prefix of these is not read (load_charge_sources)
 CHARGE_SOURCE_LABELS = (
     "MoleculeKit", "Curated table", "CCD", "Dimorphite-DL", "Manual", "Empirical rule",
-    "Cofactor table", "Unassigned", "Covalent rule",
+    "Unassigned", "Covalent rule",
 )
 
 
@@ -55,11 +54,10 @@ def build_charge_sources(
     ligand_mask: np.ndarray,
     curated_mask: np.ndarray,
     dimorphite_mask: np.ndarray,
-    cofactor_mask: np.ndarray | None = None,
     unassigned_mask: np.ndarray | None = None,
 ) -> np.ndarray:
     """Source per atom after the ligand stage. Ligand atoms (ligand_mask) come
-    from the cofactor table (cofactor_mask), the curated table, from
+    from the curated table, from
     Dimorphite-DL (dimorphite_mask) or else from the CCD; atoms of ligand-step
     residues nothing assigned (unassigned_mask) are Unassigned; every other
     heavy atom gets its charge from MoleculeKit in the protein stage.
@@ -70,8 +68,6 @@ def build_charge_sources(
     codes[ligand_mask] = CCD
     codes[ligand_mask & np.asarray(dimorphite_mask, dtype=bool)] = DIMORPHITE
     codes[ligand_mask & np.asarray(curated_mask, dtype=bool)] = CURATED_TABLE
-    if cofactor_mask is not None:
-        codes[ligand_mask & np.asarray(cofactor_mask, dtype=bool)] = COFACTOR_TABLE
     if unassigned_mask is not None:
         codes[np.asarray(unassigned_mask, dtype=bool)] = UNASSIGNED
     codes[hydrogen_mask(elements)] = NO_SOURCE

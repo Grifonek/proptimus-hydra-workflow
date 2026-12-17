@@ -30,10 +30,10 @@ import hydra_workflow.output_layout as layout
 from hydra_workflow.services.pdb_alignment import align_biopython_pdb_text
 from hydra_workflow.services.ccd_records import ccd_records, normalize_ccd_name
 from hydra_workflow.services.ccd_templates import sdf_atom_names, sdf_record_graph
-from hydra_workflow.services.charges_services import COFACTOR_TABLE_TOOL
+from hydra_workflow.services.charges_services import LIGAND_TABLE_TOOL
 from hydra_workflow.services.charge_sources import (
-    COFACTOR_TABLE,
     COVALENT_RULE,
+    CURATED_TABLE,
     EMPIRICAL_RULE,
     MOLECULEKIT,
     NO_SOURCE,
@@ -466,8 +466,7 @@ class HydrideService:
         numbers kept, chain IDs remapped to one character, element column
         realigned), built from a copy of the residue alone.
 
-        Returns None when the residue is not found in its model or the chain IDs
-        cannot be remapped.
+        Returns None when the residue is not found in its model.
         """
 
         model = residue.get_parent().get_parent()
@@ -495,16 +494,11 @@ class HydrideService:
         # PDB format allows only one-char chain IDs, so remap them before PDBIO writes the residue
         model_chain_ids = np.asarray([str(chain.id) for chain in model], dtype=object)
         chain_id_map = build_short_chain_id_map(model_chain_ids)
-        if chain_id_map is None:
-            logger.add(
-                "Too many unique chain IDs to create a collision-free one-char PDB mapping",
-                level="WARNING",
-                unique_chain_count=len(set(model_chain_ids.tolist())),
-                code=EventCode.STRUCTURE_CHAIN_ID_MAPPING,
-            )
-            return None
+        # too many chains for a one-char mapping: the block holds this one chain only,
+        # so any one-char ID will do (the CCD mapping does not read chain IDs)
+        short_chain_id = chain_id_map[str(target_chain_id)] if chain_id_map is not None else "A"
 
-        chain_cp = Chain(chain_id_map[str(target_chain_id)])
+        chain_cp = Chain(short_chain_id)
         residue_cp = model_residue.copy()
         chain_cp.add(residue_cp)
         # PDBIO writes the TER record with the name and number of the chain's last
@@ -912,8 +906,8 @@ class HydrideService:
         """
         Assign charges directly from a atom name -> formal charges map.
 
-        This path is used for ligands covered by the local JSON tables (cofactor
-        table, curated ligand table) and does not depend on CCD or MCS mapping.
+        This path is used for ligands covered by the curated ligand table and
+        does not depend on CCD or MCS mapping.
         """
 
         # sorted by serial to match the order of residue_atom_indices
@@ -972,28 +966,20 @@ class HydrideService:
 
             matched_table_atom_count += 1
 
-        is_cofactor = source_tool == COFACTOR_TABLE_TOOL
-        table_label = "cofactor table" if is_cofactor else "curated ligand table"
-
         if normalized_charge_map and matched_table_atom_count == 0:
-            return False, f"{table_label[0].upper()}{table_label[1:]} atom names did not match residue atom names"
+            return False, "Curated ligand table atom names did not match residue atom names"
 
         warning_msg = None
-        if missing_table_atoms and is_cofactor:
+        if missing_table_atoms:
             instance_total = int(sum(charges[index] for index in residue_atom_indices))
-            warning_msg = (
-                "Some cofactor table atoms are missing from the residue: "
-                + ", ".join(sorted(missing_table_atoms))
-                + f"; expected total charge {expected_total_charge}, instance total {instance_total}"
-            )
-        elif missing_table_atoms:
             warning_msg = (
                 "Some curated ligand table atom names were not found in the residue: "
                 + ", ".join(sorted(missing_table_atoms))
+                + f"; expected total charge {expected_total_charge}, instance total {instance_total}"
             )
 
         logger.add(
-            f"Residue formal charges assigned from {table_label}",
+            "Residue formal charges assigned from curated ligand table",
             level="INFO",
             log_type="residue",
             residue_name=str(residue.resname),
@@ -1034,7 +1020,7 @@ class HydrideService:
 
         source_tool = str(
             ligand_obj.get("source_tool")
-            or ("LigandTable" if formal_charges_map is not None else ("CCD" if formal_charges is None else "Dimorphite-DL"))
+            or (LIGAND_TABLE_TOOL if formal_charges_map is not None else ("CCD" if formal_charges is None else "Dimorphite-DL"))
         )
 
         if isinstance(formal_charges_map, dict):
@@ -1252,13 +1238,14 @@ class HydrideService:
         charged_by_dimorphite: np.ndarray,
         serial_to_global_idx: dict[int, int],
         target_residues: list[Any],
-        cofactor_charged: np.ndarray | None = None,
+        table_charged: np.ndarray | None = None,
     ) -> None:
         """Detect and add covalent bonds between selected residues and their neighbours.
 
         At such a bond, charges introduced by Dimorphite-DL are reset to 0, and so are
-        cofactor-table charges (cofactor_charged) when both atoms are non-metals
-        (e.g. a diselenide Sec SE), so a bond to a metal keeps them.
+        curated-table charges (table_charged) when both atoms are non-metals
+        (e.g. the N+ of a table residue in a peptide bond, a diselenide Sec SE),
+        so a bond to a metal keeps them.
 
         Biopython provides residue hierarchy and spatial search; Biotite owns the
         bond list passed to Hydride. The arrays use Biotite's atom order, so serial
@@ -1536,15 +1523,15 @@ class HydrideService:
                     charges[global_idx_1] = 0
                 if charged_by_dimorphite[global_idx_2]:
                     charges[global_idx_2] = 0
-                # and cofactor-table charges at a bond between two non-metals
-                if cofactor_charged is not None and all(
+                # and curated-table charges at a bond between two non-metals
+                if table_charged is not None and all(
                     is_non_metal_element(str(protein.element[index]).strip().upper())
                     for index in (global_idx_1, global_idx_2)
                 ):
                     for index in (global_idx_1, global_idx_2):
-                        if cofactor_charged[index] and charges[index] != 0:
+                        if table_charged[index] and charges[index] != 0:
                             logger.add(
-                                "Cofactor table charge at an inter-residue bond set to 0",
+                                "Curated table charge at an inter-residue bond set to 0",
                                 level="INFO",
                                 residue_name=str(protein.res_name[index]),
                                 atom_name=str(protein.atom_name[index]),
@@ -1571,7 +1558,8 @@ class HydrideService:
                 # stage treats every masked atom as a ligand, and the second
                 # Hydride stage processes all heavy atoms anyway.
 
-            # Dimorphite-DL differs from the desired nucleic-acid treatment.
+            # Dimorphite-DL differs from the desired nucleic-acid treatment;
+            # nitrogen charges from the curated table are kept
             if Polypeptide.is_nucleic(residue):
                 logger.add(
                     "Processing nucleic-acid nitrogen neutralization",
@@ -1583,7 +1571,9 @@ class HydrideService:
                 for atom in residue_atoms:
                     if atom.element == "N":
                         global_idx = serial_to_global_idx.get(atom.serial_number)
-                        if global_idx is not None:
+                        if global_idx is not None and not (
+                            table_charged is not None and table_charged[global_idx]
+                        ):
                             charges[global_idx] = 0
 
         # Hydride cannot process unknown bond orders.
@@ -2087,7 +2077,7 @@ class HydrideService:
                 serial_to_global_idx,
                 target_residues,
                 (
-                    protein.get_annotation("charge_source") == COFACTOR_TABLE
+                    protein.get_annotation("charge_source") == CURATED_TABLE
                     if charge_sources is not None
                     else None
                 ),
@@ -2382,7 +2372,7 @@ class HydrideService:
         # per-atom flags of the hydrogen-free array, the SDF bonds of
         # residues missing from biotite's CCD and the atoms that get no hydrogens
         identity = _Identity(protein_without_hydrogens, self.output_path)
-        cofactor_atoms = np.zeros(n_atoms, dtype=bool)
+        table_atoms = np.zeros(n_atoms, dtype=bool)
         unassigned_atoms = np.zeros(n_atoms, dtype=bool)
         no_hydrogen_atoms = np.zeros(n_atoms, dtype=bool)
         sdf_bonds: list[tuple[int, int, int]] = []
@@ -2554,13 +2544,8 @@ class HydrideService:
                     EventCode.LIGAND_NO_BOND_INFORMATION,
                 )
 
-            if ok and ligand_obj.get("source_tool") == COFACTOR_TABLE_TOOL:
-                cofactor_atoms[residue_atom_indices] = True
-                for warning_msg in ligand_obj.get("instance_warnings") or []:
-                    residue_warning(
-                        warning_msg, resname, first_index, COFACTOR_TABLE_TOOL,
-                        EventCode.LIGAND_CHARGE_ASSIGNMENT_NOTE,
-                    )
+            if ok and ligand_obj.get("source_tool") == LIGAND_TABLE_TOOL:
+                table_atoms[residue_atom_indices] = True
 
             if ok:
                 successfully_mapped_ligand_residues.append(residue)
@@ -2608,7 +2593,7 @@ class HydrideService:
             charged_by_dimorphite,
             serial_to_global_idx,
             successfully_mapped_ligand_residues,
-            cofactor_atoms,
+            table_atoms,
         )
         self._apply_interresidual_bond_corrections(*interresidual_correction_args)
         # OXT as carbonyl O, after the correction: it may add the peptide bond
@@ -2720,7 +2705,6 @@ class HydrideService:
                 curated_residue_names,
             ),
             dimorphite_mask=new_dimorphite_charge_mask,
-            cofactor_mask=carried(cofactor_atoms),
             unassigned_mask=carried(unassigned_atoms),
         )
         # the phosphate rule's atoms, labelled as for standard nucleotides

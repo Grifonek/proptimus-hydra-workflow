@@ -54,9 +54,9 @@ def _metal_ligand_pairs(
 
 # comp_id -> its intra-residue metal-ligand bonds written as metalc rows of
 # _struct_conn instead of SING in _chem_comp_bond: the CCD
-# Kekule form of HEM fits the porphyrinate charges of the cofactor table
+# Kekule form of HEM fits the porphyrinate charges of the curated ligand table
 # (NA/NC -1, NB=C4B and ND=C1D 0) only without the four covalent N-Fe bonds.
-# The Fe-S clusters: the ionic charges of the cofactor table
+# The Fe-S clusters: the ionic charges of the curated ligand table
 # (S2-, Fe2+/Fe3+) fit only without the covalent Fe-S bonds of the CCD; every
 # Fe-S name pair is listed, only the bonds the structure has are moved
 _COORDINATION_BONDS = {

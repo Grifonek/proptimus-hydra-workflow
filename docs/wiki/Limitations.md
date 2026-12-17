@@ -7,11 +7,8 @@ empirical rules. They are good defaults, not measurements. This page lists where
 
 - The metal-site rules, the covalent-anchor rules and HYDRA's choice of the histidine tautomers were developed and
   validated at pH 7.0, and the regression tests of the workflow run at pH 7.0.
-- The cofactor table (FAD, NAD, heme, iron–sulfur clusters, …) describes the states at neutral pH. Outside pH
-  6.0–8.5 it is still applied, and every such cofactor gets a warning
-  ([`ligand.charge_assignment_note`](Warnings#ligandcharge_assignment_note)).
-- Entries of the curated ligand table are used only within their own pH ranges; outside them the ligand falls back
-  to the CCD and Dimorphite-DL.
+- The curated ligand table gives a state for every pH from 0 to 14, from the pKa values of its sources; a ligand
+  whose pKa lies close to the chosen pH is the least certain.
 - The protein states follow PROPKA's pKa values at any pH, but residues whose pKa is close to the chosen pH are the
   least certain at every pH.
 

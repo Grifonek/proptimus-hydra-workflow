@@ -1,4 +1,4 @@
-"""Render hydra_workflow/data/ligand_protonation_table_v1.json as a readable PDF for the UI.
+"""Render hydra_workflow/data/ligand_protonation_table_v2.json as a readable PDF for the UI.
 
 Run with the workflow's dependencies installed:
     python scripts/build_ligand_table_pdf.py [OUTPUT_PDF]
@@ -27,7 +27,7 @@ from rdkit import Chem
 from rdkit.Chem.Draw import rdMolDraw2D
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
-TABLE_PATH = REPO_ROOT / "hydra_workflow" / "data" / "ligand_protonation_table_v1.json"
+TABLE_PATH = REPO_ROOT / "hydra_workflow" / "data" / "ligand_protonation_table_v2.json"
 OUTPUT_PATH = Path(sys.argv[1] if len(sys.argv) > 1 else "hydra-ligand-table.pdf")
 
 ACCENT = "#0891b2"

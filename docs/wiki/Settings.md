@@ -38,12 +38,11 @@ atoms of hetero residues from the CCD; the web app does not use it.
 ## pH
 
 The pH (0–14, default 7.0) at which the protonation states are assigned: the pKa values of the protein from
-PROPKA are compared with it, Dimorphite-DL predicts the ligand states at it, entries of the curated ligand table
-are used only when it is inside their pH range, and the protonation of the termini follows it.
+PROPKA are compared with it, Dimorphite-DL predicts the ligand states at it, the curated ligand table gives the
+state of its ligands at it, and the protonation of the termini follows it.
 
 **Results are most reliable around pH 7.** The empirical rules and the histidine choice were developed and
-validated at pH 7.0, and the cofactor table describes the states at neutral pH (it is applied, with a warning, also
-outside pH 6.0–8.5). Far from neutral pH, check the protonation states of the residues and ligands that matter to
+validated at pH 7.0. Far from neutral pH, check the protonation states of the residues and ligands that matter to
 you. See [Limitations](Limitations#ph).
 
 Command line: `--ph`.

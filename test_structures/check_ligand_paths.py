@@ -16,8 +16,8 @@ residues added far from the protein and from each other, runs ``python -m hydra_
 3. The ``Unassigned`` charge source: every XAB atom has it in ``main_results/charge_sources.json``, its
    charge is 0, and ``run_log.json`` has the WARNING residue event with ``assignment_tool:
    "Unassigned"``.
-4. ``PLP`` (heavy atoms of biotite's CCD residue, no regression input has it): charged from the cofactor
-   table (source ``Cofactor table``, total -2), with the CCD's hydrogen count corrected by its charge,
+4. ``PLP`` (heavy atoms of biotite's CCD residue, no regression input has it): charged from the curated
+   ligand table (source ``Curated table``, total -2 at pH 7), with the CCD's hydrogen count corrected by its charge,
    an H on the pyridinium N1 and none on the phenolate O3.
 
 Prints ``LIGAND PATHS PASSED`` and exits 0, or the failed checks and exits 1; exit 2 when the CCD file
@@ -55,7 +55,7 @@ from hydra_workflow.services.ccd_records import ccd_records  # noqa: E402
 from hydra_workflow.services.charge_sources import (  # noqa: E402
     CHARGE_SOURCE_LABELS,
     CCD,
-    COFACTOR_TABLE,
+    CURATED_TABLE,
     DIMORPHITE,
     UNASSIGNED,
 )
@@ -64,7 +64,7 @@ BASE_INPUT = HERE / "inputs" / "1IRO" / "1IRO.pdb"
 SDF_CODE = "ZI0"  # in the pinned SDF, not in biotite's CCD
 NO_BONDS_CODE = "XAB"  # in neither
 NO_BONDS_ATOMS = (("C1", "C"), ("C2", "C"), ("O3", "O"))
-COFACTOR_CODE = "PLP"  # an entry of the cofactor table
+TABLE_CODE = "PLP"  # an entry of the curated ligand table
 RDKIT_ORDERS = {Chem.BondType.SINGLE: 1, Chem.BondType.DOUBLE: 2, Chem.BondType.TRIPLE: 3}
 
 
@@ -106,12 +106,12 @@ def build_input(path: Path, sdf_mol: Chem.Mol) -> None:
             hetatm(serial, name, NO_BONDS_CODE, 902, origin + [1.45 * index, 0.0, 0.0], element)
         )
 
-    plp = structure_info.residue(COFACTOR_CODE)
+    plp = structure_info.residue(TABLE_CODE)
     plp = plp[plp.element != "H"]
     plp_coords = plp.coord - plp.coord.mean(axis=0) + corner + np.array([0.0, 40.0, 0.0])
     for name, element, xyz in zip(plp.atom_name, plp.element, plp_coords):
         serial += 1
-        records.append(hetatm(serial, str(name), COFACTOR_CODE, 903, xyz, str(element)))
+        records.append(hetatm(serial, str(name), TABLE_CODE, 903, xyz, str(element)))
     records.append("END")
     path.write_text("\n".join(records) + "\n")
 
@@ -291,18 +291,18 @@ def main(arguments: list[str]) -> int:
             f"{SDF_CODE} is not Unassigned",
         )
 
-        plp = result.res_name == COFACTOR_CODE
+        plp = result.res_name == TABLE_CODE
         plp_heavy = plp & (result.element != "H")
-        plp_ccd = structure_info.residue(COFACTOR_CODE)
+        plp_ccd = structure_info.residue(TABLE_CODE)
         plp_charge = int(charges[plp].sum())
         plp_expected_h = int((plp_ccd.element == "H").sum()) + plp_charge
         check(
-            set(codes[plp_heavy].tolist()) == {COFACTOR_TABLE} and plp_charge == -2,
-            f"{COFACTOR_CODE} is charged from the cofactor table, total -2 (got {plp_charge:+d})",
+            set(codes[plp_heavy].tolist()) == {CURATED_TABLE} and plp_charge == -2,
+            f"{TABLE_CODE} is charged from the curated table, total -2 (got {plp_charge:+d})",
         )
         check(
             int((plp & (result.element == "H")).sum()) == plp_expected_h,
-            f"{COFACTOR_CODE} has {plp_expected_h} H, got {int((plp & (result.element == 'H')).sum())}",
+            f"{TABLE_CODE} has {plp_expected_h} H, got {int((plp & (result.element == 'H')).sum())}",
         )
 
         def hydrogens_on(atom_name: str) -> int:
@@ -314,7 +314,7 @@ def main(arguments: list[str]) -> int:
 
         check(
             hydrogens_on("N1") == 1 and hydrogens_on("O3") == 0,
-            f"{COFACTOR_CODE} N1 has one H, O3 none (got {hydrogens_on('N1')}, {hydrogens_on('O3')})",
+            f"{TABLE_CODE} N1 has one H, O3 none (got {hydrogens_on('N1')}, {hydrogens_on('O3')})",
         )
     finally:
         if temporary is not None:

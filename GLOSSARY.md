@@ -15,7 +15,7 @@ A covalent link between a canonical amino acid and a hetero residue, whose forma
 _Avoid_: covalent ligand, crosslink
 
 **Charge source**:
-The tool or data that assigned an atom's formal charge (MoleculeKit, curated table, CCD, Dimorphite, manual, empirical rule, cofactor table, unassigned, covalent rule). It is shown to the user and never changes a result.
+The tool or data that assigned an atom's formal charge (MoleculeKit, curated table, CCD, Dimorphite, manual, empirical rule, unassigned, covalent rule). It is shown to the user and never changes a result.
 _Avoid_: charge origin, charge label
 
 ### Pipeline

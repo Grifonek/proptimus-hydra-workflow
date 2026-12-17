@@ -8,7 +8,7 @@ flowchart TD
     C -- on --> D[PDBFixer:<br>add missing heavy atoms]
     C -- off --> E
     D --> E[Internal residue numbering]
-    E --> F[Ligands: formal charges<br>cofactor table, curated table,<br>CCD + Dimorphite-DL]
+    E --> F[Ligands: formal charges<br>curated table,<br>CCD + Dimorphite-DL]
     F --> G[Ligand hydrogenation<br>Hydride, ligands only]
     G --> H[Protein: formal charges<br>PROPKA + pdb2pqr via MoleculeKit]
     H --> I[Covalent-anchor rules]
@@ -52,12 +52,12 @@ the original numbering is restored in the result.
 Every hetero residue that is not water (ligands, cofactors, ions, modified residues) gets formal charges from the
 first source that knows it:
 
-1. **Cofactor table**: 16 common cofactors with a fixed, curated charge state (for example FAD, NAD⁺/NADH, heme as
-   Fe(II), iron–sulfur clusters, PLP). The states assume a neutral pH; outside pH 6.0–8.5 a warning is logged and
-   the table is used anyway.
-2. **Curated ligand table**: hand-checked protonation states of frequent ligands, each valid in its own pH range.
-   An entry is used only when the requested pH is inside its range.
-3. **CCD + Dimorphite-DL**: the component is taken from the wwPDB Chemical Component Dictionary (CCD), its
+1. **Curated ligand table**: hand-checked protonation states of frequent ligands, cofactors (for example FAD,
+   NAD⁺/NADH, heme as Fe(II), iron–sulfur clusters, PLP) and modified residues, each state with its literature
+   source. The states of a ligand cover the whole pH range 0–14; the one whose range `[lower, upper)` contains the
+   requested pH is used. Table charges on an atom bonded to another residue (for example the N⁺ of a modified
+   amino acid in a peptide bond) are set to 0, unless the bond is to a metal.
+2. **CCD + Dimorphite-DL**: the component is taken from the wwPDB Chemical Component Dictionary (CCD), its
    protonation state at the requested pH is predicted by [Dimorphite-DL](https://github.com/durrantlab/dimorphite_dl)
    and mapped back onto the atoms of the structure.
 

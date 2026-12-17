@@ -14,19 +14,11 @@ from hydra_workflow.services.event_codes import EventCode
 from hydra_workflow.services.logger_services import logger
 
 # curated ligand protonation table, shipped with the package
-LIGAND_TABLE_PATH = Path(__file__).resolve().parent.parent / "data" / "ligand_protonation_table_v1.json"
-# curated cofactor charges, shipped with the package; takes precedence over the table above
-COFACTOR_TABLE_PATH = Path(__file__).resolve().parent.parent / "data" / "cofactor_charges_v1.json"
-COFACTOR_TABLE_KEYS = ("state", "atom_charges")
-# the cofactor table describes the state at physiological pH; outside this range each instance is warned about
-COFACTOR_PH_RANGE = (6.0, 8.5)
-HEME_CODES = frozenset({"HEM", "HEC"})
-# assignment_tool / source_tool of residues charged from the cofactor table
-COFACTOR_TABLE_TOOL = "CofactorTable"
-HEME_WARNING = (
-    "heme Fe taken as Fe(II) (cofactor table); the oxidation state (Fe(III) met/resting forms, "
-    "Fe(IV) compounds I/II) is not encoded in the CCD code"
-)
+LIGAND_TABLE_PATH = Path(__file__).resolve().parent.parent / "data" / "ligand_protonation_table_v2.json"
+# assignment_tool / source_tool of residues charged from the curated ligand table
+LIGAND_TABLE_TOOL = "LigandTable"
+# every ligand's states must cover this pH range, without gaps or overlaps
+TABLE_PH_RANGE = (0.0, 14.0)
 
 
 def is_amide_like_nitrogen(atom: Chem.Atom) -> bool:
@@ -50,74 +42,142 @@ def is_amide_like_nitrogen(atom: Chem.Atom) -> bool:
     return False
 
 
-class CofactorTableError(ValueError):
-    """The cofactor table is malformed; the run fails."""
+class LigandTableError(ValueError):
+    """The curated ligand table file is missing; the run fails."""
 
 
-def load_cofactor_table(table_path: str | Path) -> dict[str, dict[str, Any]]:
-    """Entries of the cofactor table keyed by normalised CCD code, each with
-    its state, atom_charges and total_charge (the sum of atom_charges); raises
-    CofactorTableError on a missing or malformed file or a non-integer charge."""
+#: one problem of the curated ligand table: (ligand code or None for the whole
+#: file, log level, message); logged by assign_formal_charges_to_ligands
+TableProblem = tuple[str | None, str, str]
+
+
+class _Pairs(dict):
+    """A JSON object that keeps every (key, value) pair, so keys listed twice are seen"""
+
+    def __init__(self, pairs: list[tuple[str, Any]]) -> None:
+        super().__init__(pairs)
+        self.pairs = pairs
+
+    def duplicates(self) -> list[str]:
+        keys = [key for key, _ in self.pairs]
+        return sorted({key for key in keys if keys.count(key) > 1})
+
+
+def _is_number(value: Any) -> bool:
+    return isinstance(value, (int, float)) and not isinstance(value, bool)
+
+
+def _table_state(raw_state: Any) -> tuple[dict[str, Any] | None, str | None]:
+    """One pH state of a ligand as {"pH_range", "formal_charges_map", "total_charge"},
+    or (None, why it is invalid)"""
+
+    if not isinstance(raw_state, dict):
+        return None, "a state is not a JSON object"
+    if isinstance(raw_state, _Pairs) and raw_state.duplicates():
+        return None, f"a state lists {', '.join(raw_state.duplicates())} twice"
+    pH_range = raw_state.get("pH_range")
+    if (
+        not isinstance(pH_range, list)
+        or len(pH_range) != 2
+        or not all(_is_number(bound) for bound in pH_range)
+        or not float(pH_range[0]) < float(pH_range[1])
+    ):
+        return None, f"invalid pH_range {pH_range!r} (two numbers, lower first)"
+    raw_charges = raw_state.get("formal_charges_map")
+    if not isinstance(raw_charges, dict):
+        return None, f"pH {pH_range}: formal_charges_map is not a JSON object"
+    if isinstance(raw_charges, _Pairs) and raw_charges.duplicates():
+        return None, f"pH {pH_range}: atom {', '.join(raw_charges.duplicates())} listed twice"
+    charges: dict[str, int] = {}
+    for raw_atom, charge in raw_charges.items():
+        atom = str(raw_atom).strip().upper()
+        if not atom or atom in charges:
+            return None, f"pH {pH_range}: empty or duplicate atom name {raw_atom!r}"
+        if not isinstance(charge, int) or isinstance(charge, bool) or charge == 0:
+            return None, f"pH {pH_range}: charge of atom {raw_atom} must be a non-zero integer, got {charge!r}"
+        charges[atom] = charge
+    return {
+        "pH_range": [float(pH_range[0]), float(pH_range[1])],
+        "formal_charges_map": charges,
+        "total_charge": sum(charges.values()),
+    }, None
+
+
+def _table_states(raw_states: Any) -> tuple[list[dict[str, Any]] | None, str | None]:
+    """The pH states of one ligand sorted by pH, or (None, why they are invalid):
+    they must cover TABLE_PH_RANGE without gaps or overlaps"""
+
+    if not isinstance(raw_states, list) or not raw_states:
+        return None, "must be a non-empty list of pH states"
+    states = []
+    for raw_state in raw_states:
+        state, problem = _table_state(raw_state)
+        if state is None:
+            return None, problem
+        states.append(state)
+    states.sort(key=lambda state: state["pH_range"])
+    bounds = [state["pH_range"] for state in states]
+    if (
+        bounds[0][0] != TABLE_PH_RANGE[0]
+        or bounds[-1][1] != TABLE_PH_RANGE[1]
+        or any(previous[1] != following[0] for previous, following in zip(bounds, bounds[1:]))
+    ):
+        return None, (
+            f"pH ranges {bounds} must cover {TABLE_PH_RANGE[0]}-{TABLE_PH_RANGE[1]} "
+            "without gaps or overlaps"
+        )
+    return states, None
+
+
+def load_ligand_table(table_path: str | Path) -> tuple[dict[str, list[dict[str, Any]]], list[TableProblem]]:
+    """States of the curated ligand table keyed by normalised CCD code, each list
+    sorted by pH, and the problems found. Only a missing file raises
+    LigandTableError; an unreadable file gives an empty table, a ligand with an
+    invalid entry is left out (it goes to the CCD + Dimorphite-DL fallback) and a
+    code listed twice keeps its first entry. The file itself is never changed."""
 
     table_path = Path(table_path)
+    if not table_path.is_file():
+        raise LigandTableError(f"Curated ligand table {table_path} not found")
 
-    def no_duplicate_keys(pairs: list[tuple[str, Any]]) -> dict[str, Any]:
-        keys = [key for key, _ in pairs]
-        duplicates = sorted({key for key in keys if keys.count(key) > 1})
-        if duplicates:
-            raise CofactorTableError(
-                f"Cofactor table {table_path}: key listed twice: {', '.join(duplicates)}"
-            )
-        return dict(pairs)
-
+    problems: list[TableProblem] = []
     try:
-        payload = json.loads(
-            table_path.read_text(encoding="utf-8"), object_pairs_hook=no_duplicate_keys
-        )
-    except CofactorTableError:
-        raise
+        payload = json.loads(table_path.read_text(encoding="utf-8"), object_pairs_hook=_Pairs)
     except (OSError, ValueError) as exc:
-        raise CofactorTableError(f"Cofactor table {table_path} could not be read: {exc}") from exc
-    if not isinstance(payload, dict):
-        raise CofactorTableError(f"Cofactor table {table_path} must contain a JSON object")
+        problems.append((None, "ERROR", f"Curated ligand table {table_path} could not be read ({exc}); no ligand is charged from it"))
+        return {}, problems
+    if not isinstance(payload, _Pairs):
+        problems.append((None, "ERROR", f"Curated ligand table {table_path} must contain a JSON object; no ligand is charged from it"))
+        return {}, problems
 
-    def is_int(value: Any) -> bool:
-        return isinstance(value, int) and not isinstance(value, bool)
-
-    table: dict[str, dict[str, Any]] = {}
-    for raw_code, entry in payload.items():
+    table: dict[str, list[dict[str, Any]]] = {}
+    seen: set[str] = set()
+    for raw_code, raw_states in payload.pairs:
         code = str(raw_code).strip().upper()
-        where = f"Cofactor table entry {raw_code}"
         if not code:
-            raise CofactorTableError(f"{where}: empty CCD code")
-        if code in table:
-            raise CofactorTableError(f"{where}: CCD code {code} is listed twice")
-        if not isinstance(entry, dict):
-            raise CofactorTableError(f"{where}: must be a JSON object")
-        missing = [key for key in COFACTOR_TABLE_KEYS if key not in entry]
-        if missing:
-            raise CofactorTableError(f"{where}: missing keys {', '.join(missing)}")
-        if not isinstance(entry["state"], str):
-            raise CofactorTableError(f"{where}: state must be a string")
-        atom_charges = entry["atom_charges"]
-        if not isinstance(atom_charges, dict):
-            raise CofactorTableError(f"{where}: atom_charges must be a JSON object")
-        charges: dict[str, int] = {}
-        for raw_atom, charge in atom_charges.items():
-            atom = str(raw_atom).strip().upper()
-            if not atom or atom in charges:
-                raise CofactorTableError(f"{where}: invalid or duplicate atom name {raw_atom!r}")
-            if not is_int(charge) or charge == 0:
-                raise CofactorTableError(
-                    f"{where}: charge of atom {raw_atom} must be a non-zero integer, got {charge!r}"
-                )
-            charges[atom] = charge
-        table[code] = {
-            "state": entry["state"],
-            "atom_charges": charges,
-            "total_charge": sum(charges.values()),
-        }
-    return table
+            problems.append((None, "WARNING", f"Curated ligand table entry {raw_code!r} skipped: empty CCD code"))
+            continue
+        if code in seen:
+            problems.append((code, "WARNING", f"Curated ligand table lists {code} more than once; its first entry is used"))
+            continue
+        seen.add(code)
+        states, problem = _table_states(raw_states)
+        if states is None:
+            problems.append((code, "WARNING", f"Curated ligand table entry for {code} skipped ({problem}); it is charged from CCD / Dimorphite-DL"))
+            continue
+        table[code] = states
+    return table, problems
+
+
+def select_table_state(states: list[dict[str, Any]], pH: float) -> dict[str, Any] | None:
+    """The state whose range [lower, upper) contains pH, the last range also
+    including its upper bound; on a shared bound the higher-pH state wins"""
+
+    for index, state in enumerate(states):
+        lower, upper = state["pH_range"]
+        if lower <= pH < upper or (index == len(states) - 1 and pH == upper):
+            return state
+    return None
 
 
 def sdf_bond_mol(record: str) -> Chem.Mol | None:
@@ -151,29 +211,18 @@ class ChargesService:
     """
     Service that assigns formal charges to ligands.
 
-    The service first checks the cofactor table, then the curated ligand table
-    and, if neither matches, falls back to the existing CCD + Dimorphite-DL workflow.
+    The service first checks the curated ligand table and, if it has no state
+    for the ligand, falls back to the existing CCD + Dimorphite-DL workflow.
     """
 
     def __init__(
         self,
         max_variants: int = 128,
         ligand_table_path: str | Path = LIGAND_TABLE_PATH,
-        cofactor_table_path: str | Path | None = None,
     ) -> None:
         self.max_variants = max_variants  # 128 is dimorphite default
         self.ligand_table_path = Path(ligand_table_path)
-        self.ligand_table_problems: list[tuple[str | None, str, str]] = []
-        self.ligand_table = self.__load_ligand_table(self.ligand_table_path)
-        # None: the shipped table (COFACTOR_TABLE_PATH, read when the service is created)
-        self.cofactor_table_path = Path(cofactor_table_path or COFACTOR_TABLE_PATH)
-        self.cofactor_table = load_cofactor_table(self.cofactor_table_path)
-        in_both = sorted(self.cofactor_table.keys() & self.ligand_table.keys())
-        if in_both:
-            raise CofactorTableError(
-                "CCD codes in both the cofactor table and the curated ligand table: "
-                + ", ".join(in_both)
-            )
+        self.ligand_table, self.ligand_table_problems = load_ligand_table(self.ligand_table_path)
 
     def __normalize_name(self, value: Any) -> str:
         return str(value).strip().upper()
@@ -190,132 +239,6 @@ class ChargesService:
             1 for atom in mol.GetAtoms() if atom.GetFormalCharge() != 0
         )
         return total_charge, charged_atoms_count
-
-    # (lower, upper) with reversed bounds swapped; None if invalid
-    def __normalize_pH_range(self, value: Any) -> tuple[float, float] | None:
-        if not isinstance(value, (list, tuple)) or len(value) != 2:
-            return None
-
-        try:
-            lower = float(value[0])
-            upper = float(value[1])
-        except (TypeError, ValueError):
-            return None
-
-        if lower > upper:
-            lower, upper = upper, lower
-
-        return lower, upper
-
-    def __load_ligand_table(self, table_path: Path) -> dict[str, list[dict[str, Any]]]:
-        problems = self.ligand_table_problems
-        if not table_path.exists():
-            problems.append((None, "WARNING", "Curated ligand table not found; falling back to CCD/Dimorphite only"))
-            return {}
-
-        try:
-            payload = json.loads(table_path.read_text(encoding="utf-8"))
-        except Exception as exc:
-            problems.append((None, "ERROR", f"Failed to load curated ligand table: {exc}"))
-            return {}
-
-        if not isinstance(payload, dict):
-            problems.append((None, "WARNING", "Curated ligand table must contain a JSON object"))
-            return {}
-
-        table: dict[str, list[dict[str, Any]]] = {}
-
-        for raw_ligand_name, raw_entries in payload.items():
-            ligand_name = self.__normalize_name(raw_ligand_name)
-            if not ligand_name or not isinstance(raw_entries, list):
-                problems.append((ligand_name, "WARNING", f"Curated ligand table entry for {raw_ligand_name} skipped: invalid entry"))
-                continue
-
-            for raw_entry in raw_entries:
-                if not isinstance(raw_entry, dict):
-                    problems.append((ligand_name, "WARNING", f"Curated ligand table entry for {ligand_name} skipped: invalid entry"))
-                    continue
-
-                # getting pH range e.g. [0.0, 2.0]
-                pH_range = self.__normalize_pH_range(raw_entry.get("pH_range"))
-
-                if not pH_range:
-                    problems.append((ligand_name, "WARNING", f"Curated ligand table entry for {ligand_name} skipped: invalid pH range"))
-                    continue
-
-                raw_charge_map = raw_entry.get("formal_charges_map", {})
-
-                if not isinstance(raw_charge_map, dict):
-                    problems.append((ligand_name, "WARNING", f"Curated ligand table entry for {ligand_name} skipped: invalid charge map"))
-                    continue
-
-                normalized_charge_map: dict[str, int] = {}
-                for atom_name, charge in raw_charge_map.items():
-                    normalized_atom_name = self.__normalize_name(atom_name)
-
-                    if not normalized_atom_name:
-                        continue
-
-                    try:
-                        normalized_charge_map[normalized_atom_name] = int(charge)
-                    except (TypeError, ValueError):
-                        problems.append((ligand_name, "WARNING", f"Curated ligand table entry for {ligand_name}: non-integer formal charge of atom {atom_name} skipped"))
-
-                normalized_entry = {
-                    "ligand_name": ligand_name,
-                    "pH_range": [pH_range[0], pH_range[1]],
-                    "formal_charges_map": normalized_charge_map,
-                }
-                table.setdefault(ligand_name, []).append(normalized_entry)
-
-        return table
-
-    def __pH_matches(self, pH: float, pH_range: list[float]) -> bool:
-        lower_bound, upper_bound = float(pH_range[0]), float(pH_range[1])
-        return lower_bound <= float(pH) <= upper_bound
-
-    def __select_json_entry(
-        self,
-        ligand_name: str,
-        pH: float,
-    ) -> dict[str, Any] | None:
-        """
-        Curated table entry of the ligand whose pH range contains pH, or None.
-        """
-
-        entries = self.ligand_table.get(ligand_name, [])
-
-        matches = [
-            entry
-            for entry in entries
-            if self.__pH_matches(pH, entry["pH_range"])
-        ]
-
-        if not matches:
-            return None
-
-        if len(matches) > 1:
-            # highest lower bound wins; on a tie, the lowest upper bound
-            selected_match = max(
-                matches,
-                key=lambda entry: (
-                    float(entry["pH_range"][0]),
-                    -float(entry["pH_range"][1]),
-                ),
-            )
-            message = "Multiple curated ligand states matched the requested pH; using the most specific highest-pH entry"
-            logger.add(
-                message,
-                level="INFO",
-                ligand_name=ligand_name,
-                pH=pH,
-                match_count=len(matches),
-                selected_pH_range=selected_match["pH_range"],
-            )
-            # the message is logged per ligand instance by the Hydride ligand stage
-            return {**selected_match, "message": message}
-
-        return matches[0]
 
     def __sdf_bond_mols(self, ccd_path: str, ligands: set[str]) -> dict[str, Chem.Mol | None]:
         """SDF bond molecules (sdf_bond_mol) of the ligands, read from the CCD file"""
@@ -612,8 +535,7 @@ class ChargesService:
                 "source_tool": "tool or data source used for the assignment",
                 "charge_assignment_mode": "assignment strategy, for curated entries",
                 "pH_range": "pH range of the matching curated entry",
-                "total_charge": "expected total charge, for cofactor table entries",
-                "instance_warnings": "warnings logged for each instance, for cofactor table entries",
+                "total_charge": "total charge of the matching curated entry",
                 "sdf_mol": "the pinned SDF molecule as the file gives its bonds (or None), when the ligand was looked up there",
                 "message": "warning logged for each instance of the ligand, or None",
             }
@@ -642,47 +564,17 @@ class ChargesService:
         bond_only_ligands = set()
 
         for ligand_name in normalized_ligands:
-            cofactor_entry = self.cofactor_table.get(ligand_name)
-            if cofactor_entry is not None:
-                instance_warnings = []
-                if not COFACTOR_PH_RANGE[0] <= float(pH) <= COFACTOR_PH_RANGE[1]:
-                    instance_warnings.append(
-                        f"pH {pH} is outside {COFACTOR_PH_RANGE[0]}-{COFACTOR_PH_RANGE[1]}: the "
-                        f"cofactor table state of {ligand_name} ({cofactor_entry['state']}) assumes "
-                        "neutral pH; its charges are applied anyway"
-                    )
-                if ligand_name in HEME_CODES:
-                    instance_warnings.append(HEME_WARNING)
-                results[ligand_name] = {
-                    "formal_charges_map": dict(cofactor_entry["atom_charges"]),
-                    "source_tool": COFACTOR_TABLE_TOOL,
-                    "charge_assignment_mode": "direct_atom_map",
-                    "total_charge": int(cofactor_entry["total_charge"]),
-                    "instance_warnings": instance_warnings,
-                    "message": None,
-                }
-                logger.add(
-                    "Ligand matched cofactor table",
-                    level="INFO",
-                    ligand_name=ligand_name,
-                    pH=pH,
-                    state=cofactor_entry["state"],
-                    total_charge=cofactor_entry["total_charge"],
-                    assignment_tool=COFACTOR_TABLE_TOOL,
-                )
-                if not biotite_knows_residue(ligand_name):
-                    bond_only_ligands.add(ligand_name)
-                continue
-
-            json_entry = self.__select_json_entry(ligand_name, pH)
+            table_states = self.ligand_table.get(ligand_name)
+            json_entry = select_table_state(table_states, float(pH)) if table_states else None
 
             if json_entry is not None:
                 results[ligand_name] = {
                     "formal_charges_map": dict(json_entry["formal_charges_map"]),
-                    "source_tool": "LigandTable",
+                    "source_tool": LIGAND_TABLE_TOOL,
                     "charge_assignment_mode": "direct_atom_map",
                     "pH_range": list(json_entry["pH_range"]),
-                    "message": json_entry.get("message"),
+                    "total_charge": int(json_entry["total_charge"]),
+                    "message": None,
                 }
 
                 logger.add(
@@ -691,7 +583,7 @@ class ChargesService:
                     ligand_name=ligand_name,
                     pH=pH,
                     pH_range=json_entry["pH_range"],
-                    assignment_tool="LigandTable",
+                    assignment_tool=LIGAND_TABLE_TOOL,
                 )
                 if not biotite_knows_residue(ligand_name):
                     bond_only_ligands.add(ligand_name)

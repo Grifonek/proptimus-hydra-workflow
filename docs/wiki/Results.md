@@ -25,8 +25,7 @@ viewer: the label shows its formal charge and its charge source.
 | Charge source | Meaning |
 | --- | --- |
 | MoleculeKit | protein residues: PROPKA pKa and pdb2pqr through MoleculeKit ([How it works](How-it-works#5-formal-charges-of-the-protein)) |
-| Cofactor table | a cofactor with a curated charge state (FAD, NAD, heme, iron–sulfur clusters, …) |
-| Curated table | a ligand of the curated ligand table, valid at the requested pH |
+| Curated table | a ligand, cofactor or modified residue of the curated ligand table, in its state at the requested pH |
 | CCD | the formal charges of the component in the Chemical Component Dictionary |
 | Dimorphite-DL | the protonation state predicted by Dimorphite-DL at the requested pH |
 | Empirical rule | changed by a metal-site rule ([How it works](How-it-works#7-metal-sites)) |

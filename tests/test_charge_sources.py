@@ -1,23 +1,27 @@
-"""Charge-source labels: "Covalent rule" is appended as code 8,
-so the labels of an older charge_sources.json stay a prefix."""
+"""Charge-source labels: the "Cofactor table" label is gone with the cofactor
+table (merged into the curated ligand table), so the later codes moved down."""
 
 import unittest
 
-from hydra_workflow.services.charge_sources import CHARGE_SOURCE_LABELS, COVALENT_RULE
-
-#: labels before the covalent-anchor rules were added (codes 0-7)
-DEVELOP_LABELS = (
-    "MoleculeKit", "Curated table", "CCD", "Dimorphite-DL", "Manual", "Empirical rule",
-    "Cofactor table", "Unassigned",
+from hydra_workflow.services.charge_sources import (
+    CHARGE_SOURCE_LABELS,
+    COVALENT_RULE,
+    UNASSIGNED,
 )
 
 
 class ChargeSourceLabelsTest(unittest.TestCase):
-    def test_older_labels_are_a_prefix(self):
-        self.assertEqual(CHARGE_SOURCE_LABELS[: len(DEVELOP_LABELS)], DEVELOP_LABELS)
+    def test_labels(self):
+        self.assertEqual(
+            CHARGE_SOURCE_LABELS,
+            (
+                "MoleculeKit", "Curated table", "CCD", "Dimorphite-DL", "Manual",
+                "Empirical rule", "Unassigned", "Covalent rule",
+            ),
+        )
 
-    def test_covalent_rule_is_code_8(self):
-        self.assertEqual(COVALENT_RULE, 8)
+    def test_codes_index_their_labels(self):
+        self.assertEqual(CHARGE_SOURCE_LABELS[UNASSIGNED], "Unassigned")
         self.assertEqual(CHARGE_SOURCE_LABELS[COVALENT_RULE], "Covalent rule")
 
 

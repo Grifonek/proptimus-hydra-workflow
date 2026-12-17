@@ -79,7 +79,6 @@ run	check	key	reason
 3U5S/3u5s_pdb	clash_h	A/GLU 144/HB3 A/HOH 229/O	H placed into a short contact of input heavy atoms
 4EIC/4EIC_cif	valence	A/HEC 101/NA AtomValenceException	AtomValenceException in a ligand (heme N / MES N4 / FRW C31)
 4EIC/4EIC_cif	valence	A/HEC 101/NC AtomValenceException	AtomValenceException in a ligand (heme N / MES N4 / FRW C31)
-4EIC/4EIC_cif	valence	A/MES 102/N4 AtomValenceException	AtomValenceException in a ligand (heme N / MES N4 / FRW C31)
 5INH/5INH_cif	clash_h	A/ARG 535/HH21 A/HOH 1001/O	H placed into a short contact with a neighbouring residue
 5INH/5INH_pdb	clash_h	A/ARG 535/HH21 A/HOH 1001/O	H placed into a short contact with a neighbouring residue
 6L9C/6L9C_cif	clash_h	X/ARG 449/CB X/ILE 582/HD13	PDBFixer-added side chain / terminus not relaxed
