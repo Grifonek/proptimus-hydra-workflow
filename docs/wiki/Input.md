@@ -4,7 +4,9 @@ The web app accepts:
 
 - a **PDB ID** (for example `1H2O`), downloaded from RCSB PDB,
 - a **UniProt accession** (for example `P69905`), whose predicted structure is downloaded from AlphaFold DB,
-- your own **file** in PDB (`.pdb`) or PDBx/mmCIF (`.cif`) format, up to 25 MB.
+- your own **file** in PDB (`.pdb`) or PDBx/mmCIF (`.cif`) format, up to 50 MB.
+
+The web app accepts structures with up to 250,000 atoms; see [Limitations](Limitations#size-of-the-structure).
 
 Structures entered by ID are downloaded in mmCIF format. A file you upload keeps its format: a PDB file gives a PDB
 result, an mmCIF file an mmCIF result. If you have the choice, use mmCIF: it describes chains, entities, bonds

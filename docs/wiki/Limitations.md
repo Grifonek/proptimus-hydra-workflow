@@ -15,6 +15,13 @@ empirical rules. They are good defaults, not measurements. This page lists where
 Far from neutral pH, check the protonation states of the residues and ligands that matter to you, and change them
 by hand where you know better.
 
+## Size of the structure
+
+The web app accepts structures with up to **250,000 atoms** and files of up to **50 MB**. Larger structures are
+rejected before the run starts. These limits apply only to the web server: the workflow run on your own computer
+has no size limit (see [Can I run HYDRA on my own computer?](FAQ#can-i-run-hydra-on-my-own-computer)). Large
+structures take longer, most of all with [Hydrogen optimisation](Settings#hydrogen-optimisation) on.
+
 ## Input structure
 
 - **Only model 1** of a multi-model file is used, and **one conformer** of residues with alternate locations; see
