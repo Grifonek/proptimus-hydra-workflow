@@ -24,13 +24,13 @@ terminal OXT) and removes duplicate atoms. HYDRA can then assign hydrogens and c
 Missing residues are not built. Each added atom is reported as
 [`pdbfixer.atoms_added`](Warnings#pdbfixeratoms_added) and shown in the web app.
 
-**Off**: the structure is protonated exactly as uploaded. A residue with missing heavy atoms then gets hydrogens
-and charges for the atoms that are there, which can give unusual protonation states (for example a lysine without
+**Off**: PDBFixer does not add missing heavy atoms or remove duplicates. A residue with missing heavy atoms gets
+hydrogens and charges for the atoms that are there, which can give unusual protonation states (for example a lysine without
 NZ cannot be charged) and warnings from the hydrogen step.
 
-Turn it off when the missing atoms are missing on purpose, or when you need the heavy atoms of the result to be
-exactly those of your input. Alternate locations and model 1 are handled the same way in both cases; see
-[Input](Input).
+Turn it off when missing atoms are missing on purpose. This does not guarantee an unchanged heavy-atom
+structure: model and alternate-location selection can remove atoms or residues, and metal-site rules can flip
+side chains. See [Input](Input) and [Limitations](Limitations#input-structure).
 
 Command line: `--no-fix`. The command line option `--add-missing-heteroatoms` also lets PDBFixer add missing heavy
 atoms of hetero residues from the CCD; the web app does not use it.
@@ -73,10 +73,11 @@ changes only the run time, not the result).
 **Off** (default): the downloaded archive holds only the result structure, `added_hydrogens.pdb` or
 `added_hydrogens.cif`.
 
-**On**: the archive also holds every file of the run under `all_workflow_results/`: the intermediate structures,
-the formal charges and their sources, the audits of the metal sites and covalent links, and the complete run log
-`analysis/run_log.json` with every warning, also the ones the web app does not show. See
-[Results](Results#downloaded-files).
+**On**: a completed job’s archive also holds the available run files under `all_workflow_results/`, including
+intermediate structures and `analysis/run_log.json`. Original runs can include formal charge sources and audits
+of metal sites and covalent links; recomputes contain the files produced or retained for that recompute. Older
+jobs and precomputed examples may have a different set of files. The run log includes warnings the app does not
+show. See [Results](Results#downloaded-files).
 
 The setting does not change the result. Turn it on when you want to inspect the run or read all its warnings.
 
@@ -87,9 +88,11 @@ deletes the intermediate files that a later recompute does not need.
 
 **Off** (default): anyone with the link to the result page can open the results.
 
-**On**: only the browser that submitted the job can open its results (it holds an access cookie). A result
-computed from it by a manual charge edit is restricted in the same way. Use it for structures you do not want to
-share; the link alone is then not enough to open them.
+**On**: access requires the submitting browser’s access cookie; the link alone is not enough. A manual edit of a
+restricted result creates another restricted job with its own cookie. Access expires after seven days by default
+(the server can configure this period). Clearing the cookie or using another browser prevents access; the link
+alone cannot restore it. Download results you need before access expires. An unrestricted result is accessible
+to anyone with its link, so treat that link as private.
 
 This is a setting of the web app; it does not exist on the command line and does not change the result.
 

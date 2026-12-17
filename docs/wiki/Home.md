@@ -1,8 +1,8 @@
 **PROPTIMUS HYDRA** adds hydrogen atoms and formal charges to a protein structure. You give it a structure from
-the PDB, from AlphaFold DB or your own PDB/mmCIF file, choose a pH, and get back the same structure with every
-hydrogen placed and every atom carrying a formal charge, together with a list of everything the workflow had to
-decide or could not do. Ligands, cofactors, metal sites, covalently bound groups and water are handled, not only the
-standard amino acids.
+the PDB, from AlphaFold DB or your own PDB/mmCIF file, choose a pH, and get a structure with hydrogens
+and formal charges assigned where the workflow can determine them. Some atoms may lack hydrogens or have
+unassigned charges; inspect the warnings and check the sites important to your work. Ligands, cofactors, metal
+sites, covalently bound groups and water are handled, not only the standard amino acids.
 
 The web app runs the HYDRA workflow described in this wiki. The workflow can also be run on your own computer from
 the command line; see the [README](https://github.com/Grifonek/proptimus-hydra-workflow#readme) for installation,
@@ -23,9 +23,9 @@ the command line options and the result manifest.
 6. **Writes the result** in the format of the input, with the input's numbering, B-factors, occupancies and
    metadata restored ([Results](Results)).
 
-Every step records what it did in the run log, and every warning has its own entry on the
-[Warnings](Warnings) page. The web app lists the errors and the most important warnings about single residues
-next to the structure.
+The run log records the workflow’s decisions and warnings. Current coded events are described on the
+[Warnings](Warnings) page, sometimes under a shared step-failure entry. Older logs may have warnings without
+codes. The web app shows residue-specific errors and selected warnings next to the structure.
 
 ## Pages
 
@@ -34,7 +34,7 @@ next to the structure.
 | [Input](Input) | accepted inputs, which model and conformer are used, what is not carried into the result |
 | [How it works](How-it-works) | the steps of the workflow and the tools behind them |
 | [Settings](Settings) | every option of the web app and what it changes |
-| [Warnings](Warnings) | every warning and error: what it means, why, the effect on the result, what to do |
+| [Warnings](Warnings) | coded warnings and errors: what they mean, their effect and what to do |
 | [Results](Results) | the result file, the charge sources, the viewer and the downloaded files |
 | [Limitations](Limitations) | where the results are reliable and where to be careful (pH, unusual chemistry) |
 | [FAQ](FAQ) | common questions and how to report a bug |

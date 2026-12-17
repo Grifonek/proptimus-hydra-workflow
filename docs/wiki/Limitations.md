@@ -17,8 +17,9 @@ by hand where you know better.
 
 ## Size of the structure
 
-The web app accepts structures with up to **250,000 atoms** and files of up to **50 MB**. Larger structures are
-rejected before the run starts. These limits apply only to the web server: the workflow run on your own computer
+The server defaults are **250,000 atoms** and **50 MiB** per file or downloaded structure; deployments can
+configure these limits. The web form also limits uploads to 50 MiB. Structures exceeding the applicable limit are
+rejected before the run starts. These limits apply to the web app: the workflow run on your own computer
 has no size limit (see [Can I run HYDRA on my own computer?](FAQ#can-i-run-hydra-on-my-own-computer)). Large
 structures take longer, most of all with [Hydrogen optimisation](Settings#hydrogen-optimisation) on.
 

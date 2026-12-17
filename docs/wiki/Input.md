@@ -4,9 +4,10 @@ The web app accepts:
 
 - a **PDB ID** (for example `1H2O`), downloaded from RCSB PDB,
 - a **UniProt accession** (for example `P69905`), whose predicted structure is downloaded from AlphaFold DB,
-- your own **file** in PDB (`.pdb`) or PDBx/mmCIF (`.cif`) format, up to 50 MB.
+- your own **file** in PDB (`.pdb`) or PDBx/mmCIF (`.cif`) format.
 
-The web app accepts structures with up to 250,000 atoms; see [Limitations](Limitations#size-of-the-structure).
+The default server limits are 50 MiB and 250,000 atoms; deployments can configure their limits. The web form
+also limits uploads to 50 MiB. See [Limitations](Limitations#size-of-the-structure).
 
 Structures entered by ID are downloaded in mmCIF format. A file you upload keeps its format: a PDB file gives a PDB
 result, an mmCIF file an mmCIF result. If you have the choice, use mmCIF: it describes chains, entities, bonds
@@ -68,7 +69,7 @@ Not in the result:
 
 - **models other than model 1**, and **conformers that were not chosen** (see above), with their alternate
   location labels;
-- **hydrogen and deuterium atoms of the input**: HYDRA removes them and places all hydrogens itself, consistently
+- **hydrogen and deuterium atoms of the input**: HYDRA removes them and attempts to place hydrogens itself, consistently
   with the formal charges it assigns;
 - **PDB header records** (`HEADER`, `TITLE`, `COMPND`, `SOURCE`, `REMARK`, `SEQRES`, `HET`, `HETNAM`, `FORMUL`,
   `HELIX`, `SHEET`, `SSBOND` and the like). Disulfide bonds declared by `SSBOND` are used during the run (their

@@ -18,7 +18,8 @@ clashed with the chosen conformer. Look for [`altloc.residue_removed`](Warnings#
 
 Besides the hydrogens, PDBFixer adds missing heavy atoms of standard residues; each is reported as
 [`pdbfixer.atoms_added`](Warnings#pdbfixeratoms_added). Turn off
-[PDBFixer preprocessing](Settings#pdbfixer-preprocessing) to keep the heavy atoms of your input exactly.
+[PDBFixer preprocessing](Settings#pdbfixer-preprocessing) to prevent these additions. Other steps can still
+remove alternate locations or flip side chains; see [Limitations](Limitations#input-structure).
 
 ## A ligand has charge 0 or no hydrogens.
 
@@ -34,10 +35,12 @@ common case, please report it.
 
 ## Where are all the warnings?
 
-The web app lists errors and the warnings about residues that were changed or removed. Every other warning is in the
-run log. Turn on [Keep auxiliary files](Settings#keep-auxiliary-files) and open
-`all_workflow_results/analysis/run_log.json` in the downloaded archive. Every warning has a code; look it up on the
-[Warnings](Warnings) page.
+The app lists residue-specific errors and selected warnings about changed or removed atoms and residues. For a
+completed run, turn on [Keep auxiliary files](Settings#keep-auxiliary-files) before submitting and open
+`all_workflow_results/analysis/run_log.json` in the downloaded archive. Current coded events can be looked up on
+the [Warnings](Warnings) page; older logs may contain warnings without codes. A failed web job cannot download
+the result archive: use the displayed failure detail and contact the operator or report the problem. A local CLI
+run can be inspected in its output directory.
 
 ## Does hydrogen optimisation change the charges?
 

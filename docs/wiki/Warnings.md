@@ -1,12 +1,15 @@
-Every warning and error that HYDRA logs has a **code**, for example `pdbfixer.atoms_added`. This page has one
-entry per code (the internal errors of one part of the workflow share one entry). The codes never change, so the
-links to this page stay valid; the messages of one code can differ in their details.
+Current HYDRA warnings and errors have a **code**, for example `pdbfixer.atoms_added`. This page describes
+current codes, with internal errors of one part of the workflow grouped under a shared entry. Messages for one
+code can differ in their details. Older run logs can contain warnings without codes.
 
-**Where to see the warnings.** The web app lists the errors and the warnings about residues that were changed or
-removed (codes marked *Shown in the web app* below) in the **Warnings** list of the result page, where **Show**
-zooms the viewer to the residue. Every other warning is only in the run log: turn on
-[Keep auxiliary files](Settings#keep-auxiliary-files) and open `all_workflow_results/analysis/run_log.json` in the
-downloaded archive. See [Reading the run log](Results#reading-the-run-log).
+**Where to see the warnings.** The web app lists errors tied to an identifiable residue and selected warnings
+about changed or removed residues (codes marked *Shown in the web app* below). **Show** can focus a residue
+present in the result, but cannot display a removed residue. For a completed job, turn on
+[Keep auxiliary files](Settings#keep-auxiliary-files) before submission to inspect the run log at
+`all_workflow_results/analysis/run_log.json` in the downloaded archive. Other warnings and errors remain in that
+log, including events without a residue. Older jobs may lack codes or auxiliary files. Failed web jobs cannot
+download a result archive; use the displayed failure detail and contact the operator, or inspect a local CLI
+run’s output directory. See [Reading the run log](Results#reading-the-run-log).
 
 **Warning or error.** A *warning* marks a place where HYDRA had to choose, guess or leave something out; the run
 goes on and the result is complete apart from what the warning says. An *error* means a step failed: the run either
@@ -42,9 +45,9 @@ Example: `Pipeline failed` (the run log adds the exception type and message, e.g
 
 **Why it happens.** One of the steps raised an error that HYDRA cannot recover from. In most cases a more specific ERROR entry with its own code is logged just before this one and names the step (for example [pdbfixer.failed](#pdbfixer-step-failures) or [input.data_blocks_ambiguous](#inputdata_blocks_ambiguous)).
 
-**Effect on the result.** There is no result. The run log (run_log.json) is still written.
+**Effect on the result.** There is no result. The workflow writes a run log, but a failed web job cannot download the result archive.
 
-**What you can do.** Read the preceding ERROR entry and follow its advice. If it concerns PDBFixer, run again with PDBFixer preprocessing switched off ([Settings](Settings)). If the input is valid and the error persists, report a bug on the GitHub issues page and attach the input file.
+**What you can do.** Check the failure detail shown by the app. For a local CLI run, read the preceding ERROR entry in the output directory; for a web job, ask the operator for the log if needed. If it concerns PDBFixer, run again with PDBFixer preprocessing switched off ([Settings](Settings)). If the input is valid and the error persists, report a bug on the GitHub issues page and attach the input file.
 
 ### recompute.failed
 
@@ -74,7 +77,7 @@ Example: `Unsupported input file suffix` (data: `"suffix": ".ent"`)
 
 **Effect on the result.** The run fails ([pipeline.failed](#pipelinefailed)).
 
-**What you can do.** Rename the file so that its suffix matches its format (`.pdb` for PDB, `.cif` or `.mmcif` for mmCIF) and upload it again. See [Input](Input).
+**What you can do.** Use `.pdb` for PDB or `.cif` for mmCIF when uploading to the web app. The command-line workflow also accepts `.mmcif`. Rename the file only when its contents match the format. See [Input](Input).
 
 ### input.data_blocks_ambiguous
 

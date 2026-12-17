@@ -36,10 +36,11 @@ the input format.
 
 `fix_structure` (only with [PDBFixer preprocessing](Settings#pdbfixer-preprocessing))
 
-Hydrogens and charges can only be assigned to complete residues. [PDBFixer](https://github.com/openmm/pdbfixer)
+Completing residues helps HYDRA assign hydrogens and charges accurately. [PDBFixer](https://github.com/openmm/pdbfixer)
 adds the **missing heavy atoms** of standard residues (for example a lysine side chain cut after CB, or the
-terminal OXT) and removes duplicate atoms. Missing residues (gaps in the chain) are not built, and nothing else in
-the structure is changed. Every added atom is reported as [`pdbfixer.atoms_added`](Warnings#pdbfixeratoms_added)
+terminal OXT) and removes duplicate atoms. Missing residues (gaps in the chain) are not built. Other workflow
+steps can remove alternate locations or flip side chains at metal sites. Every added atom is reported as
+[`pdbfixer.atoms_added`](Warnings#pdbfixeratoms_added)
 and shown in the web app.
 
 The residues are then renumbered internally (`normalize_residue_ids`), so that every residue has a unique key;
@@ -69,8 +70,8 @@ A residue none of them can handle keeps charge 0 and is reported
 `add_hs_to_ligands_only_with_hydride`
 
 [Hydride](https://github.com/biotite-dev/hydride) adds hydrogens to the hetero residues only, consistently with the
-charges from step 3. The hydrogens of the input are removed first: HYDRA places all hydrogens itself. The structure
-after this step is the **source structure**: every later step, and every manual charge edit in the web app, works
+charges from step 3. The hydrogens of the input are removed first: HYDRA attempts to place the hydrogens itself;
+some can be missing if Hydride cannot handle an atom. The structure after this step is the **source structure**: every later step, and every manual charge edit in the web app, works
 on its atoms.
 
 ## 5. Formal charges of the protein
@@ -124,7 +125,7 @@ symmetry copies of the metals are taken into account. The atoms changed by a rul
 
 `add_hs_with_hydride`
 
-Hydride adds all hydrogens to the source structure, consistently with the final formal charges: a deprotonated
+Hydride attempts to add hydrogens to the source structure consistently with the final formal charges: a deprotonated
 aspartate gets no hydrogen on its carboxylate, a charged lysine gets three on NZ, and so on. Then the **polar
 hydrogens** are arranged into a hydrogen-bond network:
 
@@ -155,7 +156,7 @@ Residues whose optimisation did not converge are listed in
 
 `finalize_output`
 
-The result is written in the format of the input. HYDRA writes the formal charge of every atom, restores the
+The result is written in the format of the input. HYDRA writes the assigned formal charges, restores the
 original chain IDs and residue numbering, the B-factors, occupancies and anisotropic data, the unit cell, the
 declared covalent links and, for mmCIF, the metadata categories, and writes the bonds of the hetero residues and
 the links. Coordinates and the set of atoms are not changed in this step. See [Results](Results).
@@ -163,7 +164,8 @@ the links. Coordinates and the set of atoms are not changed in this step. See [R
 ## Manual charge edits (recompute)
 
 In the web app you can change the formal charge of an atom, or choose the protonated ring nitrogen of a histidine,
-and recompute. HYDRA then repeats only the final hydrogenation (step 8) and the writing of the result (step 10) on
-the source structure of the original run, with your charges. The changed atoms get the charge source *Manual*.
-The other steps are not repeated: the charges you did not change stay as they were. Hydrogen optimisation (step
-9) is not repeated either, so a recomputed structure has the hydrogen positions of the final hydrogenation.
+and recompute. HYDRA repeats the final hydrogenation (step 8) and writes the result (step 10) from the source
+structure of the original run, with your charges. The changed atoms get the charge source *Manual*.
+The other charge-assignment steps are not repeated: the charges you did not change stay as they were. If the
+parent job used hydrogen optimisation, step 9 runs again on the recomputed structure; otherwise it is skipped.
+The optimisation can fall back to the unoptimised hydrogen positions if it fails.
