@@ -64,7 +64,7 @@ If the optimisation fails, the run still succeeds with the hydrogens of the run 
 warning [`hydrogen_optimisation.command_failed`](Warnings#hydrogen_optimisationcommand_failed) says so. Residues
 whose optimisation did not converge are listed in
 [`hydrogen_optimisation.hydrogens_not_optimised`](Warnings#hydrogen_optimisationhydrogens_not_optimised). A manual
-charge edit recomputes the hydrogens without the optimisation.
+charge edit of an optimised result recomputes the hydrogens and optimises them again, so it also takes longer.
 
 Command line: `--optimize-hydrogens`, with `--hydrogen-optimisation-cpus N` for the number of worker processes (it
 changes only the run time, not the result).

@@ -4,7 +4,8 @@ The output directory already holds the inputs inherited from the earlier run
 (hydride/, formal_charges/, input_metadata/); the result is written into it as
 well. The whole source structure is re-hydrogenated with the main pipeline's
 final Hydride step; the request only changes the charge vector and the chosen
-histidine tautomers.
+histidine tautomers. When the earlier run optimised its hydrogens (request field
+optimize_hydrogens), the new result is optimised again with PROPTIMUS RAPHAN.
 """
 
 from __future__ import annotations
@@ -25,6 +26,7 @@ from hydra_workflow.run_record import RunRecord, relative_path
 from hydra_workflow.services.event_codes import EventCode
 from hydra_workflow.services.logger_services import logger
 from hydra_workflow.services.hydride_services import HydrideService
+from hydra_workflow.services.hydrogen_optimisation_services import HydrogenOptimisationService
 from hydra_workflow.services.output_finalizer import OutputFinalizer
 from hydra_workflow.services.charge_sources import MANUAL, load_charge_sources
 from hydra_workflow.services.histidine_tautomers import (
@@ -86,6 +88,8 @@ def recompute(
     request: dict[str, Any],
     parent_dir: Path | None = None,
     run_id: str | None = None,
+    hydrogen_optimisation_cpus: int = 1,
+    hydrogen_optimisation_command: list[str] | None = None,
 ) -> dict[str, Any]:
     """Run a recompute; return the manifest (status "completed" or "failed").
 
@@ -95,6 +99,8 @@ def recompute(
         parent_formal_charges   charges of the earlier run (to mark changed atoms "Manual")
         histidine_tautomers     optional, ring N atoms chosen to carry the H
         pH                      optional, default 7.0
+        optimize_hydrogens      optional bool, default false: optimise the hydrogens of the
+                                result with PROPTIMUS RAPHAN, as ``run --optimize-hydrogens``
         output_format           optional "pdb" or "cif", default: format of the job's original
                                 input (residue_map.json), else of the source structure
         log_metadata            optional, metadata of run_log.json
@@ -106,6 +112,10 @@ def recompute(
     that, from the result in parent_dir (the earlier run's output dir), matched through the
     residue map and checked by the O-O distance; heavy atoms never move. Either
     way the other hydrogens are relaxed afterwards.
+
+    hydrogen_optimisation_cpus: RAPHAN's worker processes (the result does not depend on it).
+    hydrogen_optimisation_command: the RAPHAN child command (default: the RAPHAN runner); tests
+    pass a fake runner.
     """
 
     output_dir = output_dir.resolve()
@@ -118,10 +128,13 @@ def recompute(
     hydride_warnings: list[dict[str, Any]] = []
     selected_atom_indices = request.get("selected_atom_indices")
     formal_charges = request.get("formal_charges")
+    optimize_hydrogens = request.get("optimize_hydrogens", False)
 
     try:
         if not isinstance(selected_atom_indices, list) or not isinstance(formal_charges, list):
             raise ValueError("Selective workflow payload is incomplete")
+        if not isinstance(optimize_hydrogens, bool):
+            raise ValueError("optimize_hydrogens must be true or false")
 
         source_formal_charges = request.get("parent_formal_charges") or []
 
@@ -136,7 +149,11 @@ def recompute(
 
         logger.start_run(
             run_id=run_id or output_dir.name,
-            metadata=request.get("log_metadata") or {},
+            metadata={
+                **(request.get("log_metadata") or {}),
+                "optimize_hydrogens_enabled": optimize_hydrogens,
+                "hydrogen_optimisation_cpus": hydrogen_optimisation_cpus,
+            },
         )
         for event in request.get("log_events") or []:
             logger.add_event(event)
@@ -268,10 +285,22 @@ def recompute(
         # charges after the covalent-link correction, still aligned with the source structure
         charges = np.asarray(hydrogenated.formal_charges, dtype=float)
         hydride_warnings = list(hydrogenated.hydride_warnings)
+        result_path = hydrogenated.result_path
+        # the earlier run optimised its hydrogens: the new hydrogens are optimised again
+        if optimize_hydrogens:
+            with record.step("optimise_hydrogens"):
+                result_path = HydrogenOptimisationService(
+                    output_path=str(output_dir),
+                    command=hydrogen_optimisation_command,
+                ).optimise_hydrogens(
+                    structure_path=result_path,
+                    atom_charges=hydrogenated.final_atom_charges,
+                    cpu=hydrogen_optimisation_cpus,
+                )
         with record.step("finalize_output"):
             output_structure_path = Path(
                 OutputFinalizer().finalize(
-                    hydrogenated.result_path,
+                    result_path,
                     output_dir,
                     atom_charges=hydrogenated.final_atom_charges,
                     bonds=hydrogenated.final_bonds,

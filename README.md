@@ -122,6 +122,7 @@ hydra-workflow recompute --output-dir out/1h2o-edit --request request.json --par
 | `--output-dir D` | required | directory with the inherited inputs; results go into it |
 | `--request R` | required | `request.json`, see below |
 | `--parent-dir P` | none | output dir of the earlier run (fallback reference for water hydrogens of old jobs) |
+| `--hydrogen-optimisation-cpus N` | `1` | as for `run`; no effect unless the request has `"optimize_hydrogens": true` |
 | `--run-id ID` | output dir name | as for `run` |
 | `--manifest M` | `<output-dir>/result.json` | as for `run` |
 
@@ -134,11 +135,15 @@ hydra-workflow recompute --output-dir out/1h2o-edit --request request.json --par
 | `parent_formal_charges` | no | charges of the earlier run, to mark changed atoms as `Manual` |
 | `histidine_tautomers` | no | ring N atom indices chosen to carry the H |
 | `pH` | no | default `7.0` |
+| `optimize_hydrogens` | no | `true` or `false` (default): optimise the hydrogens of the new result with PROPTIMUS RAPHAN, as `run --optimize-hydrogens`; the web app sets it when the earlier run was optimised |
 | `output_format` | no | `"pdb"` or `"cif"`; default: format of the original input |
 | `log_metadata` | no | metadata of `run_log.json` |
 | `log_events` | no | events copied to the start of `run_log.json` |
 
-A recompute reads the CCD file from `HYDRA_CCD_PATH`.
+A recompute reads the CCD file from `HYDRA_CCD_PATH`. With `optimize_hydrogens`, the result is
+`hydrogen_optimization/final/MAIN_RESULT_optimized.*` as in `run` (see
+[Hydrogen optimisation](#hydrogen-optimisation)); `run_log.json` records the flag in its metadata
+(`optimize_hydrogens_enabled`).
 
 ### Manifest and exit codes
 

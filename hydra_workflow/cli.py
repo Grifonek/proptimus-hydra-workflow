@@ -164,6 +164,18 @@ def _parser() -> argparse.ArgumentParser:
         help="JSON file with the changed charges (see hydra_workflow.recompute.recompute).",
     )
     recompute.add_argument(
+        "--hydrogen-optimisation-cpus",
+        dest="hydrogen_optimisation_cpus",
+        type=_positive_int,
+        default=1,
+        metavar="N",
+        help=(
+            "Number of PROPTIMUS RAPHAN worker processes of the hydrogen optimisation "
+            "(default 1; no effect unless the request has optimize_hydrogens; the result does not "
+            "depend on it)."
+        ),
+    )
+    recompute.add_argument(
         "--parent-dir",
         default=None,
         help="Output dir of the earlier run, searched for main_results/MAIN_RESULT.* "
@@ -258,6 +270,7 @@ def _recompute(args: argparse.Namespace, output_dir: Path) -> dict[str, Any]:
         request,
         parent_dir=Path(args.parent_dir).resolve() if args.parent_dir else None,
         run_id=args.run_id,
+        hydrogen_optimisation_cpus=args.hydrogen_optimisation_cpus,
     )
 
 

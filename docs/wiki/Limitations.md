@@ -50,7 +50,6 @@ by hand where you know better.
 - Hydrogens are placed by Hydride and the polar hydrogens and water are oriented into a hydrogen-bond network,
   but without [Hydrogen optimisation](Settings#hydrogen-optimisation) their positions are not energy-minimised.
 - Short hydrogen contacts that remain are reported in the run log, not hidden.
-- A manual charge edit recomputes the hydrogens without hydrogen optimisation.
 
 ## What HYDRA does not do
 
