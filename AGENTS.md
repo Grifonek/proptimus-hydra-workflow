@@ -100,7 +100,7 @@ End every task with:
 
 ### Issue tracker
 
-Issues and specs live in GitHub Issues of Grifonek/proptimus-hydra-workflow (`gh` CLI). See `docs/agents/issue-tracker.md`.
+Issues and specs live in GitHub Issues of sb-ncbr/proptimus-hydra-workflow (`gh` CLI). See `docs/agents/issue-tracker.md`.
 
 ### Triage labels
 

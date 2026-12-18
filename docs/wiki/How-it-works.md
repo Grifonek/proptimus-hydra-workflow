@@ -106,7 +106,7 @@ Where a protein residue is covalently bound to a hetero residue (for example a l
 bound to a heme or an inhibitor), the charges that the protein step and the ligand step gave each side separately
 no longer fit the bond. Empirical **covalent-anchor rules** decide the charges of the anchored protein group and
 of the partner atoms. The atoms changed by a rule have the charge source *Covalent rule*. The rules are described
-in the [covalent-anchor rule document](https://github.com/Grifonek/proptimus-hydra-workflow/blob/main/docs/covalent_rules/covalent_anchor_rules.pdf).
+in the [covalent-anchor rule document](https://github.com/sb-ncbr/proptimus-hydra-workflow/blob/main/docs/covalent_rules/covalent_anchor_rules.pdf).
 
 ## 7. Metal sites
 
@@ -119,7 +119,7 @@ exchange the two ring positions of a histidine, or the O and N of an asparagine)
 binds the metal better. Ions with low occupancy are not treated as metal centres, and in crystal structures the
 symmetry copies of the metals are taken into account. The atoms changed by a rule have the charge source
 *Empirical rule*. The rules are described in the
-[metal-site rule document](https://github.com/Grifonek/proptimus-hydra-workflow/blob/main/docs/metal_rules/metal_protonation_rules.pdf).
+[metal-site rule document](https://github.com/sb-ncbr/proptimus-hydra-workflow/blob/main/docs/metal_rules/metal_protonation_rules.pdf).
 
 ## 8. Final hydrogenation
 

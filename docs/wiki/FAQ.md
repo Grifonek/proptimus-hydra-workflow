@@ -50,11 +50,11 @@ No. It moves only hydrogens; atoms, charges and bonds stay the same. See
 ## Can I run HYDRA on my own computer?
 
 Yes. The workflow is a Python package with a command line; the
-[README](https://github.com/Grifonek/proptimus-hydra-workflow#readme) describes the installation and every option.
+[README](https://github.com/sb-ncbr/proptimus-hydra-workflow#readme) describes the installation and every option.
 
 ## How do I report a bug?
 
-Open an issue on the [GitHub issues page](https://github.com/Grifonek/proptimus-hydra-workflow/issues). Include:
+Open an issue on the [GitHub issues page](https://github.com/sb-ncbr/proptimus-hydra-workflow/issues). Include:
 
 - the PDB ID or UniProt accession, or the input file,
 - the settings (pH, PDBFixer, hydrogen optimisation),

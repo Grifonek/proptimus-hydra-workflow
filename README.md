@@ -5,7 +5,7 @@ mmCIF format. It is a Python package (`hydra_workflow`) with a command line (`hy
 
 This README covers installation and the command line. How the pipeline works, its settings, every warning,
 the result files and the limitations are described in the
-[project wiki](https://github.com/Grifonek/proptimus-hydra-workflow/wiki) (its pages are written in
+[project wiki](https://github.com/sb-ncbr/proptimus-hydra-workflow/wiki) (its pages are written in
 [`docs/wiki/`](docs/wiki/), see [Wiki](#wiki)).
 
 ## Installation
