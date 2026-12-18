@@ -513,7 +513,7 @@ Example: `Metal site, rule W1 (Terminal water): Rule W1 water on A/HOH 708/O dep
 
 **What you can do.** Check the site. If you know the correct state (e.g. the oxidation state of the metal), edit the formal charges manually in the app; the rules are not applied again after a manual edit.
 
-The full description of each rule, with references, is in the rule document: https://github.com/Grifonek/proptimus-hydra-workflow/blob/main/docs/metal_rules/metal_protonation_rules.pdf
+The full description of each rule, with references, is in the rule document: https://github.com/sb-ncbr/proptimus-hydra-workflow/blob/main/docs/metal_rules/metal_protonation_rules.pdf
 
 | Rule | Meaning | Can warn |
 |---|---|---|
@@ -592,7 +592,7 @@ Example: `Covalent anchor, rule P6 (Schiff base): Lys NZ bound to the imine carb
 
 **What you can do.** Check the anchor. If you know the correct state (e.g. a neutral Schiff base), edit the formal charges manually in the app, as the message may suggest.
 
-The full description of each rule, with references, is in the rule document: https://github.com/Grifonek/proptimus-hydra-workflow/blob/main/docs/covalent_rules/covalent_anchor_rules.pdf
+The full description of each rule, with references, is in the rule document: https://github.com/sb-ncbr/proptimus-hydra-workflow/blob/main/docs/covalent_rules/covalent_anchor_rules.pdf
 
 | Rule | Meaning | Can warn |
 |---|---|---|

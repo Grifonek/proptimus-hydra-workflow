@@ -5,7 +5,7 @@ unassigned charges; inspect the warnings and check the sites important to your w
 sites, covalently bound groups and water are handled, not only the standard amino acids.
 
 The web app runs the HYDRA workflow described in this wiki. The workflow can also be run on your own computer from
-the command line; see the [README](https://github.com/Grifonek/proptimus-hydra-workflow#readme) for installation,
+the command line; see the [README](https://github.com/sb-ncbr/proptimus-hydra-workflow#readme) for installation,
 the command line options and the result manifest.
 
 ![Result of 2PWS in the web app](images/result-viewer.png)
@@ -50,7 +50,7 @@ codes. The web app shows residue-specific errors and selected warnings next to t
 ## Bug reports
 
 Please report problems and wrong results on the
-[GitHub issues page](https://github.com/Grifonek/proptimus-hydra-workflow/issues). Include the PDB ID or the input
+[GitHub issues page](https://github.com/sb-ncbr/proptimus-hydra-workflow/issues). Include the PDB ID or the input
 file, the settings, and the warning or the residue that looks wrong.
 
 HYDRA is developed at CEITEC and the National Centre for Biomolecular Research (NCBR), Masaryk University, Brno.

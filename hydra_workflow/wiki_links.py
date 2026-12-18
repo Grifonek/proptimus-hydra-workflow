@@ -17,7 +17,7 @@ import re
 
 from hydra_workflow.services.event_codes import ALL_EVENT_CODES, EventCode
 
-WIKI_BASE_URL = "https://github.com/Grifonek/proptimus-hydra-workflow/wiki"
+WIKI_BASE_URL = "https://github.com/sb-ncbr/proptimus-hydra-workflow/wiki"
 """Default base URL of the wiki: the page name is appended after a "/"."""
 
 WARNINGS_PAGE = "Warnings"

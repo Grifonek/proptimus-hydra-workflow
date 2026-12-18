@@ -109,4 +109,4 @@ The web app always uses 12 Å. On the command line it is `--cutoff-radius`.
 
 `--validate-mmcif` (fail an mmCIF run if the result has mmCIF errors the input does not have),
 `--add-missing-heteroatoms` and `--hydrogen-optimisation-cpus` are described in the
-[README](https://github.com/Grifonek/proptimus-hydra-workflow#hydra-workflow-run).
+[README](https://github.com/sb-ncbr/proptimus-hydra-workflow#hydra-workflow-run).

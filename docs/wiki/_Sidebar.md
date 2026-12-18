@@ -22,5 +22,5 @@
 - [Limitations](Limitations)
 - [FAQ](FAQ)
 
-[Report a bug](https://github.com/Grifonek/proptimus-hydra-workflow/issues) ·
-[Command line (README)](https://github.com/Grifonek/proptimus-hydra-workflow#readme)
+[Report a bug](https://github.com/sb-ncbr/proptimus-hydra-workflow/issues) ·
+[Command line (README)](https://github.com/sb-ncbr/proptimus-hydra-workflow#readme)
